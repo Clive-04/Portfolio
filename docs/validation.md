@@ -554,3 +554,106 @@ Owner report: once the companion teleported to the sidebar, the space after "Ema
 ### Not checked
 
 Firefox, Safari/iOS, a real phone, and a real screen reader.
+
+## Run 22 — 2026-11-27 (Cyberpunk redesign Phase 0 and 1: Pixel baseline, design isolation; automated)
+
+Scope: Phases 0 and 1 of the Cyberpunk redesign only. Classic is shown as **Cyberpunk**; the stored and runtime value stays `classic`. Pixel must not change. Ownership model and Pixel regression checklist: `docs/design/design-mode-ownership.md`.
+
+### Changes
+
+- The design switch reads "Switch to Cyberpunk" / "Switch to Pixel" (`DESIGN_LABELS` in `src/lib/preferences.ts`). Storage, `data-design`, and `public/theme-init.js` are unchanged.
+- `src/styles/tokens.css` now holds only shared tokens (fonts, type scale, weights, spacing, motion timing, layout).
+- The original Classic presentation tokens moved unchanged to the new `src/styles/cyberpunk-tokens.css`, scoped to `html[data-design="classic"]` plus `html:not([data-design])` as a no-script fallback.
+- The same file adds the Cyberpunk palette and semantic `--cp-*` foundation tokens, with reduced-motion, more-contrast, and forced-colors fallbacks.
+- First visible Cyberpunk changes: a cyan keyboard focus ring (`#00f0ff`, 13.08:1 on the current background) and browser theme color `#050608`. The rest of the Cyberpunk view keeps the original Classic look until Phase 2.
+- New `npm run qa:snapshot` (`scripts/qa/design-snapshot.mjs`, no new dependencies) captures full-page screenshots, every `<html>` custom property, and a computed-style fingerprint of every element, then compares two captures.
+
+### Results
+
+| Check | Result |
+|---|---|
+| Baseline before changes: `npm run lint` / `npm test` / `npm run build` | Passed / 152 of 152 / Passed |
+| `qa:snapshot` stability (two captures, no code change) | **Passed**: 0 differences in all 4 Pixel states |
+| After changes: `npm run lint` / `npm test` / `npm run build` | Passed / **164 of 164** (12 new: label map, real `theme-init.js` run with saved and invalid values, style isolation and contrast) / Passed (CSS 108.17 kB, 18.45 kB gzip; JS 307.24 kB, 96.50 kB gzip) |
+| Pixel regression: `qa:snapshot` compare, Day and Night × desktop 1280 and mobile 390, reduced motion | **Passed**: 0 differences in every state (about 1,520 elements and 112 tokens each). The only Pixel change is the button text, "Switch to Classic" → "Switch to Cyberpunk", which the fingerprint does not record (checked in the browser). |
+| `npm run qa:companion` (companion route and docking, scroll reveals, axe in Day, Night, and Classic) | **81 passed, 0 failed** |
+| Browser pane (dev server) | Saved `classic` and `pixel` both load. Switching both ways sets and saves `classic` / `pixel`. Reload keeps the choice. `--cp-*` tokens are unset in Pixel. Keyboard Tab shows the cyan ring in Cyberpunk. With `data-design` removed, the full dark token set still applies. |
+| Reduced motion (headless Edge emulation) | `--cp-duration-*` 0.01ms, `--cp-depth-*` 0px, `--cp-tilt-max` 0deg in Cyberpunk |
+
+Baselines (git-ignored, local): `qa-baselines/2026-11-27-pixel-before-phase1/`, `qa-baselines/2026-11-27-pixel-after-phase1/`, `qa-baselines/2026-11-27-cyberpunk-phase1/`.
+
+### Not checked
+
+- The production build under the real CSP (`vite preview`).
+- The eight Pixel interaction rows in the regression checklist, by hand. Navigation, Day/Night, sound prompt, project cards, case-study dialog, and contact actions were covered only to the extent of the suites above.
+- Firefox, Safari/iOS, a real phone, and a real screen reader.
+
+## Run 23 — 2026-11-27 (Phase 0/1 gate: production CSP preview, manual Pixel pass, decisions)
+
+Scope: finish the Phase 0/1 checks before any Phase 2 work. No Phase 2 code was written.
+
+### Reconciliation with Run 22
+
+Working tree matches Run 22 and the Phase 0/1 handoff.
+
+- Branch `feature/pixel-companion`: HEAD, `main`, `origin/main`, and `origin/feature/pixel-companion` all at `5efa19e`. Nothing committed or pushed.
+- `public/theme-init.js`, `pixel-tokens.css`, `pixel-font.css`, `vercel.json`, and `package-lock.json` are byte-identical to HEAD. Only the `qa:snapshot` script was added to `package.json`; no dependencies.
+- Production (`clive-benito.vercel.app`) serves `index-cvFWDZVK.js`, the pre-change build, which contains "Switch to Classic".
+
+### Production build under the real CSP
+
+`npm run build`, then `dist/` served by a local static server that applies every header from `vercel.json` (all six security headers confirmed with `curl -I`, CSP byte-identical). Checked with a headless Edge DevTools-protocol script, Edge on Windows 11, at desktop 1280×800 and mobile 390×844, Pixel Day, Pixel Night, and Cyberpunk.
+
+| Check | Result |
+|---|---|
+| CSP violations (`securitypolicyviolation` events and console) / console errors / exceptions / failed requests | **Passed**: 0 in every state |
+| Fonts | **Passed**: Plus Jakarta Sans everywhere; Pixelify Sans UI in Pixel |
+| Images | **Passed**: all images outside closed dialogs load. The 4 lazy copies inside closed case-study dialogs load only when a dialog opens (by design, commit `9caff43`); each one was seen loading on open in the manual pass. |
+| Saved `pixel` / `classic` load as `data-design="pixel"` / `"classic"` | **Passed** |
+| Switching through the real button writes `classic` / `pixel` only (every `setItem` recorded: pixel, classic, pixel); reload keeps the choice | **Passed** |
+| `--cp-*` unset in Pixel, set in Cyberpunk | **Passed** |
+| Keyboard focus ring | **Passed**: Pixel cobalt `rgb(36 90 165)`, Cyberpunk cyan `rgb(0 240 255)`. The first read was taken mid-transition (the brand link has `transition: all`); after 400 ms both match. |
+| No `data-design` (scripts disabled) | **Passed**: dark `color-scheme`, `--color-bg` `#0b1615`, `--cp-surface-page` `#050608` |
+| Total | **47 passed, 0 failed** |
+
+### Manual Pixel interaction pass (browser pane, production build under the CSP)
+
+Real clicks, keys, and wheel scrolling; JavaScript only read state.
+
+| # | Row | Desktop Day | Desktop Night | Mobile Day | Mobile Night |
+|---|---|---|---|---|---|
+| 1 | Navigation and active section | Passed | Passed (one unreproduced misplaced jump, see below) | Passed (menu link) | Passed (active section while scrolling; menu opens, Esc closes, focus returns to Menu) |
+| 2 | Day/Night switching (diamond wipe, `aria-pressed`, saved, reload) | Passed (Day→Night) | Passed | Passed | Passed (switched in menu) |
+| 3 | Cyberpunk/Pixel switching | Passed | Passed | Not Run separately (same control as mobile Night) | Passed (in menu) |
+| 4 | Sound prompt and preference | Passed ("Not now", switch on/off, reload) | Not Run separately | Passed ("Enable sound", then off from the menu switch) | Not Run separately |
+| 5 | Companion tour, lines, goodbye, docking | Passed | Passed | **Blocked**: browser pane hidden, page got 0 animation frames per second, companion froze at Contact. Covered by `npm run qa:companion` (390 px Day: route, goodbye, docking). | Passed |
+| 6 | Project cards (hover lift, links) | Passed (−4 px, 8 px shadow, cobalt keyline; 7 card links `_blank` + `noopener noreferrer`) | Passed | Passed (tap opens) | Not Run separately |
+| 7 | Case-study dialog: open, Next, Previous, Close / Esc, focus return, scroll lock | Passed (mouse; Esc and Close) | Passed (keyboard: Enter, Previous, Esc) | Passed (tap; Next, Previous, ✕) | Not Run separately |
+| 8 | Contact actions | Passed (mailto, LinkedIn, GitHub targets; résumé PDF 200 `application/pdf`, 179,687 bytes) | Passed (layout; same links) | Passed (layout, Back to top) | Passed (layout, no overflow) |
+
+Email, LinkedIn, and GitHub were checked by their link targets; no mail client or external site was opened.
+
+Observations, not caused by Phase 0/1 (no navigation or companion code changed):
+
+- **Active section stays on the last section after Back to top.** Mobile, after scrolling to the end, Back to top lands on the hero, but "Contact" stays `aria-current`. Reproduced on production (pre-change build `index-cvFWDZVK.js`), so it is existing behavior.
+- **One misplaced section jump right after a scripted reload.** Desktop Night: clicking Skills landed in Certifications once. It did not reproduce in four later attempts, including two right after reloads. Root cause unknown; likely the browser's scroll restoration racing the smooth scroll. Recheck later.
+- **Back to top passes the first-visit sound prompt.** The prompt sits above `#top` in normal page flow, so Back to top scrolls past it. Existing layout.
+
+### Automated regression
+
+| Check | Result |
+|---|---|
+| `npm run lint` | **Passed** (exit 0) |
+| `npm test` | **Passed**: 164 of 164 |
+| `npm run build` | **Passed**: same asset hashes as Run 22 (`index-BYVIdDVG.css`, `index-iUpEt0Xg.js`) |
+| `npm run qa:snapshot -- compare qa-baselines/2026-11-27-pixel-before-phase1 qa-baselines/2026-11-27-pixel-pre-phase2-gate` | **Passed**: 0 differences in all 4 Pixel states. The Phase 0 baseline was not touched. |
+| Baseline rebuilt from `5efa19e` (temporary worktree, port 5175) vs the Phase 0 baseline | **Passed**: 0 differences, after the compare step was changed to ignore the page's own `localhost:<port>` origin (the brand sprite URL differed only by port) |
+| `npm run qa:companion` | **Passed**: 81 passed, 0 failed |
+
+### Decisions
+
+Clive approved all six pending choices on 2026-11-27: cyan focus; one red for warning and error, told apart by icon, label, and surface; display font chosen in Phase 2; minimal visible use in Phase 1; no `<noscript>` for now; baselines stay out of git. Recorded in `docs/design/design-mode-ownership.md`.
+
+### Not checked
+
+Firefox, Safari/iOS, a real phone, and a real screen reader. Mobile Day companion docking by hand (blocked; see row 5).
