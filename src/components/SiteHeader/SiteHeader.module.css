@@ -658,3 +658,59 @@
     display: none;
   }
 }
+
+
+/* ==========================================================================
+   Cyberpunk design (stored as `classic`): a status strip that scrolls away
+   with the page (docs/superpowers/specs/2026-11-27-cyberpunk-shell-design.md, 5.2).
+   ========================================================================== */
+
+:global(html[data-design="classic"]) .header,
+:global(html[data-design="classic"]) .header[data-scrolled="true"] {
+  position: static;
+  background: var(--cp-surface-page);
+  backdrop-filter: none;
+  border-bottom: 1px solid var(--cp-structure);
+  box-shadow: none;
+}
+
+/* The dot line shows progress instead. */
+:global(html[data-design="classic"]) .progress {
+  display: none;
+}
+
+:global(html[data-design="classic"]) .mark {
+  border-radius: 0;
+  background: var(--cp-action);
+  color: var(--cp-on-action);
+  font-family: var(--cp-font-display);
+  font-weight: var(--weight-bold);
+  box-shadow: none;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+:global(html[data-design="classic"]) .brand:hover .mark {
+  transform: none;
+}
+
+:global(html[data-design="classic"]) .brandName {
+  font-family: var(--cp-font-display);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+}
+
+/* Telemetry tag: wide screens only; decorative (aria-hidden). */
+.tag {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  :global(html[data-design="classic"]) .tag {
+    display: inline;
+    font-family: var(--cp-font-data);
+    font-size: var(--text-xs);
+    letter-spacing: var(--cp-tracking-telemetry);
+    color: var(--cp-structure);
+    white-space: nowrap;
+  }
+}

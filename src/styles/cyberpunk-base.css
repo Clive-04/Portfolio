@@ -43,3 +43,8 @@ html[data-design="classic"] a:not([class]):visited {
   color: var(--cp-text-muted);
   text-decoration-color: var(--cp-structure-dim);
 }
+
+/* The status strip scrolls away, so section jumps need only a small margin (not the old sticky header's height). */
+html[data-design="classic"] [id] {
+  scroll-margin-top: var(--space-4);
+}

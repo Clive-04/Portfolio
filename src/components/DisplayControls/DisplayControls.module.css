@@ -148,3 +148,23 @@
   border-style: solid;
   color: var(--color-text);
 }
+
+
+/* ---------- Cyberpunk design (stored as `classic`): a ghost button in the status strip ---------- */
+
+:global(html[data-design="classic"]) .designButton {
+  border: 1px solid var(--cp-border-control);
+  border-radius: 0;
+  background: transparent;
+  color: var(--cp-text-primary);
+  font-family: var(--cp-font-display);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .designButton:hover {
+  border-color: var(--cp-structure);
+  background: transparent;
+}

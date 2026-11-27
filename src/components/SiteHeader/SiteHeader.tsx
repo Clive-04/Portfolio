@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { CYBER_PROFILE_TAG } from '../../content/cyberpunk'
 import { sections, type SectionId } from '../../content/sections'
+import { usePreferences } from '../../lib/usePreferences'
 import { DisplayControls } from '../DisplayControls/DisplayControls'
 import { PixelIcon } from '../PixelIcon/PixelIcon'
 import type { PixelIconName } from '../PixelIcon/bitmaps'
@@ -30,11 +32,13 @@ interface SiteHeaderProps {
 }
 
 /**
- * The site header. Classic shows it as a sticky top bar; the pixel design
- * shows the same markup as a fixed sidebar on wide screens. On narrow
- * screens both use the same accessible menu button.
+ * The site header. The pixel design shows it as a fixed sidebar on wide
+ * screens; the Cyberpunk design (stored as `classic`) shows it as a status
+ * strip that scrolls away with the page. On narrow screens both use the same
+ * accessible menu button.
  */
 export function SiteHeader({ name }: SiteHeaderProps) {
+  const isCyberpunk = usePreferences().design === 'classic'
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -111,6 +115,12 @@ export function SiteHeader({ name }: SiteHeaderProps) {
           </span>
           <span className={styles.brandName}>{name}</span>
         </a>
+        {/* Cyberpunk only: decorative telemetry in the status strip. */}
+        {isCyberpunk ? (
+          <span className={styles.tag} aria-hidden="true">
+            {CYBER_PROFILE_TAG}
+          </span>
+        ) : null}
 
         <button
           ref={toggleRef}
