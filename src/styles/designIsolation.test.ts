@@ -114,6 +114,15 @@ describe('cyberpunk-tokens.css', () => {
     assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /pixel/i)
   })
 
+  it('no longer carries the original Classic teal palette', () => {
+    assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /#2ec4b0|#5fd3c3|#0b1615|46 196 176/i)
+  })
+
+  it('uses Chakra Petch UI for display text', () => {
+    const base = Object.assign({}, ...cp.filter((r) => r.at.length === 0).map((r) => declarations(r.body)))
+    assert.match(base['--cp-font-display'] ?? '', /^"Chakra Petch UI"/)
+  })
+
   it('defines the semantic foundation tokens', () => {
     const names = new Set(cp.flatMap((rule) => Object.keys(declarations(rule.body))))
     const required = [
@@ -139,6 +148,8 @@ describe('cyberpunk-tokens.css', () => {
       '--cp-duration-fast', '--cp-duration-base', '--cp-ease-snap',
       // typography roles
       '--cp-font-display', '--cp-font-body', '--cp-font-data',
+      // red structure roles (D5)
+      '--cp-structure', '--cp-structure-dim', '--cp-hazard',
     ]
     for (const name of required) assert.ok(names.has(name), `missing ${name}`)
   })
@@ -177,7 +188,7 @@ describe('cyberpunk-tokens.css', () => {
     }
     const surfaces = ['--cp-surface-page', '--cp-surface-panel', '--cp-surface-raised']
     for (const surface of surfaces) {
-      for (const text of ['--cp-text-primary', '--cp-text-muted', '--cp-action', '--cp-data', '--cp-error']) {
+      for (const text of ['--cp-text-primary', '--cp-text-muted', '--cp-action', '--cp-data', '--cp-error', '--cp-structure']) {
         assert.ok(ratio(text, surface) >= 4.5, `${text} on ${surface}: ${ratio(text, surface).toFixed(2)}`)
       }
       assert.ok(ratio('--cp-border-control', surface) >= 3, `--cp-border-control on ${surface}`)
@@ -216,5 +227,21 @@ describe('cyberpunk-font.css', () => {
 
   it('is never used by the pixel design', () => {
     assert.doesNotMatch(read('pixel-tokens.css'), /Chakra/)
+  })
+})
+
+describe('cyberpunk-base.css', () => {
+  const css = read('cyberpunk-base.css')
+
+  it('only targets the Cyberpunk design (stored value "classic") or the no-script fallback', () => {
+    const all = rules(css)
+    assert.ok(all.length > 0)
+    for (const rule of all) {
+      for (const part of selectors(rule.selector)) assert.match(part, CYBERPUNK_SCOPE, `unscoped selector: ${part}`)
+    }
+  })
+
+  it('never mentions the pixel design', () => {
+    assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /pixel/i)
   })
 })

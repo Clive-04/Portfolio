@@ -1,0 +1,45 @@
+/*
+ * Cyberpunk design (stored as `classic`): page-wide rules that are not tokens.
+ * Every selector is scoped to the Cyberpunk design, so nothing here can reach
+ * Pixel (designIsolation.test.ts checks this). Spec:
+ * docs/superpowers/specs/2026-11-27-cyberpunk-shell-design.md, sections 5.7–5.10.
+ */
+
+/*
+ * Backdrop: a faint red grid and scanlines, fixed behind everything and never
+ * interactive. Both are static. The tokens turn them off under
+ * prefers-contrast: more and forced-colors (cyberpunk-tokens.css).
+ */
+html[data-design="classic"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--cp-scanlines), var(--cp-grid);
+  background-size: auto, var(--cp-grid-size), var(--cp-grid-size);
+}
+
+/* Display type: the name, section headings, and card titles. Body copy stays in Plus Jakarta Sans. */
+html[data-design="classic"] :is(h1, h2, h3) {
+  font-family: var(--cp-font-display);
+}
+
+/*
+ * Plain text links: cold white with a red underline (cyan stays rare).
+ * Hover turns the underline yellow; visited links are steel.
+ */
+html[data-design="classic"] a:not([class]) {
+  color: var(--cp-text-primary);
+  text-decoration-color: var(--cp-structure);
+}
+
+html[data-design="classic"] a:not([class]):hover {
+  color: var(--cp-text-primary);
+  text-decoration-color: var(--cp-action);
+}
+
+html[data-design="classic"] a:not([class]):visited {
+  color: var(--cp-text-muted);
+  text-decoration-color: var(--cp-structure-dim);
+}
