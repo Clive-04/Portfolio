@@ -16,6 +16,7 @@ Every file in this repository that was not written or drawn for this site is lis
 |---|---|---|---|---|
 | Plus Jakarta Sans (variable) | Body text, details, longer reading | [Fontsource `@fontsource-variable/plus-jakarta-sans`](https://fontsource.org/fonts/plus-jakarta-sans); upstream [tokotype/PlusJakartaSans](https://github.com/tokotype/PlusJakartaSans) | OFL 1.1 | 2026-11-22 |
 | Pixelify Sans (variable) | Pixel design: headings, navigation, section numbers, short UI labels | [Fontsource `@fontsource-variable/pixelify-sans` 5.3.0](https://fontsource.org/fonts/pixelify-sans); upstream [eifetx/Pixelify-Sans](https://github.com/eifetx/Pixelify-Sans), © 2021 The Pixelify Sans Project Authors | OFL 1.1 | 2026-11-25 |
+| Chakra Petch | Cyberpunk design: name, section headings, navigation labels, buttons (weights 500 and 700, Latin and Latin Extended) | [Fontsource `@fontsource/chakra-petch` 5.3.0](https://fontsource.org/fonts/chakra-petch); upstream [m4rc1e/Chakra-Petch](https://github.com/m4rc1e/Chakra-Petch), © 2018 The Chakra Petch Project Authors | OFL 1.1 | 2026-11-27 |
 
 ## Images
 

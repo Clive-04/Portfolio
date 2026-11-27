@@ -200,3 +200,21 @@ describe('pixel-tokens.css', () => {
     }
   })
 })
+
+describe('cyberpunk-font.css', () => {
+  it('declares only Chakra Petch UI at weights 500 and 700, self-hosted', () => {
+    const css = read('cyberpunk-font.css')
+    const faces = [...css.matchAll(/@font-face\s*{([^}]*)}/g)].map((m) => m[1])
+    assert.ok(faces.length >= 4, `expected at least 4 @font-face blocks, found ${faces.length}`)
+    for (const face of faces) {
+      assert.match(face, /font-family:\s*"Chakra Petch UI"/)
+      assert.match(face, /font-weight:\s*(500|700);/)
+      assert.match(face, /font-display:\s*swap/)
+      assert.doesNotMatch(face, /https?:/)
+    }
+  })
+
+  it('is never used by the pixel design', () => {
+    assert.doesNotMatch(read('pixel-tokens.css'), /Chakra/)
+  })
+})

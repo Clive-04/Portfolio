@@ -222,7 +222,7 @@ describe('cyberpunk-font.css', () => {
   - Run `npm install --save-exact @fontsource/chakra-petch@5.3.0`. Confirm `package.json` shows `"@fontsource/chakra-petch": "5.3.0"`.
   - Create `cyberpunk-font.css` the same way as `pixel-font.css`: four `@font-face` blocks for latin and latin-ext × 500/700, with `src: url("../../node_modules/@fontsource/chakra-petch/files/<file>.woff2")` and the `unicode-range` copied from the package's `latin-500.css`, `latin-ext-500.css`, `latin-700.css`, `latin-ext-700.css`. Header comment: OFL 1.1, Cyberpunk design only.
   - Import it in `global.css` after `cyberpunk-tokens.css`.
-  - Add a Fonts row to `docs/credits.md`: Chakra Petch, Cyberpunk design display text, Fontsource `@fontsource/chakra-petch` 5.3.0, upstream Cadson Demak, OFL 1.1, 2026-11-27.
+  - Add a Fonts row to `docs/credits.md`: Chakra Petch, Cyberpunk design display text, Fontsource `@fontsource/chakra-petch` 5.3.0, upstream The Chakra Petch Project Authors (m4rc1e/Chakra-Petch), OFL 1.1, 2026-11-27.
 
 - [ ] **Step 4: Run** `npm test` → pass; `npm run build` → pass (the woff2 files are emitted as separate assets, not `data:` URIs); Pixel snapshot check → 0 differences.
 
