@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { DESIGN_LABELS } from '../../lib/preferences'
 import { playSound, setSoundEnabled } from '../../lib/sound'
 import { switchThemeWithWipe } from '../../lib/themeTransition'
 import { usePreferences } from '../../lib/usePreferences'
@@ -10,8 +11,8 @@ import styles from './DisplayControls.module.css'
  *
  * - Day / Night: the pixel color theme (pixel design only).
  * - Sound: off by default; always visible in the pixel design.
- * - "Switch to Classic" / "Switch to Pixel": Pixel is the main design;
- *   Classic stays available as an alternative look.
+ * - "Switch to Cyberpunk" / "Switch to Pixel": Pixel is the main design;
+ *   Cyberpunk (stored as `classic`) stays available as an alternative look.
  *
  * The Sound switch uses role="switch" with a fixed name, so screen readers
  * announce "Sound, switch, off" and the name never changes with the state.
@@ -19,6 +20,7 @@ import styles from './DisplayControls.module.css'
 export function DisplayControls() {
   const { design, colorTheme, sound, setDesign, setColorTheme, setSound } = usePreferences()
   const isPixel = design === 'pixel'
+  const otherDesign = isPixel ? 'classic' : 'pixel'
 
   function chooseTheme(theme: typeof colorTheme, event: MouseEvent<HTMLButtonElement>) {
     playSound('confirm')
@@ -50,7 +52,7 @@ export function DisplayControls() {
 
   function toggleDesign() {
     playSound('confirm')
-    setDesign(isPixel ? 'classic' : 'pixel')
+    setDesign(otherDesign)
   }
 
   return (
@@ -98,7 +100,7 @@ export function DisplayControls() {
 
       {/* An action button that names where it goes, so its label changing is expected. */}
       <button type="button" className={`${styles.button} ${styles.designButton}`} onClick={toggleDesign}>
-        {isPixel ? 'Switch to Classic' : 'Switch to Pixel'}
+        Switch to {DESIGN_LABELS[otherDesign]}
       </button>
     </div>
   )

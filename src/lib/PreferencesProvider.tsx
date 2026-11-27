@@ -19,8 +19,8 @@ function prefersDark() {
   return typeof window !== 'undefined' && window.matchMedia?.(darkQuery).matches === true
 }
 
-/** Browser UI colour (address bar on phones) for each look. */
-const themeColors = { classic: '#0b1615', day: '#fff6d8', night: '#101a33' } as const
+/** Browser UI colour (address bar on phones) for each look; classic is the Cyberpunk void. */
+const themeColors = { classic: '#050608', day: '#fff6d8', night: '#101a33' } as const
 
 /**
  * Owns the visitor's display and sound preferences, saves them, and mirrors

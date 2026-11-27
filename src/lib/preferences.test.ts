@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import {
   DEFAULT_DESIGN,
+  DESIGN_LABELS,
   STORAGE_KEYS,
   loadPreferences,
   parseColorTheme,
@@ -113,9 +114,18 @@ describe('readValue and writeValue', () => {
 describe('parsers', () => {
   it('accept only known values', () => {
     assert.equal(parseDesign('pixel'), 'pixel')
+    assert.equal(parseDesign('classic'), 'classic')
+    // The visible name changed to Cyberpunk; the stored value did not.
+    assert.equal(parseDesign('cyberpunk'), null)
     assert.equal(parseDesign('PIXEL'), null)
     assert.equal(parseColorTheme('night'), 'night')
     assert.equal(parseColorTheme(null), null)
+  })
+})
+
+describe('design labels', () => {
+  it('shows the classic value as "Cyberpunk" and keeps "Pixel"', () => {
+    assert.deepEqual(DESIGN_LABELS, { classic: 'Cyberpunk', pixel: 'Pixel' })
   })
 })
 
@@ -129,5 +139,27 @@ describe('public/theme-init.js', () => {
 
   it('defaults to the pixel design, like DEFAULT_DESIGN', () => {
     assert.match(script, new RegExp(`design = '${DEFAULT_DESIGN}'`))
+  })
+
+  /** Runs the real startup script against a fake page and returns what it set on <html>. */
+  function runInit(saved: Record<string, string>) {
+    const attributes: Record<string, string> = {}
+    const fakeWindow = { matchMedia: () => ({ matches: false }) }
+    const fakeDocument = { documentElement: { setAttribute: (name: string, value: string) => void (attributes[name] = value) } }
+    const fakeStorage = { getItem: (key: string) => saved[key] ?? null }
+    new Function('window', 'document', 'localStorage', script)(fakeWindow, fakeDocument, fakeStorage)
+    return attributes
+  }
+
+  it('applies a saved classic (Cyberpunk) or pixel choice before the first paint', () => {
+    assert.equal(runInit({ [STORAGE_KEYS.design]: 'classic' })['data-design'], 'classic')
+    assert.equal(runInit({ [STORAGE_KEYS.design]: 'pixel' })['data-design'], 'pixel')
+  })
+
+  it('accepts only classic and pixel; anything else falls back to the default', () => {
+    for (const value of ['cyberpunk', 'Cyberpunk', 'CLASSIC', '', 'dark']) {
+      assert.equal(runInit({ [STORAGE_KEYS.design]: value })['data-design'], DEFAULT_DESIGN, value)
+    }
+    assert.equal(runInit({})['data-design'], DEFAULT_DESIGN)
   })
 })
