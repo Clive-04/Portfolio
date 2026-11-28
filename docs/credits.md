@@ -23,6 +23,7 @@ Every file in this repository that was not written or drawn for this site is lis
 | Asset | Source | Licence | Added |
 |---|---|---|---|
 | `public/profile.jpg` | Clive's own formal photo | Owned by Clive; all rights reserved | 2026-11-22 |
+| `public/identity/clive-hologram.png` | Clive's own photo, background removed by Clive, cropped to the subject (255×342); Cyberpunk gate and hero | Owned by Clive; all rights reserved | 2026-11-28 |
 | `public/projects/*` | Screenshots of Clive's own projects | Owned by Clive; all rights reserved | 2026-11-22 onward |
 | `public/og-image.jpg` | Render of this site's pixel design (redrawn 2026-11-25) with Clive's own photo | Owned by Clive; all rights reserved | 2026-11-22 |
 

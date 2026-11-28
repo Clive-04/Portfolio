@@ -1,9 +1,15 @@
-import type { Profile } from './types'
+import type { Profile } from './types.ts'
 
 export const profile: Profile = {
   name: 'Clive Owen S. Benito',
   shortName: 'Clive',
   photo: { src: '/profile.jpg', alt: 'Clive Owen S. Benito in a formal suit and tie', width: 299, height: 299 },
+  hologram: {
+    src: '/identity/clive-hologram.png',
+    alt: 'Clive Owen S. Benito smiling, in a white turtleneck and glasses',
+    width: 255,
+    height: 342,
+  },
   /** Shown above the headline. The internship ask lives in the status pill and the About tile. */
   title: 'Full-stack & front-end developer',
   headline: 'I turn requirements into working web applications, from responsive frontends to tested APIs.',
