@@ -7,18 +7,17 @@
 import { shouldDock } from '../../lib/gate.ts'
 import { particleBudget, samplePoints } from '../../lib/particles.ts'
 
-export type DiveStep = 'shard' | 'dissolve' | 'reform' | 'fade'
+export type DiveStep = 'eject' | 'align' | 'insert' | 'pulse' | 'dissolve' | 'handoff' | 'landing' | 'release' | 'fade'
 export type DiveResult = 'reformed' | 'dissolved' | 'faded' | 'aborted'
 
-/** Which steps to run. Reduced motion or no canvas: a plain fade. */
+/**
+ * Which beats to run (spec §8.2). With the hero card on screen the gate hands
+ * off into it; mid-page it releases in place. Reduced motion or no canvas: a fade.
+ */
 export function planDive(reducedMotion: boolean, canDock: boolean, hasCanvas: boolean): DiveStep[] {
   if (reducedMotion || !hasCanvas) return ['fade']
-  return canDock ? ['shard', 'dissolve', 'reform'] : ['shard', 'dissolve']
-}
-
-/** The name block glides into the hero with a View Transition when the browser has one, else it just swaps. */
-export function nameSwapMode(supportsViewTransition: boolean): 'morph' | 'swap' {
-  return supportsViewTransition ? 'morph' : 'swap'
+  const insertion: DiveStep[] = ['eject', 'align', 'insert', 'pulse', 'dissolve']
+  return canDock ? [...insertion, 'handoff', 'landing'] : [...insertion, 'release']
 }
 
 export interface DiveOptions {
@@ -245,7 +244,7 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
   if (signal.aborted) return aborted()
 
   // 3a. Mid-page: the points fade where they are and the gate closes; the scroll position never changes.
-  if (!steps.includes('reform') || !heroPortrait) {
+  if (!steps.includes('handoff') || !heroPortrait) {
     const fading = dialog ? play(dialog, [{ opacity: 1 }, { opacity: 0 }], FADE_POINTS_MS, signal) : Promise.resolve()
     await tween(FADE_POINTS_MS, signal, (t) => draw(ctx, xs, ys, 0.95 * (1 - t)))
     await fading
@@ -279,7 +278,7 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
   document.documentElement.dataset.dive = ''
   // The transition's own animations end a few frames after the points; its page-wide styles must outlast it.
   let transitionDone: Promise<void> = Promise.resolve()
-  if (nameSwapMode(supportsViewTransition) === 'morph' && nameTo) {
+  if (supportsViewTransition && nameTo) {
     setPartNames(nameFrom, true)
     const transition = document.startViewTransition(() => {
       close()
