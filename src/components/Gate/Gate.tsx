@@ -203,7 +203,10 @@ export function Gate() {
             disabled={phase !== 'open'}
             onClick={() => closeGate('dive')}
           >
-            <span className={styles.diamond} aria-hidden="true" />
+            {/* The shard rides in the button's port until the dive ejects it (spec §8.2). */}
+            <span className={styles.port} data-gate-port aria-hidden="true">
+              <Shard className={styles.portShard} />
+            </span>
             Dive into the net
           </button>
           <button ref={skipRef} type="button" className={styles.skip} onClick={() => closeGate('skip')}>

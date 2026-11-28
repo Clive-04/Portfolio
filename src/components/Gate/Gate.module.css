@@ -79,14 +79,15 @@
   gap: var(--space-6);
 }
 
+/* The hero name's typography at a smaller size, so the handoff reads as one object scaling into place (spec §8, R2). */
 .name {
   margin: 0;
   font-family: var(--cp-font-display);
   font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--cp-tracking-display);
-  line-height: 1.1;
-  text-transform: uppercase;
+  font-weight: var(--weight-extrabold);
+  font-variation-settings: "wght" 800;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.02;
   color: var(--cp-text-primary);
 }
 
@@ -118,12 +119,12 @@
   right: 12px;
 }
 
+/* Dive is the one obvious action; Skip sits underneath, small and quiet (spec §8.3, R5). */
 .actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-4) var(--space-6);
+  gap: var(--space-1);
 }
 
 /* Shared control shape: square, display type, uppercase (Phase 2 buttons). */
@@ -142,37 +143,41 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-6);
+  gap: var(--space-4);
+  width: min(100%, 22rem);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-8);
   border: 0;
-  background: linear-gradient(225deg, transparent 9px, var(--cp-action) 9px);
+  background: linear-gradient(225deg, transparent 12px, var(--cp-action) 12px);
   color: var(--cp-on-action);
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
+  letter-spacing: 0.08em;
+  filter: drop-shadow(0 0 14px rgb(245 233 0 / 0.35));
 }
 
 .dive:hover {
-  background: linear-gradient(225deg, transparent 9px, var(--cp-action-hover) 9px);
-  filter: drop-shadow(0 0 10px rgb(245 233 0 / 0.35));
+  background: linear-gradient(225deg, transparent 12px, var(--cp-action-hover) 12px);
+  filter: drop-shadow(0 0 20px rgb(245 233 0 / 0.55));
 }
 
 .dive:active {
-  background: linear-gradient(225deg, transparent 9px, var(--cp-action-active) 9px);
-  filter: none;
+  background: linear-gradient(225deg, transparent 12px, var(--cp-action-active) 12px);
+  filter: drop-shadow(0 0 8px rgb(245 233 0 / 0.3));
   translate: 0 1px;
 }
 
-.diamond {
-  width: 8px;
-  height: 8px;
-  background: currentColor;
-  rotate: 45deg;
+/* The port: a recessed slot on the button holding the shard until it ejects. */
+.port {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 24px;
+  border: 1px solid rgb(5 6 8 / 0.55);
+  background: rgb(5 6 8 / 0.18);
 }
 
-/* Phones: the dive button runs full width. */
-@media (max-width: 35.99rem) {
-  .dive {
-    width: 100%;
-  }
+.portShard {
+  display: block;
 }
 
 .ghost {
@@ -188,15 +193,23 @@
   background: var(--cp-warning-soft);
 }
 
+/* Small and quiet, but a full 44×44 px target. */
 .skip {
-  padding: var(--space-2) var(--space-3);
+  min-width: 44px;
+  padding: var(--space-2) var(--space-4);
   border: 0;
   background: transparent;
-  color: var(--cp-text-primary);
-  font-size: var(--text-sm);
+  color: var(--cp-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--cp-tracking-telemetry);
   text-decoration: underline;
-  text-decoration-color: var(--cp-structure);
-  text-underline-offset: 0.3em;
+  text-decoration-color: var(--cp-structure-dim);
+  text-underline-offset: 0.35em;
+}
+
+.skip:hover {
+  color: var(--cp-text-primary);
 }
 
 .skip:hover {

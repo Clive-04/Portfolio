@@ -303,6 +303,43 @@ await open({ gate: true })
 g = await b.evaluate(`(async () => { delete Document.prototype.startViewTransition; ${gateButton('Dive into the net')}.click(); await ${waitGateGone}; await new Promise((r) => setTimeout(r, 1200)); return { vt: typeof document.startViewTransition, portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('main [data-identity-name]')).opacity, ...${gateState} } })()`)
 check('no view transitions: reform still completes', g.vt === 'undefined' && !g.dialog && !g.canvas && g.portrait === '1' && g.name === '1', JSON.stringify(g))
 
+// ---------- Gate refinement (spec §8): hierarchy and name ----------
+for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
+  await open({ gate: true, width, height, mobile })
+  // Focus starts on Dive; Tab reaches Skip; Shift+Tab from Dive reaches Switch to Pixel. Past Skip the
+  // browser moves focus out to its own controls (the dialog does not trap it), so that step is not asserted.
+  const focused = `document.activeElement.textContent.trim().slice(0, 40)`
+  const order = [await b.evaluate(focused)]
+  await b.key('Tab', 9)
+  order.push(await b.evaluate(focused))
+  await b.key('Tab', 9, 8)
+  await b.key('Tab', 9, 8)
+  order.push(await b.evaluate(focused))
+  const cta = await b.evaluate(`(() => {
+    const dive = ${gateButton('Dive into the net')}, skip = ${gateButton('Skip intro')}
+    const d = dive.getBoundingClientRect(), k = skip.getBoundingClientRect()
+    return {
+      domOrder: !!(dive.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING),
+      below: k.top >= d.bottom - 0.5,
+      centered: Math.abs((d.left + d.right) / 2 - (k.left + k.right) / 2) <= 2,
+      diveH: Math.round(d.height), skipW: Math.round(k.width), skipH: Math.round(k.height),
+      diveFont: parseFloat(getComputedStyle(dive).fontSize), skipFont: parseFloat(getComputedStyle(skip).fontSize),
+    }
+  })()`)
+  check(
+    `gate CTA hierarchy (${width}px)`,
+    cta.domOrder && cta.below && cta.centered && cta.diveH >= 56 && cta.skipW >= 44 && cta.skipH >= 44 && cta.skipFont < cta.diveFont &&
+      order.join(' > ') === 'Dive into the net > Skip intro > Switch to Pixel',
+    JSON.stringify({ ...cta, order }),
+  )
+}
+await open({ gate: true })
+g = await b.evaluate(`(() => {
+  const gateName = getComputedStyle(document.getElementById('gate-name')), hero = getComputedStyle(document.getElementById('hero-heading'))
+  return { gateFamily: gateName.fontFamily, heroFamily: hero.fontFamily, gateCase: gateName.textTransform, heroCase: hero.textTransform, gateWeight: gateName.fontWeight, heroWeight: hero.fontWeight }
+})()`)
+check('gate name uses the hero name style', g.gateFamily === g.heroFamily && g.gateCase === g.heroCase && g.gateWeight === g.heroWeight, JSON.stringify(g))
+
 // ---------- Gate: final-review fixes ----------
 // The dive's page-wide View Transition rules stay on until the transition has finished.
 await open({ gate: true })
