@@ -284,3 +284,150 @@ it('has a Cyberpunk-only hologram photo, separate from the Pixel photo', () => {
   - `docs/validation.md` Run 25
   - vault handoff via `codex-handoff`
 - [ ] **Commit** `docs(validation): record the Cyberpunk gate checks`. Ask Clive before any push.
+
+---
+
+# Refinement: neural insertion and handoff (Tasks 8–12)
+
+**Spec:** §8 of `docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md` (approved by Clive 2026-11-28; R1–R6 are his decisions, §8.5 are Claude Code's calls). Global Constraints above still apply: Pixel unchanged (snapshot 0 differences after every task), no new dependency, CSP unchanged, reduced motion respected, local commits only.
+
+## Refinement Review Focus
+
+1. **Skip or Esc during the handoff or landing:** if a stop lands after the hero lines were hidden, the hero must still end fully visible with no leftover copies. Test: Task 11 `skip at every stage leaves nothing behind`.
+2. **Fonts not loaded when measuring:** Chakra Petch may still be loading, so the handoff could aim at a stale rect. `runDive` awaits `document.fonts.ready` (bounded) before measuring. Test: Task 11 `handoff lands on the hero lines` (within 2 px).
+3. **Hero name wraps on phones** ("Clive Owen / S. Benito") while the gate name is one line: the text scale comes from the font-size ratio, and lines align center to center. Test: Task 11 frame capture at 390 px, plus `handoff lands` at 390 px.
+4. **`@property` unsupported:** the opening appears at once instead of growing; nothing else changes. Covered by the fallback rule, not tested.
+5. **Hidden tab:** every beat has a timer backup. Test: Task 11 `hidden-tab dive still completes` (timers only, no animation frames).
+
+### Task 8: Choreography math (pure)
+
+**Files:** Create `src/components/Gate/choreography.ts`, `choreography.test.ts`. Modify `dive.ts` (`planDive`), `dive.test.ts`.
+
+**Produces:**
+- `shardPath(port: Rect, socket: Rect, shard: { width: number; height: number }): { eject: Point; align: Point; seated: Point }`. Each point is the shard's top-left:
+  - `eject` is 18 px above the port
+  - `align` is centered on the socket, with the shard's bottom 8 px above the socket's top
+  - `seated` puts the shard's bottom edge 6 px inside the socket's top
+- `handoffDelta(from: Rect, to: Rect, scale: number): { dx: number; dy: number; scale: number }`: center to center.
+- `textScale(fromFontPx: number, toFontPx: number): number`.
+- `apertureRadius(cx: number, cy: number, vw: number, vh: number): number`: the distance to the farthest corner.
+- `scrambleText(text: string, seed: number, progress: number): string`:
+  - same length as `text`, with spaces kept
+  - `progress >= 1` returns `text`
+  - characters lock left to right as progress grows
+- `planDive(reducedMotion, canDock, hasCanvas)` returns:
+  - `['eject','align','insert','pulse','dissolve','handoff','landing']` when docking
+  - `['eject','align','insert','pulse','dissolve','release']` mid-page
+  - `['fade']` under reduced motion or without a canvas
+- `nameSwapMode` is removed.
+
+**Steps:** write the failing tests (exact values from the definitions above) → run, FAIL → implement → PASS → commit `feat(gate): add the insertion and handoff choreography math`.
+
+### Task 9: Gate layout, CTA hierarchy, gate name typography
+
+**Files:** Modify `Gate.tsx`, `Gate.module.css`, `Shard.tsx`; `scripts/qa/cyberpunk-shell.mjs`.
+
+- **Dive:**
+  - about 64 px tall, type around `--text-lg`
+  - `width: min(100%, 22rem)`
+  - yellow glow
+  - holds the `Shard` in a `.port` on its left (replacing the diamond)
+- **Actions:** a column, with Skip intro under Dive: `--text-xs`, muted, `min-height` and `min-width` of 44 px.
+- **Socket:** stays between the card and the actions, with a keyed notch matching the shard's cut corner.
+- **Gate name:** same font and case as the hero `h1` (Mixed Case, display font), at a smaller size.
+- **QA (RED first):** `gate CTA hierarchy`:
+  - Dive comes before Skip in DOM order
+  - Skip's top ≥ Dive's bottom
+  - centers aligned within 2 px
+  - Dive height ≥ 56
+  - Skip box ≥ 44×44
+  - Skip font-size < Dive font-size
+  - initial focus on Dive
+  - Tab order: Dive → Skip → Switch to Pixel
+- **Commit:** `feat(gate): make Dive the primary action and match the hero name`
+
+### Task 10: Text reconstruction
+
+**Files:** Create `src/components/IdentityCard/reconstruct.ts`. Modify `IdentityCard.tsx` (gate arrival), `IdentityCard.module.css` (remove the `identity-text` fade); QA.
+
+**Produces:** `reconstruct(lines: HTMLElement[], opts: { signal: AbortSignal; stagger?: number; scramble?: (el: HTMLElement) => boolean; host?: HTMLElement }): Promise<void>`.
+
+For each line:
+1. Hold the real element at `opacity: 0`.
+2. Add 3 `aria-hidden` band copies, `position: fixed` at its rect, inside `host` (default `document.body`; the gate passes its dialog). Each copies the line's computed font and color, is clipped to one band, and is offset sideways.
+3. Scramble the copies' text nodes with `scrambleText` for about 150 ms (skipped for lines where `scramble` returns false).
+4. Snap the bands into alignment.
+5. Restore the real element's opacity and remove the copies.
+
+On abort or end, everything is removed and the real elements are restored. Under reduced motion it's a no-op. `.visually-hidden` content is dropped from copies.
+
+The gate's arrival calls it on name, role, and status after the swing starts (about a 500 ms delay), holding them hidden from the first frame (layout effect).
+
+**QA (RED first):**
+- `reconstruction never rewrites real text`: a MutationObserver on the real lines sees 0 text mutations, and every copy is `aria-hidden`.
+- `reconstruction settles`: after 1.5 s there are no copies and the lines are at opacity 1.
+
+**Commit:** `feat(identity): reconstruct text in scan bands instead of fading`
+
+### Task 11: The insertion and handoff sequence
+
+**Files:** Rewrite `src/components/Gate/dive.ts`. Modify `Gate.tsx`, `Gate.module.css`, `src/styles/cyberpunk-base.css` (remove the `data-dive` View Transition rules), `Shard.tsx`; QA (both suites).
+
+**Stages:** `dialog.dataset.stage` follows the names in §8.5.
+
+**Beats** (§8.2, using the Task 8 helpers):
+1. The shard moves along `shardPath` with decelerating keyframes and a 1 px overshoot lock.
+2. The contacts flash.
+3. Traces run up the card: an `aria-hidden` SVG polyline from the socket's ends up the card's sides to the frame's bottom corners, animated by stroke.
+4. The brackets light bottom to top, and a scan sweeps down the portrait.
+5. The dissolve runs (existing scatter).
+6. The veil opens (`--gate-aperture`).
+7. Handoff:
+   - the gate portrait wrapper (frame visible, photo hidden) and the name, role, and status move by `handoffDelta`
+   - the name scales by `textScale`
+   - the points blend from scatter into the hero image rect
+8. Landing:
+   - the hero portrait scans in
+   - `reconstruct` runs on the hero lines, then the headline and actions (no scramble on actions)
+   - `close()` runs once the gate copies sit on the hero lines
+
+**Mechanics:**
+- Await `document.fonts.ready`, bounded at 300 ms, before measuring.
+- One list of undo functions, run on every exit.
+- Keep the timer backups.
+- Remove the `supportsViewTransition` option, the View Transition code, and `data-dive`.
+
+**QA (RED first; each starts unseen):**
+- `shard aligns before inserting`: at the stage change to `insert`, the shard's center x is within 1 px of the socket's center x and its bottom is above the socket's top.
+- `insertion completes before the dissolve`: the stage order is exactly eject, align, insert, locked, pulse, dissolve, handoff, landing.
+- `handoff lands on the hero lines`: at `landing`, the gate name's center is within 2 px of the hero `h1`'s center (1280 and 390).
+- `no blank frame between gate and hero`: every animation frame from Dive to completion shows visible identity text (a gate line, a copy, or a hero line).
+- `skip at every stage leaves nothing behind`: for each stage, Esc on reaching it leaves:
+  - no dialog, canvas, SVG trace, or `[data-reconstruct]`
+  - no `data-gate`, `data-stage`, or `data-dive` on `<html>`
+  - no inline `opacity`, `transform`, `clip-path`, or `view-transition-name` on hero parts
+  - the hero visible and focus correct
+- `dive leaves nothing behind`: the same checks after completion.
+- `hidden-tab dive still completes`: with the page's rAF stubbed to never fire, Dive is pressed, and the gate closes within 5 s with no leftovers.
+- The existing View Transition checks become `reform completes in every browser` (with `startViewTransition` deleted, same result).
+
+**Frame captures** (scratch script, not committed): 1280×800 and 390×844 at each stage, reviewed visually.
+
+**Commit:** `feat(gate): add the neural insertion and handoff sequence`
+
+### Task 12: Final verification and records
+
+**Full run:**
+- lint, `tsc -b`, `npm test`, build
+- Pixel snapshot (0 differences) and hover comparison (0 differ)
+- `qa:cyberpunk`, `qa:csp` (including the motion dive), `qa:companion`
+- keyboard-only, reduced motion, frame captures
+
+**Review:** a fresh whole-branch review of the refinement on Opus, then one test-first fix pass.
+
+**Records:**
+- `docs/validation.md` Run 26
+- the ownership doc's gate section updated (stages, veil, reconstruction, no View Transitions)
+- a new dated vault handoff, with Clive's decisions kept apart from Claude Code's calls
+
+**Commit:** `docs(validation): record the Phase 3 gate refinement`. No push without Clive's OK.
