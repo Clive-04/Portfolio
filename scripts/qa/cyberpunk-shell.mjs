@@ -217,6 +217,7 @@ check('pixel: aria-current unchanged after Back to top (existing behavior, D11)'
 // ---------- Entry gate (Phase 3) ----------
 // Every load here starts with a cleared sessionStorage (open() clears it; gate: true leaves it unseen).
 const GATE = `document.querySelector('dialog[aria-labelledby="gate-name"]')`
+const untilArrived = `new Promise((r) => { const t = performance.now(); (function poll() { const d = ${GATE}; if ((d && !d.hasAttribute('data-booting')) || performance.now() - t > 4000) r(); else setTimeout(poll, 10) })() })`
 const gateButton = (text) => `[...${GATE}.querySelectorAll('button')].find((x) => x.textContent.trim() === '${text}')`
 const gateState = `({ open: !!${GATE}?.open, dialog: !!${GATE}, flag: sessionStorage.getItem('portfolio:gate-seen'), data: document.documentElement.dataset.gate ?? null, canvas: !!document.querySelector('canvas'), focus: document.activeElement === document.body ? 'body' : document.activeElement.id || document.activeElement.textContent.trim().slice(0, 40), y: Math.round(scrollY), design: document.documentElement.dataset.design })`
 const waitGateGone = `new Promise((r) => { const t = performance.now(); (function poll() { if (!${GATE} || performance.now() - t > 4000) setTimeout(r, 300); else setTimeout(poll, 30) })() })`
@@ -353,6 +354,7 @@ g = await b.evaluate(`(async () => {
     }
   }).observe(document.body, { subtree: true, childList: true, characterData: true })
   ;[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to Cyberpunk').click()
+  await ${untilArrived}
   await new Promise((r) => setTimeout(r, 250))
   const early = [...${GATE}.querySelector('[data-identity-name]').children].slice(0, 3).map((l) => getComputedStyle(l).opacity)
   await new Promise((r) => setTimeout(r, 3250))
@@ -376,7 +378,7 @@ const recordStages = `(() => {
     const scale = st ? new DOMMatrix(getComputedStyle(st).transform === 'none' ? undefined : getComputedStyle(st).transform).a : 1
     if (stage === 'insert' && flight && port) {
       const f = flight.getBoundingClientRect(), p = port.getBoundingClientRect()
-      Object.assign(e, { wide: f.width > f.height, dy: Math.abs(f.top + f.height / 2 - p.top), scale: +scale.toFixed(2) })
+      Object.assign(e, { wide: f.width > f.height, dy: Math.abs(f.top + f.height / 2 - p.top), scale: +scale.toFixed(2), scrolls: getComputedStyle(d).overflowX !== 'hidden' || getComputedStyle(d).overflowY !== 'hidden' })
     }
     if (stage === 'locked' && flight && port) {
       const f = flight.getBoundingClientRect(), rimX = port.getBoundingClientRect().left - 5 * scale
@@ -432,13 +434,14 @@ for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
   const at = (name) => g.stages.find((x) => x.stage === name) ?? {}
   if (width === 1280) {
     check('insertion completes before the dissolve', g.stages.map((x) => x.stage).join(',') === STAGES.join(','), g.stages.map((x) => x.stage).join(','))
-    check('shard lies level with the neck port before inserting', at('insert').wide && at('insert').dy <= 3, JSON.stringify(at('insert')))
     check('zoom pushes in for the insertion and returns before the dissolve', at('insert').scale >= 1.8 && at('dissolve').scale === 1, JSON.stringify({ insert: at('insert').scale, dissolve: at('dissolve').scale }))
-    check('shard goes into the neck', at('locked').clip && at('locked').reach >= 0.5, JSON.stringify(at('locked')))
-    check('read beat types the readout', at('pulse').readout === 'SHARD ACCEPTED // IDENTITY' && at('pulse').readoutHidden === 'true', JSON.stringify(at('pulse')))
     check('no blank frame between gate and hero', g.frames > 30 && g.blank === 0, JSON.stringify({ frames: g.frames, blank: g.blank }))
     check('dive leaves nothing behind', g.leftovers.length === 0 && g.focus === 'main', JSON.stringify({ leftovers: g.leftovers, focus: g.focus }))
   }
+  check(`shard lies level with the neck port before inserting (${width}px)`, at('insert').wide && at('insert').dy <= 3, JSON.stringify(at('insert')))
+  check(`zoom never makes the gate scroll (${width}px)`, at('insert').scrolls === false && at('insert').scale >= 1.3, JSON.stringify(at('insert')))
+  check(`shard goes into the neck (${width}px)`, at('locked').clip && at('locked').reach >= 0.5, JSON.stringify(at('locked')))
+  check(`read beat types the readout (${width}px)`, at('pulse').readout === 'SHARD ACCEPTED // IDENTITY' && at('pulse').readoutHidden === 'true', JSON.stringify(at('pulse')))
   check(`handoff lands on the hero lines (${width}px)`, at('landing').nameDx <= 2 && at('landing').nameDy <= 2, JSON.stringify(at('landing')))
 }
 
@@ -448,7 +451,7 @@ for (const stage of STAGES) {
   await open({ gate: true })
   const r = await b.evaluate(`(async () => {
     const d = ${GATE}
-    const reached = new Promise((res) => { const t = performance.now(); (function poll() { if (d.dataset.stage === '${stage}' || performance.now() - t > 5000) res(d.dataset.stage); else setTimeout(poll, 5) })() });
+    const reached = new Promise((res) => { const t = performance.now(); (function poll() { if (d.dataset.stage === '${stage}' || performance.now() - t > 9000) res(d.dataset.stage); else setTimeout(poll, 5) })() });
     ${gateButton('Dive into the net')}.click()
     const got = await reached
     d.dispatchEvent(new Event('cancel', { cancelable: true }))
@@ -527,6 +530,43 @@ g = await b.evaluate(`(() => {
 check('neck port waits hidden on the hologram', g.onHologram && g.state === 'idle' && g.slotHidden && g.readoutHidden === 'true', JSON.stringify(g))
 check('shard is a 3D object lying in the Dive port', g.faces === 6 && g.core && g.contacts && Math.abs(g.lying) === 90, JSON.stringify(g))
 
+// ---------- Gate: Dive or Skip while booting, Dive mid-arrival (spec §9, A1–A2) ----------
+for (const action of ['Dive into the net', 'Skip intro']) {
+  await b.send('Fetch.enable', { patterns: [{ urlPattern: '*clive-hologram.png*' }] })
+  const held = []
+  const hold = (m) => { if (m.method === 'Fetch.requestPaused') held.push(m.params.requestId) }
+  b.onEvent(hold)
+  await b.send('Network.setCacheDisabled', { cacheDisabled: true })
+  await open({ gate: true })
+  g = await b.evaluate(`(async () => {
+    const d = ${GATE}
+    const booting = !!d?.hasAttribute('data-booting')
+    let stage = false, canvas = false
+    new MutationObserver(() => { if (d.dataset.stage) stage = true; if (document.querySelector('canvas')) canvas = true }).observe(document.body, { subtree: true, attributes: true, childList: true });
+    ${gateButton(action)}.click()
+    await ${untilGateGone}
+    return { booting, stage, canvas, leftovers: ${leftovers}, focus: document.activeElement.id }
+  })()`)
+  for (const id of held) await b.send('Fetch.continueRequest', { requestId: id }).catch(() => {})
+  await b.send('Fetch.disable')
+  await b.send('Network.setCacheDisabled', { cacheDisabled: false })
+  check(`${action} while booting closes plainly and leaves nothing`, g.booting && !g.stage && !g.canvas && g.leftovers.length === 0 && g.focus === 'main', JSON.stringify(g))
+}
+
+await open({ gate: true, design: 'pixel' })
+g = await b.evaluate(`(async () => {
+  ;[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to Cyberpunk').click()
+  await ${untilArrived}
+  await new Promise((r) => setTimeout(r, 200))
+  const d = ${GATE}
+  const reached = new Promise((res) => { const t = performance.now(); (function poll() { if (d.dataset.stage === 'align' || performance.now() - t > 4000) res(); else setTimeout(poll, 5) })() });
+  ${gateButton('Dive into the net')}.click()
+  await reached
+  const name = document.getElementById('gate-name')
+  return { stage: d.dataset.stage, copies: document.querySelectorAll('[data-reconstruct]').length, nameInline: name.style.opacity, lines: [...d.querySelector('[data-identity-name]').children].slice(0, 3).map((l) => l.style.opacity) }
+})()`)
+check('Dive mid-arrival settles the text at once', g.stage === 'align' && g.copies === 0 && g.lines.every((o) => o === ''), JSON.stringify(g))
+
 // ---------- Gate refinement: final-review fixes ----------
 // A hero that is partly on screen (under the 50% docking line) stays visible through a mid-page release.
 await open({ gate: false })
@@ -592,12 +632,14 @@ await b.media([])
 await open({ gate: true, design: 'pixel' })
 g = await b.evaluate(`(async () => {
   [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to Cyberpunk').click()
+  await ${untilArrived}
   await new Promise((r) => setTimeout(r, 120))
-  const swing = ${GATE}.querySelector('[data-identity-portrait] img').parentElement;
+  const swing = ${GATE}.querySelector('[data-identity-portrait] img').parentElement
+  const running = swing.getAnimations().length;
   ${gateButton('Dive into the net')}.click()
-  return { states: swing.getAnimations().map((a) => a.playState) }
+  return { running, states: swing.getAnimations().map((a) => a.playState) }
 })()`)
-check('dive during the swing-in samples the settled photo', g.states.every((x) => x === 'finished'), JSON.stringify(g))
+check('dive during the swing-in samples the settled photo', g.running > 0 && g.states.length > 0 && g.states.every((x) => x === 'finished'), JSON.stringify(g))
 
 // Hidden gate controls cannot take focus during the dissolve.
 await open({ gate: true })

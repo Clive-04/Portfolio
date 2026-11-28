@@ -284,6 +284,15 @@
   initial-value: 0px;
 }
 
+/*
+ * No scrolling inside the gate while a dive beat runs: the zoom scales the stage past the dialog's edges, and
+ * scrollbars appearing mid-zoom (classic Windows scrollbars) would shift the card away from the shard's path.
+ * The scroll position is kept.
+ */
+.dialog[data-stage] {
+  overflow: hidden;
+}
+
 .dialog[data-aperture]::backdrop {
   background: transparent;
 }
