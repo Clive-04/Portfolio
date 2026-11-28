@@ -13,6 +13,8 @@ interface IdentityCardProps {
   roleId?: string
   /** Swing in and build the scanlines once (the gate's arrival). */
   materialize?: boolean
+  /** When the arrival's text reconstruction starts, in ms after `materialize` turns on. */
+  textDelay?: number
   /** Extra content under the name block (the hero's headline and buttons). */
   children?: ReactNode
 }
@@ -24,7 +26,7 @@ interface IdentityCardProps {
  * Shared by the entry gate and the hero, so the gate's card can re-form
  * into the hero (spec G3/G5). Renders only in Cyberpunk; Pixel never uses it.
  */
-export function IdentityCard({ variant, name, roleId, materialize = false, children }: IdentityCardProps) {
+export function IdentityCard({ variant, name, roleId, materialize = false, textDelay = 500, children }: IdentityCardProps) {
   const tiltRef = useRef<HTMLDivElement>(null)
   const nameRef = useRef<HTMLDivElement>(null)
   usePointerTilt(tiltRef)
@@ -36,9 +38,16 @@ export function IdentityCard({ variant, name, roleId, materialize = false, child
     if (!materialize || !block) return
     const controller = new AbortController()
     const lines = [...block.children].slice(0, 3) as HTMLElement[]
-    void reconstruct(lines, { signal: controller.signal, delay: 500, host: block.closest('dialog') ?? undefined })
-    return () => controller.abort()
-  }, [materialize])
+    void reconstruct(lines, { signal: controller.signal, delay: textDelay, host: block.closest('dialog') ?? undefined })
+    // The gate's dive settles the arrival at once (a Dive pressed mid-arrival never moves half-built lines).
+    const card = block.parentElement
+    const settle = () => controller.abort()
+    card?.addEventListener('identity:settle', settle)
+    return () => {
+      card?.removeEventListener('identity:settle', settle)
+      controller.abort()
+    }
+  }, [materialize, textDelay])
   const photo = profile.hologram
   if (!photo) return null
 

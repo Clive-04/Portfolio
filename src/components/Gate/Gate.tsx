@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { CYBER_PROFILE_TAG } from '../../content/cyberpunk'
 import { profile } from '../../content/profile'
 import { getSessionStorage, markGateSeen, readGateSeen, shouldShowGate } from '../../lib/gate'
+import { settleWithin } from '../../lib/settle'
 import { usePreferences } from '../../lib/usePreferences'
 import { IdentityCard } from '../IdentityCard/IdentityCard'
 import { runDive } from './dive'
@@ -14,6 +15,10 @@ type Phase = 'closed' | 'open' | 'diving' | 'closing'
 
 /** The fade the gate uses to leave (matches `.dialog[data-phase="closing"]` in Gate.module.css). */
 const FADE_MS = 200
+/** The longest the gate waits for the photo and display font before arriving anyway (spec §9, A1). */
+const READY_MAX_MS = 2500
+/** The card's text reconstructs once the portrait has landed (spec §9, A2). */
+const TEXT_DELAY_MS = 1300
 
 const root = () => document.documentElement
 
@@ -31,6 +36,9 @@ function gateAllowed(): boolean {
 export function Gate() {
   const { design, setDesign } = usePreferences()
   const [phase, setPhase] = useState<Phase>('closed')
+  /** False while the gate boots: the photo and display font are still loading, so nothing arrives over an empty frame. */
+  const [ready, setReady] = useState(false)
+  const readyRef = useRef(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const diveRef = useRef<HTMLButtonElement>(null)
   /** Where focus goes back to on close: the control that opened the gate, if any. */
@@ -73,6 +81,29 @@ export function Gate() {
     diveRef.current?.focus()
   }, [phase])
 
+  // Boot: hold the arrival until the photo is decoded and the display font is loaded, at most READY_MAX_MS.
+  useEffect(() => {
+    if (phase === 'closed') {
+      readyRef.current = false
+      setReady(false)
+      return
+    }
+    if (phase !== 'open' || readyRef.current) return
+    let live = true
+    const img = dialogRef.current?.querySelector<HTMLImageElement>('[data-identity-portrait] img')
+    const waits: Promise<unknown>[] = []
+    if (img) waits.push(img.decode())
+    if (document.fonts?.load) waits.push(document.fonts.load('800 1em "Chakra Petch UI"'))
+    void settleWithin(waits, READY_MAX_MS).then(() => {
+      if (!live) return
+      readyRef.current = true
+      setReady(true)
+    })
+    return () => {
+      live = false
+    }
+  }, [phase])
+
   useEffect(
     () => () => {
       window.clearTimeout(fadeTimer.current)
@@ -110,8 +141,9 @@ export function Gate() {
       nameFrom,
       nameTo: document.querySelector<HTMLElement>('main [data-identity-name]'),
       shard: shardRef.current && socket ? { el: shardRef.current, socket } : null,
-      // Reduced motion and Windows High Contrast (an opaque sheet the particles can't show through) get the plain fade.
-      reducedMotion: !!window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches,
+      // Reduced motion, Windows High Contrast (an opaque sheet the particles can't show through), and a Dive
+      // pressed while the gate is still booting (nothing has arrived to dissolve) get the plain fade.
+      reducedMotion: !readyRef.current || !!window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches,
       signal: controller.signal,
       // Synchronous, so the gate is gone in the same frame its last visible pieces are removed.
       close: () => flushSync(finish),
@@ -156,6 +188,7 @@ export function Gate() {
       ref={dialogRef}
       className={styles.dialog}
       data-phase={phase}
+      data-booting={ready ? undefined : ''}
       aria-labelledby="gate-name"
       aria-describedby="gate-role"
       onClose={() => {
@@ -182,10 +215,15 @@ export function Gate() {
           </button>
         </header>
 
+        {/* Shown only while booting; decorative (the dialog is labelled by the name). */}
+        <p className={styles.boot} data-gate-boot aria-hidden="true">
+          Establishing link…
+        </p>
         <div className={styles.stage}>
           <IdentityCard
             variant="gate"
-            materialize
+            materialize={ready}
+            textDelay={TEXT_DELAY_MS}
             roleId="gate-role"
             name={
               <p id="gate-name" className={styles.name}>

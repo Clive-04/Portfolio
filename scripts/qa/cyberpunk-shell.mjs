@@ -355,7 +355,7 @@ g = await b.evaluate(`(async () => {
   ;[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to Cyberpunk').click()
   await new Promise((r) => setTimeout(r, 250))
   const early = [...${GATE}.querySelector('[data-identity-name]').children].slice(0, 3).map((l) => getComputedStyle(l).opacity)
-  await new Promise((r) => setTimeout(r, 1550))
+  await new Promise((r) => setTimeout(r, 3250))
   const lines = [...${GATE}.querySelector('[data-identity-name]').children]
   return { ...log, early, left: document.querySelectorAll('[data-reconstruct]').length, opacities: lines.map((l) => getComputedStyle(l).opacity), inline: lines.map((l) => l.style.opacity) }
 })()`)
@@ -458,6 +458,48 @@ g = await b.evaluate(`(async () => {
   return { ms: Math.round(performance.now() - t), leftovers: ${leftovers} }
 })()`)
 check('hidden-tab dive still completes', g.ms < 6000 && g.leftovers.length === 0, JSON.stringify(g))
+
+// ---------- Gate: first load (spec §9, A1–A2) ----------
+// A cold, throttled first visit, instrumented before any page script runs.
+{
+  const probe = await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    window.__arrive = { bootWhileBooting: false, bootAfterSwing: null }
+    const t = window.__arrive, mark = (k) => (t[k] ??= Math.round(performance.now()))
+    const watch = () => {
+      const d = document.querySelector('dialog[aria-labelledby="gate-name"]')
+      const img = d?.querySelector('[data-identity-portrait] img')
+      if (img && !img.__w) { img.__w = 1; if (img.complete && img.naturalWidth) mark('photoReady'); else img.addEventListener('load', () => mark('photoReady')) }
+      const swing = img?.parentElement
+      if (swing && !swing.__w) { swing.__w = 1; swing.addEventListener('animationstart', () => { mark('swingStart'); t.swingMs = parseFloat(getComputedStyle(swing).animationDuration) * 1000 }) }
+      if (document.querySelector('[data-reconstruct]')) mark('textStart')
+      const boot = d?.querySelector('[data-gate-boot]')
+      const bootShown = !!boot && boot.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      if (bootShown && d.hasAttribute('data-booting')) t.bootWhileBooting = true
+      if (t.swingStart && performance.now() > t.swingStart + 400 && t.bootAfterSwing === null) t.bootAfterSwing = bootShown
+      requestAnimationFrame(watch)
+    }
+    requestAnimationFrame(watch)
+  ` })
+  await b.size(1280, 800, false)
+  await b.send('Page.navigate', { url: URL })
+  await sleep(500)
+  await b.evaluate(`localStorage.clear(); localStorage.setItem('portfolio:sound-prompt-dismissed','true'); localStorage.setItem('portfolio:design','classic'); sessionStorage.clear()`)
+  // Hold only the photo for 1.5 s (under the 2.5 s cap), so it deterministically arrives after the gate has mounted.
+  await b.send('Network.enable')
+  await b.send('Network.setCacheDisabled', { cacheDisabled: true })
+  await b.send('Fetch.enable', { patterns: [{ urlPattern: '*clive-hologram.png*' }] })
+  b.onEvent((m) => {
+    if (m.method === 'Fetch.requestPaused') setTimeout(() => b.send('Fetch.continueRequest', { requestId: m.params.requestId }).catch(() => {}), 1500)
+  })
+  await b.send('Page.navigate', { url: URL })
+  const arrive = await b.evaluate(`new Promise((r) => { const t0 = performance.now(); (function poll() { const a = window.__arrive; if ((a?.textStart && a.bootAfterSwing !== null) || performance.now() - t0 > 20000) r(a); else setTimeout(poll, 100) })() })`)
+  await b.send('Fetch.disable')
+  await b.send('Network.setCacheDisabled', { cacheDisabled: false })
+  await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: probe.identifier })
+  check('arrival waits for the photo', arrive.swingStart >= arrive.photoReady, JSON.stringify(arrive))
+  check('boot line shows until ready', arrive.bootWhileBooting && arrive.bootAfterSwing === false, JSON.stringify(arrive))
+  check('arrival is slow enough to see', arrive.swingMs >= 1500 && arrive.textStart - arrive.swingStart >= 1200, JSON.stringify(arrive))
+}
 
 // ---------- Gate refinement: final-review fixes ----------
 // A hero that is partly on screen (under the 50% docking line) stays visible through a mid-page release.

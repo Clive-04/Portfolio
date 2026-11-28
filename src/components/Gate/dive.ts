@@ -254,8 +254,9 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
     return 'aborted'
   }
 
-  // Diving mid swing-in: settle the arrival first, so the points come from the upright photo.
+  // Diving mid-arrival: settle it first, so the points come from the upright photo and no line is half-built.
   gatePortrait.getAnimations({ subtree: true }).forEach((a) => a.finish())
+  nameFrom.parentElement?.dispatchEvent(new Event('identity:settle'))
   const heroCard = heroPortrait?.parentElement ?? null
   const canDock = !!heroCard && shouldDock(heroCard.getBoundingClientRect(), window.innerHeight)
   const sample = reducedMotion ? null : samplePortrait(portrait)

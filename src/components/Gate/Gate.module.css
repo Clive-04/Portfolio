@@ -84,6 +84,49 @@
   color: var(--cp-structure);
 }
 
+/* Booting: the card waits hidden for its photo and font; a single status line holds the screen. */
+.boot {
+  display: none;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  text-align: center;
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+  color: var(--cp-data);
+  pointer-events: none;
+}
+
+.dialog[data-booting] .boot {
+  display: block;
+}
+
+.dialog[data-booting] .stage {
+  visibility: hidden;
+}
+
+/* Once arrived, the Dive port lights up once to draw the eye (no loop). */
+.dialog:not([data-booting]):not([data-stage]) .port {
+  animation: gate-port-wake 700ms ease-out 2200ms both;
+}
+
+@keyframes gate-port-wake {
+  40% {
+    border-color: var(--cp-data);
+    background: rgb(0 240 255 / 0.35);
+    box-shadow: 0 0 14px rgb(0 240 255 / 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog .port {
+    animation: none;
+  }
+}
+
 .stage {
   display: grid;
   align-content: center;

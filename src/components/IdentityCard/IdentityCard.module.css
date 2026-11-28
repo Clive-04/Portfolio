@@ -158,11 +158,12 @@
 /* ---------- Arrival (gate): swing in once and build the scanlines top-down ---------- */
 
 .card[data-materialize] .swing {
-  animation: identity-swing 1.2s var(--cp-ease-glide) both;
+  /* An even ease, so the projection visibly unfolds across the whole 1.6 s (a glide ease front-loads it). */
+  animation: identity-swing 1.6s cubic-bezier(0.45, 0, 0.25, 1) both;
 }
 
 .card[data-materialize] .scanlines {
-  animation: identity-scan 1.2s var(--cp-ease-glide) both;
+  animation: identity-scan 1.6s cubic-bezier(0.45, 0, 0.25, 1) both;
 }
 
 /* Reduced motion: the card is simply there, legible from the first frame (spec 5.3). */
@@ -172,10 +173,23 @@
   }
 }
 
+/* Projects up from a single scanline, then swings round to face the visitor (spec §9, A2). */
 @keyframes identity-swing {
-  from {
+  0% {
     opacity: 0;
     transform: rotateY(-35deg);
+    clip-path: inset(49% 0 49% 0);
+  }
+
+  25% {
+    opacity: 0.75;
+    clip-path: inset(0 0 0 0);
+  }
+
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg);
+    clip-path: inset(0 0 0 0);
   }
 }
 
