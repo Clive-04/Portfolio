@@ -265,5 +265,9 @@
 
 .dialog[data-stage="dissolve"] :is(.header, .dive, .socket, .shard) {
   opacity: 0;
-  transition: opacity 240ms ease-out;
+  /* Hidden for real once faded, so focus can never land on a control nobody can see. */
+  visibility: hidden;
+  transition:
+    opacity 240ms ease-out,
+    visibility 0s 240ms;
 }

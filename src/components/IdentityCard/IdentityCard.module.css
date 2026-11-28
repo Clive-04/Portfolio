@@ -150,6 +150,13 @@
   animation: identity-text 0.4s ease-out 0.5s both;
 }
 
+/* Reduced motion: the card is simply there, legible from the first frame (spec 5.3). */
+@media (prefers-reduced-motion: reduce) {
+  .card[data-materialize] :is(.swing, .scanlines, .nameBlock) {
+    animation: none;
+  }
+}
+
 @keyframes identity-swing {
   from {
     opacity: 0;

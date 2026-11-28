@@ -303,6 +303,48 @@ await open({ gate: true })
 g = await b.evaluate(`(async () => { delete Document.prototype.startViewTransition; ${gateButton('Dive into the net')}.click(); await ${waitGateGone}; await new Promise((r) => setTimeout(r, 1200)); return { vt: typeof document.startViewTransition, portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('main [data-identity-name]')).opacity, ...${gateState} } })()`)
 check('no view transitions: reform still completes', g.vt === 'undefined' && !g.dialog && !g.canvas && g.portrait === '1' && g.name === '1', JSON.stringify(g))
 
+// ---------- Gate: final-review fixes ----------
+// The dive's page-wide View Transition rules stay on until the transition has finished.
+await open({ gate: true })
+g = await b.evaluate(`(async () => {
+  const start = document.startViewTransition.bind(document)
+  let done = null, removed = null, seen = false
+  document.startViewTransition = (cb) => { const t = start(cb); t.finished.then(() => (done = performance.now())); return t }
+  new MutationObserver(() => { const on = 'dive' in document.documentElement.dataset; if (on) seen = true; else if (seen && removed === null) removed = performance.now() }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-dive'] });
+  ${gateButton('Dive into the net')}.click()
+  await new Promise((r) => setTimeout(r, 3500))
+  return { seen, done, removed, ok: done !== null && removed !== null && removed >= done }
+})()`)
+check('dive keeps its transition styles until the View Transition ends', g.ok, JSON.stringify(g))
+
+// Diving during the swing-in samples the upright photo: the swing is finished first.
+await open({ gate: true, design: 'pixel' })
+g = await b.evaluate(`(async () => {
+  [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to Cyberpunk').click()
+  await new Promise((r) => setTimeout(r, 120))
+  const swing = ${GATE}.querySelector('[data-identity-portrait] img').parentElement;
+  ${gateButton('Dive into the net')}.click()
+  return { states: swing.getAnimations().map((a) => a.playState) }
+})()`)
+check('dive during the swing-in samples the settled photo', g.states.every((x) => x === 'finished'), JSON.stringify(g))
+
+// Hidden gate controls cannot take focus during the dissolve.
+await open({ gate: true })
+g = await b.evaluate(`(async () => {
+  const pixel = ${gateButton('Switch to Pixel')};
+  ${gateButton('Dive into the net')}.click()
+  await new Promise((r) => setTimeout(r, 800))
+  return { visibility: getComputedStyle(pixel).visibility }
+})()`)
+check('dissolve: hidden gate controls are not focusable', g.visibility === 'hidden', JSON.stringify(g))
+
+// Reduced motion: the gate's name block is legible from the first frame (no delayed fade-in).
+await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+await open({ gate: true })
+g = await b.evaluate(`(() => { const n = ${GATE}.querySelector('[data-identity-name]'), cs = getComputedStyle(n); return { animation: cs.animationName, delay: cs.animationDelay } })()`)
+check('reduced motion: gate text shows instantly', g.animation === 'none', JSON.stringify(g))
+await b.media([])
+
 // ---------- Entry gate: the pre-paint cover can never trap the page ----------
 // theme-init.js still runs (it sets data-gate="pending"), but the app bundle is
 // blocked, so React never opens the gate. In dev, Vite loads CSS through that

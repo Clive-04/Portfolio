@@ -166,6 +166,8 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
   const gatePortrait = portrait.closest<HTMLElement>('[data-identity-portrait]')
   const heroCard = heroPortrait?.parentElement ?? null
   const canDock = !!heroCard && shouldDock(heroCard.getBoundingClientRect(), window.innerHeight)
+  // Diving mid swing-in: settle the arrival first, so the points come from the upright photo.
+  gatePortrait?.getAnimations({ subtree: true }).forEach((a) => a.finish())
   const sample = reducedMotion ? null : samplePortrait(portrait)
   const layer = sample ? createLayer() : null
   const steps = planDive(reducedMotion, canDock, !!layer)
@@ -275,6 +277,8 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
     }
   }
   document.documentElement.dataset.dive = ''
+  // The transition's own animations end a few frames after the points; its page-wide styles must outlast it.
+  let transitionDone: Promise<void> = Promise.resolve()
   if (nameSwapMode(supportsViewTransition) === 'morph' && nameTo) {
     setPartNames(nameFrom, true)
     const transition = document.startViewTransition(() => {
@@ -282,7 +286,7 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
       setPartNames(nameTo, true)
       revealHero()
     })
-    transition.finished.catch(() => undefined)
+    transitionDone = Promise.race([transition.finished.then(() => undefined, () => undefined), wait(REFORM_MS + 600, signal)])
   } else {
     close()
     revealHero()
@@ -297,6 +301,7 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
     draw(ctx, xs, ys, t < 0.6 ? 0.95 : 0.95 * (1 - (t - 0.6) / 0.4))
   })
   await portraitIn
+  await transitionDone
   if (signal.aborted) return aborted()
   cleanup()
   return 'reformed'
