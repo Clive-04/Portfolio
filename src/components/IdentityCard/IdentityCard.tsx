@@ -47,9 +47,12 @@ export function IdentityCard({ variant, name, roleId, materialize = false, child
       <div className={styles.portrait} data-identity-portrait>
         <div ref={tiltRef} className={styles.tilt}>
           <div className={styles.swing}>
-            <span className={styles.glow} aria-hidden="true" />
-            <span className={styles.frame} aria-hidden="true" />
+            <span className={styles.glow} data-holo="glow" aria-hidden="true" />
+            <span className={styles.frame} data-holo="frame" aria-hidden="true" />
+            {/* The frame powered up: the gate's dive lights it bottom to top (spec §8.2). */}
+            <span className={styles.frameLit} data-holo="frame-lit" aria-hidden="true" />
             <img
+              data-holo="photo"
               className={styles.photo}
               src={photo.src}
               alt={photo.alt}
@@ -57,10 +60,10 @@ export function IdentityCard({ variant, name, roleId, materialize = false, child
               height={photo.height}
               decoding="async"
             />
-            <span className={styles.scanlines} aria-hidden="true" />
+            <span className={styles.scanlines} data-holo="scan" aria-hidden="true" />
           </div>
         </div>
-        <span className={styles.floor} aria-hidden="true" />
+        <span className={styles.floor} data-holo="floor" aria-hidden="true" />
       </div>
       <div ref={nameRef} className={styles.nameBlock} data-identity-name>
         {name}

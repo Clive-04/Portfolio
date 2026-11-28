@@ -12,7 +12,7 @@ export function Shard({ className, ref }: { className?: string; ref?: Ref<SVGSVG
       <path d="M0 0H32L40 8V16H6L0 10Z" style={{ fill: 'var(--cp-action)' }} />
       <path d="M8 4H28L31 7H8Z" style={{ fill: 'var(--cp-on-action)' }} opacity="0.55" />
       {/* Contacts along the bottom edge. */}
-      <g style={{ fill: 'var(--cp-structure)' }}>
+      <g data-shard-contacts style={{ fill: 'var(--cp-structure)' }}>
         <rect x="10" y="11" width="3" height="5" />
         <rect x="16" y="11" width="3" height="5" />
         <rect x="22" y="11" width="3" height="5" />

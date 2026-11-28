@@ -301,7 +301,7 @@ await b.media([])
 
 await open({ gate: true })
 g = await b.evaluate(`(async () => { delete Document.prototype.startViewTransition; ${gateButton('Dive into the net')}.click(); await ${waitGateGone}; await new Promise((r) => setTimeout(r, 1200)); return { vt: typeof document.startViewTransition, portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('main [data-identity-name]')).opacity, ...${gateState} } })()`)
-check('no view transitions: reform still completes', g.vt === 'undefined' && !g.dialog && !g.canvas && g.portrait === '1' && g.name === '1', JSON.stringify(g))
+check('reform completes in every browser (no View Transitions)', g.vt === 'undefined' && !g.dialog && !g.canvas && g.portrait === '1' && g.name === '1', JSON.stringify(g))
 
 // ---------- Gate refinement (spec §8): hierarchy and name ----------
 for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
@@ -363,20 +363,103 @@ check('reconstruction holds lines until acquired', g.early.every((o) => o === '0
 check('reconstruction never rewrites real text', g.copies >= 3 && g.visibleCopies === 0 && g.textMutations === 0, JSON.stringify(g))
 check('reconstruction settles', g.left === 0 && g.opacities.every((o) => o === '1') && g.inline.every((o) => o === ''), JSON.stringify(g))
 
-// ---------- Gate: final-review fixes ----------
-// The dive's page-wide View Transition rules stay on until the transition has finished.
+// ---------- Gate refinement: neural insertion and handoff (spec §8.2) ----------
+const STAGES = ['eject', 'align', 'insert', 'locked', 'pulse', 'dissolve', 'handoff', 'landing']
+// Records each beat the dialog announces, with geometry at the two beats the spec pins down.
+const recordStages = `(() => {
+  const d = ${GATE}; window.__stages = []
+  new MutationObserver(() => {
+    const stage = d.dataset.stage, last = window.__stages.at(-1)
+    if (!stage || stage === last?.stage) return
+    const e = { stage }
+    if (stage === 'insert') {
+      const s = d.querySelector('[data-gate-shard-flight]').getBoundingClientRect(), k = d.querySelector('[data-gate-socket]').getBoundingClientRect()
+      Object.assign(e, { dx: Math.abs(s.left + s.width / 2 - (k.left + k.width / 2)), shardBottom: s.bottom, socketTop: k.top })
+    }
+    if (stage === 'landing') {
+      const a = document.getElementById('gate-name').getBoundingClientRect(), range = document.createRange()
+      range.selectNodeContents(document.querySelector('#hero-heading [aria-hidden]'))
+      const h = range.getBoundingClientRect()
+      Object.assign(e, { nameDx: Math.abs(a.left + a.width / 2 - (h.left + h.width / 2)), nameDy: Math.abs(a.top + a.height / 2 - (h.top + h.height / 2)) })
+    }
+    window.__stages.push(e)
+  }).observe(d, { attributes: true, attributeFilter: ['data-stage'] })
+})()`
+// Everything the dive may add, listed if any of it is still there.
+const leftovers = `(() => {
+  const out = []
+  if (${GATE}) out.push('dialog')
+  if (document.querySelector('canvas')) out.push('canvas')
+  if (document.querySelector('[data-reconstruct]')) out.push('copies')
+  if (document.querySelector('[data-gate-trace]')) out.push('trace')
+  for (const a of ['gate', 'dive', 'stage']) if (a in document.documentElement.dataset) out.push('html data-' + a)
+  const parts = [...document.querySelectorAll('main [data-identity-portrait], main [data-identity-name], main [data-identity-name] > *, main h1')]
+  for (const el of parts) {
+    for (const prop of ['opacity', 'transform', 'clip-path', 'view-transition-name', 'visibility']) if (el.style.getPropertyValue(prop)) out.push(prop + ' on ' + (el.id || el.tagName))
+    if (getComputedStyle(el).opacity !== '1') out.push('hidden ' + (el.id || el.tagName))
+  }
+  return out
+})()`
+const untilGateGone = `new Promise((r) => { const t = performance.now(); (function poll() { if (!${GATE} || performance.now() - t > 6000) setTimeout(r, 900); else setTimeout(poll, 30) })() })`
+
+for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
+  await open({ gate: true, width, height, mobile })
+  await b.evaluate(recordStages)
+  // Continuity: every animation frame shows identity text somewhere (gate line, reconstruction copy, or hero line).
+  g = await b.evaluate(`(async () => {
+    const seen = (el) => !!el && el.isConnected && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    let frames = 0, blank = 0, running = true
+    ;(function sample() {
+      if (!running) return
+      frames++
+      const any = seen(document.getElementById('gate-name')) || [...document.querySelectorAll('[data-reconstruct]')].some(seen) || seen(document.getElementById('hero-heading'))
+      if (!any) blank++
+      requestAnimationFrame(sample)
+    })();
+    ${gateButton('Dive into the net')}.click()
+    await ${untilGateGone}
+    running = false
+    return { frames, blank, stages: window.__stages, leftovers: ${leftovers}, focus: document.activeElement.id }
+  })()`)
+  const at = (name) => g.stages.find((x) => x.stage === name) ?? {}
+  if (width === 1280) {
+    check('insertion completes before the dissolve', g.stages.map((x) => x.stage).join(',') === STAGES.join(','), g.stages.map((x) => x.stage).join(','))
+    check('shard aligns before inserting', at('insert').dx <= 1 && at('insert').shardBottom <= at('insert').socketTop, JSON.stringify(at('insert')))
+    check('no blank frame between gate and hero', g.frames > 30 && g.blank === 0, JSON.stringify({ frames: g.frames, blank: g.blank }))
+    check('dive leaves nothing behind', g.leftovers.length === 0 && g.focus === 'main', JSON.stringify({ leftovers: g.leftovers, focus: g.focus }))
+  }
+  check(`handoff lands on the hero lines (${width}px)`, at('landing').nameDx <= 2 && at('landing').nameDy <= 2, JSON.stringify(at('landing')))
+}
+
+// Skip (Esc) at every beat: the gate closes at once and leaves nothing behind.
+const skipped = []
+for (const stage of STAGES) {
+  await open({ gate: true })
+  const r = await b.evaluate(`(async () => {
+    const d = ${GATE}
+    const reached = new Promise((res) => { const t = performance.now(); (function poll() { if (d.dataset.stage === '${stage}' || performance.now() - t > 5000) res(d.dataset.stage); else setTimeout(poll, 5) })() });
+    ${gateButton('Dive into the net')}.click()
+    const got = await reached
+    d.dispatchEvent(new Event('cancel', { cancelable: true }))
+    await new Promise((res) => setTimeout(res, 700))
+    return { stage: '${stage}', got, leftovers: ${leftovers}, focus: document.activeElement.id }
+  })()`)
+  if (r.got !== stage || r.leftovers.length || r.focus !== 'main') skipped.push(r)
+}
+check('skip at every stage leaves nothing behind', skipped.length === 0, JSON.stringify(skipped))
+
+// Hidden tab: no animation frames at all; the timer backups still finish the dive.
 await open({ gate: true })
 g = await b.evaluate(`(async () => {
-  const start = document.startViewTransition.bind(document)
-  let done = null, removed = null, seen = false
-  document.startViewTransition = (cb) => { const t = start(cb); t.finished.then(() => (done = performance.now())); return t }
-  new MutationObserver(() => { const on = 'dive' in document.documentElement.dataset; if (on) seen = true; else if (seen && removed === null) removed = performance.now() }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-dive'] });
+  window.requestAnimationFrame = () => 0
+  const t = performance.now();
   ${gateButton('Dive into the net')}.click()
-  await new Promise((r) => setTimeout(r, 3500))
-  return { seen, done, removed, ok: done !== null && removed !== null && removed >= done }
+  await ${untilGateGone}
+  return { ms: Math.round(performance.now() - t), leftovers: ${leftovers} }
 })()`)
-check('dive keeps its transition styles until the View Transition ends', g.ok, JSON.stringify(g))
+check('hidden-tab dive still completes', g.ms < 6000 && g.leftovers.length === 0, JSON.stringify(g))
 
+// ---------- Gate: final-review fixes ----------
 // Diving during the swing-in samples the upright photo: the swing is finished first.
 await open({ gate: true, design: 'pixel' })
 g = await b.evaluate(`(async () => {

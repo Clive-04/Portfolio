@@ -16,12 +16,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   color: var(--cp-text-primary);
-  background-color: var(--cp-surface-page);
-  background-image:
-    radial-gradient(ellipse 40% 45% at 50% 38%, rgb(0 240 255 / 0.12), transparent),
-    var(--cp-scanlines),
-    var(--cp-grid);
-  background-size: auto, auto, var(--cp-grid-size), var(--cp-grid-size);
+  /* The backdrop is drawn by .veil, so the dive can open a hole in it. */
+  background: transparent;
   opacity: 1;
   transition: opacity 200ms ease-out;
 }
@@ -41,7 +37,23 @@
   }
 }
 
+/* The gate's backdrop, behind everything in the dialog (canvas and traces sit above it, the card above them). */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-color: var(--cp-surface-page);
+  background-image:
+    radial-gradient(ellipse 40% 45% at 50% 38%, rgb(0 240 255 / 0.12), transparent),
+    var(--cp-scanlines),
+    var(--cp-grid);
+  background-size: auto, auto, var(--cp-grid-size), var(--cp-grid-size);
+  pointer-events: none;
+}
+
 .inner {
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-rows: auto 1fr auto;
   gap: var(--space-6);
@@ -240,16 +252,25 @@
   }
 }
 
-/* ---------- The dive (Task 5; dive.ts drives it) ---------- */
+/* ---------- The dive: neural insertion and handoff (spec §8.2; dive.ts drives it, data-stage names the beat) ---------- */
 
-/* The shard waits hidden; dive.ts places it on the Dive button and flies it into the socket. */
-.shard {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 1;
-  opacity: 0;
-  pointer-events: none;
+/* The opening the page appears through: a registered length so it can animate. Without @property it simply opens at once. */
+@property --gate-aperture {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.dialog[data-aperture]::backdrop {
+  background: transparent;
+}
+
+.dialog[data-aperture] .veil {
+  mask-image: radial-gradient(
+    circle at var(--gate-ax, 50%) var(--gate-ay, 50%),
+    transparent var(--gate-aperture),
+    #000 calc(var(--gate-aperture) + 80px)
+  );
 }
 
 .socket[data-lit] {
@@ -261,26 +282,16 @@
 }
 
 /*
- * Dissolve: the gate turns see-through so the page and the points (drawn on a
- * canvas below the dialog) show through. The name block stays for the glide
- * into the hero; Skip stays so the dive can still be stopped.
+ * Controls step back as the beats advance. Each is hidden for real once faded,
+ * so focus can never land on a control nobody can see. Skip stays until the
+ * handoff (dive.ts fades it then); Esc works throughout.
  */
-.dialog[data-stage="dissolve"] {
-  background-color: transparent;
-  background-image: none;
-  transition: background-color 400ms ease-out;
-}
-
-.dialog[data-stage="dissolve"]::backdrop {
-  background: transparent;
-  transition: background 400ms ease-out;
-}
-
-.dialog[data-stage="dissolve"] :is(.header, .dive, .socket, .shard) {
+.dialog[data-stage] .header,
+.dialog:is([data-stage="pulse"], [data-stage="dissolve"], [data-stage="release"], [data-stage="handoff"], [data-stage="landing"]) .dive,
+.dialog:is([data-stage="dissolve"], [data-stage="release"], [data-stage="handoff"], [data-stage="landing"]) :is(.socket, [data-gate-shard-flight]) {
   opacity: 0;
-  /* Hidden for real once faded, so focus can never land on a control nobody can see. */
   visibility: hidden;
   transition:
-    opacity 240ms ease-out,
-    visibility 0s 240ms;
+    opacity 200ms ease-out,
+    visibility 0s 200ms;
 }

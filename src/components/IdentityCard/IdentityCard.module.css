@@ -88,6 +88,25 @@
   pointer-events: none;
 }
 
+/* The same brackets at full power, hidden until the dive lights them (clip-path opens bottom to top). */
+.frameLit {
+  position: absolute;
+  inset: -12px;
+  background:
+    linear-gradient(var(--cp-data), var(--cp-data)) top left / 22px 2px,
+    linear-gradient(var(--cp-data), var(--cp-data)) top left / 2px 22px,
+    linear-gradient(var(--cp-data), var(--cp-data)) top right / 22px 2px,
+    linear-gradient(var(--cp-data), var(--cp-data)) top right / 2px 22px,
+    linear-gradient(var(--cp-data), var(--cp-data)) bottom left / 22px 2px,
+    linear-gradient(var(--cp-data), var(--cp-data)) bottom left / 2px 22px,
+    linear-gradient(var(--cp-data), var(--cp-data)) bottom right / 22px 2px,
+    linear-gradient(var(--cp-data), var(--cp-data)) bottom right / 2px 22px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 6px rgb(0 240 255 / 0.8));
+  clip-path: inset(100% 0 0 0);
+  pointer-events: none;
+}
+
 /* Soft floor light under the figure. */
 .floor {
   position: absolute;
@@ -175,7 +194,8 @@
 
   .glow,
   .scanlines,
-  .floor {
+  .floor,
+  .frameLit {
     display: none;
   }
 }

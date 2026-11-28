@@ -91,7 +91,7 @@ export function Gate() {
     else document.getElementById('main')?.focus({ preventScroll: true })
   }, [])
 
-  /** Shard, dissolve, then reform into the hero (or fade where they are), per spec 5.3. */
+  /** Neural insertion and handoff into the hero (or a release in place mid-page), per spec §8.2. */
   const dive = useCallback(() => {
     // A ref, not `phase`: two clicks in one tick both see phase "open" before React re-renders.
     if (diveAbort.current) return
@@ -109,11 +109,10 @@ export function Gate() {
       heroPortrait: document.querySelector<HTMLElement>('main [data-identity-portrait]'),
       nameFrom,
       nameTo: document.querySelector<HTMLElement>('main [data-identity-name]'),
-      shard: shardRef.current && diveRef.current && socket ? { el: shardRef.current, from: diveRef.current, to: socket } : null,
+      shard: shardRef.current && socket ? { el: shardRef.current, socket } : null,
       reducedMotion: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-      supportsViewTransition: typeof document.startViewTransition === 'function',
       signal: controller.signal,
-      // Synchronous, so a View Transition snapshots the page with the gate already gone.
+      // Synchronous, so the gate is gone in the same frame its last visible pieces are removed.
       close: () => flushSync(finish),
     }).finally(() => {
       if (diveAbort.current === controller) diveAbort.current = null
@@ -170,6 +169,8 @@ export function Gate() {
         closeGate('skip')
       }}
     >
+      {/* The gate's backdrop; the dive opens it from the card outward to reveal the page (spec §8.2). */}
+      <div className={styles.veil} data-gate-veil aria-hidden="true" />
       <div className={styles.inner}>
         <header className={styles.header}>
           <p className={styles.tag} aria-hidden="true">
@@ -192,10 +193,9 @@ export function Gate() {
             }
           />
           <span className={styles.socket} data-gate-socket aria-hidden="true" />
-          <Shard ref={shardRef} className={styles.shard} />
         </div>
 
-        <div className={styles.actions}>
+        <div className={styles.actions} data-gate-controls>
           <button
             ref={diveRef}
             type="button"
@@ -205,7 +205,7 @@ export function Gate() {
           >
             {/* The shard rides in the button's port until the dive ejects it (spec §8.2). */}
             <span className={styles.port} data-gate-port aria-hidden="true">
-              <Shard className={styles.portShard} />
+              <Shard ref={shardRef} className={styles.portShard} />
             </span>
             Dive into the net
           </button>

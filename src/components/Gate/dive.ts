@@ -1,11 +1,24 @@
 /**
- * The gate's dive (spec 5.3): the shard docks into the socket, the hologram
- * breaks into points sampled from the photo's real pixels, and the points
- * either stream into the hero portrait (reform) or fade where they are.
- * React-free: Gate.tsx passes the elements in and gets the outcome back.
+ * The gate's dive: neural insertion and handoff (spec §8.2).
+ *
+ *   eject → align → insert → locked → pulse → dissolve → handoff → landing
+ *
+ * The shard lifts out of the Dive button, lines up over the socket, and locks
+ * in; the power pulse runs up the card and triggers the dissolve; the page is
+ * revealed through an opening around the card while the frame and identity
+ * lines travel to their hero positions and the points stream into the hero
+ * portrait; the hero lines then reconstruct where the gate lines landed.
+ * Mid-page, the gate releases in place instead. React-free: Gate.tsx passes
+ * the elements and gets the outcome back.
+ *
+ * Every temporary change (inline styles, attributes, added elements) is
+ * recorded in one undo list, which runs on every exit, so nothing is left
+ * behind after completion or a stop at any beat.
  */
 import { shouldDock } from '../../lib/gate.ts'
 import { particleBudget, samplePoints } from '../../lib/particles.ts'
+import { reconstruct } from '../IdentityCard/reconstruct.ts'
+import { apertureRadius, handoffDelta, shardPath, textScale, type Rect } from './choreography.ts'
 
 export type DiveStep = 'eject' | 'align' | 'insert' | 'pulse' | 'dissolve' | 'handoff' | 'landing' | 'release' | 'fade'
 export type DiveResult = 'reformed' | 'dissolved' | 'faded' | 'aborted'
@@ -28,46 +41,42 @@ export interface DiveOptions {
   /** The gate's name block and the hero's (both `[data-identity-name]`). */
   nameFrom: HTMLElement
   nameTo: HTMLElement | null
-  /** The shard, the button it leaves from, and the socket it docks into. Null skips the shard. */
-  shard: { el: Element; from: HTMLElement; to: HTMLElement } | null
+  /** The shard in the Dive button's port, and the socket it locks into. Null skips the insertion. */
+  shard: { el: Element; socket: HTMLElement } | null
   reducedMotion: boolean
-  supportsViewTransition: boolean
   signal: AbortSignal
-  /** Removes the gate right now (synchronously, so a View Transition can snapshot the result). */
+  /** Removes the gate right now (synchronously). */
   close: () => void
 }
 
-const SHARD_MS = 450
-const DISSOLVE_MS = 1000
-const REFORM_MS = 600
-const FADE_POINTS_MS = 300
+// Beat lengths (ms), spec §8.2.
+const EJECT_MS = 150
+const ALIGN_MS = 180
+const ALIGN_HOLD_MS = 70
+const INSERT_MS = 160
+const LOCK_MS = 40
+const LOCKED_MS = 120
+const TRACE_MS = 180
+const PULSE_MS = 320
+const DISSOLVE_LEAD_MS = 200
+const HANDOFF_MS = 1100
+const POINTS_OUT_MS = 260
+const SCAN_IN_MS = 240
+const RELEASE_MS = 320
 const FADE_MS = 200
 /** Seeded, so the same points appear on every dive (and in tests). */
 const SEED = 0x0c11e04
-
-/** The pieces of the name block that glide into the hero one by one, so each keeps its own size. */
-const NAME_PARTS = ['name', 'role', 'status'] as const
-
-/** The name line (the block's first child), then the role and status lines. */
-function namePart(block: HTMLElement, part: (typeof NAME_PARTS)[number]): HTMLElement | null {
-  return part === 'name' ? (block.firstElementChild as HTMLElement | null) : block.querySelector<HTMLElement>(`[data-identity-part="${part}"]`)
-}
-
-function setPartNames(block: HTMLElement | null, on: boolean) {
-  if (!block) return
-  for (const part of NAME_PARTS) {
-    const el = namePart(block, part)
-    if (on) el?.style.setProperty('view-transition-name', `identity-${part}`)
-    else el?.style.removeProperty('view-transition-name')
-  }
-}
+/** Extra time every wait allows before its timer backup takes over. */
+const BACKUP_MS = 250
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
+const HANDOFF_EASE = 'cubic-bezier(0.65, 0, 0.35, 1)'
 
 /** Waits `ms`, or less if the dive is aborted. */
 function wait(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
+    if (signal.aborted) return resolve()
     const timer = window.setTimeout(resolve, ms)
     signal.addEventListener('abort', () => (window.clearTimeout(timer), resolve()), { once: true })
   })
@@ -81,14 +90,18 @@ function tween(ms: number, signal: AbortSignal, frame: (t: number) => void): Pro
   return new Promise((resolve) => {
     const start = performance.now()
     let raf = 0
+    let done = false
     const end = () => {
+      if (done) return
+      done = true
       cancelAnimationFrame(raf)
       window.clearTimeout(backup)
       resolve()
     }
-    const backup = window.setTimeout(() => (frame(1), end()), ms + 250)
+    const backup = window.setTimeout(() => (frame(1), end()), ms + BACKUP_MS)
     signal.addEventListener('abort', end, { once: true })
     const step = (now: number) => {
+      if (done) return
       const t = Math.min(1, (now - start) / ms)
       frame(t)
       if (t < 1 && !signal.aborted) raf = requestAnimationFrame(step)
@@ -99,14 +112,26 @@ function tween(ms: number, signal: AbortSignal, frame: (t: number) => void): Pro
 }
 
 /** A Web Animation that also settles if the tab stops painting or the dive is aborted. */
-function play(el: Element, keyframes: Keyframe[], ms: number, signal: AbortSignal, easing = 'ease-out'): Promise<void> {
-  const animation = el.animate(keyframes, { duration: ms, easing, fill: 'forwards' })
-  return Promise.race([animation.finished.then(() => undefined, () => undefined), wait(ms + 250, signal)])
+function play(el: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions & { duration: number }, signal: AbortSignal): Promise<void> {
+  const animation = el.animate(keyframes, { fill: 'forwards', ...options })
+  const total = options.duration + Number(options.delay ?? 0)
+  return Promise.race([animation.finished.then(() => undefined, () => undefined), wait(total + BACKUP_MS, signal)])
+}
+
+const rectOf = (r: DOMRect): Rect => ({ left: r.left, top: r.top, width: r.width, height: r.height })
+
+/** The box of an element's visible text (an h1's letters, not its full-width block; screen-reader-only text skipped). */
+function textRect(el: HTMLElement): Rect {
+  const target = el.querySelector<HTMLElement>(':scope > [aria-hidden="true"]') ?? el
+  const range = document.createRange()
+  range.selectNodeContents(target)
+  const r = range.getBoundingClientRect()
+  return r.width > 0 ? rectOf(r) : rectOf(el.getBoundingClientRect())
 }
 
 /** The photo's opaque pixels as viewport points, or null if the canvas can't read it. */
-function samplePortrait(img: HTMLImageElement): { xs: Float32Array; ys: Float32Array; rect: DOMRect } | null {
-  const rect = img.getBoundingClientRect()
+function samplePortrait(img: HTMLImageElement): { xs: Float32Array; ys: Float32Array; rect: Rect } | null {
+  const rect = rectOf(img.getBoundingClientRect())
   const w = Math.round(rect.width)
   const h = Math.round(rect.height)
   if (!img.complete || img.naturalWidth === 0 || w === 0 || h === 0) return null
@@ -132,8 +157,8 @@ function samplePortrait(img: HTMLImageElement): { xs: Float32Array; ys: Float32A
   }
 }
 
-/** A fixed, full-viewport canvas outside the dialog, so it keeps drawing while the gate closes. */
-function createLayer(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
+/** A fixed, full-viewport particle canvas inside the gate (above its veil, below its card). */
+function createLayer(host: HTMLElement): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
@@ -142,9 +167,9 @@ function createLayer(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext
   canvas.height = Math.round(window.innerHeight * dpr)
   canvas.setAttribute('aria-hidden', 'true')
   canvas.dataset.diveLayer = ''
-  Object.assign(canvas.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', zIndex: '2147483646', pointerEvents: 'none' })
+  Object.assign(canvas.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', zIndex: '1', pointerEvents: 'none' })
   ctx.scale(dpr, dpr)
-  document.body.append(canvas)
+  host.append(canvas)
   return { canvas, ctx }
 }
 
@@ -158,69 +183,180 @@ function draw(ctx: CanvasRenderingContext2D, xs: Float32Array, ys: Float32Array,
   for (let i = 0; i < xs.length; i += 8) ctx.fillRect(xs[i], ys[i], 1.6, 1.6)
 }
 
+/** A thin circuit trace (decorative SVG) from each end of the socket, out past the card, and up into the frame's bottom corners. */
+function drawTraces(host: HTMLElement, socket: Rect, frame: Rect, block: Rect): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  svg.setAttribute('aria-hidden', 'true')
+  svg.dataset.gateTrace = ''
+  Object.assign(svg.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', zIndex: '1', pointerEvents: 'none', overflow: 'visible' })
+  const y = socket.top + socket.height / 2
+  const fy = frame.top + frame.height
+  const outL = Math.max(8, Math.min(frame.left, block.left) - 16)
+  const outR = Math.min(window.innerWidth - 8, Math.max(frame.left + frame.width, block.left + block.width) + 16)
+  const routes = [
+    [socket.left, y, outL, y, outL, fy, frame.left, fy],
+    [socket.left + socket.width, y, outR, y, outR, fy, frame.left + frame.width, fy],
+  ]
+  for (const r of routes) {
+    const line = document.createElementNS(ns, 'polyline')
+    line.setAttribute('points', `${r[0]},${r[1]} ${r[2]},${r[3]} ${r[4]},${r[5]} ${r[6]},${r[7]}`)
+    Object.assign(line.style, { fill: 'none', stroke: 'var(--cp-data)', strokeWidth: '1.5', filter: 'drop-shadow(0 0 4px rgb(0 240 255 / 0.8))' })
+    svg.append(line)
+  }
+  host.append(svg)
+  return svg
+}
+
 /** Runs the dive and resolves with how it ended. The gate is always closed (or about to be) afterward. */
 export async function runDive(opts: DiveOptions): Promise<DiveResult> {
-  const { portrait, heroPortrait, nameFrom, nameTo, shard, reducedMotion, supportsViewTransition, signal, close } = opts
+  const { portrait, heroPortrait, nameFrom, nameTo, shard, reducedMotion, signal, close } = opts
   const dialog = portrait.closest('dialog')
   const gatePortrait = portrait.closest<HTMLElement>('[data-identity-portrait]')
-  const heroCard = heroPortrait?.parentElement ?? null
-  const canDock = !!heroCard && shouldDock(heroCard.getBoundingClientRect(), window.innerHeight)
-  // Diving mid swing-in: settle the arrival first, so the points come from the upright photo.
-  gatePortrait?.getAnimations({ subtree: true }).forEach((a) => a.finish())
-  const sample = reducedMotion ? null : samplePortrait(portrait)
-  const layer = sample ? createLayer() : null
-  const steps = planDive(reducedMotion, canDock, !!layer)
-
-  const cleanup = () => {
-    layer?.canvas.remove()
-    heroPortrait?.getAnimations().forEach((a) => a.cancel())
-    heroPortrait?.style.removeProperty('opacity')
-    nameTo?.style.removeProperty('opacity')
-    setPartNames(nameFrom, false)
-    setPartNames(nameTo, false)
-    delete document.documentElement.dataset.dive
-  }
-  const aborted = () => {
-    cleanup()
-    return 'aborted' as const
-  }
-
-  if (steps[0] === 'fade') {
-    layer?.canvas.remove()
-    if (dialog) await play(dialog, [{ opacity: 1 }, { opacity: 0 }], FADE_MS, signal)
-    if (signal.aborted) return aborted()
+  if (!dialog || !gatePortrait) {
     close()
     return 'faded'
   }
 
-  // Both checked above: planDive returns 'fade' whenever there is no canvas.
-  const { xs, ys, rect } = sample!
-  const { ctx } = layer!
-
-  // 1. Shard: slides from the Dive button into the socket, which lights up.
-  if (shard) {
-    const a = shard.from.getBoundingClientRect()
-    const b = shard.to.getBoundingClientRect()
-    const dx = b.left + b.width / 2 - (a.left + a.width / 2)
-    const dy = b.top + b.height / 2 - (a.top + a.height / 2)
-    const el = shard.el as HTMLElement
-    Object.assign(el.style, { left: `${a.left + a.width / 2}px`, top: `${a.top + a.height / 2}px` })
-    el.dataset.flying = ''
-    await play(el, [{ transform: 'translate(-50%, -50%) scale(1.4)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translate(calc(${dx}px - 50%), calc(${dy}px - 50%)) scale(1)`, opacity: 1 }], SHARD_MS, signal, 'cubic-bezier(0.22, 1, 0.36, 1)')
-    if (signal.aborted) return aborted()
-    shard.to.dataset.lit = ''
+  // Every temporary change registers how to undo itself here.
+  const undo: Array<() => void> = []
+  const cleanup = () => {
+    while (undo.length) undo.pop()!()
+  }
+  const setStyle = (el: HTMLElement | SVGElement, prop: string, value: string) => {
+    const before = el.style.getPropertyValue(prop)
+    el.style.setProperty(prop, value)
+    undo.push(() => (before ? el.style.setProperty(prop, before) : el.style.removeProperty(prop)))
+  }
+  const stage = (name: string) => {
+    dialog.dataset.stage = name
+  }
+  undo.push(() => delete dialog.dataset.stage)
+  const aborted = (): DiveResult => {
+    cleanup()
+    return 'aborted'
   }
 
-  // 2. Dissolve: the points replace the portrait, scatter with a sideways drift, and the gate turns see-through.
-  // The hero's portrait and name block wait hidden, so the gate's copy never sits on top of them.
-  heroPortrait?.style.setProperty('opacity', '0')
-  nameTo?.style.setProperty('opacity', '0')
-  // Drop the shard's held end frame, so the gate's own styles hide it with the rest of the controls.
-  shard?.el.getAnimations().forEach((a) => a.cancel())
-  if (gatePortrait) gatePortrait.style.visibility = 'hidden'
-  if (dialog) dialog.dataset.stage = 'dissolve'
-  const cx = rect.left + rect.width / 2
-  const cy = rect.top + rect.height / 2
+  // Diving mid swing-in: settle the arrival first, so the points come from the upright photo.
+  gatePortrait.getAnimations({ subtree: true }).forEach((a) => a.finish())
+  const heroCard = heroPortrait?.parentElement ?? null
+  const canDock = !!heroCard && shouldDock(heroCard.getBoundingClientRect(), window.innerHeight)
+  const sample = reducedMotion ? null : samplePortrait(portrait)
+  const layer = sample ? createLayer(dialog) : null
+  if (layer) undo.push(() => layer.canvas.remove())
+  const steps = planDive(reducedMotion, canDock, !!layer)
+
+  if (steps[0] === 'fade') {
+    await play(dialog, [{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS }, signal)
+    if (signal.aborted) return aborted()
+    cleanup()
+    close()
+    return 'faded'
+  }
+  const { xs, ys, rect: photoRect } = sample!
+  const { ctx } = layer!
+
+  // ---------- 1–3. Eject, align, insert and lock ----------
+  if (shard) {
+    const source = shard.el as SVGSVGElement
+    const start = rectOf(source.getBoundingClientRect())
+    const socket = rectOf(shard.socket.getBoundingClientRect())
+    const path = shardPath(start, socket, start)
+    // Fly a copy: the Dive button's glow filter would trap a fixed-position child inside the button.
+    const flight = source.cloneNode(true) as SVGSVGElement
+    flight.removeAttribute('data-gate-shard')
+    flight.dataset.gateShardFlight = ''
+    Object.assign(flight.style, { position: 'fixed', left: `${start.left}px`, top: `${start.top}px`, width: `${start.width}px`, height: `${start.height}px`, margin: '0', zIndex: '3', pointerEvents: 'none' })
+    dialog.append(flight)
+    undo.push(() => flight.remove())
+    setStyle(source, 'visibility', 'hidden')
+    const at = (p: { x: number; y: number }, extra = '') => `translate(${p.x - start.left}px, ${p.y - start.top}px) ${extra}`
+
+    stage('eject')
+    await play(flight, [{ transform: at({ x: start.left, y: start.top }) }, { transform: at(path.eject, 'rotate(-14deg) scale(1.08)') }], { duration: EJECT_MS, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }, signal)
+    if (signal.aborted) return aborted()
+
+    stage('align')
+    await play(flight, [{ transform: at(path.eject, 'rotate(-14deg) scale(1.08)') }, { transform: at(path.align, 'rotate(0deg) scale(1)') }], { duration: ALIGN_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }, signal)
+    // Hold, visibly lined up over the socket, before it goes in.
+    await wait(ALIGN_HOLD_MS, signal)
+    if (signal.aborted) return aborted()
+
+    stage('insert')
+    const overshoot = { x: path.seated.x, y: path.seated.y + 1 }
+    await play(flight, [{ transform: at(path.align) }, { transform: at(overshoot) }], { duration: INSERT_MS, easing: 'cubic-bezier(0.05, 0.7, 0.1, 1)' }, signal)
+    await play(flight, [{ transform: at(overshoot) }, { transform: at(path.seated) }], { duration: LOCK_MS, easing: 'steps(1, end)' }, signal)
+    if (signal.aborted) return aborted()
+
+    stage('locked')
+    shard.socket.dataset.lit = ''
+    undo.push(() => delete shard.socket.dataset.lit)
+    const contacts = flight.querySelector('[data-shard-contacts]')
+    if (contacts) void play(contacts, [{ fill: '#ffffff' }, { fill: 'rgb(0 240 255)' }], { duration: LOCKED_MS, easing: 'ease-out' }, signal)
+    void play(shard.socket, [{ boxShadow: '0 0 0 0 rgb(0 240 255 / 0.9)' }, { boxShadow: '0 0 18px 6px rgb(0 240 255 / 0)' }], { duration: LOCKED_MS * 2, easing: 'ease-out' }, signal)
+    undo.push(() => shard.socket.getAnimations().forEach((a) => a.cancel()))
+    await wait(LOCKED_MS, signal)
+    if (signal.aborted) return aborted()
+  }
+
+  // ---------- 4. Power pulse: traces climb the card, the frame lights bottom to top, a scan sweeps the portrait ----------
+  stage('pulse')
+  const frameRect = rectOf(gatePortrait.getBoundingClientRect())
+  let traces: SVGSVGElement | null = null
+  if (shard) {
+    traces = drawTraces(dialog, rectOf(shard.socket.getBoundingClientRect()), frameRect, rectOf(nameFrom.getBoundingClientRect()))
+    const drawn = traces
+    undo.push(() => drawn.remove())
+    for (const line of drawn.querySelectorAll('polyline')) {
+      const length = line.getTotalLength()
+      line.style.strokeDasharray = `${length}`
+      void play(line, [{ strokeDashoffset: `${length}` }, { strokeDashoffset: '0' }], { duration: TRACE_MS, easing: 'ease-in' }, signal)
+    }
+  }
+  const lit = gatePortrait.querySelector<HTMLElement>('[data-holo="frame-lit"]')
+  if (lit) {
+    void play(lit, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 140, delay: TRACE_MS - 60, easing: 'ease-out' }, signal)
+    undo.push(() => lit.getAnimations().forEach((a) => a.cancel()))
+  }
+  const sweep = document.createElement('div')
+  sweep.dataset.gateTrace = ''
+  sweep.setAttribute('aria-hidden', 'true')
+  Object.assign(sweep.style, {
+    position: 'fixed', left: `${photoRect.left}px`, top: `${photoRect.top}px`, width: `${photoRect.width}px`, height: '2px', zIndex: '3',
+    background: 'rgb(0 240 255)', boxShadow: '0 0 12px 2px rgb(0 240 255 / 0.7)', pointerEvents: 'none',
+  })
+  dialog.append(sweep)
+  undo.push(() => sweep.remove())
+  await play(sweep, [{ transform: 'translateY(0)' }, { transform: `translateY(${photoRect.height}px)` }], { duration: PULSE_MS - 60, delay: 60, easing: 'ease-in' }, signal)
+  sweep.remove()
+  if (signal.aborted) return aborted()
+
+  // ---------- 5. Dissolve: the photo breaks into points; the page appears through an opening around the card ----------
+  stage('dissolve')
+  // The power has gone into the card: the traces drain away.
+  if (traces) void play(traces, [{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: 'ease-out' }, signal)
+  for (const holo of gatePortrait.querySelectorAll<HTMLElement>('[data-holo="photo"], [data-holo="glow"], [data-holo="scan"], [data-holo="floor"]')) setStyle(holo, 'visibility', 'hidden')
+  // The hero's portrait and lines wait hidden until the landing, so the gate's copies never sit on top of them.
+  // (Once the landing starts, the reconstruction owns the lines' visibility; the undo below must not fight it.)
+  const heroLines = nameTo ? ([...nameTo.children] as HTMLElement[]) : []
+  let landed = false
+  if (heroPortrait) setStyle(heroPortrait, 'opacity', '0')
+  for (const line of heroLines) {
+    line.style.opacity = '0'
+    undo.push(() => !landed && line.style.removeProperty('opacity'))
+  }
+  const cx = frameRect.left + frameRect.width / 2
+  const cy = frameRect.top + frameRect.height / 2
+  setStyle(dialog, '--gate-ax', `${cx}px`)
+  setStyle(dialog, '--gate-ay', `${cy}px`)
+  dialog.dataset.aperture = ''
+  undo.push(() => delete dialog.dataset.aperture)
+  const veil = dialog.querySelector<HTMLElement>('[data-gate-veil]')
+  if (veil) {
+    void play(veil, [{ '--gate-aperture': '0px' }, { '--gate-aperture': `${apertureRadius(cx, cy, window.innerWidth, window.innerHeight)}px` }], { duration: 760, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }, signal)
+    undo.push(() => veil.getAnimations().forEach((a) => a.cancel()))
+  }
+
   const n = xs.length
   const sx = Float32Array.from(xs)
   const sy = Float32Array.from(ys)
@@ -233,75 +369,121 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
     vy[i] = (sy[i] - cy) * 0.25 * jitter
   }
   const drift = Math.min(160, window.innerWidth * 0.12)
-  await tween(DISSOLVE_MS, signal, (t) => {
-    const e = easeOut(t)
-    for (let i = 0; i < n; i++) {
-      xs[i] = sx[i] + vx[i] * e + drift * t * t
-      ys[i] = sy[i] + vy[i] * e
-    }
-    draw(ctx, xs, ys, 0.95)
-  })
-  if (signal.aborted) return aborted()
+  const scatter = (u: number, i: number): [number, number] => {
+    const e = easeOut(Math.min(1, u))
+    return [sx[i] + vx[i] * e + drift * u * u, sy[i] + vy[i] * e]
+  }
 
-  // 3a. Mid-page: the points fade where they are and the gate closes; the scroll position never changes.
-  if (!steps.includes('handoff') || !heroPortrait) {
-    const fading = dialog ? play(dialog, [{ opacity: 1 }, { opacity: 0 }], FADE_POINTS_MS, signal) : Promise.resolve()
-    await tween(FADE_POINTS_MS, signal, (t) => draw(ctx, xs, ys, 0.95 * (1 - t)))
-    await fading
+  // ---------- 5b. Mid-page: release in place; the scroll position never changes ----------
+  if (!steps.includes('handoff') || !heroPortrait || !nameTo) {
+    stage('release')
+    void play(nameFrom, [{ opacity: 1 }, { opacity: 0 }], { duration: RELEASE_MS, delay: 300, easing: 'ease-in' }, signal)
+    void play(gatePortrait, [{ opacity: 1 }, { opacity: 0 }], { duration: RELEASE_MS, delay: 300, easing: 'ease-in' }, signal)
+    const total = 700 + RELEASE_MS
+    await tween(total, signal, (t) => {
+      const u = (t * total) / 1000
+      for (let i = 0; i < n; i++) [xs[i], ys[i]] = scatter(u, i)
+      draw(ctx, xs, ys, t < 0.6 ? 0.95 : 0.95 * (1 - (t - 0.6) / 0.4))
+    })
     if (signal.aborted) return aborted()
-    close()
     cleanup()
+    close()
     return 'dissolved'
   }
 
-  // 3b. Reform: the points stream into the hero portrait while it fades in, and the name block glides down.
-  const target = heroPortrait.getBoundingClientRect()
-  const fx = Float32Array.from(xs)
-  const fy = Float32Array.from(ys)
+  // The scatter starts at once; the handoff joins it shortly after.
+  let scatterT = 0
+  const scatterFor = tween(DISSOLVE_LEAD_MS, signal, (t) => {
+    scatterT = (t * DISSOLVE_LEAD_MS) / 1000
+    for (let i = 0; i < n; i++) [xs[i], ys[i]] = scatter(scatterT, i)
+    draw(ctx, xs, ys, 0.95)
+  })
+  await scatterFor
+  if (signal.aborted) return aborted()
+
+  // ---------- 6. Handoff: frame and identity lines travel to their hero positions; the points stream into the hero portrait ----------
+  stage('handoff')
+  // Fonts settle before measuring, so the lines aim at their real landing spots (bounded: never hold the dive up).
+  if (document.fonts?.ready) await Promise.race([document.fonts.ready, wait(300, signal)])
+  if (signal.aborted) return aborted()
+
+  const pairs: Array<{ from: HTMLElement; to: HTMLElement; text: boolean }> = []
+  const gateName = nameFrom.firstElementChild as HTMLElement | null
+  const heroName = nameTo.firstElementChild as HTMLElement | null
+  if (gateName && heroName) pairs.push({ from: gateName, to: heroName, text: true })
+  for (const part of ['role', 'status']) {
+    const from = nameFrom.querySelector<HTMLElement>(`[data-identity-part="${part}"]`)
+    const to = nameTo.querySelector<HTMLElement>(`[data-identity-part="${part}"]`)
+    if (from && to) pairs.push({ from, to, text: part === 'role' })
+  }
+  const heroFrame = rectOf(heroPortrait.getBoundingClientRect())
+  const heroPhoto = rectOf((heroPortrait.querySelector('img') ?? heroPortrait).getBoundingClientRect())
+  const moves = [
+    { el: gatePortrait, delta: handoffDelta(frameRect, heroFrame, heroFrame.height / frameRect.height) },
+    ...pairs.map(({ from, to, text }) => {
+      const a = text ? textRect(from) : rectOf(from.getBoundingClientRect())
+      const b = text ? textRect(to) : rectOf(to.getBoundingClientRect())
+      const fontScale = textScale(parseFloat(getComputedStyle(from).fontSize), parseFloat(getComputedStyle(to).fontSize))
+      // A line that wraps in the hero (the name on phones) is never scaled wider than the hero's text box.
+      const scale = text ? Math.min(fontScale, b.width / a.width) : b.height / a.height
+      return { el: from, delta: handoffDelta(a, b, Number.isFinite(scale) && scale > 0 ? scale : 1) }
+    }),
+  ]
+  const travel = moves.map(({ el, delta }) =>
+    play(el, [{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${delta.dx}px, ${delta.dy}px) scale(${delta.scale})` }], { duration: HANDOFF_MS, easing: HANDOFF_EASE }, signal),
+  )
+  for (const { el } of moves) undo.push(() => el.getAnimations().forEach((a) => a.cancel()))
+  // The remaining controls fade with the handoff; Esc still stops it.
+  for (const ctl of dialog.querySelectorAll<HTMLElement>('[data-gate-controls]')) {
+    void play(ctl, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out' }, signal)
+    undo.push(() => ctl.getAnimations().forEach((a) => a.cancel()))
+  }
+
+  // The points keep scattering a little longer, then stream into the hero photo, mapped pixel for pixel.
   const tx = new Float32Array(n)
   const ty = new Float32Array(n)
   for (let i = 0; i < n; i++) {
-    tx[i] = target.left + ((sx[i] - rect.left) / rect.width) * target.width
-    ty[i] = target.top + ((sy[i] - rect.top) / rect.height) * target.height
+    tx[i] = heroPhoto.left + ((sx[i] - photoRect.left) / photoRect.width) * heroPhoto.width
+    ty[i] = heroPhoto.top + ((sy[i] - photoRect.top) / photoRect.height) * heroPhoto.height
   }
-  const portraitIn = play(heroPortrait, [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], REFORM_MS, signal)
-
-  // The name, role, and status glide into the hero's; its headline and buttons fade in after them.
-  const revealHero = () => {
-    if (!nameTo) return
-    nameTo.style.removeProperty('opacity')
-    for (const child of nameTo.children) {
-      if (NAME_PARTS.some((part) => namePart(nameTo, part) === child)) continue
-      child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration: REFORM_MS, easing: 'ease-out' })
-    }
-  }
-  document.documentElement.dataset.dive = ''
-  // The transition's own animations end a few frames after the points; its page-wide styles must outlast it.
-  let transitionDone: Promise<void> = Promise.resolve()
-  if (supportsViewTransition && nameTo) {
-    setPartNames(nameFrom, true)
-    const transition = document.startViewTransition(() => {
-      close()
-      setPartNames(nameTo, true)
-      revealHero()
-    })
-    transitionDone = Promise.race([transition.finished.then(() => undefined, () => undefined), wait(REFORM_MS + 600, signal)])
-  } else {
-    close()
-    revealHero()
-  }
-
-  await tween(REFORM_MS, signal, (t) => {
-    const e = easeInOut(t)
+  await tween(HANDOFF_MS, signal, (t) => {
+    const u = scatterT + (t * HANDOFF_MS) / 1000
+    const w = easeInOut(Math.min(1, t / 0.85))
     for (let i = 0; i < n; i++) {
-      xs[i] = fx[i] + (tx[i] - fx[i]) * e
-      ys[i] = fy[i] + (ty[i] - fy[i]) * e
+      const [px, py] = scatter(u, i)
+      xs[i] = px + (tx[i] - px) * w
+      ys[i] = py + (ty[i] - py) * w
     }
-    draw(ctx, xs, ys, t < 0.6 ? 0.95 : 0.95 * (1 - (t - 0.6) / 0.4))
+    draw(ctx, xs, ys, 0.95)
   })
-  await portraitIn
-  await transitionDone
+  await Promise.all(travel)
   if (signal.aborted) return aborted()
+
+  // ---------- 7. Landing: the hero portrait scans in under the arriving points; the hero lines reconstruct ----------
+  stage('landing')
+  heroPortrait.style.removeProperty('opacity')
+  void play(heroPortrait, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: SCAN_IN_MS, easing: 'ease-out' }, signal)
+  undo.push(() => heroPortrait.getAnimations().forEach((a) => a.cancel()))
+  // The copies take over exactly where the gate lines landed; from here the reconstruction owns the hero lines.
+  landed = true
+  for (const line of heroLines) line.style.removeProperty('opacity')
+  // Each gate line steps aside the moment its hero line's copies appear; the gate frame gives way to the hero portrait now.
+  const gateFor = new Map(pairs.map(({ from, to }) => [to, from]))
+  setStyle(gatePortrait, 'visibility', 'hidden')
+  const rebuilt = reconstruct(heroLines, {
+    signal,
+    stagger: 60,
+    scramble: (el) => el.tagName !== 'DIV',
+    onStart: (el) => {
+      const from = gateFor.get(el)
+      if (from) setStyle(from, 'visibility', 'hidden')
+    },
+  })
+  await tween(POINTS_OUT_MS, signal, (t) => draw(ctx, xs, ys, 0.95 * (1 - t)))
+  if (signal.aborted) return aborted()
+  // The gate is see-through by now and its copies are hidden: removing it changes nothing on screen.
   cleanup()
+  close()
+  await rebuilt
   return 'reformed'
 }

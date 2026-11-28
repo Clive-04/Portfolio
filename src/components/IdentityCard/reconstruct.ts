@@ -18,6 +18,8 @@ export interface ReconstructOptions {
   scramble?: (el: HTMLElement) => boolean
   /** Where the copies go: the gate passes its dialog (the top layer); the page uses <body>. */
   host?: HTMLElement
+  /** Called the moment a line's copies are on screen (the gate hides its own copy of that line then). */
+  onStart?: (el: HTMLElement, index: number) => void
 }
 
 /** Sideways offsets the three bands arrive with, in px. */
@@ -59,6 +61,12 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
 function copyOf(el: HTMLElement): HTMLElement {
   const copy = el.cloneNode(true) as HTMLElement
   copy.querySelectorAll('.visually-hidden').forEach((n) => n.remove())
+  // Text split into one box per letter (the hero name) becomes plain text in the copy: scrambled glyphs
+  // have different widths, and reflowing letter boxes would count as layout shift.
+  if (copy.querySelector('span span')) {
+    const flat = copy.textContent ?? ''
+    copy.replaceChildren(flat)
+  }
   for (const node of [copy, ...copy.querySelectorAll<HTMLElement>('*')]) {
     node.removeAttribute('id')
     for (const attr of [...node.attributes]) if (attr.name.startsWith('aria-')) node.removeAttribute(attr.name)
@@ -77,7 +85,7 @@ function textNodes(root: Node): Text[] {
 }
 
 /** Plays one line's reconstruction; resolves when the real line is visible again. */
-async function one(el: HTMLElement, index: number, scramble: boolean, host: HTMLElement, signal: AbortSignal, run: symbol) {
+async function one(el: HTMLElement, index: number, scramble: boolean, host: HTMLElement, signal: AbortSignal, run: symbol, onStart?: (el: HTMLElement, index: number) => void) {
   const rect = el.getBoundingClientRect()
   const layer = document.createElement('div')
   layer.dataset.reconstruct = ''
@@ -92,7 +100,8 @@ async function one(el: HTMLElement, index: number, scramble: boolean, host: HTML
     const bottom = 100 - ((b + 1) * 100) / BAND_OFFSETS.length
     Object.assign(band.style, {
       position: 'absolute', inset: '0', clipPath: `inset(${top}% 0 ${bottom}% 0)`,
-      transform: `translateX(${offset}px)`, opacity: '0',
+      // The first band shows at once, so a line is never blank between its hand-over and its reconstruction.
+      transform: `translateX(${offset}px)`, opacity: b === 0 ? '1' : '0',
     })
     const copy = copyOf(el)
     band.append(copy)
@@ -100,6 +109,7 @@ async function one(el: HTMLElement, index: number, scramble: boolean, host: HTML
     return { band, nodes: textNodes(copy).map((node) => ({ node, text: node.data })) }
   })
   host.append(layer)
+  onStart?.(el, index)
   try {
     // Bands arrive top to bottom.
     bands.forEach(({ band }, b) => band.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: b * BAND_GAP_MS, fill: 'forwards' }))
@@ -131,7 +141,7 @@ async function one(el: HTMLElement, index: number, scramble: boolean, host: HTML
  * this resolves, including after an abort. Reduced motion: does nothing.
  */
 export async function reconstruct(lines: HTMLElement[], opts: ReconstructOptions): Promise<void> {
-  const { signal, delay = 0, stagger = 70, scramble = () => true, host = document.body } = opts
+  const { signal, delay = 0, stagger = 70, scramble = () => true, host = document.body, onStart } = opts
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || signal.aborted) return
   const run = Symbol('reconstruct')
   for (const el of lines) {
@@ -144,7 +154,7 @@ export async function reconstruct(lines: HTMLElement[], opts: ReconstructOptions
     await Promise.all(
       lines.map(async (el, i) => {
         await wait(delay + i * stagger, signal)
-        if (!signal.aborted) await one(el, i, scramble(el), host, signal, run)
+        if (!signal.aborted) await one(el, i, scramble(el), host, signal, run, onStart)
       }),
     )
   } finally {
