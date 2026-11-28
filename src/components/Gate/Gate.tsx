@@ -93,6 +93,8 @@ export function Gate() {
 
   /** Shard, dissolve, then reform into the hero (or fade where they are), per spec 5.3. */
   const dive = useCallback(() => {
+    // A ref, not `phase`: two clicks in one tick both see phase "open" before React re-renders.
+    if (diveAbort.current) return
     const dialog = dialogRef.current
     const portrait = dialog?.querySelector<HTMLImageElement>('[data-identity-portrait] img')
     const nameFrom = dialog?.querySelector<HTMLElement>('[data-identity-name]')

@@ -214,6 +214,95 @@ await b.evaluate(`document.querySelector('footer a[href="#top"]').click(); new P
 const after = await b.evaluate(`document.querySelector('header nav [aria-current]')?.getAttribute('href') ?? null`)
 check('pixel: aria-current unchanged after Back to top (existing behavior, D11)', before !== null && after !== null, JSON.stringify({ before, after }))
 
+// ---------- Entry gate (Phase 3) ----------
+// Every load here starts with a cleared sessionStorage (open() clears it; gate: true leaves it unseen).
+const GATE = `document.querySelector('dialog[aria-labelledby="gate-name"]')`
+const gateButton = (text) => `[...${GATE}.querySelectorAll('button')].find((x) => x.textContent.trim() === '${text}')`
+const gateState = `({ open: !!${GATE}?.open, dialog: !!${GATE}, flag: sessionStorage.getItem('portfolio:gate-seen'), data: document.documentElement.dataset.gate ?? null, canvas: !!document.querySelector('canvas'), focus: document.activeElement === document.body ? 'body' : document.activeElement.id || document.activeElement.textContent.trim().slice(0, 40), y: Math.round(scrollY), design: document.documentElement.dataset.design })`
+const waitGateGone = `new Promise((r) => { const t = performance.now(); (function poll() { if (!${GATE} || performance.now() - t > 4000) setTimeout(r, 300); else setTimeout(poll, 30) })() })`
+
+await open({ gate: true })
+let g = await b.evaluate(gateState)
+const firstFocus = g.focus
+await b.evaluate(`${gateButton('Skip intro')}.click()`)
+await sleep(400)
+await b.send('Page.reload')
+await sleep(1800)
+const afterReload = await b.evaluate(gateState)
+check('gate shows once per session', g.open && firstFocus === 'Dive into the net' && !afterReload.dialog, JSON.stringify({ first: g, afterReload }))
+
+await open({ gate: true, hash: '#projects' })
+const deep = await b.evaluate(gateState)
+await open({ gate: true, design: 'pixel' })
+const pix = await b.evaluate(gateState)
+check('gate skipped for section links and in pixel', !deep.dialog && !pix.dialog, JSON.stringify({ deep, pix }))
+check('pixel never shows gate or cover', pix.data === null && !pix.dialog && pix.design === 'pixel', JSON.stringify(pix))
+
+await open({ gate: true })
+await b.key('Escape', 27)
+await sleep(500)
+g = await b.evaluate(gateState)
+await b.send('Page.reload')
+await sleep(1800)
+const reloadAfterSkip = await b.evaluate(gateState)
+check('esc and skip close and mark seen', !g.dialog && g.flag === '1' && g.focus === 'main' && g.y === 0 && g.data === null && !reloadAfterSkip.dialog, JSON.stringify({ g, reloadAfterSkip }))
+
+await open({ gate: true })
+await b.evaluate(`${gateButton('Switch to Pixel')}.click()`)
+await sleep(500)
+g = await b.evaluate(gateState)
+check('switch to pixel from the gate', g.design === 'pixel' && g.flag === '1' && !g.dialog && g.data === null, JSON.stringify(g))
+
+await open({ gate: true })
+await b.evaluate(`window.__shift = 0; new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__shift += e.value }).observe({ type: 'layout-shift' })`)
+await b.evaluate(`${gateButton('Dive into the net')}.click()`)
+await b.evaluate(waitGateGone)
+await sleep(1200)
+g = await b.evaluate(`({ ...${gateState}, portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('main [data-identity-name]')).opacity, shift: window.__shift })`)
+check('dive reforms in the hero', !g.dialog && !g.canvas && g.portrait === '1' && g.name === '1' && g.focus === 'main' && g.data === null, JSON.stringify(g))
+check('gate: no layout shift', g.shift < 0.01, `CLS ${g.shift.toFixed(4)}`)
+
+await open({ gate: true })
+await b.evaluate(`${gateButton('Skip intro')}.click()`)
+await scrollToId('skills')
+const yBefore = await b.evaluate(`Math.round(scrollY)`)
+await b.evaluate(`sessionStorage.clear(); history.scrollRestoration = 'auto'`)
+await b.send('Page.reload')
+await sleep(2000)
+const reopened = await b.evaluate(gateState)
+await b.evaluate(`${gateButton('Dive into the net')}.click()`)
+await b.evaluate(waitGateGone)
+g = await b.evaluate(gateState)
+check('reload mid-page: dive keeps scroll', reopened.open && !g.dialog && !g.canvas && Math.abs(g.y - yBefore) <= 2 && Math.abs(reopened.y - yBefore) <= 2, JSON.stringify({ yBefore, reopened: reopened.y, after: g.y }))
+
+await open({ gate: true, design: 'pixel' })
+await scrollToId('skills')
+await b.evaluate(`[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to Cyberpunk').focus(); document.activeElement.click(); new Promise((r) => setTimeout(r, 800))`)
+const switched = await b.evaluate(gateState)
+await b.evaluate(`${gateButton('Skip intro')}.click()`)
+await sleep(600)
+g = await b.evaluate(gateState)
+check('switching mid-page opens the gate and keeps scroll', switched.open && !g.dialog && g.y === switched.y && g.focus === 'Switch to Pixel', JSON.stringify({ switched, after: g }))
+
+await open({ gate: true })
+await b.evaluate(`(() => { const d = ${gateButton('Dive into the net')}; d.click(); d.click() })()`)
+await sleep(500)
+const midDive = await b.evaluate(gateState)
+await b.key('Escape', 27)
+await sleep(400)
+g = await b.evaluate(gateState)
+check('double dive and skip mid-dive leave no overlay', midDive.canvas && !g.canvas && !g.dialog && g.data === null, JSON.stringify({ midDive, after: g }))
+
+await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+await open({ gate: true })
+const reducedDive = await b.evaluate(`(async () => { let canvas = false; new MutationObserver(() => { if (document.querySelector('canvas')) canvas = true }).observe(document.body, { childList: true, subtree: true }); ${gateButton('Dive into the net')}.click(); await ${waitGateGone}; return { canvas, ...${gateState} } })()`)
+check('reduced motion: gate fades, no canvas', !reducedDive.canvas && !reducedDive.dialog && reducedDive.focus === 'main', JSON.stringify(reducedDive))
+await b.media([])
+
+await open({ gate: true })
+g = await b.evaluate(`(async () => { delete Document.prototype.startViewTransition; ${gateButton('Dive into the net')}.click(); await ${waitGateGone}; await new Promise((r) => setTimeout(r, 1200)); return { vt: typeof document.startViewTransition, portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('main [data-identity-name]')).opacity, ...${gateState} } })()`)
+check('no view transitions: reform still completes', g.vt === 'undefined' && !g.dialog && !g.canvas && g.portrait === '1' && g.name === '1', JSON.stringify(g))
+
 // ---------- Entry gate: the pre-paint cover can never trap the page ----------
 // theme-init.js still runs (it sets data-gate="pending"), but the app bundle is
 // blocked, so React never opens the gate. In dev, Vite loads CSS through that
