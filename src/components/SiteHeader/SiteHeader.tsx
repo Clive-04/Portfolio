@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
-import { CYBER_PROFILE_TAG } from '../../content/cyberpunk'
+import { CYBER_PROFILE_TAG, nodeCode } from '../../content/cyberpunk'
 import { sections, type SectionId } from '../../content/sections'
-import { isAtTop, scrollProgress } from '../../lib/syncNodes'
+import { currentNode, isAtTop, scrollProgress } from '../../lib/syncNodes'
 import { usePreferences } from '../../lib/usePreferences'
 import { DisplayControls } from '../DisplayControls/DisplayControls'
 import { PixelIcon } from '../PixelIcon/PixelIcon'
@@ -106,6 +106,22 @@ export function SiteHeader({ name }: SiteHeaderProps) {
     return () => observer.disconnect()
   }, [])
 
+  // Pixel keeps its existing behavior; Cyberpunk clears the current section on the hero (spec D11).
+  const currentId = isCyberpunk ? currentNode(activeId, atTop) : activeId
+
+  /** Cyberpunk menu row: "NODE 02 / GIG ARCHIVE / Projects". The node code is decorative. */
+  function nodeRow(position: number, cyber: string, label: string) {
+    return (
+      <>
+        <span className={styles.nodeCode} aria-hidden="true">
+          {nodeCode(position)}
+        </span>
+        <span className={styles.nodeCyber}>{cyber}</span>{' '}
+        <span className={styles.nodePlain}>{label}</span>
+      </>
+    )
+  }
+
   return (
     <header className={styles.header} data-scrolled={scrolled}>
       <a className={styles.skipLink} href="#main">
@@ -157,11 +173,17 @@ export function SiteHeader({ name }: SiteHeaderProps) {
                     className={styles.link}
                     href={`#${section.id}`}
                     data-icon={sectionIcons[section.id]}
-                    aria-current={activeId === section.id ? 'location' : undefined}
+                    aria-current={currentId === section.id ? 'location' : undefined}
                     onClick={() => setMenuOpen(false)}
                   >
-                    <PixelIcon name={sectionIcons[section.id]} size={32} className={styles.linkIcon} />
-                    {section.label}
+                    {isCyberpunk ? (
+                      nodeRow(index, section.cyber, section.label)
+                    ) : (
+                      <>
+                        <PixelIcon name={sectionIcons[section.id]} size={32} className={styles.linkIcon} />
+                        {section.label}
+                      </>
+                    )}
                   </a>
                 </li>
               ))}
@@ -170,14 +192,20 @@ export function SiteHeader({ name }: SiteHeaderProps) {
                   className={styles.cta}
                   href={`#${ctaSection.id}`}
                   data-icon={sectionIcons[ctaSection.id]}
-                  aria-current={activeId === ctaSection.id ? 'location' : undefined}
+                  aria-current={currentId === ctaSection.id ? 'location' : undefined}
                   onClick={() => setMenuOpen(false)}
                 >
-                  <PixelIcon name={sectionIcons[ctaSection.id]} size={32} className={styles.linkIcon} />
-                  {ctaSection.label}
-                  <span className={styles.ctaArrow} aria-hidden="true">
-                    →
-                  </span>
+                  {isCyberpunk ? (
+                    nodeRow(navLinks.length, ctaSection.cyber, ctaSection.label)
+                  ) : (
+                    <>
+                      <PixelIcon name={sectionIcons[ctaSection.id]} size={32} className={styles.linkIcon} />
+                      {ctaSection.label}
+                      <span className={styles.ctaArrow} aria-hidden="true">
+                        →
+                      </span>
+                    </>
+                  )}
                 </a>
               </li>
             </ul>

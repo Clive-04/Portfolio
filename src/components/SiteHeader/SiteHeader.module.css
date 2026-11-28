@@ -721,3 +721,90 @@
     display: none;
   }
 }
+
+/* ---------- Cyberpunk phone menu: node rows (below 56rem; spec 5.4) ---------- */
+
+.nodeCode,
+.nodeCyber,
+.nodePlain {
+  display: block;
+}
+
+@media (max-width: 55.99rem) {
+  :global(html[data-design="classic"]) .panel {
+    border-radius: 0;
+    border: 0;
+    border-top: 2px solid var(--cp-structure);
+    background: var(--cp-surface-panel);
+    box-shadow: var(--cp-shadow-hard);
+  }
+
+  :global(html[data-design="classic"]) .link,
+  :global(html[data-design="classic"]) .cta {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-left: 3px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--cp-text-primary);
+    box-shadow: none;
+    text-align: left;
+  }
+
+  :global(html[data-design="classic"]) .link:hover,
+  :global(html[data-design="classic"]) .cta:hover {
+    background: var(--cp-surface-raised);
+    color: var(--cp-text-primary);
+  }
+
+  :global(html[data-design="classic"]) .link[aria-current="location"],
+  :global(html[data-design="classic"]) .cta[aria-current="location"] {
+    border-left-color: var(--cp-action);
+    background: var(--cp-action-soft);
+  }
+
+  :global(html[data-design="classic"]) .nodeCode {
+    font-family: var(--cp-font-data);
+    font-size: 10px;
+    letter-spacing: var(--cp-tracking-telemetry);
+    color: var(--cp-structure);
+  }
+
+  :global(html[data-design="classic"]) .nodeCyber {
+    font-family: var(--cp-font-display);
+    font-size: var(--text-base);
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  :global(html[data-design="classic"]) .nodePlain {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--cp-text-muted);
+  }
+
+  :global(html[data-design="classic"]) .toggle {
+    border-radius: 0;
+    border-color: var(--cp-border-control);
+    font-family: var(--cp-font-display);
+    text-transform: uppercase;
+  }
+}
+
+/*
+ * Phones: the strip stays pinned at the top so the Menu button is always reachable
+ * (no dot line below 56rem). Wide screens keep it in flow; the dot line navigates there.
+ */
+@media (max-width: 55.99rem) {
+  :global(html[data-design="classic"]) .header,
+  :global(html[data-design="classic"]) .header[data-scrolled="true"] {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+}
