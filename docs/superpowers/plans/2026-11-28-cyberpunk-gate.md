@@ -518,3 +518,29 @@ The gate's arrival calls it on name, role, and status after the swing starts (ab
   - the ownership doc updated
   - the Run 26 vault note corrected, and a new dated note for this round
 - **Commit:** `docs(validation): record the shard and first-load refinement`
+
+### Task 15 (revised by §9.4): 3D neck-port insertion with zoom
+
+The previous Task 14 card-port checks and Task 15 beats are replaced.
+
+**Files:**
+- New: `src/components/Gate/Shard3D.tsx`
+- Changed: `Shard.tsx` (becomes the front-face art), `IdentityCard.tsx` (the neck port, gate variant only), `Gate.tsx` (the card jack removed), `Gate.module.css`, `IdentityCard.module.css`, `dive.ts`, `choreography.ts` (+ tests), and QA.
+
+**Changes:**
+- `shardPath` becomes `neckInsertPath(start, port, shard)`:
+  - `align` is level with the port, with the contact edge 10 px short of the rim
+  - `detent` is at 40% of `depth`; `depth` is 65% of the shard's length
+  - all points are in stage-local coordinates
+- `portPoint(photoRect)` returns photo fraction (0.35, 0.36) to px.
+
+**QA (RED first):**
+- `neck port opens on the hologram`: hidden before Dive, shown at align
+- `shard lies level with the port before inserting`: its box is wider than tall, and its center y is within 3 px of the port's
+- `zoom pushes in for the insertion and returns before the dissolve`: stage scale ≥ 1.8 at insert, 1 at dissolve
+- `shard goes into the neck`: at locked, the clip wrapper is active and the shard reaches past the rim by ≥ 50% of its length
+- `read beat types the readout`
+- stage order includes `read`
+- every existing leftover check, Esc at every beat, hidden tab, reduced motion, and the forced-colors check still pass
+
+**Commit:** `feat(gate): slot a 3D shard into the hologram's neck port`

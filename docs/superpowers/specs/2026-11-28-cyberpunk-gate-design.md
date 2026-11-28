@@ -302,3 +302,21 @@ Clive's review of §8: the arrival plays too fast to see on a first visit, and t
 - **Clipping at the slot:** the insertion clips the flight shard at the slot's top line, animated in the same keyframes as its movement, so the part inside is hidden.
 - **Geometry:** `shardPath` gains a `detent` point and an insertion `depth` (60% of the shard's height).
 - **New beat:** `read` is added between `locked` and `pulse`. The readout text is decorative (`aria-hidden`).
+
+### 9.4 Amendment: 3D neck-port insertion with a zoom (Clive, 2026-11-28)
+
+Clive chose **"Hologram's neck"** over a port on the card, approved the design, and added: **zoom into the photo so the shard reads large**, and **make the shard 3D and realistic**. This supersedes S2 (the card port) and S4's motion. It also lifts R4 for this one zoom, which Clive explicitly asked for. S1's look stays, rebuilt in 3D.
+
+| # | Decision (Clive) |
+|---|---|
+| N1 | **The port is on the hologram's neck, under the right ear** (the viewer's left), set into the hologram's 3D plane. The port on the card is removed. |
+| N2 | **The shard is a real 3D object:** a thin slab whose front, back, edges, cap, and contact edge are separate faces, so its thickness shows when it turns. |
+| N3 | **Insertion like slotting a shard:**<ol><li>The shard flies up beside the neck and yaws so its edge shows.</li><li>It levels with the port, contacts pointing at the neck.</li><li>It holds while guide ticks align.</li><li>It pushes in to a detent, then makes the final push with a 1 px overshoot click.</li><li>The part inside the neck disappears at the port rim; only the grip cap stays outside.</li></ol> |
+| N4 | **Lock and read:**<ol><li>The rim flashes, with contact sparks.</li><li>The hologram glitches for about 0.2 s: two scanline slices jump and snap back.</li><li>The core lights.</li><li>"SHARD ACCEPTED // IDENTITY" types beside the neck.</li></ol>The power pulse then ripples out from the port. The circuit traces to a card port are removed. |
+| N5 | **Zoom:**<ul><li>The card pushes in, centered on the neck port, while the shard approaches.</li><li>It holds through insertion and the read.</li><li>It eases back out during the pulse, before the dissolve.</li><li>Reduced motion: no zoom (plain fade, as before).</li></ul> |
+
+**Implementation calls (Claude Code):**
+- **Port position:** a fraction of the photo, about (0.35, 0.36), measured under the right ear above the collar and confirmed with frame captures.
+- **Shared zoom:** the shard flies inside the gate's stage, so it zooms together with the hologram. The zoom is a transform on the stage, with its origin at the port.
+- **Clipping without flattening:** the clipping that hides the inserted part sits on a wrapper *around* the 3D shard, because `clip-path` would flatten its 3D faces. It's switched on only from the insert beat.
+- **Glass:** the faces use layered gradients: smoked glass, a moving specular sheen, brighter glass edges, a carbon cap with a chamfer highlight, and brass contacts with a highlight. Still no WebGL, no images, no new dependency.
