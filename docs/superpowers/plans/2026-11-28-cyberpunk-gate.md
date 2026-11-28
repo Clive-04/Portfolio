@@ -544,3 +544,26 @@ The previous Task 14 card-port checks and Task 15 beats are replaced.
 - every existing leftover check, Esc at every beat, hidden tab, reduced motion, and the forced-colors check still pass
 
 **Commit:** `feat(gate): slot a 3D shard into the hologram's neck port`
+
+### Task 17 (§9.5): the side port on the card
+
+The neck port is replaced; the insertion beats stay.
+
+**Files:** `IdentityCard.tsx` and `.module.css` (the neck port becomes a side port: an anchor at the slot mouth on the frame's left edge, with a housing, slot, light, stripe, guides, and readout), `choreography.ts` (+ tests), `dive.ts`, QA.
+
+**Interfaces:**
+- `portInsertPath(start, port, shard)`: `neckInsertPath` renamed, same values. `portPoint` and `PORT_AT` are removed (unused).
+- `cameraFor(port: Point, view: {width, height}, need: {left, right}, maxZoom): {zoom, tx, ty}`, with a margin of 12 px a side:
+  - `zoom = clamp(1, maxZoom, (width − 24) / (left + right))`
+  - the screen x of the port is `12 + left·zoom + (width − 24 − (left + right)·zoom) / 2`, and its screen y is `height / 2`
+  - `tx` and `ty` move the port there (the stage's origin stays at the port)
+
+**Tests (RED first):**
+- unit: `cameraFor` caps at maxZoom on a wide view; fits the span on a narrow view; centers the span; puts the port at mid-height
+- QA:
+  - `side port juts out of the card, folded at rest`: the anchor is left of the photo, the state is idle, and the housing is folded
+  - `camera keeps the shard and readout on screen (1280 and 390)`: the shard's box is inside the viewport at insert, and the readout's at pulse
+  - `shard goes into the card port`: replaces the neck check
+  - every earlier check still passes
+
+**Commit:** `feat(gate): slot the shard into a side port on the card`

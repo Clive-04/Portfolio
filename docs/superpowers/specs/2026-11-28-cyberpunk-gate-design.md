@@ -320,3 +320,19 @@ Clive chose **"Hologram's neck"** over a port on the card, approved the design, 
 - **Shared zoom:** the shard flies inside the gate's stage, so it zooms together with the hologram. The zoom is a transform on the stage, with its origin at the port.
 - **Clipping without flattening:** the clipping that hides the inserted part sits on a wrapper *around* the 3D shard, because `clip-path` would flatten its 3D faces. It's switched on only from the insert beat.
 - **Glass:** the faces use layered gradients: smoked glass, a moving specular sheen, brighter glass edges, a carbon cap with a chamfer highlight, and brass contacts with a highlight. Still no WebGL, no images, no new dependency.
+
+### 9.5 Amendment: a side port on the card (Clive, 2026-11-28, "Approve design")
+
+Clive asked for the shard to go **into a port that juts out of the card**, not into the neck, and for the port to be **on the side**. This supersedes N1. N2–N5 stay, with "the neck" read as "the side port".
+
+| # | Decision (Clive) |
+|---|---|
+| P1 | **A port housing sticks out of the card's side** (a dark-metal block with a keyed slot, a status light, and the yellow index stripe). The neck port on the hologram is removed. |
+| P2 | **The shard slides into it sideways** (edge-on, then lined up, then two pushes until only the grip cap shows). Lock sparks, the glitch, the "SHARD ACCEPTED // IDENTITY" readout (now beside the port), the pulse, the dissolve, and the handoff are unchanged. |
+| P3 | **The camera zooms and pans** so the port moves toward the middle of the screen, leaving room for the shard to approach on a phone too. |
+
+**Implementation calls (Claude Code; approved with the design):**
+- **Side:** the card's **left** edge, level with the middle of the photo, the side the shard already comes in from (Clive may switch it to the right).
+- **At rest:** the housing sits folded flush with the frame and extends outward when Dive is pressed, so it reads as part of the card.
+- **Camera math:** a pure `cameraFor(port, view, need, maxZoom)` returns the zoom and pan. The zoom is as close as 2.2× while the shard's approach (left of the port) and the readout fit on screen; the pan centers that span horizontally and puts the port at mid-height.
+- **Readout:** centered above the port, measured before the zoom so the camera can make room for it.
