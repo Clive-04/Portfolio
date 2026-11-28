@@ -56,6 +56,8 @@ if (mode === 'compare') {
         continue
       }
       afterEls.delete(el.path)
+      // Hidden (display:none) in both captures: it draws nothing, so only a change of `display` itself matters.
+      if (el.style.display === 'none' && other.style.display === 'none') continue
       for (const prop of Object.keys(el.style)) {
         if (local(el.style[prop]) !== local(other.style[prop])) diffs.push(`${el.path} { ${prop}: ${el.style[prop]} -> ${other.style[prop]} }`)
       }

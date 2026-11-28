@@ -53,9 +53,6 @@
   pointer-events: none;
 }
 
-.section[data-tone="ink"] .bigIndex {
-  -webkit-text-stroke-color: rgb(255 255 255 / 0.14);
-}
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {

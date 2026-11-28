@@ -245,3 +245,40 @@ describe('cyberpunk-base.css', () => {
     assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /pixel/i)
   })
 })
+
+describe('component styles', () => {
+  /** The original Classic (teal and pine) values that must no longer reach shared rules. */
+  const CLASSIC_LITERALS =
+    /46 196 176|#46d3c0|#1aa391|#7ae0d2|#c9efe8|rgb\(1 121 111|rgb\(11 46 44|rgb\(17 33 31|rgb\(11 22 21|rgb\(4 32 29|rgb\(2 8 8|#f87171|#fbbf24|#34d399|176 196 222|255 255 255 \/ 0\.(08|1|14|35|4|45)\b/
+  const MODULE_FILES = [
+    '../App.module.css',
+    '../components/ButtonLink/ButtonLink.module.css',
+    '../components/AboutBento/AboutBento.module.css',
+    '../components/ProjectCard/ProjectCard.module.css',
+    '../components/ProjectCard/CaseStudy.module.css',
+    '../components/SkillsMatrix/SkillsMatrix.module.css',
+    '../components/CertificationList/CertificationList.module.css',
+    '../components/Section/Section.module.css',
+    '../components/SiteFooter/SiteFooter.module.css',
+    '../components/SiteHeader/SiteHeader.module.css',
+  ]
+
+  /*
+   * Kept on purpose: the pine wash over project screenshots. Pixel forces it to
+   * opacity 0, so it never shows there, but removing it would still change
+   * Pixel's computed style. Cyberpunk overrides it in ProjectCard.module.css.
+   */
+  const ALLOWED = new Set(['../components/ProjectCard/ProjectCard.module.css: .cover::after'])
+
+  it('no Classic literal remains in an unscoped component rule', () => {
+    const offenders: string[] = []
+    for (const file of MODULE_FILES) {
+      for (const rule of rules(read(file))) {
+        const scoped = selectors(rule.selector).every((s) => /data-design="(classic|pixel)"/.test(s))
+        const where = `${file}: ${rule.selector.replace(/\s+/g, ' ')}`
+        if (!scoped && !ALLOWED.has(where) && CLASSIC_LITERALS.test(rule.body)) offenders.push(where)
+      }
+    }
+    assert.deepEqual(offenders, [], `unscoped Classic literals:\n${offenders.join('\n')}`)
+  })
+})

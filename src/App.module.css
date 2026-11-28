@@ -17,7 +17,6 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-image: radial-gradient(rgb(46 196 176 / 0.14) 1px, transparent 1px);
   background-size: 22px 22px;
   mask-image: linear-gradient(to bottom, black, transparent 85%);
 }
@@ -44,7 +43,6 @@
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-tag-border);
   border-radius: var(--radius-full);
-  background: rgb(17 33 31 / 0.7);
   color: var(--color-text);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -128,14 +126,12 @@
 .orbit {
   position: absolute;
   inset: 8%;
-  border: 1px dashed rgb(46 196 176 / 0.35);
   border-radius: var(--radius-full);
 }
 
 .orbitOuter {
   inset: -2%;
   border-style: solid;
-  border-color: rgb(176 196 222 / 0.12);
 }
 
 /* A small teal dot rides each ring. */
@@ -638,4 +634,40 @@
     border-left-color: var(--pixel-cobalt);
     box-shadow: var(--shadow-hover);
   }
+}
+
+
+/* ==========================================================================
+   Cyberpunk design (stored as `classic`): the hero, recolored only (spec D10).
+   Layout is unchanged; the Phase 3 gate replaces this moment later.
+   ========================================================================== */
+
+:global(html[data-design="classic"]) .status {
+  border: 1px solid var(--cp-structure-dim);
+  border-radius: 0;
+  background: var(--cp-surface-raised);
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+}
+
+:global(html[data-design="classic"]) .statusDot {
+  border-radius: 0;
+  background: var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .statusDot::after {
+  border-radius: 0;
+  border-color: var(--cp-action);
+}
+
+/* The orbit rings become thin, square red keylines. */
+:global(html[data-design="classic"]) .orbit {
+  border: 1px solid var(--cp-structure-dim);
+  border-radius: 0;
+}
+
+:global(html[data-design="classic"]) .orbitOuter {
+  border-color: var(--cp-border-subtle);
 }

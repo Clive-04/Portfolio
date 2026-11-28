@@ -2,7 +2,6 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: rgb(11 22 21 / 0.72);
   backdrop-filter: blur(14px) saturate(1.4);
   border-bottom: 1px solid transparent;
   transition: background-color var(--motion-duration-base) var(--motion-ease-out),
@@ -12,7 +11,6 @@
 
 /* After the page scrolls, the header firms up and casts a soft shadow. */
 .header[data-scrolled="true"] {
-  background: rgb(17 33 31 / 0.88);
   border-bottom-color: var(--color-border);
   box-shadow: 0 8px 24px -16px rgb(0 0 0 / 0.8);
 }
@@ -308,7 +306,6 @@
 .cta:hover {
   background: var(--color-accent-hover);
   color: var(--color-on-accent);
-  box-shadow: 0 10px 24px -8px rgb(46 196 176 / 0.55);
 }
 
 .cta:active {

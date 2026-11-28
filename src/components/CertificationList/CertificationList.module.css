@@ -102,7 +102,6 @@
   .card:hover,
   .badge:hover {
     transform: translateY(-4px);
-    border-color: rgb(46 196 176 / 0.35);
     box-shadow: var(--shadow-lg);
   }
 
@@ -458,4 +457,18 @@
   translate: var(--hover-shift) var(--hover-shift);
   border-color: var(--hover-keyline);
   box-shadow: var(--shadow-hover);
+}
+
+
+/* Cyberpunk design (stored as `classic`): cards are square; hover turns the keyline red. */
+:global(html[data-design="classic"]) .card,
+:global(html[data-design="classic"]) .badge {
+  border-radius: 0;
+}
+
+@media (hover: hover) {
+  :global(html[data-design="classic"]) .card:hover,
+  :global(html[data-design="classic"]) .badge:hover {
+    border-color: var(--cp-structure);
+  }
 }
