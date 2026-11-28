@@ -61,21 +61,26 @@ Every style belongs to exactly one of three owners. Before changing a rule, deci
 5. **No `<noscript>` notice for now.** Without JavaScript the page is blank. A short notice would be new visible copy, so it is tracked as a separate accessibility/SEO item, not Cyberpunk work.
 6. **Baselines stay out of git.** Neither the PNGs (about 2.2 MB) nor the fingerprints (about 7.6 MB) are committed. The Phase 0 baseline can be rebuilt from commit `5efa19e` (procedure below; verified 2026-11-27 with 0 differences).
 
-## Shared rules not yet separated
+## Cyberpunk shell (Phase 2, 2026-11-28)
 
-These unqualified component rules still carry the **original Classic** look (teal literals, film grain, soft glows). Pixel overrides each of them today, so they do not affect Pixel, but they are Cyberpunk-owned presentation sitting in shared rules. Each component's Phase 2+ reshaping should move these under `html[data-design="classic"]` (or onto `--cp-*` tokens) and then re-run the snapshot comparison.
+Built from `docs/superpowers/specs/2026-11-27-cyberpunk-shell-design.md`; the plan and its ledger of decisions are in `docs/superpowers/plans/2026-11-27-cyberpunk-shell.md`.
 
-| File | Classic literals in unqualified rules | Pixel override rules |
+**Where Cyberpunk lives:**
+
+| Piece | File | Notes |
 |---|---|---|
-| `ProjectCard/CaseStudy.module.css` | 8 (teal glows, dialog backdrop, window-dot colors) | 39 |
-| `App.module.css` | 6 (hero dot grid, hero panels, dashed placeholder) | 34 |
-| `ButtonLink/ButtonLink.module.css` | 5 (teal sheen, hover gradient, glow) | 19 |
-| `SiteHeader/SiteHeader.module.css` | 3 (translucent pine bar, CTA glow) | 39 |
-| `AboutBento/AboutBento.module.css` | 3 (teal tile gradient, dot grid) | 29 |
-| `ProjectCard/ProjectCard.module.css` | 3 (media scrim, band glow) | 13 |
-| `SkillsMatrix/SkillsMatrix.module.css` | 2 (dot halos) | 27 |
-| `CertificationList/CertificationList.module.css` | 1 (hover border) | 30 |
-| `Section/Section.module.css` | 1 (outlined number stroke) | 10 |
+| Vocabulary | `src/content/cyberpunk.ts`, `cyber` field in `src/content/sections.ts` | Themed names, status words, the profile tag, node codes |
+| Dot-line logic | `src/lib/syncNodes.ts` | Pure functions; tested with `npm test` |
+| Tokens | `src/styles/cyberpunk-tokens.css` | Red structure, yellow action, cyan hologram/focus; component tokens point at `--cp-*` |
+| Font | `src/styles/cyberpunk-font.css` | Chakra Petch 500/700, self-hosted; Pixel never downloads it |
+| Page-wide rules | `src/styles/cyberpunk-base.css` | Backdrop, display type, link states, scroll margins |
+| Dot line | `src/components/SyncRail/` | Renders nothing in Pixel |
+| Status strip, phone menu | `SiteHeader.tsx` / `.module.css` | Markup gated on `design === 'classic'` |
+| Headings, chips | `Section.tsx`, `ProjectCard.tsx` | Same gating |
+
+**Breakpoints.** The dot line shows only at `(min-width: 56rem) and (pointer: fine)`. Phones and every touch screen use the menu button (`(max-width: 55.99rem), (pointer: coarse)`), with the strip pinned at the top. The current node's label stays on screen only from 104rem, where it can't cover content.
+
+**Classic literals.** None remain in shared component rules. `designIsolation.test.ts` ("no Classic literal remains in an unscoped component rule") enforces it. One rule is allowlisted on purpose: the pine wash over project screenshots (`ProjectCard.module.css .cover::after`). Pixel forces it to `opacity: 0`, so it never shows there, but removing it would still change Pixel's computed style. Cyberpunk overrides it.
 
 Other shared pieces to watch:
 
@@ -95,6 +100,10 @@ Run after every phase. Automated parts first, then the interactions.
    - then `npm run qa:snapshot -- compare qa-baselines/2026-11-27-pixel-before-phase1 qa-baselines/<date>-pixel-after-<phase>`
    - Every state must report **0 differences**: Pixel Day and Night, desktop 1280×800 and mobile 390×844, reduced motion. Any difference must be explained and approved before moving on.
 3. `npm run qa:companion`: all checks pass. This covers the companion route and docking, scroll reveals, and axe in Day, Night, and Cyberpunk.
+4. `npm run qa:cyberpunk` (dev server running): the Cyberpunk shell checks, including "pixel: no Cyberpunk markup".
+5. `npm run build && npm run qa:csp`: the production build under the real `vercel.json` headers, including "Pixel never downloads Chakra Petch".
+
+The compare step skips elements that are `display: none` in **both** captures, since they draw nothing. It still reports any change to `display` itself, so a hidden element that starts showing, or the reverse, is caught.
 
 **Rebuilding the Phase 0 baseline** if `qa-baselines/` is lost. The snapshot tool must come from the current checkout, because `5efa19e` predates it.
 

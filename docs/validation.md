@@ -657,3 +657,37 @@ Clive approved all six pending choices on 2026-11-27: cyan focus; one red for wa
 ### Not checked
 
 Firefox, Safari/iOS, a real phone, and a real screen reader. Mobile Day companion docking by hand (blocked; see row 5).
+
+## Run 24 — 2026-11-28 (Cyberpunk shell, roadmap Phase 2; automated and manual)
+
+Scope: the Cyberpunk shell from `docs/superpowers/specs/2026-11-27-cyberpunk-shell-design.md`, built from `docs/superpowers/plans/2026-11-27-cyberpunk-shell.md` on branch `feature/cyberpunk-shell`. Pixel must not change.
+
+### What was built (Cyberpunk only, stored as `classic`)
+
+- **Status strip:** CB mark, name, `CLV-04 // NETRUNNER PROFILE`, Switch to Pixel. It scrolls away on wide screens with a mouse and stays pinned on phones and touch screens.
+- **Dot line:** diamonds on the right edge with cyan hologram labels on hover and keyboard focus. The current node glows yellow; there is no current node on the hero, and none after Back to top. Shown only at ≥ 56rem with a fine pointer; the current label stays visible only at ≥ 104rem.
+- **Phone and touch menu:** node rows (`NODE 02 / GIG ARCHIVE / Projects`).
+- **Headings and chips:** themed headings with short plain anchors ("GIG ARCHIVE / Projects"); themed status chips ("CONTRACT CLOSED · Completed").
+- **Look:** Chakra Petch (self-hosted, 4 files, about 38 kB); red-structure color roles; a static red grid and scanline backdrop.
+- **Literal cleanup:** all 31 Classic teal and pine literals removed from shared rules, with one rule allowlisted (see the ownership doc).
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint` | **Passed** (exit 0) |
+| `npm test` | **Passed**: 180 of 180 (16 new: vocabulary, dot-line logic, font file, base file, red-role contrast, Classic-literal guard) |
+| `npm run build` | **Passed** (CSS 122.56 kB, 19.88 kB gzip; JS 310.96 kB, 97.58 kB gzip; Chakra Petch shipped as separate `.woff2` files) |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1` after every task and after the review fixes | **Passed**: 0 differences in all 4 states each time. The compare step now skips elements hidden (`display: none`) in both captures; a planted rendered change and a `display` flip are still reported. |
+| Pixel hover styles: production (pre-change build) vs local production build, 14 targets × Day/Night | **Passed**: 0 differ (buttons, project and cert cards, sidebar link) |
+| `npm run qa:cyberpunk` (new) | **Passed**: 27 of 27, including touch at 1024px, no overlap at 896/1024/1280px, label not over content at 1440px, footer focus, contrast of the current phone row, reduced motion, forced colors, deep link, design switching, and "pixel: no Cyberpunk markup" |
+| `npm run build && npm run qa:csp` (new; serves `dist/` with every `vercel.json` header) | **Passed**: 47 of 47. 0 CSP violations and 0 console errors in all states; Pixel never downloads Chakra Petch; only `classic` or `pixel` is ever written; no-script fallback is dark. |
+| `npm run qa:companion` | **Passed**: 81 of 81 (Pixel companion, axe in Day, Night, and Cyberpunk) |
+| Manual Cyberpunk keyboard pass (browser pane, 1280×800) | **Passed**: the skip link appears on the first Tab and moves focus into the page; cyan rings throughout; a case study opens by keyboard with focus on Close; the dialog covers the dot line |
+| Final whole-branch review (fresh reviewer) | "With fixes". One critical issue (wide touch screens had no navigation) and four important ones (dot line over content at mid widths, persistent label over content at 1440px, yellow footer focus, current phone row contrast 3.86:1), each fixed test-first; the minor items are recorded in the plan's ledger |
+
+### Not checked
+
+- Firefox, Safari/iOS, and real phones and tablets (touch is emulated in headless Edge).
+- A real screen reader.
+- A full manual Pixel interaction pass. Not repeated this run: Pixel CSS changes were limited to removing declarations Pixel already overrides. Covered by the snapshot (0 differences), the hover comparison (0 differences), and the companion suite.
