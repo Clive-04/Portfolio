@@ -269,3 +269,14 @@ html:not([data-design]) {
   --shadow-md: var(--cp-shadow-hard);
   --shadow-lg: var(--cp-shadow-hard-lg);
 }
+
+/*
+ * Where the dot line shows (wide screens with a fine pointer), the page gutter
+ * must clear it: 12px offset + 28px line + its 6px focus ring, so nothing
+ * fixed ever sits over content (spec 5.3).
+ */
+@media (min-width: 56rem) and (pointer: fine) {
+  html[data-design="classic"] {
+    --gutter: 3.5rem;
+  }
+}

@@ -62,6 +62,17 @@ check(
   JSON.stringify({ first, last }),
 )
 
+// The fixed dot line must never sit over page content (spec 5.3), including at mid widths.
+for (const width of [1024, 1280]) {
+  await open({ width, height: 800 })
+  const gap = await b.evaluate(`(() => {
+    const railLeft = ${rail}.querySelector('ol').getBoundingClientRect().left
+    const contentRight = Math.max(...[...document.querySelectorAll('main section > div, header > div')].map((e) => e.getBoundingClientRect().right - parseFloat(getComputedStyle(e).paddingRight)))
+    return Math.round(railLeft - contentRight)
+  })()`)
+  check(`rail: never overlaps content at ${width}px`, gap >= 4, `gap ${gap}px`)
+}
+
 // ---------- Deep link and design switching ----------
 await open({ hash: '#projects' })
 s = await b.evaluate(state)
