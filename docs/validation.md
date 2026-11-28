@@ -827,3 +827,43 @@ Scope: Clive's second review (spec §9 and §9.4), built from plan Tasks 13–16
 - The animation watched live in a visible browser (reviewed from headless frame captures).
 - Firefox and Safari (CSS 3D faces, `@property`), real phones, a screen reader.
 - Classic (non-overlay) scrollbars in a real Windows browser; covered by the computed-overflow check, since QA hides scrollbars.
+
+## Run 28 — 2026-11-28 (Phase 3: the shard goes into a side port on the card; automated and manual)
+
+Scope: Clive asked for the shard to go into a port jutting out of the card, on the side, instead of the neck (spec §9.5, plan Task 17) on `feature/cyberpunk-gate`. Still Phase 3. Pixel must not change.
+
+### What changed (Cyberpunk only, stored as `classic`)
+
+- **The port:**
+  - A dark-metal housing with a keyed slot, a status light, and the yellow index stripe juts out of the card's left side, level with the middle of the photo.
+  - It's mounted on a lit stretch of the frame's left edge, so it reads as part of the card.
+  - At rest it sits folded flush; Dive extends it.
+- **The camera** zooms (up to 2.2×) and pans so the shard's approach, the housing, and the readout fit on screen: about 1.9× at 390 px, 2.2× at 1280.
+- **Unchanged:** the readout (now centered above the port), sparks, glitch, pulse, dissolve, and handoff.
+- **Removed:** the neck port on the hologram.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `tsc -b` | **Passed** |
+| `npm test` | **Passed**: 222 of 222 (new: `cameraFor` caps the zoom, fits narrow screens, never zooms below 1, and centers the span) |
+| `npm run build` | **Passed** |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1` | **Passed**: 0 differences in all 4 states |
+| `npm run qa:cyberpunk` | **Passed**: 81 of 81. New checks:<ul><li>the side port juts out of the card, folded at rest (RED before the build)</li><li>the camera keeps the shard and readout on screen at 1280 and 390</li><li>the shard goes into the card port</li><li>forced colors draws no side port (RED before the fix)</li></ul> |
+| `npm run build && npm run qa:csp` | **Passed**: 49 of 49, 0 CSP violations |
+| `npm run qa:companion` | **Passed**: 81 of 81 |
+| Frame captures (headless Edge), 1280×800 and 390×844: rest, eject, approach, aligned, detent, seated, read, pulse | Reviewed. Fixed from them: the housing floated beside the hologram (no solid card edge), so it now mounts on a lit frame rail |
+| Fresh review (Opus) | 0 critical. Important, fixed: the port showed in forced colors at rest (test-first); the ownership doc still described the neck port. Minors deferred (below) |
+
+### Deferred minors
+
+- The camera measures before `data-stage` hides a classic scrollbar, so its pan can be off by about 8 px there.
+- The camera fits the shard's approach and readout but not the start of its flight from the Dive button, so on phones the shard enters the zoomed view mid-flight.
+- The readout is measured once before the display font may have loaded; the on-screen nudge covers it.
+- `readoutOn` could be stronger (assert no nudge was needed).
+
+### Not checked
+
+- The animation watched live in a visible browser (headless frame captures instead).
+- Firefox and Safari, real phones, a screen reader.

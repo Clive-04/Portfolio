@@ -328,7 +328,7 @@ Clive asked for the shard to go **into a port that juts out of the card**, not i
 | # | Decision (Clive) |
 |---|---|
 | P1 | **A port housing sticks out of the card's side** (a dark-metal block with a keyed slot, a status light, and the yellow index stripe). The neck port on the hologram is removed. |
-| P2 | **The shard slides into it sideways** (edge-on, then lined up, then two pushes until only the grip cap shows). Lock sparks, the glitch, the "SHARD ACCEPTED // IDENTITY" readout (now beside the port), the pulse, the dissolve, and the handoff are unchanged. |
+| P2 | **The shard slides into it sideways** (edge-on, then lined up, then two pushes until only the grip cap shows). Lock sparks, the glitch, the "SHARD ACCEPTED // IDENTITY" readout (now centered above the port), the pulse, the dissolve, and the handoff are unchanged. |
 | P3 | **The camera zooms and pans** so the port moves toward the middle of the screen, leaving room for the shard to approach on a phone too. |
 
 **Implementation calls (Claude Code; approved with the design):**
