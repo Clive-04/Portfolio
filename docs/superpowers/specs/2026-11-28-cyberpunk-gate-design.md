@@ -200,3 +200,70 @@ The canvas is a fixed, full-viewport layer **outside the dialog**. It's added to
 - Component and file structure, within the ownership model (Cyberpunk-only markup gated on `design === 'classic'`).
 - The crop margin and export details.
 - The SVG geometry of the shard and socket (original, simple, angular).
+
+## 8. Refinement: neural insertion and handoff (approved by Clive, 2026-11-28)
+
+Clive's review of the first build: the shard isn't physical or impactful; the gate-to-hero change reads as one screen replacing another; Dive and Skip have equal weight; the text fades in like any site. Phase 3 isn't finished until these are fixed. This section **supersedes** the shard, reform, name-glide, and button rows of §5.2–5.3 and the View Transition part of G5. Everything else above stands.
+
+### 8.1 Decisions (Clive)
+
+| # | Decision |
+|---|---|
+| R1 | One continuous "neural insertion and handoff" sequence: eject → align → insert and lock → power pulse → dissolve → handoff → landing. The insertion visibly triggers the rest. |
+| R2 | The gate name uses the hero name's typography (same font and Mixed Case, smaller), so the handoff is one object scaling into place. No more UPPERCASE gate name. |
+| R3 | The handoff is a measured direct animation of matching card regions (FLIP), **not** View Transitions. |
+| R4 | No camera zoom or push-in. It may be proposed later; never built without Clive's approval. |
+| R5 | "Dive into the net" is the unmistakable primary action; "Skip intro" sits underneath as small, quiet text, still keyboard-accessible with a ≥ 44×44 px target. "Switch to Pixel" stays in the header. |
+| R6 | Text reconstructs (scan bands, brief signal offset and glyph scramble, snap into alignment) instead of fading. The real text is never rewritten; the drama is in `aria-hidden` copies. |
+
+From the brief, kept as requirements: original visuals only; CSS 3D + 2D canvas, no WebGL, no new dependency; mid-page scroll preserved; reduced motion gets the final state at once (or a brief fade) with no shard, particles, scramble, bands, or camera movement; Pixel unchanged.
+
+### 8.2 Sequence (≈ 2.8 s; Skip/Esc stop any beat at once)
+
+| Beat | Time (ms) | What happens |
+|---|---|---|
+| Eject | 0–150 | The Dive button presses in. The shard, which now sits inside the button as its icon, lifts out of its port. |
+| Align | 150–400 | It rises to just above the socket, turns to the socket's keyed angle, and holds for a moment, visibly lined up. |
+| Insert and lock | 400–600 | It slides down into the socket, decelerating, overshoots 1 px, and snaps back (lock). The contacts flash white, then cyan. |
+| Power pulse | 600–920 | The socket lights. Circuit traces run from the socket's ends up the card's sides into the frame's bottom corners; the brackets light bottom to top; a scan line sweeps down the portrait. The sweep reaching the bottom starts the dissolve. |
+| Dissolve and reveal | 920–1700 | The photo breaks into points (unchanged look). The page is revealed through an opening that grows from the card's center outward, not by a whole-screen fade. |
+| Handoff | 1120–2400 | The frame and the name, role, and status lines move and scale, each to its own hero position. The points stream into the hero portrait. |
+| Landing | 2250–2800 | The hero portrait scans in under the arriving points; the hero lines reconstruct where the gate lines landed (name → role → status → headline → buttons); the gate is removed once its copies sit on the hero's, so there's no swap moment. |
+
+**Mid-page** (hero less than half on screen): eject → align → insert → pulse → dissolve, the opening reveals the page, the gate lines break up where they are, and the points fade in place. No handoff; scroll unchanged.
+
+**Reduced motion or no canvas:** the 200 ms fade, as before.
+
+### 8.3 Layout and buttons
+
+- **Order, top to bottom:** header (tag, Switch to Pixel) → portrait → name block → socket → Dive → Skip intro.
+- **Dive:** about 64 px tall, larger type, full width on phones (up to about 22rem elsewhere), a brighter yellow glow, and a port holding the shard on its left.
+- **Skip intro:** small muted text centered under Dive, underlined, with padding that makes a ≥ 44×44 px target. Focus starts on Dive; Tab order is Dive → Skip → Switch to Pixel. The dialog cycles focus; Esc skips.
+
+### 8.4 Text reconstruction
+
+- For each line, short-lived `aria-hidden` copies sit over the real element, one per horizontal band (3 bands).
+- The bands appear top to bottom, offset sideways by a few pixels, showing scrambled glyphs (≈ 150 ms). They then snap into alignment with the real glyphs.
+- The real line becomes visible and the copies are removed. Each line takes ≤ 400 ms, staggered about 70 ms.
+- The real elements' text is never changed; only their opacity is held while the copies play.
+- It runs on the gate's arrival and on the hero's landing. The buttons reconstruct by bands without scramble.
+
+### 8.5 Implementation calls (Claude Code; Clive may overrule)
+
+- **Canvas in the dialog:** the particle canvas now lives inside the dialog (the top layer), since the gate stays open until the landing. The rule "canvas outside the dialog" no longer applies.
+- **Veil:** the gate's background moves to a veil layer inside the dialog. The opening is a radial mask whose radius is a registered custom property (`@property --gate-aperture`). Browsers without `@property` reveal at once.
+- **Traces:** an `aria-hidden` SVG drawn with a growing stroke.
+- **Shard path:** the shard's keyed path (eject, align, insert points) and the handoff deltas (center-to-center translate plus scale; text scale from the font-size ratio) are pure, unit-tested functions.
+- **Stages:** the dialog exposes its current beat as `data-stage` (`eject`, `align`, `insert`, `locked`, `pulse`, `dissolve`, `handoff`, `landing`), for styling and for QA.
+- **Cleanup:** on completion or cancellation, every temporary canvas, SVG, copy, inline style, and attribute is removed; one cleanup list in `dive.ts` owns all of them.
+- **Removed:** the View Transition code and its `data-dive` CSS.
+
+### 8.6 Added verification
+
+- **Visible alignment:** the shard is lined up with the socket before insertion starts.
+- **Order:** the insertion finishes before the dissolve begins.
+- **Hierarchy:** Dive is clearly primary; Skip comes after it in the DOM and sits below it; Skip's target is ≥ 44×44 px.
+- **Continuity:** at every frame of the dive, identity text is visible somewhere (gate lines, reconstruction copies, or hero lines). There's never a blank or unrelated frame.
+- **No duplicate accessible text:** the real identity text never mutates, and every copy is `aria-hidden`.
+- **Leftovers:** after completion, and after Skip/Esc at every beat, there are no temporary attributes, inline styles, canvases, SVGs, or copies left.
+- **Frame captures:** desktop and phone, covering insertion, activation, dissolve, handoff, reconstruction, and the final hero. Plus keyboard-only, reduced motion, double activation, hidden-tab timer fallbacks, and mid-page scroll.
