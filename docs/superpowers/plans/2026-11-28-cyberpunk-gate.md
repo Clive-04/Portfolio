@@ -1,0 +1,286 @@
+# Cyberpunk Entry Gate (Phase 3) Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Add the Cyberpunk entry gate (holographic profile → "Dive into the net" → shard into socket → point dissolve that re-forms Clive in the hero) and rebuild the Cyberpunk hero as the matching identity card, without changing Pixel.
+
+**Architecture:** Pure logic in small tested modules: gate rules, particle sampling, and tilt math. One `IdentityCard` component is shared by the gate and the Cyberpunk hero. A `Gate` component renders a modal `<dialog>` and, during the dive, a separate full-viewport canvas outside the dialog. Everything Cyberpunk-only renders only when `design === 'classic'`. The startup script adds a pre-paint "gate pending" cover so the page never flashes before the gate.
+
+**Tech Stack:** React 19, TypeScript, Vite, CSS Modules, Canvas 2D, View Transitions API, Node's test runner. **No new dependency.**
+
+**Spec:** `docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md` (decisions G1–G5, plus D3 from the shell spec).
+
+## Global Constraints
+
+- Pixel unchanged: after every task, `npm run qa:snapshot -- compare qa-baselines/2026-11-27-pixel-before-phase1 <capture>` → **0 differences** in all 4 states. Never edit Pixel rules or `profile.photo`.
+- No new dependency, no WebGL; CSP (`vercel.json`) unchanged.
+- **Session flag:** `sessionStorage['portfolio:gate-seen'] = '1'`, always through try/catch-safe helpers.
+- **The gate shows only when:**
+  - `design === 'classic'`
+  - not seen this session
+  - `location.hash` is `''`, `'#'`, `'#top'`, or `'#main'`
+- **Marked seen on every exit:** dive done, skip, Esc, and "Switch to Pixel".
+- **Motion values:**
+
+  | Moment | Value |
+  |---|---|
+  | Materialize | ~1.2 s; `rotateY(-35deg)` → `0`; `--cp-ease-glide` |
+  | Pointer tilt | max `var(--cp-tilt-max)` (6deg), fine pointer only; rAF runs only while the pointer moves, stops after 200 ms still |
+  | Shard | ~0.45 s |
+  | Dissolve | ~1.0 s |
+  | Reform | ~0.6 s |
+  | Total | ~2.1 s |
+  | Reduced motion | no swing, no tilt, no canvas; ~200 ms fade |
+
+- **Particle budget:** `min(1500, round(viewportArea / 400))`, halved when `navigator.hardwareConcurrency <= 4`.
+- **Dock rule:** reform into the hero only if **≥ 50 %** of the hero identity card is in the viewport when the dive ends; otherwise dissolve in place and never change scroll.
+- **Focus after exit:** back to the element focused when the gate opened (after a design switch, the design button). On a page load, `main.focus({ preventScroll: true })`.
+- **Gate text:** the name is plain text (not a heading); the page keeps one `h1` (`#hero-heading`). Telemetry tag `CLV-04 // NETRUNNER PROFILE`. Buttons: "Dive into the net", "Skip intro", "Switch to Pixel".
+- **Assets:** the photo is cropped to the subject plus ~8 % margin, never upscaled, and shown ≤ 320 CSS px tall. The shard and socket are original SVG.
+- **Commits:** local, Conventional Commits, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push. Never stage `.claude/`.
+
+## Review Focus
+
+1. **Scripts blocked or a crash after the startup script ran:** the "gate pending" cover must clear on its own (≤ 3 s), so content is never hidden. Test: Task 4 `gate cover clears without React`.
+2. **Reload mid-page with an empty hash:** the gate shows, and after the dive the scroll position is unchanged (no reform). Test: Task 6 `reload mid-page: dive keeps scroll`.
+3. **Pressing Dive twice, or Skip during the dive:** no second canvas, no stuck overlay, focus correct. Test: Task 6 `double dive and skip mid-dive leave no overlay`.
+4. **View Transitions unsupported:** the reform completes without the name morph, and the hero is visible. Test: Task 5 unit `reform falls back without View Transitions` (`supportsViewTransition` injected false) and Task 6 browser check with `document.startViewTransition` deleted.
+5. **Pixel tab opened in the same session after Cyberpunk:** never shows the gate or the cover. Test: Task 6 `pixel never shows gate or cover`.
+
+---
+
+## File map
+
+| File | Responsibility | Task |
+|---|---|---|
+| `public/identity/clive-hologram.png` (new) | Cropped cut-out photo | 1 |
+| `src/content/profile.ts` | `hologram` field (Cyberpunk-only) | 1 |
+| `docs/credits.md` | Photo credit | 1 |
+| `src/lib/gate.ts` + test (new) | `shouldShowGate`, `shouldDock`, session flag helpers | 2 |
+| `src/lib/particles.ts` + test (new) | `particleBudget`, `samplePoints` | 2 |
+| `src/lib/tilt.ts` + test (new) | `pointerTilt`, `dampen` | 2 |
+| `src/components/IdentityCard/` (new) | Hologram card: layers, tilt, name/role/status slots | 3 |
+| `src/App.tsx`, `src/App.module.css` | Cyberpunk hero renders `IdentityCard` | 3 |
+| `public/theme-init.js`, `src/lib/preferences.test.ts` | Pre-paint `data-gate="pending"` | 4 |
+| `src/styles/cyberpunk-base.css` | Gate cover with 3 s self-clear | 4 |
+| `src/components/Gate/` (new) | Dialog, layout, open/close rules, focus, fade exit | 4 |
+| `src/components/Gate/dive.ts` + test (new) | Shard → dissolve → reform orchestration | 5 |
+| `scripts/qa/cyberpunk-shell.mjs` | Gate browser checks | 6 |
+| `docs/design/design-mode-ownership.md`, `docs/validation.md`, vault handoff | Records | 7 |
+
+The Pixel snapshot check (every task) is the same as the shell plan: capture into `qa-baselines/2026-11-28-pixel-after-gate-task-<N>`, compare to `2026-11-27-pixel-before-phase1`, expect 4 × `0 differences`.
+
+---
+
+### Task 1: Photo asset and Cyberpunk-only content field
+
+**Files:** Create `public/identity/clive-hologram.png`, `src/content/profile.test.ts`. Modify `src/content/profile.ts`, `src/content/types.ts` (if the profile type lives there), `docs/credits.md`.
+
+**Interfaces:** Produces `profile.hologram: { src: string; alt: string; width: number; height: number }`.
+
+- [ ] **Step 1: Failing test** `src/content/profile.test.ts`:
+```ts
+it('has a Cyberpunk-only hologram photo, separate from the Pixel photo', () => {
+  assert.equal(profile.photo.src, '/profile.jpg')                   // Pixel unchanged
+  assert.ok(profile.hologram.src.length > 0)
+  assert.ok(profile.hologram.height <= 360 && profile.hologram.width < profile.hologram.height)
+  assert.match(profile.hologram.alt, /turtleneck|sweater/i)
+})
+```
+- [ ] **Step 2: Run** `npm test` → FAIL (`hologram` undefined).
+- [ ] **Step 3: Crop and add the asset.**
+  - Crop the scratchpad source (`assets/clive-cutout.png`, subject box x=147, y=260, w=219, h=316) with ~8 % margin, using headless Edge canvas (`scripts/qa/cdp.mjs` `launch()` + `toDataURL('image/png')`).
+  - Write the result to `public/identity/clive-hologram.png`, with `src: '/identity/clive-hologram.png'` (like `/profile.jpg`). Don't scale up.
+  - Deviation from spec §5.6's example path (`src/assets/…`): `profile.ts` must stay importable by `node --test`, which can't import a PNG module.
+  - Alt text: `'Clive Owen S. Benito smiling, in a white turtleneck and glasses'`. Record the real `width`/`height` of the crop.
+  - Credit row: "Clive's own photo, cut out by Clive; Cyberpunk gate and hero".
+- [ ] **Step 4: Run** `npm test` → PASS; lint; build; Pixel snapshot → 0.
+- [ ] **Step 5: Commit** `feat(content): add the Cyberpunk hologram photo`
+
+### Task 2: Gate rules, particle sampler, tilt math (pure)
+
+**Files:** Create `src/lib/gate.ts`, `src/lib/gate.test.ts`, `src/lib/particles.ts`, `src/lib/particles.test.ts`, `src/lib/tilt.ts`, `src/lib/tilt.test.ts`.
+
+**Interfaces (produces):**
+- `GATE_KEY = 'portfolio:gate-seen'`
+- `shouldShowGate(input: { design: DesignMode; seen: boolean; hash: string }): boolean`
+- `shouldDock(rect: { top: number; height: number }, viewportHeight: number): boolean`: visible fraction ≥ 0.5
+- `readGateSeen(storage: StorageLike | null): boolean`, `markGateSeen(storage: StorageLike | null): void`, `getSessionStorage(): StorageLike | null`
+- `particleBudget(viewportArea: number, cores: number | undefined): number`
+- `samplePoints(alpha: ArrayLike<number>, width: number, height: number, budget: number, seed: number): Array<{ x: number; y: number }>`: only pixels with alpha ≥ 128, at most `budget`, deterministic for a seed (mulberry32)
+- `pointerTilt(px: number, py: number, rect: { left: number; top: number; width: number; height: number }, max: number): { rx: number; ry: number }`: clamped to ±max
+- `dampen(current: number, target: number, factor: number): number`: `current + (target - current) * factor`
+
+- [ ] **Step 1: Failing tests** (names and asserts):
+  - `shouldShowGate`:
+    - `{classic, unseen, ''}` → true
+    - `'#'`, `'#top'`, `'#main'` → true
+    - `'#projects'` → false
+    - seen → false
+    - pixel → false
+  - `shouldDock`:
+    - `{top:0,height:400}`, vh 800 → true
+    - `{top:-250,height:400}` → false (37.5 %)
+    - `{top:700,height:400}` → false (25 %)
+  - Session flag:
+    - round-trip with a memory storage
+    - `null` storage → `readGateSeen` false, `markGateSeen` doesn't throw
+    - throwing storage → same
+  - `particleBudget`:
+    - `(1280*800, 8)` → 1500
+    - `(390*844, 8)` → 823
+    - `(1280*800, 4)` → 750
+    - `(1280*800, undefined)` → 1500
+  - `samplePoints`:
+    - a 4×4 alpha with 4 opaque pixels → ≤ 4 points, all on opaque pixels
+    - budget 2 → length 2
+    - same seed → identical output
+    - all-transparent → `[]`
+  - `pointerTilt`:
+    - center → `{0,0}`
+    - far corner → ±max exactly
+    - outside the rect → clamped
+  - `dampen(0, 10, 0.2)` → 2
+- [ ] **Step 2: Run** → FAIL (modules missing).
+- [ ] **Step 3: Implement.** No DOM access except `getSessionStorage` (try/catch around `window.sessionStorage`). Reuse `StorageLike`, `readValue`, `writeValue` from `preferences.ts`.
+- [ ] **Step 4: Run** `npm test` → PASS; lint.
+- [ ] **Step 5: Commit** `feat(cyberpunk): add gate rules, particle sampling, and tilt math`
+
+### Task 3: IdentityCard and the Cyberpunk hero
+
+**Files:** Create `src/components/IdentityCard/IdentityCard.tsx`, `IdentityCard.module.css`, `usePointerTilt.ts`. Modify `src/App.tsx`, `src/App.module.css`.
+
+**Interfaces:**
+- Produces `IdentityCard({ variant: 'gate' | 'hero', name: ReactNode, children?: ReactNode, materialize?: boolean, portraitRef?: Ref<HTMLDivElement> })`:
+  - renders the portrait stack (glow, wireframe, `<img>` from `profile.hologram` with explicit width/height, scanlines, floor light)
+  - then a name block: `name`, `profile.title`, the "Open to internships" chip, then `children`
+  - `data-identity-portrait` on the portrait wrapper, `data-identity-name` on the name block
+- Produces `usePointerTilt(ref)`: applies `--tilt-x` / `--tilt-y` via `style.setProperty` using `pointerTilt` + `dampen`. Fine pointer only; no-op under reduced motion; the rAF loop stops 200 ms after the last move.
+
+- [ ] **Step 1: Implement IdentityCard and the hook.**
+  - Portrait layers are `aria-hidden` except the `<img>`, whose `alt` is `profile.hologram.alt`.
+  - The photo is cyan-tinted via a CSS filter/blend, opacity 0.85, max-height 320px (45vh on phones).
+  - `materialize` adds the swing-in keyframes (`rotateY(-35deg)` → 0, ~1.2 s, `--cp-ease-glide`); under reduced motion it's instant.
+- [ ] **Step 2: Cyberpunk hero.**
+  - In `App.tsx`, when `design === 'classic'`, the hero section renders `<IdentityCard variant="hero" name={<KineticName id="hero-heading" … />}>`. Children: headline paragraph + existing CTA buttons.
+  - Keep the `#top` section, the `aria-labelledby="hero-heading"`, and the companion anchors.
+  - Pixel renders today's markup exactly (conditional render).
+  - Phase 2's hero recolor rules for removed Cyberpunk elements can go.
+- [ ] **Step 3: Verify.**
+  - `npm test`, lint, build pass.
+  - Pixel snapshot → 0.
+  - `npm run qa:cyberpunk` → all pass.
+  - Headless capture `QA_DESIGNS=classic` at 1280 and 390 shows the card. The name stays the single `h1`. The headline and both CTAs are present.
+- [ ] **Step 4: Commit** `feat(hero): rebuild the Cyberpunk hero as the identity card`
+
+### Task 4: Gate shell (no dive yet): open rules, dialog, focus, fade exit, pre-paint cover
+
+**Files:**
+- Create: `src/components/Gate/Gate.tsx`, `Gate.module.css`
+- Modify: `src/App.tsx` (render `<Gate />`), `public/theme-init.js`, `src/lib/preferences.test.ts`, `src/styles/cyberpunk-base.css`
+
+**Interfaces:**
+- Consumes: `shouldShowGate`, `readGateSeen`, `markGateSeen`, `getSessionStorage` (Task 2); `IdentityCard` (Task 3).
+- Produces: `Gate()`, rendered once in `App`. It exposes `closeGate(reason: 'dive' | 'skip' | 'pixel')` internally.
+- `data-gate` lifecycle on `<html>`:
+  - `"pending"` is set by `theme-init.js`
+  - `"open"` while the dialog is shown
+  - removed on close
+
+- [ ] **Step 1: Failing tests** (`preferences.test.ts`, which runs the real `theme-init.js` via the existing `runInit` helper, extended to pass a fake `sessionStorage` and `location.hash`):
+  - `classic`, unseen, hash `''` → `data-gate` = `pending`
+  - seen → no `data-gate`
+  - `#projects` → none
+  - pixel → none
+  - `sessionStorage` throwing → `pending` (shows once)
+- [ ] **Step 2: Run** → FAIL.
+- [ ] **Step 3: Implement.**
+  - `theme-init.js` sets `data-gate="pending"` under the rule above, in try/catch.
+  - `cyberpunk-base.css`: `html[data-gate="pending"] body::after` is a fixed void cover (`z-index` above content) with `animation: gate-cover-release 0s 3s forwards` (sets `visibility: hidden`), so it self-clears. Also `html[data-gate="open"] body::after { content: none }`.
+  - **Gate** shows in two cases:
+    - **on mount:** if the `pending` flag is set and `shouldShowGate`, call `showModal()` and set `data-gate="open"`
+    - **after a design switch:** effect on `design` changing to `classic` (not on mount) and `shouldShowGate` → open, recording `document.activeElement` as the return target
+  - **Content:**
+    - header: tag + "Switch to Pixel" (calls `setDesign('pixel')`, closes with reason `'pixel'`)
+    - `IdentityCard variant="gate" materialize` (name as plain text)
+    - socket placeholder (decorative, `aria-hidden`)
+    - "Dive into the net" (initial focus), "Skip intro"
+  - **Esc** (`cancel` event, `preventDefault`) and Skip → close `'skip'`. **Dive** → for now, close `'dive'` with the 200 ms fade. Task 5 replaces it with the full sequence.
+  - **Close:** `markGateSeen`, fade, `dialog.close()`, remove `data-gate`, restore focus (target, or `main.focus({ preventScroll: true })`).
+  - `aria-labelledby` the name element; `aria-describedby` the role.
+- [ ] **Step 4: Verify.**
+  - `npm test` → PASS; lint; build; Pixel snapshot → 0.
+  - **Browser pane** (visible): Cyberpunk load shows the gate, no flash; Esc closes; reload in the same tab → no gate; new tab → gate.
+  - Add QA check `gate cover clears without React`: navigate with scripts disabled after setting the flag via the init script, wait 3.5 s, assert the cover's computed visibility is `hidden`.
+- [ ] **Step 5: Commit** `feat(gate): add the Cyberpunk entry gate with skip and focus rules`
+
+### Task 5: The dive: shard, dissolve, reform
+
+**Files:** Create `src/components/Gate/dive.ts`, `src/components/Gate/dive.test.ts`, `src/components/Gate/Shard.tsx`. Modify `Gate.tsx`, `Gate.module.css`.
+
+**Interfaces:**
+- `runDive(opts: { portrait: HTMLImageElement; heroPortrait: HTMLElement | null; nameFrom: HTMLElement; nameTo: HTMLElement | null; reducedMotion: boolean; supportsViewTransition: boolean; signal: AbortSignal; close: () => void }): Promise<'reformed' | 'dissolved' | 'faded' | 'aborted'>`
+- `planDive(reducedMotion: boolean, canDock: boolean, hasCanvas: boolean): Array<'shard' | 'dissolve' | 'reform' | 'fade'>`: pure and tested
+
+- [ ] **Step 1: Failing tests** (`dive.test.ts`, pure `planDive`):
+  - motion + dock + canvas → `['shard','dissolve','reform']`
+  - motion, no dock → `['shard','dissolve']`
+  - no canvas → `['fade']`
+  - reduced motion → `['fade']`
+  - `reform falls back without View Transitions`: the sequence is unchanged; `runDive` uses a non-transition DOM swap when `supportsViewTransition` is false. Test the exported helper `nameSwapMode(supportsViewTransition)` → `'morph' | 'swap'`.
+- [ ] **Step 2: Run** → FAIL.
+- [ ] **Step 3: Implement.**
+  - **Shard:** original SVG (angular yellow chip, red contacts) that animates from the Dive button to the socket (~0.45 s); the socket outline turns cyan.
+  - **Dissolve:**
+    1. create a fixed full-viewport `<canvas aria-hidden="true">` appended to `document.body` (outside the dialog)
+    2. draw the gate `<img>` to an offscreen canvas at its on-screen rect and `getImageData`
+    3. `samplePoints(alpha, w, h, particleBudget(...), seed)`, then map to viewport coordinates
+    4. hide the gate portrait, then close the dialog backdrop with an opacity fade
+    5. run ~1.0 s of scatter plus sideways drift
+  - **Reform** (when `shouldDock(heroCardRect, innerHeight)`):
+    - points tween into `heroPortrait`'s rect (~0.6 s) while the hero portrait fades in
+    - the name block uses `document.startViewTransition` with `view-transition-name: identity-name` on `nameFrom` → `nameTo`; the gate copy is removed inside the callback (`flushSync`)
+    - without View Transitions: swap with no morph
+  - **Otherwise:** points fade in place (~0.3 s).
+  - **Cleanup:** remove the canvas, `close()`.
+  - **Abort** (Skip/Esc mid-dive) stops rAF, removes the canvas, closes at once.
+  - **Dive button:** `disabled` after the first press (no double run).
+- [ ] **Step 4: Verify.** `npm test`, lint, build, Pixel snapshot → 0. Browser pane (visible): watch the full sequence at 1280 and 390; reduced motion → fade only.
+- [ ] **Step 5: Commit** `feat(gate): add the shard, point dissolve, and hero reform`
+
+### Task 6: Browser checks for the gate
+
+**Files:** Modify `scripts/qa/cyberpunk-shell.mjs`; `scripts/qa/csp-check.mjs` (add a dive pass).
+
+- [ ] **Step 1: Add checks** (headless; each starts with a cleared `sessionStorage`):
+
+  | Check | Assertion |
+  |---|---|
+  | `gate shows once per session` | load Cyberpunk → `dialog[open]` with "Dive into the net" focused; reload → no gate |
+  | `gate skipped for section links and in pixel` | `/#projects` → none; Pixel → none |
+  | `pixel never shows gate or cover` | Pixel with an unseen session: no `data-gate`, no dialog |
+  | `esc and skip close and mark seen` | Esc closes; flag `'1'`; focus on `main`, `scrollY` unchanged |
+  | `switch to pixel from the gate` | design `pixel`, flag set, no dialog |
+  | `dive reforms in the hero` | at the top: after ~2.5 s, no dialog, no canvas, hero portrait opacity 1, focus on main |
+  | `reload mid-page: dive keeps scroll` | scroll to Skills, reload, dive → `scrollY` within 2 px of before; no reform |
+  | `switching mid-page opens the gate and keeps scroll` | Pixel at Skills → Switch to Cyberpunk → gate; Skip → `scrollY` kept, focus on the design button |
+  | `double dive and skip mid-dive leave no overlay` | press Dive twice, then Esc at 0.5 s → no canvas, no dialog, no `data-gate` |
+  | `reduced motion: gate fades, no canvas` | no `<canvas>` ever appears (MutationObserver) |
+  | `no view transitions: reform still completes` | delete `document.startViewTransition` before the dive; hero visible after |
+  | `gate cover clears without React` | (from Task 4) |
+  | `gate: no layout shift` | `PerformanceObserver` layout-shift sum after close < 0.01 |
+
+  `csp-check.mjs`: add "Cyberpunk dive: 0 CSP violations, 0 console errors".
+- [ ] **Step 2: Run** `npm run qa:cyberpunk`, `npm run build && npm run qa:csp`, `npm run qa:companion`. All pass; fix failures with `superpowers:systematic-debugging`.
+- [ ] **Step 3: Commit** `test(qa): add browser checks for the Cyberpunk gate`
+
+### Task 7: Final verification and records
+
+- [ ] **Full run:** lint, test, build, Pixel snapshot (0), the Pixel hover comparison (scratch method from Phase 2; 0 differ), `qa:cyberpunk`, `qa:csp`, `qa:companion`.
+- [ ] **Manual (pane visible):** the full sequence at desktop and phone sizes, keyboard-only, with reduced motion.
+- [ ] **Final whole-branch review** (fresh reviewer, most capable model), then one test-first fix pass.
+- [ ] **Records:**
+  - ownership doc: gate and identity card ownership
+  - `docs/validation.md` Run 25
+  - vault handoff via `codex-handoff`
+- [ ] **Commit** `docs(validation): record the Cyberpunk gate checks`. Ask Clive before any push.
