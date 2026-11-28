@@ -110,7 +110,8 @@ export function Gate() {
       nameFrom,
       nameTo: document.querySelector<HTMLElement>('main [data-identity-name]'),
       shard: shardRef.current && socket ? { el: shardRef.current, socket } : null,
-      reducedMotion: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+      // Reduced motion and Windows High Contrast (an opaque sheet the particles can't show through) get the plain fade.
+      reducedMotion: !!window.matchMedia?.('(prefers-reduced-motion: reduce), (forced-colors: active)').matches,
       signal: controller.signal,
       // Synchronous, so the gate is gone in the same frame its last visible pieces are removed.
       close: () => flushSync(finish),

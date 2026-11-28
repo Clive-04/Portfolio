@@ -90,6 +90,8 @@ async function one(el: HTMLElement, index: number, scramble: boolean, host: HTML
   const layer = document.createElement('div')
   layer.dataset.reconstruct = ''
   layer.setAttribute('aria-hidden', 'true')
+  // Copies of buttons and links must never take focus or clicks.
+  layer.inert = true
   Object.assign(layer.style, {
     position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
     pointerEvents: 'none', zIndex: '1',

@@ -116,7 +116,7 @@ check('switch: only "classic" or "pixel" is ever written', writes.length >= 2 &&
 check('switch: 0 CSP violations, 0 console errors', problems.length === 0, problems.join(' | '))
 
 // No-script fallback: theme-init.js and React never run, so <html> has no data-design.
-// The full Cyberpunk dive (motion on: canvas sampling, View Transition) under the production headers.
+// The full Cyberpunk dive (motion on: shard, traces, canvas sampling, handoff, reconstruction) under the production headers.
 await b.media([])
 await b.size(1280, 800, false)
 await load({ design: 'classic' })
@@ -124,7 +124,7 @@ const diveRun = await b.evaluate(`(async () => {
   const d = document.querySelector('dialog[aria-labelledby="gate-name"]')
   if (!d) return { gate: false }
   let canvas = false
-  new MutationObserver(() => { if (document.querySelector('canvas')) canvas = true }).observe(document.body, { childList: true })
+  new MutationObserver(() => { if (document.querySelector('canvas')) canvas = true }).observe(document.body, { childList: true, subtree: true })
   ;[...d.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Dive into the net').click()
   await new Promise((r) => setTimeout(r, 3500))
   return { gate: true, canvas, closed: !document.querySelector('dialog[aria-labelledby="gate-name"]'), csp: window.__csp.length }

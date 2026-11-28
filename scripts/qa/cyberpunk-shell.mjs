@@ -459,6 +459,66 @@ g = await b.evaluate(`(async () => {
 })()`)
 check('hidden-tab dive still completes', g.ms < 6000 && g.leftovers.length === 0, JSON.stringify(g))
 
+// ---------- Gate refinement: final-review fixes ----------
+// A hero that is partly on screen (under the 50% docking line) stays visible through a mid-page release.
+await open({ gate: false })
+const heroY = await b.evaluate(`(() => { const c = document.querySelector('main [data-identity-portrait]').parentElement.getBoundingClientRect(); return Math.round(c.top + scrollY + c.height * 0.6) })()`)
+await b.evaluate(`window.scrollTo({ top: ${heroY}, behavior: 'instant' }); sessionStorage.clear(); history.scrollRestoration = 'auto'`)
+await sleep(600)
+await b.send('Page.reload')
+await sleep(2000)
+g = await b.evaluate(`(async () => {
+  const d = ${GATE}
+  if (!d) return { gate: false }
+  const seen = []
+  new MutationObserver(() => { if (d.dataset.stage === 'release') seen.push({ portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('main [data-identity-name]').firstElementChild).opacity }) }).observe(d, { attributes: true, attributeFilter: ['data-stage'] });
+  ${gateButton('Dive into the net')}.click()
+  await new Promise((r) => setTimeout(r, 1800))
+  const later = { portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity }
+  return { gate: true, seen, later }
+})()`)
+check('mid-page release keeps a partly visible hero visible', g.gate && g.seen.length > 0 && g.seen.every((x) => x.portrait === '1' && x.name === '1'), JSON.stringify(g))
+
+// An unexpected error mid-dive still closes the gate and undoes everything.
+await open({ gate: true })
+g = await b.evaluate(`(async () => {
+  SVGGeometryElement.prototype.getTotalLength = () => { throw new Error('qa: forced failure') };
+  ${gateButton('Dive into the net')}.click()
+  await ${untilGateGone}
+  return { leftovers: ${leftovers}, focus: document.activeElement.id }
+})()`)
+check('a failure mid-dive still cleans up and closes', g.leftovers.length === 0 && g.focus === 'main', JSON.stringify(g))
+
+// Focused Skip stays visible for the whole dive, and the reconstruction copies are inert (nothing in them is focusable).
+await open({ gate: true })
+g = await b.evaluate(`(async () => {
+  const d = ${GATE}, skip = ${gateButton('Skip intro')}
+  const at = (stage) => new Promise((r) => { const t = performance.now(); (function poll() { if (d.dataset.stage === stage || performance.now() - t > 5000) r(); else setTimeout(poll, 5) })() });
+  ${gateButton('Dive into the net')}.click()
+  await at('handoff')
+  await new Promise((r) => setTimeout(r, 500))
+  const handoff = { focused: document.activeElement === skip, visible: skip.checkVisibility({ opacityProperty: true, visibilityProperty: true }), opacity: parseFloat(getComputedStyle(skip.closest('[data-gate-controls]')).opacity) }
+  await at('landing')
+  await new Promise((r) => setTimeout(r, 120))
+  const copies = [...document.querySelectorAll('[data-reconstruct]')]
+  return { handoff, copies: copies.length, inert: copies.every((c) => c.inert) }
+})()`)
+check('focused Skip stays visible through the handoff', g.handoff.focused && g.handoff.visible && g.handoff.opacity >= 0.5, JSON.stringify(g.handoff))
+check('reconstruction copies are inert', g.copies > 0 && g.inert, JSON.stringify(g))
+
+// Windows High Contrast (forced colors): the plain fade, no particles over an opaque sheet.
+await b.media([{ name: 'forced-colors', value: 'active' }])
+await open({ gate: true })
+g = await b.evaluate(`(async () => {
+  let canvas = false
+  new MutationObserver(() => { if (document.querySelector('canvas')) canvas = true }).observe(document.body, { childList: true, subtree: true });
+  ${gateButton('Dive into the net')}.click()
+  await ${untilGateGone}
+  return { canvas, leftovers: ${leftovers} }
+})()`)
+check('forced colors: gate fades, no particles', !g.canvas && g.leftovers.length === 0, JSON.stringify(g))
+await b.media([])
+
 // ---------- Gate: final-review fixes ----------
 // Diving during the swing-in samples the upright photo: the swing is finished first.
 await open({ gate: true, design: 'pixel' })

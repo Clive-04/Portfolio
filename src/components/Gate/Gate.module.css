@@ -283,8 +283,8 @@
 
 /*
  * Controls step back as the beats advance. Each is hidden for real once faded,
- * so focus can never land on a control nobody can see. Skip stays until the
- * handoff (dive.ts fades it then); Esc works throughout.
+ * so focus can never land on a control nobody can see. Skip (which holds focus
+ * during the dive) stays visible until the gate closes; Esc works throughout.
  */
 .dialog[data-stage] .header,
 .dialog:is([data-stage="pulse"], [data-stage="dissolve"], [data-stage="release"], [data-stage="handoff"], [data-stage="landing"]) .dive,

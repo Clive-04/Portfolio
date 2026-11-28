@@ -208,8 +208,24 @@ function drawTraces(host: HTMLElement, socket: Rect, frame: Rect, block: Rect): 
   return svg
 }
 
-/** Runs the dive and resolves with how it ended. The gate is always closed (or about to be) afterward. */
+/**
+ * Runs the dive and resolves with how it ended; it never rejects. The gate is
+ * always closed (or about to be) afterward. If anything throws mid-dive, every
+ * temporary change is undone and the gate closes, so the page is never left
+ * hidden or stuck behind the gate.
+ */
 export async function runDive(opts: DiveOptions): Promise<DiveResult> {
+  const exit = { cleanup: () => {} }
+  try {
+    return await dive(opts, exit)
+  } catch {
+    exit.cleanup()
+    opts.close()
+    return 'aborted'
+  }
+}
+
+async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<DiveResult> {
   const { portrait, heroPortrait, nameFrom, nameTo, shard, reducedMotion, signal, close } = opts
   const dialog = portrait.closest('dialog')
   const gatePortrait = portrait.closest<HTMLElement>('[data-identity-portrait]')
@@ -223,6 +239,7 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
   const cleanup = () => {
     while (undo.length) undo.pop()!()
   }
+  exit.cleanup = cleanup
   const setStyle = (el: HTMLElement | SVGElement, prop: string, value: string) => {
     const before = el.style.getPropertyValue(prop)
     el.style.setProperty(prop, value)
@@ -336,15 +353,6 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
   // The power has gone into the card: the traces drain away.
   if (traces) void play(traces, [{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: 'ease-out' }, signal)
   for (const holo of gatePortrait.querySelectorAll<HTMLElement>('[data-holo="photo"], [data-holo="glow"], [data-holo="scan"], [data-holo="floor"]')) setStyle(holo, 'visibility', 'hidden')
-  // The hero's portrait and lines wait hidden until the landing, so the gate's copies never sit on top of them.
-  // (Once the landing starts, the reconstruction owns the lines' visibility; the undo below must not fight it.)
-  const heroLines = nameTo ? ([...nameTo.children] as HTMLElement[]) : []
-  let landed = false
-  if (heroPortrait) setStyle(heroPortrait, 'opacity', '0')
-  for (const line of heroLines) {
-    line.style.opacity = '0'
-    undo.push(() => !landed && line.style.removeProperty('opacity'))
-  }
   const cx = frameRect.left + frameRect.width / 2
   const cy = frameRect.top + frameRect.height / 2
   setStyle(dialog, '--gate-ax', `${cx}px`)
@@ -391,6 +399,17 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
     return 'dissolved'
   }
 
+  // Handing off: the hero's portrait and lines wait hidden until the landing, so the gate's copies never sit on
+  // top of them. (Mid-page, above, the page is revealed as it is.) Once the landing starts, the reconstruction
+  // owns the lines' visibility, and the undo below must not fight it.
+  const heroLines = [...nameTo.children] as HTMLElement[]
+  let landed = false
+  setStyle(heroPortrait, 'opacity', '0')
+  for (const line of heroLines) {
+    line.style.opacity = '0'
+    undo.push(() => !landed && line.style.removeProperty('opacity'))
+  }
+
   // The scatter starts at once; the handoff joins it shortly after.
   let scatterT = 0
   const scatterFor = tween(DISSOLVE_LEAD_MS, signal, (t) => {
@@ -433,11 +452,6 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
     play(el, [{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${delta.dx}px, ${delta.dy}px) scale(${delta.scale})` }], { duration: HANDOFF_MS, easing: HANDOFF_EASE }, signal),
   )
   for (const { el } of moves) undo.push(() => el.getAnimations().forEach((a) => a.cancel()))
-  // The remaining controls fade with the handoff; Esc still stops it.
-  for (const ctl of dialog.querySelectorAll<HTMLElement>('[data-gate-controls]')) {
-    void play(ctl, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out' }, signal)
-    undo.push(() => ctl.getAnimations().forEach((a) => a.cancel()))
-  }
 
   // The points keep scattering a little longer, then stream into the hero photo, mapped pixel for pixel.
   const tx = new Float32Array(n)
