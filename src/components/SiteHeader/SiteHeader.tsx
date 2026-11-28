@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { CYBER_PROFILE_TAG } from '../../content/cyberpunk'
 import { sections, type SectionId } from '../../content/sections'
+import { isAtTop, scrollProgress } from '../../lib/syncNodes'
 import { usePreferences } from '../../lib/usePreferences'
 import { DisplayControls } from '../DisplayControls/DisplayControls'
 import { PixelIcon } from '../PixelIcon/PixelIcon'
+import { SyncRail } from '../SyncRail/SyncRail'
 import type { PixelIconName } from '../PixelIcon/bitmaps'
 import styles from './SiteHeader.module.css'
 
@@ -42,6 +44,8 @@ export function SiteHeader({ name }: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
+  // Cyberpunk only reads this: no section is "current" while the reader is on the hero (spec D11).
+  const [atTop, setAtTop] = useState(true)
   const menuId = useId()
   const toggleRef = useRef<HTMLButtonElement>(null)
   const progressRef = useRef<HTMLSpanElement>(null)
@@ -65,10 +69,11 @@ export function SiteHeader({ name }: SiteHeaderProps) {
     let frame = 0
     function update() {
       frame = 0
-      const max = document.documentElement.scrollHeight - window.innerHeight
-      const progress = max > 0 ? Math.min(window.scrollY / max, 1) : 0
+      const progress = scrollProgress(window.scrollY, document.documentElement.scrollHeight, window.innerHeight)
       progressRef.current?.style.setProperty('--progress', String(progress))
       setScrolled(window.scrollY > 8)
+      const first = document.getElementById(sections[0].id)
+      setAtTop(first ? isAtTop(first.getBoundingClientRect().top, window.innerHeight) : true)
     }
     function onScroll() {
       if (!frame) frame = requestAnimationFrame(update)
@@ -181,6 +186,7 @@ export function SiteHeader({ name }: SiteHeaderProps) {
         </div>
       </div>
       <span ref={progressRef} className={styles.progress} aria-hidden="true" />
+      <SyncRail activeId={activeId} atTop={atTop} />
     </header>
   )
 }

@@ -714,3 +714,10 @@
     white-space: nowrap;
   }
 }
+
+/* Wide screens: the dot line (SyncRail) is the Cyberpunk navigation, so the header's nav is removed (display:none keeps one nav exposed). */
+@media (min-width: 56rem) {
+  :global(html[data-design="classic"]) .panel nav {
+    display: none;
+  }
+}
