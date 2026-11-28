@@ -5,6 +5,7 @@ import { KineticName } from './components/KineticName/KineticName'
 import { TechMarquee } from './components/TechMarquee/TechMarquee'
 import { CertificationList } from './components/CertificationList/CertificationList'
 import { Companion } from './components/Companion/Companion'
+import { Gate } from './components/Gate/Gate'
 import { IdentityCard } from './components/IdentityCard/IdentityCard'
 import { Pending } from './components/Pending/Pending'
 import { PixelIcon } from './components/PixelIcon/PixelIcon'
@@ -275,6 +276,7 @@ export default function App() {
 
       <SiteFooter name={profile.name} />
       <Companion />
+      <Gate />
     </>
   )
 }

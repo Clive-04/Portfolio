@@ -237,6 +237,8 @@ describe('cyberpunk-base.css', () => {
     const all = rules(css)
     assert.ok(all.length > 0)
     for (const rule of all) {
+      // Keyframe steps ("from", "to", "50%") are not element selectors, so they cannot reach Pixel.
+      if (rule.at.some((at) => at.startsWith('@keyframes'))) continue
       for (const part of selectors(rule.selector)) assert.match(part, CYBERPUNK_SCOPE, `unscoped selector: ${part}`)
     }
   })

@@ -12,12 +12,15 @@ const URL = process.env.QA_URL ?? 'http://localhost:5173/'
 const b = await launch()
 const { check, done } = reporter()
 
-/** Loads the page with saved preferences, optionally at a #hash. */
-async function open({ design = 'classic', width = 1280, height = 800, mobile = false, hash = '', theme = 'day' } = {}) {
+/**
+ * Loads the page with saved preferences, optionally at a #hash. The entry gate
+ * is marked seen unless `gate` is true, so shell checks see the page itself.
+ */
+async function open({ design = 'classic', width = 1280, height = 800, mobile = false, hash = '', theme = 'day', gate = false } = {}) {
   await b.size(width, height, mobile)
   await b.send('Page.navigate', { url: URL })
   await sleep(400)
-  await b.evaluate(`localStorage.clear(); localStorage.setItem('portfolio:sound-prompt-dismissed','true'); localStorage.setItem('portfolio:color-theme','${theme}'); localStorage.setItem('portfolio:design','${design}'); history.scrollRestoration = 'manual'`)
+  await b.evaluate(`localStorage.clear(); localStorage.setItem('portfolio:sound-prompt-dismissed','true'); localStorage.setItem('portfolio:color-theme','${theme}'); localStorage.setItem('portfolio:design','${design}'); sessionStorage.clear(); ${gate ? '' : "sessionStorage.setItem('portfolio:gate-seen','1');"} history.scrollRestoration = 'manual'`)
   await b.send('Page.navigate', { url: URL + hash })
   await sleep(1800)
 }
@@ -210,6 +213,18 @@ const before = await b.evaluate(`document.querySelector('header nav [aria-curren
 await b.evaluate(`document.querySelector('footer a[href="#top"]').click(); new Promise((r) => { const t = Date.now(); (function wait() { if (scrollY < 2 || Date.now() - t > 4000) setTimeout(r, 600); else requestAnimationFrame(wait) })() })`)
 const after = await b.evaluate(`document.querySelector('header nav [aria-current]')?.getAttribute('href') ?? null`)
 check('pixel: aria-current unchanged after Back to top (existing behavior, D11)', before !== null && after !== null, JSON.stringify({ before, after }))
+
+// ---------- Entry gate: the pre-paint cover can never trap the page ----------
+// theme-init.js still runs (it sets data-gate="pending"), but the app bundle is
+// blocked, so React never opens the gate. In dev, Vite loads CSS through that
+// bundle, so there may be no cover at all; either way the page must not stay
+// covered. qa:csp checks the drawn cover against the production build.
+await b.send('Network.enable')
+await b.send('Network.setBlockedURLs', { urls: ['*/src/main.tsx*', '*/assets/index-*.js'] })
+await open({ gate: true })
+const cover = await b.evaluate(`new Promise((r) => setTimeout(() => r({ gate: document.documentElement.dataset.gate ?? null, app: !!document.querySelector('#main'), content: getComputedStyle(document.body, '::after').content, visibility: getComputedStyle(document.body, '::after').visibility }), 1800))`)
+check('gate cover clears without React', cover.gate === 'pending' && !cover.app && (cover.content === 'none' || cover.visibility === 'hidden'), JSON.stringify(cover))
+await b.send('Network.setBlockedURLs', { urls: [] })
 
 await b.close()
 process.exit(done())

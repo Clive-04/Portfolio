@@ -55,3 +55,32 @@ html[data-design="classic"] [id] {
     scroll-margin-top: calc(var(--header-height) + var(--space-4));
   }
 }
+
+/*
+ * Entry gate cover (Phase 3). public/theme-init.js sets data-gate="pending"
+ * before the first paint when the gate will open, so the page never flashes
+ * before the gate. React swaps it to "open" once the dialog is up. The cover
+ * hides itself after 3 seconds no matter what, so the page can never be stuck
+ * behind it if scripts fail. Spec: 2026-11-28-cyberpunk-gate-design.md, 5.1.
+ */
+html[data-design="classic"][data-gate="pending"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background: var(--cp-surface-page);
+  pointer-events: none;
+  animation: gate-cover-release 0s 3s forwards;
+}
+
+@keyframes gate-cover-release {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* While the gate is open the page behind it does not scroll; the gutter stays, so nothing shifts. */
+html[data-design="classic"][data-gate="open"] {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}

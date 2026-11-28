@@ -1,0 +1,228 @@
+/*
+ * Cyberpunk entry gate (design stored as `classic`; the gate never opens in
+ * Pixel). A full-screen modal <dialog>: void backdrop with the Phase 2 red
+ * grid, the identity card in the middle, the dive and skip controls below.
+ * Spec: docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md, 5.2.
+ */
+
+.dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--cp-text-primary);
+  background-color: var(--cp-surface-page);
+  background-image:
+    radial-gradient(ellipse 40% 45% at 50% 38%, rgb(0 240 255 / 0.12), transparent),
+    var(--cp-scanlines),
+    var(--cp-grid);
+  background-size: auto, auto, var(--cp-grid-size), var(--cp-grid-size);
+  opacity: 1;
+  transition: opacity 200ms ease-out;
+}
+
+.dialog::backdrop {
+  background: var(--cp-surface-page);
+}
+
+/* The 200 ms exit fade (Gate.tsx FADE_MS). Reduced motion closes at once. */
+.dialog[data-phase="closing"] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog {
+    transition: none;
+  }
+}
+
+.inner {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-6);
+  min-height: 100%;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+}
+
+@media (min-width: 56rem) {
+  .inner {
+    padding: var(--space-6) var(--space-10) var(--space-12);
+  }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.tag {
+  margin: 0;
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+  color: var(--cp-structure);
+}
+
+.stage {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-6);
+}
+
+.name {
+  margin: 0;
+  font-family: var(--cp-font-display);
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--cp-tracking-display);
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--cp-text-primary);
+}
+
+/* The empty socket the shard docks into (Task 5 lights it). Decorative. */
+.socket {
+  position: relative;
+  width: 56px;
+  height: 20px;
+  border: 1px solid var(--cp-data-dim);
+  background:
+    linear-gradient(var(--cp-data-dim), var(--cp-data-dim)) center / 24px 1px no-repeat;
+}
+
+.socket::before,
+.socket::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 1px;
+  height: 5px;
+  background: var(--cp-data-dim);
+}
+
+.socket::before {
+  left: 12px;
+}
+
+.socket::after {
+  right: 12px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4) var(--space-6);
+}
+
+/* Shared control shape: square, display type, uppercase (Phase 2 buttons). */
+.dive,
+.ghost,
+.skip {
+  min-height: 44px;
+  font-family: var(--cp-font-display);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.dive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  border: 0;
+  background: linear-gradient(225deg, transparent 9px, var(--cp-action) 9px);
+  color: var(--cp-on-action);
+  font-size: var(--text-base);
+}
+
+.dive:hover {
+  background: linear-gradient(225deg, transparent 9px, var(--cp-action-hover) 9px);
+  filter: drop-shadow(0 0 10px rgb(245 233 0 / 0.35));
+}
+
+.dive:active {
+  background: linear-gradient(225deg, transparent 9px, var(--cp-action-active) 9px);
+  filter: none;
+  translate: 0 1px;
+}
+
+.diamond {
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  rotate: 45deg;
+}
+
+/* Phones: the dive button runs full width. */
+@media (max-width: 35.99rem) {
+  .dive {
+    width: 100%;
+  }
+}
+
+.ghost {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--cp-border-control);
+  background: transparent;
+  color: var(--cp-text-primary);
+  font-size: var(--text-sm);
+}
+
+.ghost:hover {
+  border-color: var(--cp-structure);
+  background: var(--cp-warning-soft);
+}
+
+.skip {
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--cp-text-primary);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-decoration-color: var(--cp-structure);
+  text-underline-offset: 0.3em;
+}
+
+.skip:hover {
+  text-decoration-color: var(--cp-action);
+}
+
+.dive:focus-visible,
+.ghost:focus-visible,
+.skip:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: var(--cp-focus-offset);
+}
+
+/* Windows High Contrast: plain system colors and outlines. */
+@media (forced-colors: active) {
+  .dialog {
+    background: Canvas;
+  }
+
+  .dive {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  .socket {
+    display: none;
+  }
+}

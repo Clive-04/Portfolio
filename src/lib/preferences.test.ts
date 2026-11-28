@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
+import { GATE_KEY } from './gate.ts'
 import {
   DEFAULT_DESIGN,
   DESIGN_LABELS,
@@ -142,14 +143,39 @@ describe('public/theme-init.js', () => {
   })
 
   /** Runs the real startup script against a fake page and returns what it set on <html>. */
-  function runInit(saved: Record<string, string>) {
+  function runInit(
+    saved: Record<string, string>,
+    { session = {}, hash = '' }: { session?: Record<string, string> | 'throws'; hash?: string } = {},
+  ) {
     const attributes: Record<string, string> = {}
-    const fakeWindow = { matchMedia: () => ({ matches: false }) }
+    const fakeSession = {
+      getItem: (key: string) => {
+        if (session === 'throws') throw new Error('blocked')
+        return session[key] ?? null
+      },
+    }
+    const fakeWindow = { matchMedia: () => ({ matches: false }), sessionStorage: fakeSession, location: { hash } }
     const fakeDocument = { documentElement: { setAttribute: (name: string, value: string) => void (attributes[name] = value) } }
     const fakeStorage = { getItem: (key: string) => saved[key] ?? null }
     new Function('window', 'document', 'localStorage', script)(fakeWindow, fakeDocument, fakeStorage)
     return attributes
   }
+
+  it('marks the Cyberpunk entry gate pending before the first paint, with the same rule as shouldShowGate', () => {
+    const classic = { [STORAGE_KEYS.design]: 'classic' }
+    assert.equal(runInit(classic)['data-gate'], 'pending')
+    assert.equal(runInit(classic, { hash: '#top' })['data-gate'], 'pending')
+    assert.equal(runInit(classic, { session: { [GATE_KEY]: '1' } })['data-gate'], undefined)
+    assert.equal(runInit(classic, { hash: '#projects' })['data-gate'], undefined)
+    assert.equal(runInit({ [STORAGE_KEYS.design]: 'pixel' })['data-gate'], undefined)
+    assert.equal(runInit({})['data-gate'], undefined)
+    // Session storage blocked: the gate still shows (once per page load).
+    assert.equal(runInit(classic, { session: 'throws' })['data-gate'], 'pending')
+  })
+
+  it('reads the same session key as src/lib/gate.ts', () => {
+    assert.ok(script.includes(`'${GATE_KEY}'`))
+  })
 
   it('applies a saved classic (Cyberpunk) or pixel choice before the first paint', () => {
     assert.equal(runInit({ [STORAGE_KEYS.design]: 'classic' })['data-design'], 'classic')

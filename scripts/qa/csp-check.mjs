@@ -116,6 +116,22 @@ check('switch: only "classic" or "pixel" is ever written', writes.length >= 2 &&
 check('switch: 0 CSP violations, 0 console errors', problems.length === 0, problems.join(' | '))
 
 // No-script fallback: theme-init.js and React never run, so <html> has no data-design.
+// Entry gate cover: theme-init.js runs but the app bundle is blocked, so React never
+// opens the gate. The production stylesheet still loads, so the cover is drawn,
+// and it must hide itself after 3 s so the page is never trapped behind it.
+await b.send('Network.setBlockedURLs', { urls: ['*/assets/index-*.js'] })
+await load({ design: 'classic' })
+const coverAt = `(() => { const s = getComputedStyle(document.body, '::after'); return { gate: document.documentElement.dataset.gate ?? null, app: !!document.querySelector('#main'), content: s.content, visibility: s.visibility } })()`
+const early = await b.evaluate(coverAt)
+await sleep(2000)
+const late = await b.evaluate(coverAt)
+check(
+  'gate cover: drawn before React, gone after 3 s without it',
+  early.gate === 'pending' && !early.app && early.content !== 'none' && early.visibility === 'visible' && late.visibility === 'hidden',
+  JSON.stringify({ early, late }),
+)
+await b.send('Network.setBlockedURLs', { urls: [] })
+
 await b.send('Emulation.setScriptExecutionDisabled', { value: true })
 await b.send('Page.navigate', { url: PAGE })
 await sleep(1200)
