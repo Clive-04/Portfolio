@@ -100,13 +100,25 @@ Built from `docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md`; the pla
 | Pre-paint flag | `public/theme-init.js` | Sets `data-gate="pending"` only for `classic`; same rule as `shouldShowGate` (a test keeps them in sync) |
 | Pre-paint cover | `src/styles/cyberpunk-base.css` | `html[data-design="classic"][data-gate="pending"] body::after`; hides itself after 3 s even if React never mounts |
 | Gate dialog | `src/components/Gate/Gate.tsx`, `Gate.module.css` | Renders `null` while closed, so Pixel's DOM never contains it |
-| Dive | `src/components/Gate/dive.ts`, `Shard.tsx` | Shard, particle dissolve, hero reform; the canvas is added to `<body>` only during a dive |
+| Dive | `src/components/Gate/dive.ts` | Neural insertion and handoff (spec §8, §9.4): eject, align (zoom in on the neck port), insert, locked, read, pulse (zoom out), dissolve, handoff, landing; or a mid-page release. The flying 3D shard, its clip wrapper, sparks, ring, and canvas exist only during a dive; one undo list removes every temporary change on any exit, including an error |
+| 3D shard | `src/components/Gate/Shard.tsx`, `Shard.module.css` | Six CSS 3D faces (glass front and back, glass edges, carbon cap, brass contacts); size via `--shard-w/-l/-d`. Hidden in forced colors |
+| Neck port | `IdentityCard.tsx` (gate variant), `IdentityCard.module.css` `.neckPort` | On the hologram under the right ear at 35.5% / 41% of the photo; `data-state` idle, open, seating, locked, reading |
+| Boot | `Gate.tsx` (`data-booting`), `src/lib/settle.ts` | The arrival waits for the photo and display font (at most 2.5 s) |
+| Choreography math | `src/components/Gate/choreography.ts` | Neck insertion path, handoff deltas, text scale, opening radius, glyph scramble; pure and tested |
+| Text reconstruction | `src/components/IdentityCard/reconstruct.ts` | Scan-band reveal of the card's lines through `aria-hidden`, inert copies; the real text is never rewritten. Used on the gate's arrival and the hero's landing |
 | Particle and tilt math | `src/lib/particles.ts`, `src/lib/tilt.ts` | Pure; tested |
 | Identity card | `src/components/IdentityCard/` | Used by the gate and by the Cyberpunk hero; Pixel keeps its own hero markup |
 | Hologram photo | `public/identity/clive-hologram.png`, `profile.hologram` | Pixel's `photo` and `og-image` are unchanged |
-| Dive View Transition | `cyberpunk-base.css` (`html[data-design="classic"][data-dive]::view-transition-*`) | Active only while `data-dive` is on `<html>` |
+| Gate opening | `Gate.module.css` (`.veil`, `@property --gate-aperture`, `.dialog[data-aperture]`) | The page is revealed through a hole that grows from the card; the View Transition rules were removed in the refinement |
 
-**`<html>` attributes.** `data-gate` is `pending` (before React), `open` (dialog shown), or absent. `data-dive` is present only during the reform. Neither is ever set in Pixel: QA check `pixel never shows gate or cover`.
+**Attributes.**
+- On `<html>`: `data-gate` is `pending` (before React), `open` (dialog shown), or absent. It's never set in Pixel (QA check `pixel never shows gate or cover`). `data-dive` no longer exists.
+- On the dialog: `data-stage` names the current beat, and `data-aperture` marks the opening.
+- Name collisions: `data-reveal` belongs to the site's scroll-reveal system, which hides anything carrying it. Don't reuse it for gate state.
+
+**Motion modes.** Reduced motion and forced colors (Windows High Contrast) both get the plain 200 ms fade: no shard, zoom, particles, bands, or scramble. While a dive beat runs (`.dialog[data-stage]`), the gate doesn't scroll, so the zoom can't bring in scrollbars.
+
+**Reference only.** `cybercore-css` in `package.json` is Clive's reference package. Don't import or use it.
 
 **Guard rules.** `designIsolation.test.ts` still requires every `cyberpunk-base.css` selector to be scoped to Cyberpunk; it skips `@keyframes` steps (`from`, `to`), which are not element selectors.
 

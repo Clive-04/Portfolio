@@ -729,3 +729,101 @@ Scope: the entry gate from `docs/superpowers/specs/2026-11-28-cyberpunk-gate-des
 - Firefox, Safari/iOS (View Transitions fallback is covered only by deleting the API in Edge), and real phones and tablets.
 - A real screen reader.
 - A full manual Pixel interaction pass. Pixel's code is unchanged apart from the shared `heroActions` refactor; covered by the snapshot, the hover comparison, and the companion suite.
+
+## Run 26 — 2026-11-28 (Phase 3 refinement: neural insertion and handoff; automated and manual)
+
+Scope: Clive's review of the first gate build (spec §8, approved R1–R6), built from Tasks 8–12 of `docs/superpowers/plans/2026-11-28-cyberpunk-gate.md` on `feature/cyberpunk-gate`. Still Phase 3; no Phase 4 work. Pixel must not change.
+
+### What changed (Cyberpunk only, stored as `classic`)
+
+- **Insertion:**
+  - The shard rides in the Dive button's port and lifts out.
+  - It lines up over the keyed socket and holds there, then slides in with deceleration and a 1 px overshoot lock.
+  - The contacts flash and the socket lights. Circuit traces carry the pulse up into the frame, the brackets light bottom to top, and a scan sweep triggers the dissolve.
+- **Handoff:**
+  - The page is revealed through an opening that grows from the card.
+  - The frame, name, role, and status travel and scale to their exact hero positions, while the points stream into the hero portrait.
+  - Each gate line steps aside the moment its hero line starts reconstructing.
+  - No View Transitions.
+- **Buttons:** Dive is the clear primary action: 64 px tall, larger type, glow, and the shard port. Skip intro is small, quiet text underneath, with a 44×44 px target.
+- **Text:** lines reconstruct in offset scan bands with a short glyph scramble, through `aria-hidden`, inert copies. The real text is never rewritten.
+- **Gate name:** same typography as the hero name.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `tsc -b` | **Passed** |
+| `npm test` | **Passed**: 214 of 214 (12 new: shard path, handoff deltas, text scale, opening radius, glyph scramble, beat plan) |
+| `npm run build` | **Passed** (CSS 132.24 kB, 21.80 kB gzip; JS 334.44 kB, 105.39 kB gzip) |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1`, after every task and the fixes | **Passed**: 0 differences in all 4 states |
+| Pixel hover: live production vs local build, 14 targets × Day/Night | **Passed**: 0 differ |
+| `npm run qa:cyberpunk` | **Passed**: 62 of 62 (18 new: CTA hierarchy at 1280 and 390, gate name style, text reconstruction ×3, beat order, shard alignment, handoff lands on the hero lines at 1280 and 390, no blank frame, no leftovers after completion, Esc at every one of the 8 beats, hidden tab, plus the 5 review checks) |
+| `npm run build && npm run qa:csp` | **Passed**: 49 of 49; full motion dive under the production headers: 0 CSP violations, 0 console errors |
+| `npm run qa:companion` | **Passed**: 81 of 81 |
+| Frame captures (headless Edge, 1280×800 and 390×844) | Reviewed at eject, align, insert, pulse, dissolve, early/mid/late handoff, landing, reconstruction, and final hero. One visual bug was found and fixed: traces stayed as a static box. |
+| Keyboard-only (production build, browser pane) | **Passed**: focus on Dive; Tab → Skip (visible ring); Shift+Tab → Switch to Pixel; Enter dives; ends on `<main>`, scroll 0 |
+| Reduced motion; forced colors | **Passed**: plain fade, no canvas, text visible at once |
+| No View Transitions support | **Passed** (`startViewTransition` deleted; same result; the refinement no longer uses it) |
+| Double activation; Skip/Esc at every beat; hidden-tab timers; mid-page scroll | **Passed** |
+| Final review (fresh reviewer, Opus) | "With fixes". 0 critical. Two important issues: a mid-page release hid a partly visible hero, and an error mid-dive could leave the gate stuck. Three minors were re-graded to important: the focused Skip was invisible during the handoff, link copies were focusable inside `aria-hidden` layers, and forced colors played the handoff over an opaque sheet. All five were fixed test-first. Eight minors are deferred in the ledger. |
+
+### Found and fixed during the build
+
+- **Scroll-reveal collision:** the gate's opening first used `data-reveal`, which the site's scroll-reveal system hides. The whole gate vanished for 67 frames of the handoff. It's now `data-aperture`.
+- **Layout shift:** copies of the per-letter hero name reflowed as glyphs scrambled (CLS 0.0123). They're now plain text (CLS 0).
+- **Double effects:** React's development double effect let a stale reconstruction un-hide lines. Each line now has one owner.
+
+### Not checked
+
+- Animations watched live in a visible browser pane (reviewed from headless frame captures).
+- Firefox and Safari (`@property` and custom-property animation, the scan bands), and real phones.
+- A real screen reader.
+- `package.json` / `package-lock.json` list `cybercore-css`: Clive added it as a reference only (not to be used). Nothing imports it; it's left uncommitted and untouched.
+
+## Run 27 — 2026-11-28 (Phase 3 second refinement: visible first load and a 3D shard in the neck port; automated and manual)
+
+Scope: Clive's second review (spec §9 and §9.4), built from plan Tasks 13–16 on `feature/cyberpunk-gate`. Still Phase 3. Pixel must not change.
+
+### Why
+
+- **The arrival played before the photo existed.** It started when React mounted, not when the photo was ready. On a cold, throttled load (fresh profile), the swing-in ran 1290–2490 ms while the photo arrived at 2962 ms.
+- **It was too short.** Even on a fast connection, the arrival was over about 1.5 s after the page opened.
+- **The shard looked flat.** Clive asked for a bigger, realistic, 3D shard inserted the way shards are slotted in the game and the series (a neck port under the ear), with a zoom into his photo.
+
+### What changed (Cyberpunk only, stored as `classic`)
+
+- **Boot:**
+  - The gate shows "Establishing link…" until the photo is decoded and the display font has loaded, at most 2.5 s.
+  - It then arrives: the hologram projects up from a scanline and swings in over 1.6 s with an even ease, the text reconstructs at 1.3 s, and the Dive port lights once.
+  - A Dive pressed while booting gets the plain fade. A Dive pressed mid-arrival settles the text at once.
+- **The 3D shard:**
+  - A six-face slab: smoked glass with a layered data core, bright glass edges, a carbon grip cap with the index stripe, and brass contacts.
+  - Drawn at 32×82 px, carried on its side in the Dive button.
+- **The neck-port insertion:**
+  1. A neural port opens under the hologram's right ear, and the camera pushes in on it: up to 2.2×, adapted so phones keep the shard on screen (about 1.5× at 390 px).
+  2. The shard spins edge-on, levels with the port, holds on guide ticks, and slides into the neck in two stages until only the grip cap shows.
+  3. It locks with sparks. The hologram glitches as it reads, and "SHARD ACCEPTED // IDENTITY" types beside the neck.
+  4. A pulse ripples out as the camera pulls back, then the dissolve and handoff continue as before.
+  5. The card port and circuit traces are gone.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `tsc -b` | **Passed** |
+| `npm test` | **Passed**: 219 of 219 (5 new: `settleWithin`, neck insertion path, port point) |
+| `npm run build` | **Passed** (CSS 135.82 kB, 22.70 kB gzip; JS 339.80 kB, 107.06 kB gzip) |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1`, after every task and the fix | **Passed**: 0 differences in all 4 states |
+| Pixel hover: live production vs local build, 14 targets × Day/Night | **Passed**: 0 differ |
+| `npm run qa:cyberpunk` | **Passed**: 78 of 78. New checks cover:<ul><li>the arrival waits for the photo; the boot line shows until ready; the arrival is slow enough to see</li><li>the neck port waits hidden on the hologram; the shard is a 3D object lying in the Dive port</li><li>the shard lies level with the port; the zoom pushes in and returns before the dissolve</li><li>the shard goes into the neck; the readout types</li><li>the zoom never makes the gate scroll, at 1280 and 390</li><li>Dive and Skip while booting; Dive mid-arrival</li></ul> |
+| `npm run build && npm run qa:csp` | **Passed**: 49 of 49; the full motion dive under the production headers: 0 CSP violations, 0 console errors |
+| `npm run qa:companion` | **Passed**: 81 of 81 |
+| Frame captures (headless Edge) | Reviewed:<ul><li>the arrival strip (boot, projection, text)</li><li>the insertion at 1280×800 and 390×844: approach, lined up, detent, seated, read, pulse</li></ul>Fixed from them:<ul><li>a port on the jawline (moved onto the neck)</li><li>clutter while zoomed</li><li>a cropped readout</li><li>a phone zoom that pushed the shard off screen</li></ul> |
+| Final review (fresh reviewer, Opus) | "With fixes". 0 critical. Important: the zoom made the gate scrollable (classic Windows scrollbars would shift the card off the shard's path; QA hides scrollbars). Fixed, proven RED without the fix and GREEN with it. Also important: one vacuous QA check and missing booting / mid-arrival / phone coverage, now added. Eight minors deferred in the ledger. |
+
+### Not checked
+
+- The animation watched live in a visible browser (reviewed from headless frame captures).
+- Firefox and Safari (CSS 3D faces, `@property`), real phones, a screen reader.
+- Classic (non-overlay) scrollbars in a real Windows browser; covered by the computed-overflow check, since QA hides scrollbars.
