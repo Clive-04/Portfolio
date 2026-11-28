@@ -88,6 +88,28 @@ Other shared pieces to watch:
 - **`DisplayControls`, `SiteHeader` markup, and `Companion`** are one component tree for both designs. Cyberpunk-only elements (sync rail, node labels) should render conditionally on `design === 'classic'` or be hidden by scoped CSS. Do not fork the tree.
 - **Sound** plays only in Pixel today (`setSoundEnabled(prefs.sound && prefs.design === 'pixel')`). A Cyberpunk sound family (Phase 7) needs that condition revisited, and must stay off by default.
 
+## Entry gate and identity card (Phase 3, 2026-11-28)
+
+Built from `docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md`; the plan and its ledger of decisions are in `docs/superpowers/plans/2026-11-28-cyberpunk-gate.md`.
+
+**Where it lives (all Cyberpunk only):**
+
+| Piece | File | Notes |
+|---|---|---|
+| Gate rules | `src/lib/gate.ts` | `shouldShowGate`, `shouldDock`, the session flag `portfolio:gate-seen`; tested with `npm test` |
+| Pre-paint flag | `public/theme-init.js` | Sets `data-gate="pending"` only for `classic`; same rule as `shouldShowGate` (a test keeps them in sync) |
+| Pre-paint cover | `src/styles/cyberpunk-base.css` | `html[data-design="classic"][data-gate="pending"] body::after`; hides itself after 3 s even if React never mounts |
+| Gate dialog | `src/components/Gate/Gate.tsx`, `Gate.module.css` | Renders `null` while closed, so Pixel's DOM never contains it |
+| Dive | `src/components/Gate/dive.ts`, `Shard.tsx` | Shard, particle dissolve, hero reform; the canvas is added to `<body>` only during a dive |
+| Particle and tilt math | `src/lib/particles.ts`, `src/lib/tilt.ts` | Pure; tested |
+| Identity card | `src/components/IdentityCard/` | Used by the gate and by the Cyberpunk hero; Pixel keeps its own hero markup |
+| Hologram photo | `public/identity/clive-hologram.png`, `profile.hologram` | Pixel's `photo` and `og-image` are unchanged |
+| Dive View Transition | `cyberpunk-base.css` (`html[data-design="classic"][data-dive]::view-transition-*`) | Active only while `data-dive` is on `<html>` |
+
+**`<html>` attributes.** `data-gate` is `pending` (before React), `open` (dialog shown), or absent. `data-dive` is present only during the reform. Neither is ever set in Pixel: QA check `pixel never shows gate or cover`.
+
+**Guard rules.** `designIsolation.test.ts` still requires every `cyberpunk-base.css` selector to be scoped to Cyberpunk; it skips `@keyframes` steps (`from`, `to`), which are not element selectors.
+
 ## Pixel regression checklist
 
 Run after every phase. Automated parts first, then the interactions.

@@ -691,3 +691,41 @@ Scope: the Cyberpunk shell from `docs/superpowers/specs/2026-11-27-cyberpunk-she
 - Firefox, Safari/iOS, and real phones and tablets (touch is emulated in headless Edge).
 - A real screen reader.
 - A full manual Pixel interaction pass. Not repeated this run: Pixel CSS changes were limited to removing declarations Pixel already overrides. Covered by the snapshot (0 differences), the hover comparison (0 differences), and the companion suite.
+
+## Run 25 — 2026-11-28 (Cyberpunk entry gate and identity card, roadmap Phase 3; automated and manual)
+
+Scope: the entry gate from `docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md`, built from `docs/superpowers/plans/2026-11-28-cyberpunk-gate.md` on branch `feature/cyberpunk-gate`. Pixel must not change.
+
+### What was built (Cyberpunk only, stored as `classic`)
+
+- **Entry gate:** a full-screen modal with Clive's holographic profile (cyan-tinted cut-out photo, scanlines, wireframe frame), name, role, and availability. It has Dive into the net, Skip intro, and Switch to Pixel buttons. It opens once per browser tab session, on a Cyberpunk load at the top of the page or right after switching from Pixel. Section links (`#projects`) skip it.
+- **Pre-paint cover:** `theme-init.js` covers the page before the first paint when the gate will open, so the site never flashes first. The cover clears itself after 3 s if React never mounts.
+- **Dive:** an original shard slides into the socket. The photo breaks into points sampled from its real pixels, and the points stream into the hero portrait while the name, role, and status glide down (View Transition). Mid-page, the points fade in place and the scroll position is kept. Reduced motion gets a 200 ms fade. Skip and Esc stop any phase.
+- **Hero:** the Cyberpunk hero is now the same identity card (pointer tilt up to 6°, mouse only, no idle motion); the name stays the page's only `h1`.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `tsc -b` | **Passed** (exit 0) |
+| `npm test` | **Passed**: 202 of 202 (22 new: gate rules, pre-paint flag, particle sampling, tilt math, dive plan, hologram content) |
+| `npm run build` | **Passed** (CSS 131.14 kB, 21.52 kB gzip; JS 325.00 kB, 102.34 kB gzip) |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1`, after every task and after the review fixes | **Passed**: 0 differences in all 4 states each time |
+| Pixel hover styles: live production vs local production build, 14 targets × Day/Night | **Passed**: 0 differ |
+| `npm run qa:cyberpunk` | **Passed**: 44 of 44, including 17 new gate checks (once per session, section links and Pixel, Esc and Skip, Switch to Pixel, reform, mid-page reload and switch keep scroll, double Dive, reduced motion, no View Transitions, CLS 0, cover never traps the page, and the four review fixes) |
+| `npm run build && npm run qa:csp` | **Passed**: 49 of 49. A full motion dive under the production headers: 0 CSP violations, 0 console errors. With the app bundle blocked, the cover is drawn and then hidden after 3 s. |
+| `npm run qa:companion` | **Passed**: 81 of 81 (Pixel companion, axe in Day, Night, and Cyberpunk) |
+| Dive frames (headless Edge, 1280×800 and 390×844) | **Passed**: shard, dissolve, reform, and final hero reviewed frame by frame; ends with no dialog, no canvas, hero at full opacity, focus on `<main>`, scroll 0 |
+| Manual keyboard pass (browser pane, production build) | **Passed**: focus starts on Dive; Tab cycles Dive → Skip → Switch to Pixel inside the gate with a visible ring; Enter dives; focus ends on `<main>` |
+| Final whole-branch review (fresh reviewer) | "With fixes". 0 critical. One important issue: the dive's View Transition styles were removed about 350 ms early, causing a stale-frame flash. Three minors were re-graded to important: the gate text was hidden 0.5 s under reduced motion, faded controls could take focus during the dissolve, and diving mid swing-in sampled a squashed photo. Each was fixed test-first. Five minors are deferred and recorded in the plan's ledger. |
+
+### Known issue
+
+- `reload mid-page: dive keeps scroll` failed once in three full `qa:cyberpunk` runs (scroll read as 0 after the reload). Eight isolated repeats all restored the position before the gate rendered and kept it through the dive, so the product behaves correctly. The flaky part is the browser's own scroll restoration timing on the dev server. The test is unchanged.
+
+### Not checked
+
+- The browser pane stayed hidden, so the animations were reviewed from headless frame captures, not watched live.
+- Firefox, Safari/iOS (View Transitions fallback is covered only by deleting the API in Edge), and real phones and tablets.
+- A real screen reader.
+- A full manual Pixel interaction pass. Pixel's code is unchanged apart from the shared `heroActions` refactor; covered by the snapshot, the hover comparison, and the companion suite.
