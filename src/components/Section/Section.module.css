@@ -190,3 +190,103 @@
 :global(html[data-design="pixel"]) .section[data-tone="ink"] .motif {
   color: var(--color-on-ink-accent);
 }
+
+
+/* ==========================================================================
+   Cyberpunk design (stored as `classic`): node kicker, themed heading with a
+   short plain anchor, red keylines between sections, no tinted bands
+   (docs/superpowers/specs/2026-11-27-cyberpunk-shell-design.md, 5.5).
+   ========================================================================== */
+
+:global(html[data-design="classic"]) .section,
+:global(html[data-design="classic"]) .section[data-tone="band"],
+:global(html[data-design="classic"]) .section[data-tone="ink"] {
+  background: none;
+  border-block: 0;
+  color: var(--cp-text-primary);
+}
+
+/* Every section after the first opens with a red hairline and a small diamond node marker. */
+:global(html[data-design="classic"]) .section + .section .inner,
+:global(html[data-design="classic"]) .section[data-tone="plain"] + .section[data-tone="plain"] .inner {
+  position: relative;
+  padding-top: var(--section-space);
+  border-top: 1px solid var(--cp-structure-dim);
+}
+
+:global(html[data-design="classic"]) .section + .section {
+  padding-top: 0;
+}
+
+:global(html[data-design="classic"]) .section + .section .inner::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: var(--gutter);
+  width: 8px;
+  height: 8px;
+  background: var(--cp-structure);
+  rotate: 45deg;
+}
+
+.kicker {
+  margin-bottom: var(--space-3);
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+  color: var(--cp-structure);
+}
+
+.cyberTitle,
+.plainTitle {
+  display: block;
+}
+
+:global(html[data-design="classic"]) .title {
+  position: relative;
+  padding-bottom: var(--space-4);
+}
+
+/* A short red keyline under the heading. */
+:global(html[data-design="classic"]) .title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 56px;
+  height: 2px;
+  background: var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .cyberTitle {
+  font-family: var(--cp-font-display);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+:global(html[data-design="classic"]) .plainTitle {
+  margin-top: var(--space-1);
+  font-family: var(--cp-font-body);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .section .intro,
+:global(html[data-design="classic"]) .section[data-tone="ink"] .intro {
+  color: var(--cp-text-muted);
+}
+
+/* The ink section's own focus and link colors would turn yellow here; keep Cyberpunk's cyan focus and plain links. */
+:global(html[data-design="classic"]) .section[data-tone="ink"] :focus-visible {
+  outline-color: var(--cp-focus-color);
+}
+
+:global(html[data-design="classic"]) .section[data-tone="ink"] a:not([class]) {
+  color: var(--cp-text-primary);
+}
