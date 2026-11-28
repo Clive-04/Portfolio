@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { CYBER_PROFILE_TAG } from '../../content/cyberpunk'
 import { profile } from '../../content/profile'
 import { getSessionStorage, markGateSeen, readGateSeen, shouldShowGate } from '../../lib/gate'
 import { usePreferences } from '../../lib/usePreferences'
 import { IdentityCard } from '../IdentityCard/IdentityCard'
+import { runDive } from './dive'
 import styles from './Gate.module.css'
+import { Shard } from './Shard'
 
 type CloseReason = 'dive' | 'skip' | 'pixel'
-type Phase = 'closed' | 'open' | 'closing'
+type Phase = 'closed' | 'open' | 'diving' | 'closing'
 
 /** The fade the gate uses to leave (matches `.dialog[data-phase="closing"]` in Gate.module.css). */
 const FADE_MS = 200
@@ -34,6 +37,10 @@ export function Gate() {
   const returnTo = useRef<HTMLElement | null>(null)
   const previousDesign = useRef(design)
   const fadeTimer = useRef(0)
+  const skipRef = useRef<HTMLButtonElement>(null)
+  const shardRef = useRef<SVGSVGElement>(null)
+  /** Stops a dive in progress (Skip, Esc, Switch to Pixel, or unmount). */
+  const diveAbort = useRef<AbortController | null>(null)
 
   // Page load: theme-init.js already covered the page (data-gate="pending").
   useEffect(() => {
@@ -66,7 +73,13 @@ export function Gate() {
     diveRef.current?.focus()
   }, [phase])
 
-  useEffect(() => () => window.clearTimeout(fadeTimer.current), [])
+  useEffect(
+    () => () => {
+      window.clearTimeout(fadeTimer.current)
+      diveAbort.current?.abort()
+    },
+    [],
+  )
 
   const finish = useCallback(() => {
     dialogRef.current?.close()
@@ -78,10 +91,49 @@ export function Gate() {
     else document.getElementById('main')?.focus({ preventScroll: true })
   }, [])
 
+  /** Shard, dissolve, then reform into the hero (or fade where they are), per spec 5.3. */
+  const dive = useCallback(() => {
+    const dialog = dialogRef.current
+    const portrait = dialog?.querySelector<HTMLImageElement>('[data-identity-portrait] img')
+    const nameFrom = dialog?.querySelector<HTMLElement>('[data-identity-name]')
+    const socket = dialog?.querySelector<HTMLElement>('[data-gate-socket]')
+    if (!dialog || !portrait || !nameFrom) return finish()
+    const controller = new AbortController()
+    diveAbort.current = controller
+    // The Dive button is now disabled, so keep focus inside the gate on the control that can still stop it.
+    skipRef.current?.focus({ preventScroll: true })
+    void runDive({
+      portrait,
+      heroPortrait: document.querySelector<HTMLElement>('main [data-identity-portrait]'),
+      nameFrom,
+      nameTo: document.querySelector<HTMLElement>('main [data-identity-name]'),
+      shard: shardRef.current && diveRef.current && socket ? { el: shardRef.current, from: diveRef.current, to: socket } : null,
+      reducedMotion: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+      supportsViewTransition: typeof document.startViewTransition === 'function',
+      signal: controller.signal,
+      // Synchronous, so a View Transition snapshots the page with the gate already gone.
+      close: () => flushSync(finish),
+    }).finally(() => {
+      if (diveAbort.current === controller) diveAbort.current = null
+    })
+  }, [finish])
+
   const closeGate = useCallback(
     (reason: CloseReason) => {
+      if (phase === 'diving' && reason !== 'dive') {
+        // Skip, Esc, or Switch to Pixel mid-dive: stop the animation and close at once.
+        diveAbort.current?.abort()
+        finish()
+        if (reason === 'pixel') setDesign('pixel')
+        return
+      }
       if (phase !== 'open') return
       markGateSeen(getSessionStorage())
+      if (reason === 'dive') {
+        setPhase('diving')
+        dive()
+        return
+      }
       if (reason === 'pixel') {
         // Pixel's tokens replace Cyberpunk's at once, so there is nothing to fade: close now.
         finish()
@@ -92,7 +144,7 @@ export function Gate() {
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       fadeTimer.current = window.setTimeout(finish, reduced ? 0 : FADE_MS)
     },
-    [phase, finish, setDesign],
+    [phase, finish, setDesign, dive],
   )
 
   if (phase === 'closed') return null
@@ -138,14 +190,21 @@ export function Gate() {
             }
           />
           <span className={styles.socket} data-gate-socket aria-hidden="true" />
+          <Shard ref={shardRef} className={styles.shard} />
         </div>
 
         <div className={styles.actions}>
-          <button ref={diveRef} type="button" className={styles.dive} onClick={() => closeGate('dive')}>
+          <button
+            ref={diveRef}
+            type="button"
+            className={styles.dive}
+            disabled={phase !== 'open'}
+            onClick={() => closeGate('dive')}
+          >
             <span className={styles.diamond} aria-hidden="true" />
             Dive into the net
           </button>
-          <button type="button" className={styles.skip} onClick={() => closeGate('skip')}>
+          <button ref={skipRef} type="button" className={styles.skip} onClick={() => closeGate('skip')}>
             Skip intro
           </button>
         </div>

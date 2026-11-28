@@ -226,3 +226,44 @@
     display: none;
   }
 }
+
+/* ---------- The dive (Task 5; dive.ts drives it) ---------- */
+
+/* The shard waits hidden; dive.ts places it on the Dive button and flies it into the socket. */
+.shard {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.socket[data-lit] {
+  border-color: var(--cp-data);
+  box-shadow: 0 0 12px rgb(0 240 255 / 0.5);
+  background:
+    linear-gradient(var(--cp-data), var(--cp-data)) center / 24px 1px no-repeat,
+    var(--cp-data-soft);
+}
+
+/*
+ * Dissolve: the gate turns see-through so the page and the points (drawn on a
+ * canvas below the dialog) show through. The name block stays for the glide
+ * into the hero; Skip stays so the dive can still be stopped.
+ */
+.dialog[data-stage="dissolve"] {
+  background-color: transparent;
+  background-image: none;
+  transition: background-color 400ms ease-out;
+}
+
+.dialog[data-stage="dissolve"]::backdrop {
+  background: transparent;
+  transition: background 400ms ease-out;
+}
+
+.dialog[data-stage="dissolve"] :is(.header, .dive, .socket, .shard) {
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}

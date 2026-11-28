@@ -51,10 +51,10 @@ export function IdentityCard({ variant, name, roleId, materialize = false, child
       </div>
       <div className={styles.nameBlock} data-identity-name>
         {name}
-        <p id={roleId} className={styles.role}>
+        <p id={roleId} className={styles.role} data-identity-part="role">
           {profile.title}
         </p>
-        <p className={styles.status}>
+        <p className={styles.status} data-identity-part="status">
           <span className={styles.statusDot} aria-hidden="true" />
           Open to internships
         </p>

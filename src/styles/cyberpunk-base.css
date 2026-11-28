@@ -84,3 +84,21 @@ html[data-design="classic"][data-gate="open"] {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
+
+/*
+ * The dive's name glide (Phase 3, dive.ts sets data-dive during it): only the
+ * name, role, and status morph (identity-name/-role/-status). The rest of the page switches at once, so the particle
+ * canvas keeps drawing live instead of freezing in an old snapshot.
+ */
+html[data-design="classic"][data-dive]::view-transition-old(root) {
+  display: none;
+}
+
+html[data-design="classic"][data-dive]::view-transition-new(root) {
+  animation: none;
+}
+
+html[data-design="classic"][data-dive]::view-transition-group(*) {
+  animation-duration: 600ms;
+  animation-timing-function: var(--cp-ease-glide);
+}
