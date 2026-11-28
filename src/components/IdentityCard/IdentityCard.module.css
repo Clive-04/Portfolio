@@ -146,13 +146,9 @@
   animation: identity-scan 1.2s var(--cp-ease-glide) both;
 }
 
-.card[data-materialize] .nameBlock {
-  animation: identity-text 0.4s ease-out 0.5s both;
-}
-
 /* Reduced motion: the card is simply there, legible from the first frame (spec 5.3). */
 @media (prefers-reduced-motion: reduce) {
-  .card[data-materialize] :is(.swing, .scanlines, .nameBlock) {
+  .card[data-materialize] :is(.swing, .scanlines) {
     animation: none;
   }
 }
@@ -167,12 +163,6 @@
 @keyframes identity-scan {
   from {
     clip-path: inset(0 0 100% 0);
-  }
-}
-
-@keyframes identity-text {
-  from {
-    opacity: 0;
   }
 }
 

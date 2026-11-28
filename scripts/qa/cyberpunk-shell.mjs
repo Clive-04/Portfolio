@@ -340,6 +340,29 @@ g = await b.evaluate(`(() => {
 })()`)
 check('gate name uses the hero name style', g.gateFamily === g.heroFamily && g.gateCase === g.heroCase && g.gateWeight === g.heroWeight, JSON.stringify(g))
 
+// ---------- Gate refinement: text reconstruction ----------
+// Open the gate by switching from Pixel, so the observer is in place before the card mounts.
+await open({ gate: true, design: 'pixel' })
+g = await b.evaluate(`(async () => {
+  const log = { copies: 0, visibleCopies: 0, textMutations: 0 }
+  const realLine = (node) => { const el = node.nodeType === 1 ? node : node.parentElement; return !!el?.closest('dialog [data-identity-name]') && !el.closest('[data-reconstruct]') }
+  new MutationObserver((list) => {
+    for (const m of list) {
+      if ((m.type === 'characterData' || m.type === 'childList') && realLine(m.target)) log.textMutations++
+      for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches('[data-reconstruct]')) { log.copies++; if (n.getAttribute('aria-hidden') !== 'true') log.visibleCopies++ }
+    }
+  }).observe(document.body, { subtree: true, childList: true, characterData: true })
+  ;[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to Cyberpunk').click()
+  await new Promise((r) => setTimeout(r, 250))
+  const early = [...${GATE}.querySelector('[data-identity-name]').children].slice(0, 3).map((l) => getComputedStyle(l).opacity)
+  await new Promise((r) => setTimeout(r, 1550))
+  const lines = [...${GATE}.querySelector('[data-identity-name]').children]
+  return { ...log, early, left: document.querySelectorAll('[data-reconstruct]').length, opacities: lines.map((l) => getComputedStyle(l).opacity), inline: lines.map((l) => l.style.opacity) }
+})()`)
+check('reconstruction holds lines until acquired', g.early.every((o) => o === '0'), JSON.stringify(g.early))
+check('reconstruction never rewrites real text', g.copies >= 3 && g.visibleCopies === 0 && g.textMutations === 0, JSON.stringify(g))
+check('reconstruction settles', g.left === 0 && g.opacities.every((o) => o === '1') && g.inline.every((o) => o === ''), JSON.stringify(g))
+
 // ---------- Gate: final-review fixes ----------
 // The dive's page-wide View Transition rules stay on until the transition has finished.
 await open({ gate: true })

@@ -1,5 +1,6 @@
-import { useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { profile } from '../../content/profile'
+import { reconstruct } from './reconstruct'
 import { usePointerTilt } from './usePointerTilt'
 import styles from './IdentityCard.module.css'
 
@@ -25,7 +26,19 @@ interface IdentityCardProps {
  */
 export function IdentityCard({ variant, name, roleId, materialize = false, children }: IdentityCardProps) {
   const tiltRef = useRef<HTMLDivElement>(null)
+  const nameRef = useRef<HTMLDivElement>(null)
   usePointerTilt(tiltRef)
+
+  // Arrival: the name, role, and status reconstruct in scan bands as the portrait swings in (spec §8.4).
+  // A layout effect, so the lines are held hidden before the first paint.
+  useLayoutEffect(() => {
+    const block = nameRef.current
+    if (!materialize || !block) return
+    const controller = new AbortController()
+    const lines = [...block.children].slice(0, 3) as HTMLElement[]
+    void reconstruct(lines, { signal: controller.signal, delay: 500, host: block.closest('dialog') ?? undefined })
+    return () => controller.abort()
+  }, [materialize])
   const photo = profile.hologram
   if (!photo) return null
 
@@ -49,7 +62,7 @@ export function IdentityCard({ variant, name, roleId, materialize = false, child
         </div>
         <span className={styles.floor} aria-hidden="true" />
       </div>
-      <div className={styles.nameBlock} data-identity-name>
+      <div ref={nameRef} className={styles.nameBlock} data-identity-name>
         {name}
         <p id={roleId} className={styles.role} data-identity-part="role">
           {profile.title}
