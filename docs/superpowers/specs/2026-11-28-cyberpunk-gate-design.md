@@ -267,3 +267,38 @@ From the brief, kept as requirements: original visuals only; CSS 3D + 2D canvas,
 - **No duplicate accessible text:** the real identity text never mutates, and every copy is `aria-hidden`.
 - **Leftovers:** after completion, and after Skip/Esc at every beat, there are no temporary attributes, inline styles, canvases, SVGs, or copies left.
 - **Frame captures:** desktop and phone, covering insertion, activation, dissolve, handoff, reconstruction, and the final hero. Plus keyboard-only, reduced motion, double activation, hidden-tab timer fallbacks, and mid-page scroll.
+
+## 9. Second refinement: a realistic shard and a visible first load (approved by Clive, 2026-11-28)
+
+Clive's review of §8: the arrival plays too fast to see on a first visit, and the shard should look and behave like the shards in the game and the series. Research (principles only, no assets): a shard is a small translucent or smoked storage card with a glowing interior and a metal contact edge, read by pushing it into a recessed port. This section **supersedes** the shard and socket visuals of §5.2/§8.3 and the arrival timing of §5.3. Everything else stands.
+
+### 9.1 Root cause (verified, cold load in a fresh profile)
+
+| Load | Gate opens | Swing-in | Photo ready |
+|---|---|---|---|
+| Normal | 256 ms | 283–1482 ms | 274 ms |
+| Throttled (~1.6 Mbps) | 1253 ms | 1290–2490 ms | **2962 ms** |
+
+- **Not tied to the photo:** the arrival starts when React mounts, not when the photo is ready. On slower first visits it finishes before the photo exists.
+- **`document.fonts.ready` is unreliable:** it resolved before the display font was even requested, so text copies can be measured with fallback-font metrics.
+- **Too short:** even when fast, the arrival is over about 1.5 s after the page opens.
+
+### 9.2 Decisions (Clive, "Approve both")
+
+| # | Decision |
+|---|---|
+| S1 | **The shard is a physical object:** smoked-glass shell, carbon grip cap with a yellow index stripe, a cyan data core inside, and brass contacts on a keyed corner. Original SVG/CSS. |
+| S2 | **The socket is a recessed port:** a beveled plate, a dark keyed slot, a bezel lip, and a status light that goes red → amber → cyan. |
+| S3 | **The shard really enters the port:** the part inside the slot disappears behind the bezel. |
+| S4 | **Physical motion:**<ol><li>The shard lifts from the Dive button lying sideways and rotates upright to match the key.</li><li>It holds over the slot while two guide ticks line up.</li><li>It pushes in to a short detent, then makes a final push with a 1 px overshoot click.</li><li>Contact sparks, then the light turns cyan.</li><li>A **read** beat: the core fills with light and a telemetry line types "SHARD ACCEPTED // IDENTITY".</li><li>Then the power pulse continues as in §8.</li></ol> |
+| S5 | **No impact jolt** (R4 stands). |
+| A1 | **The arrival waits for the photo and the display font**, capped at 2.5 s. Meanwhile a boot line ("ESTABLISHING LINK…") shows on the dark gate; nothing plays over an empty frame. |
+| A2 | **A slower, staged arrival (about 2.6 s):**<ol><li>The hologram projects up from a scanline and swings in over about 1.6 s.</li><li>The name, role, and status reconstruct after the portrait lands.</li><li>The Dive port lights once to draw the eye (no loop).</li></ol>Dive and Skip work from the first frame. Reduced motion and forced colors: everything appears at once once ready. |
+
+### 9.3 Implementation calls (Claude Code)
+
+- **Readiness:** `settleWithin(promises, ms)` (pure, tested) races `img.decode()` and `document.fonts.load('800 1em "Chakra Petch UI"')` against 2.5 s. The card mounts hidden and is given `materialize` only once that settles.
+- **The shard in the button:** it lies rotated −90° in the button's port. The flight copy starts at the same center and rotation, and turns upright during the align beat.
+- **Clipping at the slot:** the insertion clips the flight shard at the slot's top line, animated in the same keyframes as its movement, so the part inside is hidden.
+- **Geometry:** `shardPath` gains a `detent` point and an insertion `depth` (60% of the shard's height).
+- **New beat:** `read` is added between `locked` and `pulse`. The readout text is decorative (`aria-hidden`).

@@ -431,3 +431,90 @@ The gate's arrival calls it on name, role, and status after the swing starts (ab
 - a new dated vault handoff, with Clive's decisions kept apart from Claude Code's calls
 
 **Commit:** `docs(validation): record the Phase 3 gate refinement`. No push without Clive's OK.
+
+---
+
+# Second refinement: realistic shard and a visible first load (Tasks 13–16)
+
+**Spec:** §9 (approved by Clive 2026-11-28; S1–S5 and A1–A2 are his, §9.3 are Claude Code's calls). Global Constraints still apply. `cybercore-css` in package.json is Clive's reference package: never import it, and never stage it.
+
+### Task 13: Readiness-gated, slower arrival
+
+**Files:** Create `src/lib/settle.ts`, `settle.test.ts`. Modify `Gate.tsx`, `Gate.module.css`, `IdentityCard.tsx`, `IdentityCard.module.css`; QA.
+
+**Produces:**
+- `settleWithin(promises: Promise<unknown>[], ms: number): Promise<'ready' | 'timeout'>`. It never rejects; a rejected promise counts as settled.
+- The gate is `data-booting` until ready. A boot line shows while booting. `IdentityCard materialize` becomes true at ready. IdentityCard takes a `textDelay` prop, so the reconstruction starts once the portrait has landed.
+
+**Tests (RED first):**
+- Unit `settleWithin`:
+  - `'ready'` when all settle in time
+  - `'timeout'` when one never settles
+  - a rejection still counts as settled
+- QA `arrival waits for the photo`: cold, throttled load; the swing starts at or after the photo is ready.
+- QA `boot line shows until ready`: visible while booting, hidden after.
+- QA `arrival is slow enough to see`: the swing lasts ≥ 1.5 s, and the text starts ≥ 1.2 s after the swing.
+
+**Commit:** `feat(gate): wait for the photo and font, then arrive slower`
+
+### Task 14: Shard, port, and Dive port visuals
+
+**Files:** `Shard.tsx` (new geometry), `Gate.tsx` (the jack replaces the socket span; the shard lies rotated in the Dive port), `Gate.module.css`.
+
+- **Shard:** viewBox 0 0 28 72, rendered 20×51.
+  - smoked glass with a keyed corner
+  - carbon cap with a yellow index stripe
+  - a cyan core (`data-shard-core`)
+  - brass contacts (`data-shard-contacts`)
+- **Jack:**
+  - a plate
+  - a keyed slot (`data-gate-slot`)
+  - a bezel lip
+  - a light (`data-gate-light`)
+  - guide ticks (`data-gate-guides`)
+  - a readout (`data-gate-readout`, `aria-hidden`)
+  - `data-state` set to `idle | seating | locked | reading`, coloring the light red, amber, cyan, cyan
+- **QA (RED first):** `jack has a keyed slot and status light` (the elements exist; the idle light is red).
+
+**Commit:** `feat(gate): redesign the shard and port`
+
+### Task 15: Physical insertion and read beat
+
+**Files:** `choreography.ts` (+ tests), `dive.ts`; QA.
+
+- **`shardPath(port, slot, shard)`** returns `{ eject, align, detent, seated, depth }`:
+  - `depth = round(0.6 * shard.height)`
+  - `align` puts the shard's bottom 10 px above the slot's top, centered on the slot
+  - `detent` is at 40% of `depth`
+  - `seated` is at `depth`
+- **Beats:**
+  1. **eject:** lift, still rotated −90°.
+  2. **align:** rotate upright over the slot; the guides light.
+  3. **insert:** to the detent, a 90 ms pause, then seated + 1 px, then lock. `clip-path: inset(0 0 Npx 0)` is animated with the movement.
+  4. **locked:** contact sparks; the light goes cyan.
+  5. **read:** the core fills; the readout types "SHARD ACCEPTED // IDENTITY".
+  6. **pulse** and the rest follow as before.
+- **QA (RED first):**
+  - stage order now includes `read`
+  - `shard turns upright to the key before inserting`: rotation 0 at `insert`
+  - `shard goes into the port`: at `locked`, the flight's clipped bottom is ≥ 50% of its height
+  - `read beat types the readout`: the final text is right, and it's `aria-hidden`
+  - all existing leftover and Esc-at-every-stage checks cover the new beat
+
+**Commit:** `feat(gate): insert the shard into the port and read it`
+
+### Task 16: Verification and records
+
+- **Full run:**
+  - lint, tsc, unit, build
+  - Pixel snapshot (0 differences) and hover comparison (0)
+  - `qa:cyberpunk`, `qa:csp`, `qa:companion`
+  - cold-load frame captures (normal and throttled)
+  - insertion frame captures (1280 and 390)
+  - keyboard and reduced motion
+- **Review:** a fresh review on Opus, then one test-first fix pass.
+- **Records:**
+  - `docs/validation.md`: Run 26 corrected, Run 27 added
+  - the ownership doc updated
+  - the Run 26 vault note corrected, and a new dated note for this round
+- **Commit:** `docs(validation): record the shard and first-load refinement`
