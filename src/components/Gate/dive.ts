@@ -18,7 +18,7 @@
 import { shouldDock } from '../../lib/gate.ts'
 import { particleBudget, samplePoints } from '../../lib/particles.ts'
 import { reconstruct } from '../IdentityCard/reconstruct.ts'
-import { apertureRadius, handoffDelta, neckInsertPath, scrambleText, textScale, type Rect } from './choreography.ts'
+import { apertureRadius, cameraFor, handoffDelta, portInsertPath, scrambleText, textScale, type Rect } from './choreography.ts'
 
 export type DiveStep = 'eject' | 'align' | 'insert' | 'pulse' | 'dissolve' | 'handoff' | 'landing' | 'release' | 'fade'
 export type DiveResult = 'reformed' | 'dissolved' | 'faded' | 'aborted'
@@ -41,7 +41,7 @@ export interface DiveOptions {
   /** The gate's name block and the hero's (both `[data-identity-name]`). */
   nameFrom: HTMLElement
   nameTo: HTMLElement | null
-  /** The 3D shard in the Dive button's port, and the neural port on the hologram's neck it goes into. Null skips the insertion. */
+  /** The 3D shard in the Dive button's port, and the side port on the card it goes into. Null skips the insertion. */
   shard: { el: Element; socket: HTMLElement } | null
   reducedMotion: boolean
   signal: AbortSignal
@@ -60,7 +60,7 @@ const LOCK_MS = 40
 const LOCKED_MS = 160
 const READ_MS = 520
 const PULSE_MS = 480
-/** How far the gate pushes in on the neck port while the shard goes in (spec §9.4, N5). */
+/** How close the camera may push in on the side port while the shard goes in (spec §9.4 N5, §9.5 P3). */
 const ZOOM = 2.2
 /** The shard's size in px (Shard.module.css --shard-w / --shard-l). */
 const SHARD_W = 32
@@ -268,14 +268,28 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
     const local = (x: number, y: number) => ({ x: x - sr.left, y: y - sr.top })
     const src = source.getBoundingClientRect()
     const startAt = local(src.left + src.width / 2, src.top + src.height / 2)
-    // The port element is a point on the neck; its slot is 10 × 36 px around it, so the rim is 5 px to its left.
+    // The port element is a point at the slot's center; the slot is 10 × 36 px, so the rim is 5 px to its left.
     const anchor = port.getBoundingClientRect()
     const portAt = local(anchor.left, anchor.top)
     const rim = { left: portAt.x - 5, top: portAt.y - 18, width: 10, height: 36 }
-    const path = neckInsertPath(startAt, rim, { length: SHARD_L, width: SHARD_W })
-    // As close as ZOOM, but never so close that the lined-up shard (it reaches SHARD_L + 15 px left of the port)
-    // leaves the screen: about 1.5x on a phone, the full 2.2x on a desktop.
-    const zoom = Math.max(1.3, Math.min(ZOOM, (anchor.left - 12) / (SHARD_L + 15)))
+    const path = portInsertPath(startAt, rim, { length: SHARD_L, width: SHARD_W })
+    // The camera: as close as ZOOM while the lined-up shard (it reaches SHARD_L + 15 px left of the port), the
+    // housing, and the readout (centered above the port) fit on screen, panned so that span is centered.
+    const readout = port.querySelector<HTMLElement>('[data-gate-readout]')
+    let readoutWidth = 0
+    if (readout) {
+      readout.textContent = READOUT
+      readoutWidth = readout.getBoundingClientRect().width
+      readout.textContent = ''
+    }
+    const camera = cameraFor(
+      { x: anchor.left, y: anchor.top },
+      { width: window.innerWidth, height: window.innerHeight },
+      { left: Math.max(SHARD_L + 21, readoutWidth / 2), right: Math.max(44, readoutWidth / 2) },
+      ZOOM,
+    )
+    const zoom = camera.zoom
+    const closeUp = `translate(${camera.tx}px, ${camera.ty}px) scale(${zoom})`
 
     // The shard flies inside the stage, so the zoom carries it with the hologram. Its wrapper gives it
     // perspective and, from the insert beat, the clip at the port rim (clip-path on the 3D shard itself
@@ -295,7 +309,7 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
     Object.assign(flight.style, { position: 'absolute', left: '0', top: '0', margin: '0' })
     wrap.append(flight)
     setStyle(source, 'visibility', 'hidden')
-    // Centers in stage coordinates; the shard keeps rotateZ(-90deg): lying level, contacts pointing at the neck.
+    // Centers in stage coordinates; the shard keeps rotateZ(-90deg): lying level, contacts pointing at the port.
     const pose = (p: { x: number; y: number }, ry = 0, rx = 0, scale = 1) =>
       `translate(${p.x - SHARD_W / 2}px, ${p.y - SHARD_L / 2}px) rotateZ(-90deg) rotateY(${ry}deg) rotateX(${rx}deg) scale(${scale})`
     const sheen = flight.querySelector<HTMLElement>('[data-shard-sheen]')
@@ -313,8 +327,8 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
     if (signal.aborted) return aborted()
 
     stage('align')
-    // The camera pushes in on the port while the shard flies up, spinning edge-on so its thickness shows.
-    void play(stageEl, [{ transform: 'scale(1)' }, { transform: `scale(${zoom})` }], { duration: APPROACH_MS, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' }, signal)
+    // The camera pushes in and pans to the port while the shard flies up, spinning edge-on so its thickness shows.
+    void play(stageEl, [{ transform: 'translate(0px, 0px) scale(1)' }, { transform: closeUp }], { duration: APPROACH_MS, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' }, signal)
     undo.push(() => stageEl.getAnimations().forEach((a) => a.cancel()))
     // The name block steps back while the camera is close (it would fill the screen), and returns as it pulls out.
     void play(nameFrom, [{ opacity: 1 }, { opacity: 0.06 }], { duration: 380, easing: 'ease-out' }, signal)
@@ -372,7 +386,6 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
       void play(swing, [{ translate: '0 0' }, { translate: '-7px 0', offset: 0.2 }, { translate: '5px 0', offset: 0.45 }, { translate: '0 0', offset: 0.7 }, { translate: '0 0' }], { duration: 260, easing: 'steps(1, end)' }, signal)
       undo.push(() => swing.getAnimations().forEach((a) => a.cancel()))
     }
-    const readout = port.querySelector<HTMLElement>('[data-gate-readout]')
     if (readout) {
       undo.push(() => {
         readout.textContent = ''
@@ -410,7 +423,7 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
       undo.push(() => lit.getAnimations().forEach((a) => a.cancel()))
     }
     void play(nameFrom, [{ opacity: 0.06 }, { opacity: 1 }], { duration: PULSE_MS, easing: 'ease-in' }, signal)
-    await play(stageEl, [{ transform: `scale(${zoom})` }, { transform: 'scale(1)' }], { duration: PULSE_MS, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' }, signal)
+    await play(stageEl, [{ transform: closeUp }, { transform: 'translate(0px, 0px) scale(1)' }], { duration: PULSE_MS, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' }, signal)
     if (signal.aborted) return aborted()
   } else {
     stage('pulse')

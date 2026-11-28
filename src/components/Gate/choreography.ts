@@ -19,18 +19,18 @@ export interface Point {
 const EJECT_LIFT = 24
 /** The gap between the shard's contacts and the port rim while it lines up. */
 const ALIGN_GAP = 10
-/** How much of the shard's length goes into the neck (the grip cap stays outside). */
+/** How much of the shard's length goes into the port (the grip cap stays outside). */
 const INSERT_DEPTH = 0.65
 /** Where the first push stops, as a share of the full depth. */
 const DETENT = 0.4
 
 /**
- * The shard's key positions for the neck insertion (spec §9.4), as centers in
- * the gate stage's own coordinates. The shard lies level, contacts pointing
- * right, into the port's rim (its left edge): lifted out of the Dive button,
- * lined up just short of the rim, pushed to a detent, then seated.
+ * The shard's key positions for the side-port insertion (spec §9.4, §9.5), as
+ * centers in the gate stage's own coordinates. The shard lies level, contacts
+ * pointing right, into the port's rim (its left edge): lifted out of the Dive
+ * button, lined up just short of the rim, pushed to a detent, then seated.
  */
-export function neckInsertPath(start: Point, port: Rect, shard: { length: number; width: number }) {
+export function portInsertPath(start: Point, port: Rect, shard: { length: number; width: number }) {
   const y = port.top + port.height / 2
   const half = shard.length / 2
   const depth = Math.round(INSERT_DEPTH * shard.length)
@@ -43,11 +43,21 @@ export function neckInsertPath(start: Point, port: Rect, shard: { length: number
   }
 }
 
-/** Where the neural port sits: under the right ear (the viewer's left), as a fraction of the photo. */
-const PORT_AT = { x: 0.355, y: 0.41 }
+/** The camera keeps this much screen edge clear on each side. */
+const CAMERA_MARGIN = 12
 
-export function portPoint(photo: Rect): Point {
-  return { x: photo.left + photo.width * PORT_AT.x, y: photo.top + photo.height * PORT_AT.y }
+/**
+ * The camera move for the insertion (spec §9.5, P3): how close to zoom and how
+ * far to pan, with the stage's transform origin at the port. `need` is how far
+ * the action reaches left and right of the port, unzoomed (the shard's approach,
+ * the housing, the readout). The zoom is as close as `maxZoom` while that span
+ * fits on screen; the pan centers the span and puts the port at mid-height.
+ */
+export function cameraFor(port: Point, view: { width: number; height: number }, need: { left: number; right: number }, maxZoom: number) {
+  const room = view.width - 2 * CAMERA_MARGIN
+  const zoom = Math.max(1, Math.min(maxZoom, room / (need.left + need.right)))
+  const x = CAMERA_MARGIN + need.left * zoom + (room - (need.left + need.right) * zoom) / 2
+  return { zoom, tx: x - port.x, ty: view.height / 2 - port.y }
 }
 
 /** Translate (center to center) and scale that carry a gate region onto its hero counterpart. */

@@ -71,12 +71,16 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
             />
             <span className={styles.scanlines} data-holo="scan" aria-hidden="true" />
             {variant === 'gate' && (
-              // The neural port under the right ear (the viewer's left): opens when the dive starts (spec §9.4, N1).
-              <span className={styles.neckPort} data-gate-socket data-state="idle" aria-hidden="true">
-                <span className={styles.neckGuides} data-gate-guides />
-                <span className={styles.neckSlot} data-gate-slot />
-                <span className={styles.neckLight} data-gate-light />
-                <span className={styles.neckReadout} data-gate-readout aria-hidden="true" />
+              // The shard port jutting out of the card's left side: folded flush at rest, it extends when the dive starts (spec §9.5).
+              // The element itself is a point at the slot's center; the dive measures it.
+              <span className={styles.sidePort} data-gate-socket data-state="idle" aria-hidden="true">
+                <span className={styles.portMount} />
+                <span className={styles.portGuides} data-gate-guides />
+                <span className={styles.portHousing} data-gate-housing>
+                  <span className={styles.portSlot} data-gate-slot />
+                  <span className={styles.portLight} data-gate-light />
+                </span>
+                <span className={styles.portReadout} data-gate-readout aria-hidden="true" />
               </span>
             )}
           </div>
