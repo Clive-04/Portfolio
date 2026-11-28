@@ -5,6 +5,7 @@ import { KineticName } from './components/KineticName/KineticName'
 import { TechMarquee } from './components/TechMarquee/TechMarquee'
 import { CertificationList } from './components/CertificationList/CertificationList'
 import { Companion } from './components/Companion/Companion'
+import { IdentityCard } from './components/IdentityCard/IdentityCard'
 import { Pending } from './components/Pending/Pending'
 import { PixelIcon } from './components/PixelIcon/PixelIcon'
 import type { PixelIconName } from './components/PixelIcon/bitmaps'
@@ -15,10 +16,12 @@ import { SiteHeader } from './components/SiteHeader/SiteHeader'
 import { SkillsMatrix } from './components/SkillsMatrix/SkillsMatrix'
 import { SoundPrompt } from './components/SoundPrompt/SoundPrompt'
 import { certifications, credlyProfile } from './content/certifications'
+import { CYBER_PROFILE_TAG } from './content/cyberpunk'
 import { profile } from './content/profile'
 import { projects } from './content/projects'
 import { skillGroups } from './content/skills'
 import { useInterfaceSounds } from './lib/useInterfaceSounds'
+import { usePreferences } from './lib/usePreferences'
 import { useReveal } from './lib/useReveal'
 import { useSpotlight } from './lib/useSpotlight'
 import styles from './App.module.css'
@@ -50,6 +53,23 @@ export default function App() {
   useReveal()
   useSpotlight()
   useInterfaceSounds()
+  const isCyberpunk = usePreferences().design === 'classic'
+
+  // The hero's two calls to action, shared by both designs.
+  const heroActions = (
+    <div className={styles.actions}>
+      <ButtonLink href="#projects" icon="down">View projects</ButtonLink>
+      {resume.href ? (
+        <ButtonLink href={resume.href} variant="secondary" icon="down" download>
+          {resume.label}
+        </ButtonLink>
+      ) : (
+        <ButtonLink href="#contact" variant="secondary" icon="arrow">
+          Contact me
+        </ButtonLink>
+      )}
+    </div>
+  )
 
   return (
     <>
@@ -58,67 +78,69 @@ export default function App() {
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />
         <section id="top" aria-labelledby="hero-heading" className={styles.hero}>
-          <div className={styles.heroInner}>
-            <div className={styles.heroText}>
-              {/* Companion: where he says hello on load when the hero is taller than the screen (phones). */}
-              <p className={styles.status} data-companion-anchor="start" data-companion-place="beside" data-companion-early data-companion-act>
-                <span className={styles.statusDot} aria-hidden="true" />
-                Open to internships
+          {isCyberpunk ? (
+            /* Cyberpunk: the holographic identity card (the entry gate re-forms into it). */
+            <div className={styles.cyberHero}>
+              <p className={styles.cyberTag} aria-hidden="true">
+                {CYBER_PROFILE_TAG}
               </p>
-              <KineticName id="hero-heading" name={profile.name} className={styles.heroTitle} />
-              <p className={styles.eyebrow}>{profile.title}</p>
-              <p className={styles.headline}>{profile.headline}</p>
-              <div className={styles.actions}>
-                <ButtonLink href="#projects" icon="down">View projects</ButtonLink>
-                {resume.href ? (
-                  <ButtonLink href={resume.href} variant="secondary" icon="down" download>
-                    {resume.label}
-                  </ButtonLink>
-                ) : (
-                  <ButtonLink href="#contact" variant="secondary" icon="arrow">
-                    Contact me
-                  </ButtonLink>
-                )}
-              </div>
+              <IdentityCard variant="hero" name={<KineticName id="hero-heading" name={profile.name} className={styles.heroTitle} />}>
+                <p className={styles.headline}>{profile.headline}</p>
+                {heroActions}
+              </IdentityCard>
             </div>
-
-            {/*
-              Portrait with decorative orbit rings (Classic). The pixel design swaps
-              the rings for a keyline frame and a CSS-only halftone overlay; the
-              photo file and its size come from profile.ts, so replacing it later
-              only means swapping the file and its width/height.
-            */}
-            {profile.photo && (
-              <div className={styles.portrait}>
-                <span className={styles.orbit} aria-hidden="true" />
-                <span className={`${styles.orbit} ${styles.orbitOuter}`} aria-hidden="true" />
-                <span className={styles.photoFrame}>
-                  <img
-                    className={styles.photo}
-                    src={profile.photo.src}
-                    alt={profile.photo.alt}
-                    width={profile.photo.width}
-                    height={profile.photo.height}
-                    fetchPriority="high"
-                  />
-                </span>
+          ) : (
+            <div className={styles.heroInner}>
+              <div className={styles.heroText}>
+                {/* Companion: where he says hello on load when the hero is taller than the screen (phones). */}
+                <p className={styles.status} data-companion-anchor="start" data-companion-place="beside" data-companion-early data-companion-act>
+                  <span className={styles.statusDot} aria-hidden="true" />
+                  Open to internships
+                </p>
+                <KineticName id="hero-heading" name={profile.name} className={styles.heroTitle} />
+                <p className={styles.eyebrow}>{profile.title}</p>
+                <p className={styles.headline}>{profile.headline}</p>
+                {heroActions}
               </div>
-            )}
 
-            {/* Pixel design only: the same counts as the About tiles, as a compact strip. */}
-            <dl className={styles.heroStats}>
-              {stats.map((stat) => (
-                <div key={stat.label} className={styles.heroStat}>
-                  {/* The icon sits inside <dt>: a <dl> group may only contain <dt> and <dd>. */}
-                  <dt>
-                    <PixelIcon name={stat.icon} size={32} className={styles.heroStatIcon} />
-                    {stat.label}
-                  </dt>
-                  <dd>{stat.value}</dd>
+              {/*
+                Portrait with decorative orbit rings (Classic). The pixel design swaps
+                the rings for a keyline frame and a CSS-only halftone overlay; the
+                photo file and its size come from profile.ts, so replacing it later
+                only means swapping the file and its width/height.
+              */}
+              {profile.photo && (
+                <div className={styles.portrait}>
+                  <span className={styles.orbit} aria-hidden="true" />
+                  <span className={`${styles.orbit} ${styles.orbitOuter}`} aria-hidden="true" />
+                  <span className={styles.photoFrame}>
+                    <img
+                      className={styles.photo}
+                      src={profile.photo.src}
+                      alt={profile.photo.alt}
+                      width={profile.photo.width}
+                      height={profile.photo.height}
+                      fetchPriority="high"
+                    />
+                  </span>
                 </div>
-              ))}
-            </dl>
-          </div>
+              )}
+
+              {/* Pixel design only: the same counts as the About tiles, as a compact strip. */}
+              <dl className={styles.heroStats}>
+                {stats.map((stat) => (
+                  <div key={stat.label} className={styles.heroStat}>
+                    {/* The icon sits inside <dt>: a <dl> group may only contain <dt> and <dd>. */}
+                    <dt>
+                      <PixelIcon name={stat.icon} size={32} className={styles.heroStatIcon} />
+                      {stat.label}
+                    </dt>
+                    <dd>{stat.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
         </section>
 
         <TechMarquee items={marqueeItems} />

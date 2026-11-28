@@ -1,0 +1,184 @@
+/*
+ * Holographic identity card (Cyberpunk design only; the component never
+ * renders in Pixel). Layers, back to front: glow, wireframe frame, the photo
+ * tinted cyan, scanlines masked to the photo's own shape, then floor light.
+ * Spec: docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md, 5.2–5.4.
+ */
+
+.card {
+  display: grid;
+  gap: var(--space-6);
+  justify-items: center;
+  text-align: center;
+}
+
+/* Hero on wide screens: portrait beside the name block. */
+@media (min-width: 56rem) {
+  .card[data-variant="hero"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: var(--space-12);
+    text-align: left;
+  }
+}
+
+/* Three layers so tilt (pointer) and swing (arrival) never fight over `transform`. */
+.portrait {
+  position: relative;
+  perspective: var(--cp-perspective);
+}
+
+.tilt {
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-style: preserve-3d;
+}
+
+.swing {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.photo {
+  position: relative;
+  display: block;
+  width: auto;
+  /* The source is 342px tall: never upscaled past it (spec G1). */
+  height: min(320px, 45vh);
+  max-width: none;
+  /* Grayscale → sepia → saturate → hue-rotate turns the photo cyan while keeping its transparency. */
+  filter: grayscale(1) sepia(1) saturate(4) hue-rotate(140deg) brightness(1.05)
+    drop-shadow(0 0 14px rgb(0 240 255 / 0.4));
+  opacity: 0.92;
+}
+
+/* Scanlines drawn only on Clive's shape: the photo itself is the mask. */
+.scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, rgb(5 6 8 / 0.35) 0 1px, transparent 1px 4px);
+  mask-image: url("/identity/clive-hologram.png");
+  mask-size: auto 100%;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.glow {
+  position: absolute;
+  inset: 10% -10% 0;
+  background: radial-gradient(closest-side, rgb(0 240 255 / 0.22), transparent);
+  pointer-events: none;
+}
+
+/* Wireframe frame: four thin cyan corner brackets. */
+.frame {
+  position: absolute;
+  inset: -12px;
+  background:
+    linear-gradient(var(--cp-data-dim), var(--cp-data-dim)) top left / 18px 1px,
+    linear-gradient(var(--cp-data-dim), var(--cp-data-dim)) top left / 1px 18px,
+    linear-gradient(var(--cp-data-dim), var(--cp-data-dim)) top right / 18px 1px,
+    linear-gradient(var(--cp-data-dim), var(--cp-data-dim)) top right / 1px 18px,
+    linear-gradient(var(--cp-data-dim), var(--cp-data-dim)) bottom left / 18px 1px,
+    linear-gradient(var(--cp-data-dim), var(--cp-data-dim)) bottom left / 1px 18px,
+    linear-gradient(var(--cp-data-dim), var(--cp-data-dim)) bottom right / 18px 1px,
+    linear-gradient(var(--cp-data-dim), var(--cp-data-dim)) bottom right / 1px 18px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* Soft floor light under the figure. */
+.floor {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -10px;
+  height: 20px;
+  background: radial-gradient(closest-side, rgb(0 240 255 / 0.35), transparent);
+  pointer-events: none;
+}
+
+.nameBlock {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: inherit;
+}
+
+.role {
+  margin: 0;
+  font-family: var(--cp-font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cp-action);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--cp-structure-dim);
+  background: var(--cp-surface-raised);
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+  color: var(--cp-text-primary);
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  background: var(--cp-action);
+}
+
+/* ---------- Arrival (gate): swing in once and build the scanlines top-down ---------- */
+
+.card[data-materialize] .swing {
+  animation: identity-swing 1.2s var(--cp-ease-glide) both;
+}
+
+.card[data-materialize] .scanlines {
+  animation: identity-scan 1.2s var(--cp-ease-glide) both;
+}
+
+.card[data-materialize] .nameBlock {
+  animation: identity-text 0.4s ease-out 0.5s both;
+}
+
+@keyframes identity-swing {
+  from {
+    opacity: 0;
+    transform: rotateY(-35deg);
+  }
+}
+
+@keyframes identity-scan {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@keyframes identity-text {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Windows High Contrast: no tint or glow; the photo gets a plain outline. */
+@media (forced-colors: active) {
+  .photo {
+    filter: none;
+    outline: 1px solid CanvasText;
+  }
+
+  .glow,
+  .scanlines,
+  .floor {
+    display: none;
+  }
+}

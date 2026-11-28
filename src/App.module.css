@@ -638,36 +638,29 @@
 
 
 /* ==========================================================================
-   Cyberpunk design (stored as `classic`): the hero, recolored only (spec D10).
-   Layout is unchanged; the Phase 3 gate replaces this moment later.
+   Cyberpunk design (stored as `classic`): the hero is the holographic
+   identity card (IdentityCard), which the entry gate re-forms into.
+   Spec: docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md, 5.4.
    ========================================================================== */
 
-:global(html[data-design="classic"]) .status {
-  border: 1px solid var(--cp-structure-dim);
-  border-radius: 0;
-  background: var(--cp-surface-raised);
+.cyberHero {
+  display: grid;
+  gap: var(--space-8);
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.cyberTag {
+  margin: 0;
   font-family: var(--cp-font-data);
   font-size: var(--text-xs);
   letter-spacing: var(--cp-tracking-telemetry);
-  text-transform: uppercase;
+  color: var(--cp-structure);
 }
 
-:global(html[data-design="classic"]) .statusDot {
-  border-radius: 0;
-  background: var(--cp-action);
-}
-
-:global(html[data-design="classic"]) .statusDot::after {
-  border-radius: 0;
-  border-color: var(--cp-action);
-}
-
-/* The orbit rings become thin, square red keylines. */
-:global(html[data-design="classic"]) .orbit {
-  border: 1px solid var(--cp-structure-dim);
-  border-radius: 0;
-}
-
-:global(html[data-design="classic"]) .orbitOuter {
-  border-color: var(--cp-border-subtle);
+/* The headline keeps its readable body face inside the card. */
+.cyberHero .headline {
+  max-width: 36rem;
+  margin: 0;
 }

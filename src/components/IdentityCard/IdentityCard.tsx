@@ -1,0 +1,65 @@
+import { useRef, type ReactNode } from 'react'
+import { profile } from '../../content/profile'
+import { usePointerTilt } from './usePointerTilt'
+import styles from './IdentityCard.module.css'
+
+interface IdentityCardProps {
+  /** `gate`: centered stack in the entry gate. `hero`: the Cyberpunk hero at the top of the page. */
+  variant: 'gate' | 'hero'
+  /** The name: the page's h1 in the hero, plain text in the gate. */
+  name: ReactNode
+  /** Id for the role line (the gate dialog's aria-describedby). */
+  roleId?: string
+  /** Swing in and build the scanlines once (the gate's arrival). */
+  materialize?: boolean
+  /** Extra content under the name block (the hero's headline and buttons). */
+  children?: ReactNode
+}
+
+/**
+ * Clive's holographic identity card for the Cyberpunk design (stored as
+ * `classic`): the cut-out photo as a cyan hologram with scanlines, a
+ * wireframe frame and floor light, then name, role, and availability.
+ * Shared by the entry gate and the hero, so the gate's card can re-form
+ * into the hero (spec G3/G5). Renders only in Cyberpunk; Pixel never uses it.
+ */
+export function IdentityCard({ variant, name, roleId, materialize = false, children }: IdentityCardProps) {
+  const tiltRef = useRef<HTMLDivElement>(null)
+  usePointerTilt(tiltRef)
+  const photo = profile.hologram
+  if (!photo) return null
+
+  return (
+    <div className={styles.card} data-variant={variant} data-materialize={materialize ? '' : undefined}>
+      <div className={styles.portrait} data-identity-portrait>
+        <div ref={tiltRef} className={styles.tilt}>
+          <div className={styles.swing}>
+            <span className={styles.glow} aria-hidden="true" />
+            <span className={styles.frame} aria-hidden="true" />
+            <img
+              className={styles.photo}
+              src={photo.src}
+              alt={photo.alt}
+              width={photo.width}
+              height={photo.height}
+              decoding="async"
+            />
+            <span className={styles.scanlines} aria-hidden="true" />
+          </div>
+        </div>
+        <span className={styles.floor} aria-hidden="true" />
+      </div>
+      <div className={styles.nameBlock} data-identity-name>
+        {name}
+        <p id={roleId} className={styles.role}>
+          {profile.title}
+        </p>
+        <p className={styles.status}>
+          <span className={styles.statusDot} aria-hidden="true" />
+          Open to internships
+        </p>
+        {children}
+      </div>
+    </div>
+  )
+}
