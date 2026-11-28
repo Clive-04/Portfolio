@@ -73,6 +73,51 @@ for (const width of [1024, 1280]) {
   check(`rail: never overlaps content at ${width}px`, gap >= 4, `gap ${gap}px`)
 }
 
+// Wide touch screens (tablets in landscape, touch laptops) have no dot line, so they need the menu.
+await b.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+await open({ width: 1024, height: 768 })
+const touch = await b.evaluate(`({ navs: ${exposedNavs}, menuShown: getComputedStyle(document.querySelector('header button[aria-expanded]')).display !== 'none', coarse: matchMedia('(pointer: coarse)').matches })`)
+check('touch 1024px: the menu replaces the dot line', touch.coarse && touch.menuShown && touch.navs.length === 1 && touch.navs[0] === 'Main', JSON.stringify(touch))
+const touchMenu = await b.evaluate(`(async () => {
+  const btn = document.querySelector('header button[aria-expanded]')
+  btn.click(); await new Promise((r) => setTimeout(r, 500))
+  const row = document.querySelector('header nav a[href="#projects"]')
+  const q = row.getBoundingClientRect()
+  const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)
+  return { expanded: btn.getAttribute('aria-expanded'), rowVisible: getComputedStyle(row).visibility === 'visible' && q.height > 0, clickable: row.contains(hit) }
+})()`)
+check('touch 1024px: the menu opens with clickable node rows', touchMenu.expanded === 'true' && touchMenu.rowVisible && touchMenu.clickable, JSON.stringify(touchMenu))
+await b.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+
+// The narrowest width with a dot line, and where the current node's label stays on screen.
+for (const width of [896]) {
+  await open({ width, height: 800 })
+  const gap = await b.evaluate(`(() => {
+    const railLeft = ${rail}.querySelector('ol').getBoundingClientRect().left
+    const contentRight = Math.max(...[...document.querySelectorAll('main section > div, header > div')].map((e) => e.getBoundingClientRect().right - parseFloat(getComputedStyle(e).paddingRight)))
+    return Math.round(railLeft - contentRight)
+  })()`)
+  check(`rail: never overlaps content at ${width}px`, gap >= 4, `gap ${gap}px`)
+}
+for (const width of [1440, 1680]) {
+  await open({ width, height: 900 })
+  await scrollToId('skills')
+  const lbl = await b.evaluate(`(() => {
+    const h = ${rail}.querySelector('[aria-current] [data-holo]')
+    const shown = getComputedStyle(h).opacity === '1'
+    const left = h.getBoundingClientRect().left
+    const contentRight = Math.max(...[...document.querySelectorAll('main section > div')].map((e) => e.getBoundingClientRect().right - parseFloat(getComputedStyle(e).paddingRight)))
+    return { shown, clear: Math.round(left - contentRight) }
+  })()`)
+  check(`current label never covers content at ${width}px`, !lbl.shown || lbl.clear >= 4, JSON.stringify(lbl))
+}
+
+// The footer is a dark panel too: its focus ring stays cyan, and its link is not yellow.
+await open()
+await b.key('Tab', 9)
+const foot = await b.evaluate(`new Promise((r) => { const a = document.querySelector('footer a[href="#top"]'); a.focus(); setTimeout(() => r({ visible: a.matches(':focus-visible'), outline: getComputedStyle(a).outlineColor, color: getComputedStyle(a).color }), 300) })`)
+check('footer: cyan focus ring, link not yellow', foot.visible && foot.outline === 'rgb(0, 240, 255)' && foot.color !== 'rgb(245, 233, 0)', JSON.stringify(foot))
+
 // ---------- Deep link and design switching ----------
 await open({ hash: '#projects' })
 s = await b.evaluate(state)
@@ -134,6 +179,21 @@ check(
   phone.opened === 'true' && phone.closed === 'false' && phone.stripTop === 0 && phone.top >= phone.stripHeight - 1 && phone.top <= phone.stripHeight + 40,
   JSON.stringify(phone),
 )
+// The current row's "NODE 03" code must stay readable (WCAG AA 4.5:1) over its tinted row.
+const codeContrast = await b.evaluate(`(() => {
+  document.querySelector('header button[aria-expanded]').click()
+  const row = document.querySelector('header nav a[aria-current]')
+  if (!row) return { error: 'no current row' }
+  const rgba = (c) => c.match(/[\\d.]+/g).map(Number)
+  const over = (top, under) => { const a = top[3] ?? 1; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)) }
+  const panel = rgba(getComputedStyle(row.closest('[id]')).backgroundColor)
+  const bg = over(rgba(getComputedStyle(row).backgroundColor), panel)
+  const fg = rgba(getComputedStyle(row.querySelector('span')).color)
+  const lum = (c) => { const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x)
+  return { ratio: Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100 }
+})()`)
+check('phone menu: current row node code meets 4.5:1', codeContrast.ratio >= 4.5, JSON.stringify(codeContrast))
 for (const open320 of [false, true]) {
   await open({ width: 320, height: 640, mobile: true })
   if (open320) await b.evaluate(`document.querySelector('header button[aria-expanded]').click(); new Promise((r) => setTimeout(r, 400))`)

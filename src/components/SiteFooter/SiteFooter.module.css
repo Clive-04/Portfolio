@@ -67,3 +67,18 @@
   background-repeat: no-repeat;
   background-size: 100% 6px;
 }
+
+/* Cyberpunk: like the Contact panel, focus stays cyan and the link is a plain link (cold white, red underline). */
+:global(html[data-design="classic"]) .footer :focus-visible {
+  outline-color: var(--cp-focus-color);
+}
+
+:global(html[data-design="classic"]) .footer a {
+  color: var(--cp-text-primary);
+  text-decoration-color: var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .footer a:hover {
+  color: var(--cp-text-primary);
+  text-decoration-color: var(--cp-action);
+}

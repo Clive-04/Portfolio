@@ -125,8 +125,12 @@
   translate: 0 -50%;
 }
 
-/* The current node keeps its label showing only where the right margin has room for it. */
-@media (min-width: 90rem) {
+/*
+ * The current node keeps its label showing only where the right margin has room
+ * for the longest label (about 230px plus the line): at 104rem the margin beside
+ * the content is about 312px.
+ */
+@media (min-width: 104rem) {
   .link[aria-current="location"] .holo {
     opacity: 1;
     translate: 0 -50%;

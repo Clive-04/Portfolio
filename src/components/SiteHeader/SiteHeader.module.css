@@ -712,14 +712,14 @@
   }
 }
 
-/* Wide screens: the dot line (SyncRail) is the Cyberpunk navigation, so the header's nav is removed (display:none keeps one nav exposed). */
-@media (min-width: 56rem) {
+/* Where the dot line shows (wide + fine pointer), it is the Cyberpunk navigation, so the header's nav is removed (display:none keeps one nav exposed). */
+@media (min-width: 56rem) and (pointer: fine) {
   :global(html[data-design="classic"]) .panel nav {
     display: none;
   }
 }
 
-/* ---------- Cyberpunk phone menu: node rows (below 56rem; spec 5.4) ---------- */
+/* ---------- Cyberpunk phone menu: node rows (phones and wide touch screens; spec 5.4) ---------- */
 
 .nodeCode,
 .nodeCyber,
@@ -727,7 +727,7 @@
   display: block;
 }
 
-@media (max-width: 55.99rem) {
+@media (max-width: 55.99rem), (pointer: coarse) {
   :global(html[data-design="classic"]) .panel {
     border-radius: 0;
     border: 0;
@@ -757,10 +757,11 @@
     color: var(--cp-text-primary);
   }
 
+  /* Current row: a yellow edge on raised carbon (no yellow tint: the red node code stays at 4.69:1). */
   :global(html[data-design="classic"]) .link[aria-current="location"],
   :global(html[data-design="classic"]) .cta[aria-current="location"] {
     border-left-color: var(--cp-action);
-    background: var(--cp-action-soft);
+    background: var(--cp-surface-raised);
   }
 
   :global(html[data-design="classic"]) .nodeCode {
@@ -794,14 +795,60 @@
 }
 
 /*
- * Phones: the strip stays pinned at the top so the Menu button is always reachable
- * (no dot line below 56rem). Wide screens keep it in flow; the dot line navigates there.
+ * Phones and touch screens: the strip stays pinned at the top so the Menu button is
+ * always reachable (no dot line there). Wide screens with a mouse keep it in flow;
+ * the dot line navigates there.
  */
-@media (max-width: 55.99rem) {
+@media (max-width: 55.99rem), (pointer: coarse) {
   :global(html[data-design="classic"]) .header,
   :global(html[data-design="classic"]) .header[data-scrolled="true"] {
     position: sticky;
     top: 0;
     z-index: 10;
+  }
+}
+
+/*
+ * Wide touch screens (tablets in landscape, touch laptops): no dot line, so the
+ * Cyberpunk header keeps the menu button and dropdown panel that phones use,
+ * undoing the wide-screen inline layout above.
+ */
+@media (min-width: 56rem) and (pointer: coarse) {
+  :global(html[data-design="classic"]) .toggle {
+    display: inline-flex;
+  }
+
+  :global(html[data-design="classic"]) .panel,
+  :global(html[data-design="classic"]) .panel[data-open="true"] {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: block;
+    padding: var(--space-3) var(--gutter) var(--space-5);
+  }
+
+  :global(html[data-design="classic"]) .panel {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-2)));
+    transition: opacity var(--motion-duration-base) var(--motion-ease-out),
+      transform var(--motion-duration-base) var(--motion-ease-out), visibility 0s linear var(--motion-duration-base);
+  }
+
+  :global(html[data-design="classic"]) .panel[data-open="true"] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  :global(html[data-design="classic"]) .list {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :global(html[data-design="classic"]) .link::after {
+    display: none;
   }
 }
