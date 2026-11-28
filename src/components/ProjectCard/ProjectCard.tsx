@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, type CSSProperties } from 'react'
+import { cyberStatus } from '../../content/cyberpunk'
 import type { Project, ProjectStatus } from '../../content/types'
 import { quietDialogSounds } from '../../lib/useInterfaceSounds'
+import { usePreferences } from '../../lib/usePreferences'
 import { Badge, type BadgeTone } from '../Badge/Badge'
 import buttonStyles from '../ButtonLink/ButtonLink.module.css'
 import { ButtonLink } from '../ButtonLink/ButtonLink'
@@ -86,6 +88,15 @@ export function ProjectCard({ project, index = 0, total = 1, previous, next }: P
   }
 
   const status = statusBadge[project.status]
+  const isCyberpunk = usePreferences().design === 'classic'
+  // Cyberpunk shows the themed word first, then the plain one: "Contract closed · Completed" (spec D12).
+  const statusText = isCyberpunk ? (
+    <>
+      <span data-cyber-status>{cyberStatus[project.status]}</span> · {status.label}
+    </>
+  ) : (
+    status.label
+  )
   const visibleTags = project.stack.slice(0, VISIBLE_TAGS)
   const hiddenCount = project.stack.length - visibleTags.length
   const screenshot = project.screenshots[0]
@@ -242,7 +253,7 @@ export function ProjectCard({ project, index = 0, total = 1, previous, next }: P
       {/* The cover is an extra mouse target; keyboard users use the button below. */}
       <div ref={cardCoverRef} className={styles.cover} onClick={openCaseStudy}>
         <span className={styles.coverBadge}>
-          <Badge tone={status.tone}>{status.label}</Badge>
+          <Badge tone={status.tone}>{statusText}</Badge>
         </span>
         {screenshot ? (
           <img
@@ -409,7 +420,7 @@ export function ProjectCard({ project, index = 0, total = 1, previous, next }: P
               <div>
                 <dt>Status</dt>
                 <dd>
-                  <Badge tone={status.tone}>{status.label}</Badge>
+                  <Badge tone={status.tone}>{statusText}</Badge>
                 </dd>
               </div>
               <div>
