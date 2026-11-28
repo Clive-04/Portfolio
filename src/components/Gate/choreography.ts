@@ -15,25 +15,39 @@ export interface Point {
   y: number
 }
 
-/** How far the shard lifts out of the Dive button's port before it travels. */
-const EJECT_LIFT = 18
-/** The gap between the shard's contacts and the socket while it lines up. */
-const ALIGN_GAP = 8
-/** How deep the shard's contact edge sits inside the socket once seated. */
-const SEAT_DEPTH = 6
+/** How far the shard lifts out of the Dive button before it travels. */
+const EJECT_LIFT = 24
+/** The gap between the shard's contacts and the port rim while it lines up. */
+const ALIGN_GAP = 10
+/** How much of the shard's length goes into the neck (the grip cap stays outside). */
+const INSERT_DEPTH = 0.65
+/** Where the first push stops, as a share of the full depth. */
+const DETENT = 0.4
 
 /**
- * The shard's three key positions (its top-left corner): lifted out of the
- * port, lined up over the socket, and seated in it. Insertion is a straight
- * drop from `align` to `seated`, so the alignment is visible before it goes in.
+ * The shard's key positions for the neck insertion (spec §9.4), as centers in
+ * the gate stage's own coordinates. The shard lies level, contacts pointing
+ * right, into the port's rim (its left edge): lifted out of the Dive button,
+ * lined up just short of the rim, pushed to a detent, then seated.
  */
-export function shardPath(port: Rect, socket: Rect, shard: { width: number; height: number }) {
-  const x = socket.left + socket.width / 2 - shard.width / 2
+export function neckInsertPath(start: Point, port: Rect, shard: { length: number; width: number }) {
+  const y = port.top + port.height / 2
+  const half = shard.length / 2
+  const depth = Math.round(INSERT_DEPTH * shard.length)
   return {
-    eject: { x: port.left, y: port.top - EJECT_LIFT },
-    align: { x, y: socket.top - ALIGN_GAP - shard.height },
-    seated: { x, y: socket.top + SEAT_DEPTH - shard.height },
+    eject: { x: start.x, y: start.y - EJECT_LIFT },
+    align: { x: port.left - ALIGN_GAP - half, y },
+    detent: { x: port.left - half + Math.round(DETENT * depth), y },
+    seated: { x: port.left - half + depth, y },
+    depth,
   }
+}
+
+/** Where the neural port sits: under the right ear (the viewer's left), as a fraction of the photo. */
+const PORT_AT = { x: 0.355, y: 0.41 }
+
+export function portPoint(photo: Rect): Point {
+  return { x: photo.left + photo.width * PORT_AT.x, y: photo.top + photo.height * PORT_AT.y }
 }
 
 /** Translate (center to center) and scale that carry a gate region onto its hero counterpart. */

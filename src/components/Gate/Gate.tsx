@@ -46,7 +46,7 @@ export function Gate() {
   const previousDesign = useRef(design)
   const fadeTimer = useRef(0)
   const skipRef = useRef<HTMLButtonElement>(null)
-  const shardRef = useRef<SVGSVGElement>(null)
+  const shardRef = useRef<HTMLSpanElement>(null)
   /** Stops a dive in progress (Skip, Esc, Switch to Pixel, or unmount). */
   const diveAbort = useRef<AbortController | null>(null)
 
@@ -219,7 +219,7 @@ export function Gate() {
         <p className={styles.boot} data-gate-boot aria-hidden="true">
           Establishing link…
         </p>
-        <div className={styles.stage}>
+        <div className={styles.stage} data-gate-stage>
           <IdentityCard
             variant="gate"
             materialize={ready}
@@ -231,7 +231,6 @@ export function Gate() {
               </p>
             }
           />
-          <span className={styles.socket} data-gate-socket aria-hidden="true" />
         </div>
 
         <div className={styles.actions} data-gate-controls>
@@ -242,7 +241,7 @@ export function Gate() {
             disabled={phase !== 'open'}
             onClick={() => closeGate('dive')}
           >
-            {/* The shard rides in the button's port until the dive ejects it (spec §8.2). */}
+            {/* The shard rides in the button's port until the dive ejects it (spec §9.4). */}
             <span className={styles.port} data-gate-port aria-hidden="true">
               <Shard ref={shardRef} className={styles.portShard} />
             </span>

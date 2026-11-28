@@ -146,34 +146,6 @@
   color: var(--cp-text-primary);
 }
 
-/* The empty socket the shard docks into (Task 5 lights it). Decorative. */
-.socket {
-  position: relative;
-  width: 56px;
-  height: 20px;
-  border: 1px solid var(--cp-data-dim);
-  background:
-    linear-gradient(var(--cp-data-dim), var(--cp-data-dim)) center / 24px 1px no-repeat;
-}
-
-.socket::before,
-.socket::after {
-  content: "";
-  position: absolute;
-  top: -5px;
-  width: 1px;
-  height: 5px;
-  background: var(--cp-data-dim);
-}
-
-.socket::before {
-  left: 12px;
-}
-
-.socket::after {
-  right: 12px;
-}
-
 /* Dive is the one obvious action; Skip sits underneath, small and quiet (spec §8.3, R5). */
 .actions {
   display: flex;
@@ -199,7 +171,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  width: min(100%, 22rem);
+  width: min(100%, 24rem);
   min-height: 64px;
   padding: var(--space-3) var(--space-8);
   border: 0;
@@ -221,18 +193,30 @@
   translate: 0 1px;
 }
 
-/* The port: a recessed slot on the button holding the shard until it ejects. */
+/* Phones: tighter side padding, so the larger shard port and the label share one line. */
+@media (max-width: 35.99rem) {
+  .dive {
+    padding-inline: var(--space-4);
+    gap: var(--space-3);
+  }
+}
+
+/* The port: a recessed slot on the button holding the shard on its side until it ejects. */
 .port {
-  display: inline-grid;
-  place-items: center;
-  width: 48px;
-  height: 24px;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 92px;
+  height: 40px;
   border: 1px solid rgb(5 6 8 / 0.55);
   background: rgb(5 6 8 / 0.18);
 }
 
 .portShard {
-  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-90deg);
 }
 
 .ghost {
@@ -289,10 +273,6 @@
     background: ButtonFace;
     color: ButtonText;
   }
-
-  .socket {
-    display: none;
-  }
 }
 
 /* ---------- The dive: neural insertion and handoff (spec §8.2; dive.ts drives it, data-stage names the beat) ---------- */
@@ -316,22 +296,14 @@
   );
 }
 
-.socket[data-lit] {
-  border-color: var(--cp-data);
-  box-shadow: 0 0 12px rgb(0 240 255 / 0.5);
-  background:
-    linear-gradient(var(--cp-data), var(--cp-data)) center / 24px 1px no-repeat,
-    var(--cp-data-soft);
-}
-
 /*
  * Controls step back as the beats advance. Each is hidden for real once faded,
  * so focus can never land on a control nobody can see. Skip (which holds focus
  * during the dive) stays visible until the gate closes; Esc works throughout.
  */
 .dialog[data-stage] .header,
-.dialog:is([data-stage="pulse"], [data-stage="dissolve"], [data-stage="release"], [data-stage="handoff"], [data-stage="landing"]) .dive,
-.dialog:is([data-stage="dissolve"], [data-stage="release"], [data-stage="handoff"], [data-stage="landing"]) :is(.socket, [data-gate-shard-flight]) {
+.dialog:is([data-stage="align"], [data-stage="insert"], [data-stage="locked"], [data-stage="read"], [data-stage="pulse"], [data-stage="dissolve"], [data-stage="release"], [data-stage="handoff"], [data-stage="landing"]) .dive,
+.dialog:is([data-stage="dissolve"], [data-stage="release"], [data-stage="handoff"], [data-stage="landing"]) [data-gate-shard-flight] {
   opacity: 0;
   visibility: hidden;
   transition:

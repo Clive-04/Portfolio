@@ -18,7 +18,7 @@
 import { shouldDock } from '../../lib/gate.ts'
 import { particleBudget, samplePoints } from '../../lib/particles.ts'
 import { reconstruct } from '../IdentityCard/reconstruct.ts'
-import { apertureRadius, handoffDelta, shardPath, textScale, type Rect } from './choreography.ts'
+import { apertureRadius, handoffDelta, neckInsertPath, scrambleText, textScale, type Rect } from './choreography.ts'
 
 export type DiveStep = 'eject' | 'align' | 'insert' | 'pulse' | 'dissolve' | 'handoff' | 'landing' | 'release' | 'fade'
 export type DiveResult = 'reformed' | 'dissolved' | 'faded' | 'aborted'
@@ -41,7 +41,7 @@ export interface DiveOptions {
   /** The gate's name block and the hero's (both `[data-identity-name]`). */
   nameFrom: HTMLElement
   nameTo: HTMLElement | null
-  /** The shard in the Dive button's port, and the socket it locks into. Null skips the insertion. */
+  /** The 3D shard in the Dive button's port, and the neural port on the hologram's neck it goes into. Null skips the insertion. */
   shard: { el: Element; socket: HTMLElement } | null
   reducedMotion: boolean
   signal: AbortSignal
@@ -50,14 +50,22 @@ export interface DiveOptions {
 }
 
 // Beat lengths (ms), spec §8.2.
-const EJECT_MS = 150
-const ALIGN_MS = 180
-const ALIGN_HOLD_MS = 70
-const INSERT_MS = 160
+const EJECT_MS = 180
+const APPROACH_MS = 700
+const ALIGN_HOLD_MS = 180
+const DETENT_MS = 220
+const DETENT_HOLD_MS = 90
+const SEAT_MS = 160
 const LOCK_MS = 40
-const LOCKED_MS = 120
-const TRACE_MS = 180
-const PULSE_MS = 320
+const LOCKED_MS = 160
+const READ_MS = 520
+const PULSE_MS = 480
+/** How far the gate pushes in on the neck port while the shard goes in (spec §9.4, N5). */
+const ZOOM = 2.2
+/** The shard's size in px (Shard.module.css --shard-w / --shard-l). */
+const SHARD_W = 32
+const SHARD_L = 82
+const READOUT = 'SHARD ACCEPTED // IDENTITY'
 const DISSOLVE_LEAD_MS = 200
 const HANDOFF_MS = 1100
 const POINTS_OUT_MS = 260
@@ -183,31 +191,6 @@ function draw(ctx: CanvasRenderingContext2D, xs: Float32Array, ys: Float32Array,
   for (let i = 0; i < xs.length; i += 8) ctx.fillRect(xs[i], ys[i], 1.6, 1.6)
 }
 
-/** A thin circuit trace (decorative SVG) from each end of the socket, out past the card, and up into the frame's bottom corners. */
-function drawTraces(host: HTMLElement, socket: Rect, frame: Rect, block: Rect): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg'
-  const svg = document.createElementNS(ns, 'svg')
-  svg.setAttribute('aria-hidden', 'true')
-  svg.dataset.gateTrace = ''
-  Object.assign(svg.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', zIndex: '1', pointerEvents: 'none', overflow: 'visible' })
-  const y = socket.top + socket.height / 2
-  const fy = frame.top + frame.height
-  const outL = Math.max(8, Math.min(frame.left, block.left) - 16)
-  const outR = Math.min(window.innerWidth - 8, Math.max(frame.left + frame.width, block.left + block.width) + 16)
-  const routes = [
-    [socket.left, y, outL, y, outL, fy, frame.left, fy],
-    [socket.left + socket.width, y, outR, y, outR, fy, frame.left + frame.width, fy],
-  ]
-  for (const r of routes) {
-    const line = document.createElementNS(ns, 'polyline')
-    line.setAttribute('points', `${r[0]},${r[1]} ${r[2]},${r[3]} ${r[4]},${r[5]} ${r[6]},${r[7]}`)
-    Object.assign(line.style, { fill: 'none', stroke: 'var(--cp-data)', strokeWidth: '1.5', filter: 'drop-shadow(0 0 4px rgb(0 240 255 / 0.8))' })
-    svg.append(line)
-  }
-  host.append(svg)
-  return svg
-}
-
 /**
  * Runs the dive and resolves with how it ended; it never rejects. The gate is
  * always closed (or about to be) afterward. If anything throws mid-dive, every
@@ -274,85 +257,168 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
   const { xs, ys, rect: photoRect } = sample!
   const { ctx } = layer!
 
-  // ---------- 1–3. Eject, align, insert and lock ----------
-  if (shard) {
-    const source = shard.el as SVGSVGElement
-    const start = rectOf(source.getBoundingClientRect())
-    const socket = rectOf(shard.socket.getBoundingClientRect())
-    const path = shardPath(start, socket, start)
-    // Fly a copy: the Dive button's glow filter would trap a fixed-position child inside the button.
-    const flight = source.cloneNode(true) as SVGSVGElement
+  // ---------- 1–5. Eject, approach and align, insert and lock, read (spec §9.4) ----------
+  const frameRect = rectOf(gatePortrait.getBoundingClientRect())
+  const stageEl = gatePortrait.closest<HTMLElement>('[data-gate-stage]')
+  const swing = portrait.parentElement
+  if (shard && stageEl) {
+    const source = shard.el as HTMLElement
+    const port = shard.socket
+    const sr = stageEl.getBoundingClientRect()
+    const local = (x: number, y: number) => ({ x: x - sr.left, y: y - sr.top })
+    const src = source.getBoundingClientRect()
+    const startAt = local(src.left + src.width / 2, src.top + src.height / 2)
+    // The port element is a point on the neck; its slot is 10 × 36 px around it, so the rim is 5 px to its left.
+    const anchor = port.getBoundingClientRect()
+    const portAt = local(anchor.left, anchor.top)
+    const rim = { left: portAt.x - 5, top: portAt.y - 18, width: 10, height: 36 }
+    const path = neckInsertPath(startAt, rim, { length: SHARD_L, width: SHARD_W })
+    // As close as ZOOM, but never so close that the lined-up shard (it reaches SHARD_L + 15 px left of the port)
+    // leaves the screen: about 1.5x on a phone, the full 2.2x on a desktop.
+    const zoom = Math.max(1.3, Math.min(ZOOM, (anchor.left - 12) / (SHARD_L + 15)))
+
+    // The shard flies inside the stage, so the zoom carries it with the hologram. Its wrapper gives it
+    // perspective and, from the insert beat, the clip at the port rim (clip-path on the 3D shard itself
+    // would flatten its faces).
+    setStyle(stageEl, 'position', 'relative')
+    setStyle(stageEl, 'transform-origin', `${portAt.x}px ${portAt.y}px`)
+    const wrap = document.createElement('span')
+    wrap.dataset.gateTrace = ''
+    wrap.setAttribute('aria-hidden', 'true')
+    Object.assign(wrap.style, { position: 'absolute', inset: '0', zIndex: '3', pointerEvents: 'none', perspective: '700px', perspectiveOrigin: `${portAt.x}px ${portAt.y}px` })
+    stageEl.append(wrap)
+    undo.push(() => wrap.remove())
+    const flight = source.cloneNode(true) as HTMLElement
+    flight.className = source.classList[0] ?? ''
     flight.removeAttribute('data-gate-shard')
     flight.dataset.gateShardFlight = ''
-    Object.assign(flight.style, { position: 'fixed', left: `${start.left}px`, top: `${start.top}px`, width: `${start.width}px`, height: `${start.height}px`, margin: '0', zIndex: '3', pointerEvents: 'none' })
-    dialog.append(flight)
-    undo.push(() => flight.remove())
+    Object.assign(flight.style, { position: 'absolute', left: '0', top: '0', margin: '0' })
+    wrap.append(flight)
     setStyle(source, 'visibility', 'hidden')
-    const at = (p: { x: number; y: number }, extra = '') => `translate(${p.x - start.left}px, ${p.y - start.top}px) ${extra}`
+    // Centers in stage coordinates; the shard keeps rotateZ(-90deg): lying level, contacts pointing at the neck.
+    const pose = (p: { x: number; y: number }, ry = 0, rx = 0, scale = 1) =>
+      `translate(${p.x - SHARD_W / 2}px, ${p.y - SHARD_L / 2}px) rotateZ(-90deg) rotateY(${ry}deg) rotateX(${rx}deg) scale(${scale})`
+    const sheen = flight.querySelector<HTMLElement>('[data-shard-sheen]')
+    const setPort = (state: string) => {
+      port.dataset.state = state
+    }
+    undo.push(() => {
+      port.dataset.state = 'idle'
+      delete port.dataset.guides
+    })
 
     stage('eject')
-    await play(flight, [{ transform: at({ x: start.left, y: start.top }) }, { transform: at(path.eject, 'rotate(-14deg) scale(1.08)') }], { duration: EJECT_MS, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }, signal)
+    setPort('open')
+    await play(flight, [{ transform: pose(startAt) }, { transform: pose(path.eject, -20, 25, 1.05) }], { duration: EJECT_MS, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }, signal)
     if (signal.aborted) return aborted()
 
     stage('align')
-    await play(flight, [{ transform: at(path.eject, 'rotate(-14deg) scale(1.08)') }, { transform: at(path.align, 'rotate(0deg) scale(1)') }], { duration: ALIGN_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }, signal)
-    // Hold, visibly lined up over the socket, before it goes in.
+    // The camera pushes in on the port while the shard flies up, spinning edge-on so its thickness shows.
+    void play(stageEl, [{ transform: 'scale(1)' }, { transform: `scale(${zoom})` }], { duration: APPROACH_MS, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' }, signal)
+    undo.push(() => stageEl.getAnimations().forEach((a) => a.cancel()))
+    // The name block steps back while the camera is close (it would fill the screen), and returns as it pulls out.
+    void play(nameFrom, [{ opacity: 1 }, { opacity: 0.06 }], { duration: 380, easing: 'ease-out' }, signal)
+    undo.push(() => nameFrom.getAnimations().forEach((a) => a.cancel()))
+    if (sheen) void play(sheen, [{ backgroundPosition: '100% 0' }, { backgroundPosition: '0% 0' }], { duration: APPROACH_MS, easing: 'ease-in-out' }, signal)
+    const mid = { x: (path.eject.x + path.align.x) / 2, y: Math.min(path.eject.y, path.align.y) - 30 }
+    await play(
+      flight,
+      [
+        { transform: pose(path.eject, -20, 25, 1.05) },
+        { transform: pose(mid, -75, 15, 1.08), offset: 0.55 },
+        { transform: pose(path.align, -28, 0, 1) },
+      ],
+      { duration: APPROACH_MS, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
+      signal,
+    )
+    port.dataset.guides = ''
     await wait(ALIGN_HOLD_MS, signal)
     if (signal.aborted) return aborted()
 
     stage('insert')
-    const overshoot = { x: path.seated.x, y: path.seated.y + 1 }
-    await play(flight, [{ transform: at(path.align) }, { transform: at(overshoot) }], { duration: INSERT_MS, easing: 'cubic-bezier(0.05, 0.7, 0.1, 1)' }, signal)
-    await play(flight, [{ transform: at(overshoot) }, { transform: at(path.seated) }], { duration: LOCK_MS, easing: 'steps(1, end)' }, signal)
+    setPort('seating')
+    wrap.style.clipPath = `polygon(0 0, ${rim.left}px 0, ${rim.left}px 100%, 0 100%)`
+    const overshoot = { x: path.seated.x + 1, y: path.seated.y }
+    await play(flight, [{ transform: pose(path.align, -28) }, { transform: pose(path.detent, -28) }], { duration: DETENT_MS, easing: 'cubic-bezier(0.1, 0.7, 0.2, 1)' }, signal)
+    await wait(DETENT_HOLD_MS, signal)
+    await play(flight, [{ transform: pose(path.detent, -28) }, { transform: pose(overshoot, -28) }], { duration: SEAT_MS, easing: 'cubic-bezier(0.05, 0.7, 0.1, 1)' }, signal)
+    await play(flight, [{ transform: pose(overshoot, -28) }, { transform: pose(path.seated, -28) }], { duration: LOCK_MS, easing: 'steps(1, end)' }, signal)
     if (signal.aborted) return aborted()
 
     stage('locked')
-    shard.socket.dataset.lit = ''
-    undo.push(() => delete shard.socket.dataset.lit)
-    const contacts = flight.querySelector('[data-shard-contacts]')
-    if (contacts) void play(contacts, [{ fill: '#ffffff' }, { fill: 'rgb(0 240 255)' }], { duration: LOCKED_MS, easing: 'ease-out' }, signal)
-    void play(shard.socket, [{ boxShadow: '0 0 0 0 rgb(0 240 255 / 0.9)' }, { boxShadow: '0 0 18px 6px rgb(0 240 255 / 0)' }], { duration: LOCKED_MS * 2, easing: 'ease-out' }, signal)
-    undo.push(() => shard.socket.getAnimations().forEach((a) => a.cancel()))
+    setPort('locked')
+    delete port.dataset.guides
+    for (const dir of [-1, 1]) {
+      const spark = document.createElement('span')
+      spark.dataset.gateTrace = ''
+      spark.setAttribute('aria-hidden', 'true')
+      Object.assign(spark.style, {
+        position: 'absolute', left: `${rim.left - 1}px`, top: `${portAt.y + dir * 10}px`, width: '10px', height: '1.5px',
+        background: '#e8f1f2', boxShadow: '0 0 6px rgb(0 240 255 / 0.9)', transformOrigin: '0 50%', zIndex: '4', pointerEvents: 'none',
+      })
+      stageEl.append(spark)
+      undo.push(() => spark.remove())
+      void play(spark, [{ transform: `rotate(${dir * -35}deg) scaleX(0.2)`, opacity: 1 }, { transform: `rotate(${dir * -35}deg) scaleX(1.4) translateX(-6px)`, opacity: 0 }], { duration: LOCKED_MS, easing: 'ease-out' }, signal)
+    }
     await wait(LOCKED_MS, signal)
     if (signal.aborted) return aborted()
-  }
 
-  // ---------- 4. Power pulse: traces climb the card, the frame lights bottom to top, a scan sweeps the portrait ----------
-  stage('pulse')
-  const frameRect = rectOf(gatePortrait.getBoundingClientRect())
-  let traces: SVGSVGElement | null = null
-  if (shard) {
-    traces = drawTraces(dialog, rectOf(shard.socket.getBoundingClientRect()), frameRect, rectOf(nameFrom.getBoundingClientRect()))
-    const drawn = traces
-    undo.push(() => drawn.remove())
-    for (const line of drawn.querySelectorAll('polyline')) {
-      const length = line.getTotalLength()
-      line.style.strokeDasharray = `${length}`
-      void play(line, [{ strokeDashoffset: `${length}` }, { strokeDashoffset: '0' }], { duration: TRACE_MS, easing: 'ease-in' }, signal)
+    stage('read')
+    setPort('reading')
+    const core = flight.querySelector('[data-shard-core]')
+    if (core) void play(core, [{ opacity: 0.45, filter: 'none' }, { opacity: 1, filter: 'drop-shadow(0 0 2px rgb(0 240 255))' }], { duration: 260, easing: 'ease-out' }, signal)
+    // Vision flickers as the shard loads: the hologram jumps sideways in two hard steps and snaps back.
+    if (swing) {
+      void play(swing, [{ translate: '0 0' }, { translate: '-7px 0', offset: 0.2 }, { translate: '5px 0', offset: 0.45 }, { translate: '0 0', offset: 0.7 }, { translate: '0 0' }], { duration: 260, easing: 'steps(1, end)' }, signal)
+      undo.push(() => swing.getAnimations().forEach((a) => a.cancel()))
     }
-  }
-  const lit = gatePortrait.querySelector<HTMLElement>('[data-holo="frame-lit"]')
-  if (lit) {
-    void play(lit, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 140, delay: TRACE_MS - 60, easing: 'ease-out' }, signal)
-    undo.push(() => lit.getAnimations().forEach((a) => a.cancel()))
-  }
-  const sweep = document.createElement('div')
-  sweep.dataset.gateTrace = ''
-  sweep.setAttribute('aria-hidden', 'true')
-  Object.assign(sweep.style, {
-    position: 'fixed', left: `${photoRect.left}px`, top: `${photoRect.top}px`, width: `${photoRect.width}px`, height: '2px', zIndex: '3',
-    background: 'rgb(0 240 255)', boxShadow: '0 0 12px 2px rgb(0 240 255 / 0.7)', pointerEvents: 'none',
-  })
-  dialog.append(sweep)
-  undo.push(() => sweep.remove())
-  await play(sweep, [{ transform: 'translateY(0)' }, { transform: `translateY(${photoRect.height}px)` }], { duration: PULSE_MS - 60, delay: 60, easing: 'ease-in' }, signal)
-  sweep.remove()
-  if (signal.aborted) return aborted()
+    const readout = port.querySelector<HTMLElement>('[data-gate-readout]')
+    if (readout) {
+      undo.push(() => {
+        readout.textContent = ''
+        readout.style.removeProperty('translate')
+      })
+      // Keep the whole line on screen: measure it once at full length and nudge it inward if it would overflow.
+      readout.textContent = READOUT
+      const box = readout.getBoundingClientRect()
+      const overflow = Math.max(0, 8 - box.left) + Math.min(0, window.innerWidth - 8 - box.right)
+      if (overflow) readout.style.translate = `${overflow / zoom}px 0`
+      readout.textContent = ''
+      await tween(READ_MS - 100, signal, (t) => {
+        readout.textContent = scrambleText(READOUT, 5, t * 1.4).slice(0, Math.ceil(READOUT.length * Math.min(1, t * 1.6)))
+      })
+      readout.textContent = READOUT
+    }
+    await wait(100, signal)
+    if (signal.aborted) return aborted()
 
-  // ---------- 5. Dissolve: the photo breaks into points; the page appears through an opening around the card ----------
+    // ---------- 6. Power pulse: a ripple runs out from the port, the frame lights, and the camera pulls back ----------
+    stage('pulse')
+    const ring = document.createElement('span')
+    ring.dataset.gateTrace = ''
+    ring.setAttribute('aria-hidden', 'true')
+    Object.assign(ring.style, {
+      position: 'absolute', left: '-10px', top: '-10px', width: '20px', height: '20px', borderRadius: '50%',
+      border: '2px solid rgb(0 240 255)', boxShadow: '0 0 12px rgb(0 240 255 / 0.8)', pointerEvents: 'none',
+    })
+    port.append(ring)
+    undo.push(() => ring.remove())
+    void play(ring, [{ transform: 'scale(0.3)', opacity: 1 }, { transform: 'scale(9)', opacity: 0 }], { duration: PULSE_MS, easing: 'ease-out' }, signal)
+    const lit = gatePortrait.querySelector<HTMLElement>('[data-holo="frame-lit"]')
+    if (lit) {
+      void play(lit, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 220, delay: 120, easing: 'ease-out' }, signal)
+      undo.push(() => lit.getAnimations().forEach((a) => a.cancel()))
+    }
+    void play(nameFrom, [{ opacity: 0.06 }, { opacity: 1 }], { duration: PULSE_MS, easing: 'ease-in' }, signal)
+    await play(stageEl, [{ transform: `scale(${zoom})` }, { transform: 'scale(1)' }], { duration: PULSE_MS, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' }, signal)
+    if (signal.aborted) return aborted()
+  } else {
+    stage('pulse')
+  }
+
+  // ---------- 7. Dissolve: the photo breaks into points; the page appears through an opening around the card ----------
   stage('dissolve')
-  // The power has gone into the card: the traces drain away.
-  if (traces) void play(traces, [{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: 'ease-out' }, signal)
+  if (shard) setStyle(shard.socket, 'visibility', 'hidden')
   for (const holo of gatePortrait.querySelectorAll<HTMLElement>('[data-holo="photo"], [data-holo="glow"], [data-holo="scan"], [data-holo="floor"]')) setStyle(holo, 'visibility', 'hidden')
   const cx = frameRect.left + frameRect.width / 2
   const cy = frameRect.top + frameRect.height / 2

@@ -364,7 +364,7 @@ check('reconstruction never rewrites real text', g.copies >= 3 && g.visibleCopie
 check('reconstruction settles', g.left === 0 && g.opacities.every((o) => o === '1') && g.inline.every((o) => o === ''), JSON.stringify(g))
 
 // ---------- Gate refinement: neural insertion and handoff (spec §8.2) ----------
-const STAGES = ['eject', 'align', 'insert', 'locked', 'pulse', 'dissolve', 'handoff', 'landing']
+const STAGES = ['eject', 'align', 'insert', 'locked', 'read', 'pulse', 'dissolve', 'handoff', 'landing']
 // Records each beat the dialog announces, with geometry at the two beats the spec pins down.
 const recordStages = `(() => {
   const d = ${GATE}; window.__stages = []
@@ -372,10 +372,18 @@ const recordStages = `(() => {
     const stage = d.dataset.stage, last = window.__stages.at(-1)
     if (!stage || stage === last?.stage) return
     const e = { stage }
-    if (stage === 'insert') {
-      const s = d.querySelector('[data-gate-shard-flight]').getBoundingClientRect(), k = d.querySelector('[data-gate-socket]').getBoundingClientRect()
-      Object.assign(e, { dx: Math.abs(s.left + s.width / 2 - (k.left + k.width / 2)), shardBottom: s.bottom, socketTop: k.top })
+    const port = d.querySelector('[data-gate-socket]'), flight = d.querySelector('[data-gate-shard-flight]'), st = d.querySelector('[data-gate-stage]')
+    const scale = st ? new DOMMatrix(getComputedStyle(st).transform === 'none' ? undefined : getComputedStyle(st).transform).a : 1
+    if (stage === 'insert' && flight && port) {
+      const f = flight.getBoundingClientRect(), p = port.getBoundingClientRect()
+      Object.assign(e, { wide: f.width > f.height, dy: Math.abs(f.top + f.height / 2 - p.top), scale: +scale.toFixed(2) })
     }
+    if (stage === 'locked' && flight && port) {
+      const f = flight.getBoundingClientRect(), rimX = port.getBoundingClientRect().left - 5 * scale
+      Object.assign(e, { clip: flight.parentElement.style.clipPath !== '', reach: +((f.right - rimX) / f.width).toFixed(2) })
+    }
+    if (stage === 'pulse') Object.assign(e, { readout: d.querySelector('[data-gate-readout]')?.textContent, readoutHidden: d.querySelector('[data-gate-readout]')?.getAttribute('aria-hidden') })
+    if (stage === 'dissolve') Object.assign(e, { scale: +scale.toFixed(2) })
     if (stage === 'landing') {
       const a = document.getElementById('gate-name').getBoundingClientRect(), range = document.createRange()
       range.selectNodeContents(document.querySelector('#hero-heading [aria-hidden]'))
@@ -400,7 +408,7 @@ const leftovers = `(() => {
   }
   return out
 })()`
-const untilGateGone = `new Promise((r) => { const t = performance.now(); (function poll() { if (!${GATE} || performance.now() - t > 6000) setTimeout(r, 900); else setTimeout(poll, 30) })() })`
+const untilGateGone = `new Promise((r) => { const t = performance.now(); (function poll() { if (!${GATE} || performance.now() - t > 10000) setTimeout(r, 900); else setTimeout(poll, 30) })() })`
 
 for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
   await open({ gate: true, width, height, mobile })
@@ -424,7 +432,10 @@ for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
   const at = (name) => g.stages.find((x) => x.stage === name) ?? {}
   if (width === 1280) {
     check('insertion completes before the dissolve', g.stages.map((x) => x.stage).join(',') === STAGES.join(','), g.stages.map((x) => x.stage).join(','))
-    check('shard aligns before inserting', at('insert').dx <= 1 && at('insert').shardBottom <= at('insert').socketTop, JSON.stringify(at('insert')))
+    check('shard lies level with the neck port before inserting', at('insert').wide && at('insert').dy <= 3, JSON.stringify(at('insert')))
+    check('zoom pushes in for the insertion and returns before the dissolve', at('insert').scale >= 1.8 && at('dissolve').scale === 1, JSON.stringify({ insert: at('insert').scale, dissolve: at('dissolve').scale }))
+    check('shard goes into the neck', at('locked').clip && at('locked').reach >= 0.5, JSON.stringify(at('locked')))
+    check('read beat types the readout', at('pulse').readout === 'SHARD ACCEPTED // IDENTITY' && at('pulse').readoutHidden === 'true', JSON.stringify(at('pulse')))
     check('no blank frame between gate and hero', g.frames > 30 && g.blank === 0, JSON.stringify({ frames: g.frames, blank: g.blank }))
     check('dive leaves nothing behind', g.leftovers.length === 0 && g.focus === 'main', JSON.stringify({ leftovers: g.leftovers, focus: g.focus }))
   }
@@ -457,7 +468,7 @@ g = await b.evaluate(`(async () => {
   await ${untilGateGone}
   return { ms: Math.round(performance.now() - t), leftovers: ${leftovers} }
 })()`)
-check('hidden-tab dive still completes', g.ms < 6000 && g.leftovers.length === 0, JSON.stringify(g))
+check('hidden-tab dive still completes', g.ms < 9000 && g.leftovers.length === 0, JSON.stringify(g))
 
 // ---------- Gate: first load (spec §9, A1–A2) ----------
 // A cold, throttled first visit, instrumented before any page script runs.
@@ -501,6 +512,21 @@ check('hidden-tab dive still completes', g.ms < 6000 && g.leftovers.length === 0
   check('arrival is slow enough to see', arrive.swingMs >= 1500 && arrive.textStart - arrive.swingStart >= 1200, JSON.stringify(arrive))
 }
 
+// ---------- Gate: 3D shard and neck port (spec §9.4, N1–N2) ----------
+await open({ gate: true })
+g = await b.evaluate(`(() => {
+  const d = ${GATE}, port = d.querySelector('[data-identity-portrait] [data-gate-socket]'), slot = port?.querySelector('[data-gate-slot]')
+  const shard = d.querySelector('[data-gate-shard]'), m = shard ? new DOMMatrix(getComputedStyle(shard).transform) : null
+  return {
+    onHologram: !!port, state: port?.dataset.state ?? null, slotHidden: slot ? getComputedStyle(slot).opacity === '0' : null,
+    readoutHidden: port?.querySelector('[data-gate-readout]')?.getAttribute('aria-hidden') ?? null,
+    faces: shard?.children.length ?? 0, core: !!shard?.querySelector('[data-shard-core]'), contacts: !!shard?.querySelector('[data-shard-contacts]'),
+    lying: m ? Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI) : null,
+  }
+})()`)
+check('neck port waits hidden on the hologram', g.onHologram && g.state === 'idle' && g.slotHidden && g.readoutHidden === 'true', JSON.stringify(g))
+check('shard is a 3D object lying in the Dive port', g.faces === 6 && g.core && g.contacts && Math.abs(g.lying) === 90, JSON.stringify(g))
+
 // ---------- Gate refinement: final-review fixes ----------
 // A hero that is partly on screen (under the 50% docking line) stays visible through a mid-page release.
 await open({ gate: false })
@@ -515,7 +541,7 @@ g = await b.evaluate(`(async () => {
   const seen = []
   new MutationObserver(() => { if (d.dataset.stage === 'release') seen.push({ portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('main [data-identity-name]').firstElementChild).opacity }) }).observe(d, { attributes: true, attributeFilter: ['data-stage'] });
   ${gateButton('Dive into the net')}.click()
-  await new Promise((r) => setTimeout(r, 1800))
+  await new Promise((r) => setTimeout(r, 4500))
   const later = { portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity }
   return { gate: true, seen, later }
 })()`)

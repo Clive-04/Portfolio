@@ -126,7 +126,8 @@ const diveRun = await b.evaluate(`(async () => {
   let canvas = false
   new MutationObserver(() => { if (document.querySelector('canvas')) canvas = true }).observe(document.body, { childList: true, subtree: true })
   ;[...d.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Dive into the net').click()
-  await new Promise((r) => setTimeout(r, 3500))
+  // Wait for the gate to close (the full motion dive runs about 5 s), at most 10 s.
+  await new Promise((r) => { const t = performance.now(); (function poll() { if (!document.querySelector('dialog[aria-labelledby="gate-name"]') || performance.now() - t > 10000) setTimeout(r, 1200); else setTimeout(poll, 50) })() })
   return { gate: true, canvas, closed: !document.querySelector('dialog[aria-labelledby="gate-name"]'), csp: window.__csp.length }
 })()`)
 check(

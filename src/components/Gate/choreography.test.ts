@@ -1,29 +1,36 @@
 /** Tests for the gate's insertion and handoff math (spec §8). */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { apertureRadius, handoffDelta, scrambleText, shardPath, textScale } from './choreography.ts'
+import { apertureRadius, handoffDelta, neckInsertPath, portPoint, scrambleText, textScale } from './choreography.ts'
 
 const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height })
 
-describe('shardPath', () => {
-  const port = rect(100, 500, 40, 16)
-  const socket = rect(170, 400, 60, 20)
-  const shard = { width: 40, height: 16 }
-  const path = shardPath(port, socket, shard)
+describe('neckInsertPath', () => {
+  // Centers, in stage coordinates. The shard lies level, contacts pointing right, into the neck.
+  const start = { x: 300, y: 600 }
+  const port = rect(100, 200, 10, 40)
+  const shard = { length: 82, width: 32 }
+  const path = neckInsertPath(start, port, shard)
 
-  it('ejects straight up out of the port', () => {
-    assert.deepEqual(path.eject, { x: 100, y: 482 })
+  it('ejects straight up out of the Dive button', () => {
+    assert.deepEqual(path.eject, { x: 300, y: 576 })
   })
 
-  it('aligns centered over the socket, 8 px above it', () => {
-    assert.deepEqual(path.align, { x: 180, y: 376 })
-    assert.equal(path.align.x + shard.width / 2, socket.left + socket.width / 2)
-    assert.equal(path.align.y + shard.height, socket.top - 8)
+  it('aligns level with the port, contacts 10 px short of the rim', () => {
+    assert.deepEqual(path.align, { x: 49, y: 220 })
+    assert.equal(path.align.x + shard.length / 2, port.left - 10)
   })
 
-  it('seats with its contact edge 6 px inside the socket', () => {
-    assert.deepEqual(path.seated, { x: 180, y: 390 })
-    assert.equal(path.seated.y + shard.height, socket.top + 6)
+  it('goes 65% of its length into the neck, with a detent at 40% of that', () => {
+    assert.equal(path.depth, 53)
+    assert.deepEqual(path.seated, { x: 112, y: 220 })
+    assert.deepEqual(path.detent, { x: 80, y: 220 })
+  })
+})
+
+describe('portPoint', () => {
+  it('places the port under the right ear as a fraction of the photo', () => {
+    assert.deepEqual(portPoint(rect(100, 50, 200, 400)), { x: 171, y: 214 })
   })
 })
 

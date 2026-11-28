@@ -107,6 +107,93 @@
   pointer-events: none;
 }
 
+/*
+ * The neural port on the hologram's neck, under the right ear (gate only).
+ * It sits at a fixed share of the photo, so it stays on the neck at every
+ * size and through the tilt. Hidden until the dive opens it (data-state).
+ */
+.neckPort {
+  position: absolute;
+  left: 35.5%;
+  top: 41%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.neckSlot {
+  position: absolute;
+  left: -5px;
+  top: -18px;
+  width: 10px;
+  height: 36px;
+  border: 2px solid var(--cp-data);
+  border-radius: 5px;
+  background: radial-gradient(closest-side, #000, #050608 70%, #0d1a1f);
+  box-shadow: 0 0 10px rgb(0 240 255 / 0.7), inset 0 0 6px #000;
+  transform: perspective(200px) rotateY(48deg) scale(0.2);
+  opacity: 0;
+  transition:
+    transform 260ms var(--cp-ease-glide),
+    opacity 200ms ease-out;
+}
+
+.neckLight {
+  position: absolute;
+  left: 9px;
+  top: 14px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cp-structure);
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.neckGuides {
+  position: absolute;
+  left: -22px;
+  top: -18px;
+  width: 8px;
+  height: 36px;
+  border-block: 1px dashed var(--cp-data);
+  opacity: 0;
+}
+
+.neckReadout {
+  position: absolute;
+  right: 18px;
+  top: -40px;
+  white-space: nowrap;
+  font-family: var(--cp-font-data);
+  font-size: 10px;
+  letter-spacing: var(--cp-tracking-telemetry);
+  color: var(--cp-data);
+  text-shadow: 0 0 6px rgb(0 240 255 / 0.8);
+}
+
+.neckPort:not([data-state="idle"]) .neckSlot {
+  opacity: 1;
+  transform: perspective(200px) rotateY(48deg) scale(1);
+}
+
+.neckPort:not([data-state="idle"]) .neckLight {
+  opacity: 1;
+}
+
+.neckPort[data-state="seating"] .neckLight {
+  background: #ffb000;
+}
+
+.neckPort:is([data-state="locked"], [data-state="reading"]) .neckLight {
+  background: var(--cp-data);
+  box-shadow: 0 0 8px rgb(0 240 255 / 0.9);
+}
+
+.neckPort[data-guides] .neckGuides {
+  opacity: 1;
+}
+
 /* Soft floor light under the figure. */
 .floor {
   position: absolute;
@@ -186,10 +273,10 @@
     clip-path: inset(0 0 0 0);
   }
 
+  /* No clip at the end: a held inset would crop anything drawn outside the photo (the dive's readout). */
   100% {
     opacity: 1;
     transform: rotateY(0deg);
-    clip-path: inset(0 0 0 0);
   }
 }
 

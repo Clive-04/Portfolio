@@ -70,6 +70,15 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
               decoding="async"
             />
             <span className={styles.scanlines} data-holo="scan" aria-hidden="true" />
+            {variant === 'gate' && (
+              // The neural port under the right ear (the viewer's left): opens when the dive starts (spec §9.4, N1).
+              <span className={styles.neckPort} data-gate-socket data-state="idle" aria-hidden="true">
+                <span className={styles.neckGuides} data-gate-guides />
+                <span className={styles.neckSlot} data-gate-slot />
+                <span className={styles.neckLight} data-gate-light />
+                <span className={styles.neckReadout} data-gate-readout aria-hidden="true" />
+              </span>
+            )}
           </div>
         </div>
         <span className={styles.floor} data-holo="floor" aria-hidden="true" />
