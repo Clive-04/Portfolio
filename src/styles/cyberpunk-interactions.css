@@ -19,8 +19,25 @@
   }
 }
 
+/*
+ * The brackets own this pseudo-element completely, so the reset below clears
+ * anything a component's own ::before set; a component that needs its own
+ * ::before decoration (a foil strip, a tab indicator) moves it to ::after in
+ * Cyberpunk scope when it gets data-cp-acquire.
+ */
 html[data-design="classic"] [data-cp-acquire]::before {
   content: "";
+  width: auto;
+  height: auto;
+  margin: 0;
+  background: none;
+  border-radius: 0;
+  transform: none;
+  box-shadow: none;
+  filter: none;
+  clip-path: none;
+  z-index: auto;
+  animation: none;
   position: absolute;
   inset: calc(-1 * var(--cp-acquire-offset));
   border: var(--cp-bracket-width) solid var(--cp-data);

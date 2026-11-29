@@ -281,6 +281,16 @@ describe('cyberpunk-interactions.css', () => {
     assert.ok(all.some((r) => /:has\(:focus-visible\)/.test(r.selector) && r.at.length === 0))
   })
 
+  it('fully owns the bracket pseudo-element, resetting what a component ::before might set', () => {
+    const rule = rules(css).find((r) => r.at.length === 0 && /\[data-cp-acquire\]::before$/.test(r.selector))
+    assert.ok(rule, 'base bracket rule not found')
+    for (const reset of [
+      /content:\s*""/, /width:\s*auto/, /height:\s*auto/, /background:\s*none/, /border-radius:\s*0/,
+      /transform:\s*none/, /box-shadow:\s*none/, /filter:\s*none/, /clip-path:\s*none/,
+      /z-index:\s*auto/, /margin:\s*0/, /animation:\s*none/,
+    ]) assert.match(rule.body, reset)
+  })
+
   it('draws solid CanvasText borders in forced colors', () => {
     const forced = rules(css).filter((r) => r.at.some((a) => /forced-colors:\s*active/.test(a)))
     assert.ok(forced.some((r) => /mask:\s*none/.test(r.body) && /CanvasText/.test(r.body)))
