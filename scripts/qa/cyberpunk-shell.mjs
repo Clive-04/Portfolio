@@ -138,6 +138,32 @@ check(
   JSON.stringify({ afterCyberpunk: { ...s, navs }, afterPixel: toPixel }),
 )
 
+// Each design is its own page, so a switch mounts a new one: its reveals must still run,
+// the visitor must stay at the same section, and focus must stay on the design button.
+for (const [from, to] of [['classic', 'Pixel'], ['pixel', 'Cyberpunk']]) {
+  await open({ design: from })
+  await scrollToId('skills')
+  const after = await b.evaluate(`(async () => {
+    const button = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to ${to}')
+    button.focus(); button.click()
+    await new Promise((r) => setTimeout(r, 1200))
+    const inView = (el) => { const q = el.getBoundingClientRect(); return q.width + q.height > 0 && q.bottom > 0 && q.top < innerHeight && q.right > 0 && q.left < innerWidth }
+    return {
+      design: document.documentElement.dataset.design,
+      hidden: [...document.querySelectorAll('[data-reveal]:not([data-revealed])')].filter(inView).map((el) => el.className.split(' ')[0] || el.tagName),
+      skillsInView: inView(document.getElementById('skills')),
+      cpAttrs: [...document.querySelectorAll('*')].flatMap((el) => [...el.attributes].map((a) => a.name)).filter((n) => n.startsWith('data-cp-')).length,
+      focus: document.activeElement === document.body ? 'body' : document.activeElement.textContent.trim().slice(0, 40),
+    }
+  })()`)
+  const back = to === 'Pixel' ? 'Switch to Cyberpunk' : 'Switch to Pixel'
+  check(
+    `switch to ${to} mid-page: reveals run, section kept, focus kept${to === 'Pixel' ? ', no data-cp-*' : ''}`,
+    after.hidden.length === 0 && after.skillsInView && after.focus === back && (to !== 'Pixel' || (after.design === 'pixel' && after.cpAttrs === 0)),
+    JSON.stringify(after),
+  )
+}
+
 // ---------- Headings and chips ----------
 await open()
 const headings = await b.evaluate(`({ projects: document.getElementById('projects-heading').textContent.replace(/\\s+/g, ' ').trim(), contact: document.getElementById('contact-heading').textContent.replace(/\\s+/g, ' ').trim() })`)

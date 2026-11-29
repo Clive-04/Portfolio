@@ -12,6 +12,11 @@ import { useEffect } from 'react'
  * Content is only hidden after this runs and adds `motion-ready` to <html>,
  * and only when the visitor has not asked for reduced motion. Without
  * JavaScript, or with reduced motion, everything is simply visible.
+ *
+ * It collects the targets once, on mount, so each page (PixelPage,
+ * CyberpunkPage) calls it itself: a page mounted by a design switch then
+ * observes its own targets. Only one page is mounted at a time, and React runs
+ * the old page's cleanup before the new page's effect, so two never overlap.
  */
 export function useReveal() {
   useEffect(() => {

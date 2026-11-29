@@ -1,7 +1,8 @@
-import type { MouseEvent } from 'react'
+import { useLayoutEffect, useRef, type MouseEvent } from 'react'
 import { cpHooks } from '../../lib/cpHooks'
 import { DESIGN_LABELS } from '../../lib/preferences'
 import { playSound, setSoundEnabled } from '../../lib/sound'
+import { holdPlace, restorePlace } from '../../lib/switchPlace'
 import { switchThemeWithWipe } from '../../lib/themeTransition'
 import { usePreferences } from '../../lib/usePreferences'
 import { PixelIcon } from '../PixelIcon/PixelIcon'
@@ -22,6 +23,10 @@ export function DisplayControls() {
   const { design, colorTheme, sound, setDesign, setColorTheme, setSound } = usePreferences()
   const isPixel = design === 'pixel'
   const otherDesign = isPixel ? 'classic' : 'pixel'
+  const designRef = useRef<HTMLButtonElement>(null)
+
+  // After a switch the new page is in the DOM: put the visitor back at the same section, focus here.
+  useLayoutEffect(() => restorePlace(designRef.current), [design])
 
   function chooseTheme(theme: typeof colorTheme, event: MouseEvent<HTMLButtonElement>) {
     playSound('confirm')
@@ -51,7 +56,8 @@ export function DisplayControls() {
     }
   }
 
-  function toggleDesign() {
+  function toggleDesign(event: MouseEvent<HTMLButtonElement>) {
+    holdPlace(event.currentTarget)
     playSound('confirm')
     setDesign(otherDesign)
   }
@@ -100,7 +106,7 @@ export function DisplayControls() {
       )}
 
       {/* An action button that names where it goes, so its label changing is expected. */}
-      <button type="button" className={`${styles.button} ${styles.designButton}`} onClick={toggleDesign} {...cpHooks(design, 'control')}>
+      <button ref={designRef} type="button" className={`${styles.button} ${styles.designButton}`} onClick={toggleDesign} {...cpHooks(design, 'control')}>
         Switch to {DESIGN_LABELS[otherDesign]}
       </button>
     </div>
