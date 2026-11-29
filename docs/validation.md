@@ -867,3 +867,39 @@ Scope: Clive asked for the shard to go into a port jutting out of the card, on t
 
 - The animation watched live in a visible browser (headless frame captures instead).
 - Firefox and Safari, real phones, a screen reader.
+
+## Run 29 — 2026-11-29 (Phase 3: a smaller shard seated in a machined slot; automated and manual)
+
+Scope: Clive asked for the shard and port to connect properly, be smaller, and look realistically designed (spec §9.6, plan Task 18) on `feature/cyberpunk-gate`. He approved after a still preview. Still Phase 3. Pixel must not change.
+
+### What changed (Cyberpunk only, stored as `classic`)
+
+- **Smaller:** the shard is 24 × 60 × 5 (was 32 × 82 × 7); the camera stops at 1.8× (was 2.2×); the Dive-button bay is 76 × 32.
+- **A real slot:**
+  - The side port is a machined 3D block (front plate with screws and status light, top, bottom, a dark throat with cyan light deep inside).
+  - Its end plate is built around a slit cut to the shard's cross-section (26 × 7), with a lit lip and a yellow key notch.
+  - It's turned slightly toward the viewer so the slit shows.
+- **Connected:** the flying shard is a child of the port's 3D world, so the housing's front plate hides the inserted part (the clip at an edge is gone).
+- **Review fixes (approved by Clive: 1, 2, 3, 5):**
+  1. The start is corrected for the card's pointer tilt by measuring where the shard lands. A real mouse click was 15.3 px off; now 0.1 px.
+  2. A 3D identity matrix keeps every approach keyframe on one interpolation path.
+  3. The stage is drawn above the Dive button for the whole dive, and Skip is lifted above the zoomed stage. Before this, **Skip couldn't be clicked with a mouse during the zoom**. An intermediate version let the fading Dive button cover the shard at the align beat; frame captures caught it.
+  5. Stronger QA (below).
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `tsc -b`, `npm run build` | **Passed** |
+| `npm test` | **Passed**: 222 of 222 |
+| `npm run qa:cyberpunk` | **Passed**: 88 of 88. New or changed checks:<ul><li>shard is 24 × 60; the slit is cut to its height and thickness</li><li>the flight starts over the Dive button (0 px), and after a real mouse click with the card tilted (0.1 px; 15.3 px before the fix)</li><li>the shard goes into the card port inside the 3D world with nothing flattening it, at 1280 and 390</li><li>the insert zoom is 1.6–1.8×</li><li>the approach keyframes share one matrix type</li><li>Skip stays on top during the zoom, at 1280 and 390</li><li>the shard is drawn above the Dive button at eject and align</li></ul>Each new check failed before its fix (RED); the layering check was also proven RED against the intermediate rule. |
+| `npm run build && npm run qa:csp` | **Passed**: 49 of 49, 0 CSP violations |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1` | **Passed**: 0 differences in all 4 states |
+| `npm run qa:companion` | **Passed**: 81 of 81 |
+| Frame captures (headless Edge), 1280×800 and 390×844, magnified port crops | Reviewed: the slit, lip, and key show; seated, only the cap and a sliver of glass stay outside; the shard is crisp above the Dive button at eject |
+| Fresh review (Code Reviewer subagent, Opus) | 0 critical, 0 important, 7 minor. Clive approved fixes 1, 2, 3, and 5 (done above). Not taken: 4 (the `SLIT_H` constant has no effect), 6 (stale "rim" wording; sparks drift slightly when the card is tilted), 7 (the approach spin now uses the card's flatter perspective; judge by eye) |
+
+### Not checked
+
+- The animation watched live in a visible browser (headless frame captures only).
+- Firefox and Safari (3D depth sorting of intersecting planes, `@property`), real phones, a screen reader.
