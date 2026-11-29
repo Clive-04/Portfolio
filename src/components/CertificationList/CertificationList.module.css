@@ -470,6 +470,8 @@
   :global(html[data-design="classic"]) .card:hover,
   :global(html[data-design="classic"]) .badge:hover {
     border-color: var(--cp-structure);
+    /* No hover lift (interactions spec I6): lifting moves the Verify target. */
+    transform: none;
   }
 }
 

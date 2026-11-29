@@ -22,6 +22,13 @@ const TICK_MS = 40
 /** A fixed seed: every decode of the same label flickers through the same glyphs. */
 const SEED = 11
 
+/**
+ * The decode running on each label, and the label's own inline opacity from
+ * before any decode. A new decode on the same label stops the running one and
+ * restores only this original, so overlapping presses never leave it hidden.
+ */
+const running = new WeakMap<HTMLElement, { controller: AbortController; done: Promise<void>; opacity: string }>()
+
 /** Computed styles the copy needs to look exactly like the label it covers. */
 const COPIED = [
   'font-family', 'font-size', 'font-weight', 'font-style', 'font-variation-settings', 'letter-spacing', 'word-spacing',
@@ -62,6 +69,24 @@ export async function decode(el: HTMLElement, opts: DecodeOptions): Promise<void
   const text = visibleText(el)
   if (!text) return
 
+  // One decode per label: stop the running one, keep the label's original opacity, then take over.
+  // A loop, because a third press can arrive while this one waits.
+  let original: string | undefined
+  for (let previous = running.get(el); previous; previous = running.get(el)) {
+    original ??= previous.opacity
+    previous.controller.abort()
+    await previous.done
+  }
+  if (signal.aborted) return
+  const controller = new AbortController()
+  const stop = () => controller.abort()
+  signal.addEventListener('abort', stop, { once: true })
+  const own = controller.signal
+  let finish!: () => void
+  const done = new Promise<void>((resolve) => (finish = resolve))
+  const opacity = original ?? el.style.getPropertyValue('opacity')
+  running.set(el, { controller, done, opacity })
+
   const rect = el.getBoundingClientRect()
   const cs = getComputedStyle(el)
   const copy = document.createElement('span')
@@ -79,20 +104,22 @@ export async function decode(el: HTMLElement, opts: DecodeOptions): Promise<void
   copy.append(node)
 
   // Hold the real label invisible underneath (its text is never touched), then hand it back.
-  const before = el.style.getPropertyValue('opacity')
   el.style.setProperty('opacity', '0')
   document.body.append(copy)
   try {
     const start = performance.now()
-    while (!signal.aborted) {
+    while (!own.aborted) {
       const t = (performance.now() - start) / duration
       node.data = decodeFrame(text, t)
       if (t >= 1) break
-      await wait(TICK_MS, signal)
+      await wait(TICK_MS, own)
     }
   } finally {
     copy.remove()
-    if (before) el.style.setProperty('opacity', before)
+    if (opacity) el.style.setProperty('opacity', opacity)
     else el.style.removeProperty('opacity')
+    signal.removeEventListener('abort', stop)
+    if (running.get(el)?.controller === controller) running.delete(el)
+    finish()
   }
 }

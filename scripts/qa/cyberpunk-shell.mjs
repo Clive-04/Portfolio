@@ -239,8 +239,6 @@ const btnState = (i, x = 0, y = 0, list = BTNS) => `(() => {
   return {
     opacity: s.opacity, color: s.borderTopColor, style: s.borderTopStyle, mask: s.maskImage,
     rect: [q.left, q.top, q.width, q.height].join(), hit: !!hit && el.contains(hit),
-    // The box relative to its card (cards still lift on hover until the card family is built).
-    inCard: (() => { const c = el.closest('[data-spotlight]')?.getBoundingClientRect() ?? { left: 0, top: 0 }; return [Math.round(q.left - c.left), Math.round(q.top - c.top), Math.round(q.width), Math.round(q.height)].join() })(),
     focused: el.matches(':focus-visible'), outline: getComputedStyle(el).outlineStyle + ' ' + getComputedStyle(el).outlineWidth, outlineColor: getComputedStyle(el).outlineColor,
     plate: plate ? getComputedStyle(plate).transform : null, magX: el.style.getPropertyValue('--cp-mag-x'),
     icon: el.dataset.icon && plate ? getComputedStyle([...plate.querySelectorAll(':scope > svg')].pop()).transform : 'none',
@@ -415,7 +413,7 @@ for (let i = 0; i < ctrlCount; i++) {
   if (!(hover.opacity === '1' && focus.opacity === hover.opacity && focus.color === hover.color && hover.color === 'rgb(245, 233, 0)' && hover.frame === 'rgb(245, 233, 0)' && focus.frame === hover.frame && rest.frame !== hover.frame && focus.focused && focus.outline.startsWith('solid') && focus.outline !== 'solid 0px'))
     ctrlParity.push({ name: p.name, rest, hover, focus })
   // No movement: the box stays put at rest, pointed 1 px inside its edge, and pressed; the frame insets on press.
-  // Verify pills are measured against their card, which still lifts on hover (card family: Shard Reader work).
+  // Raw viewport boxes (spec 6): the Verify pills' cards must not lift either (I6).
   const at = await b.evaluate(btnState(i, p.edgeX, p.y, CTRLS))
   await mouse('mouseMoved', p.edgeX, p.y)
   await sleep(300)
@@ -427,8 +425,8 @@ for (let i = 0; i < ctrlCount; i++) {
   await mouse('mouseReleased', p.edgeX, p.y)
   await mouse('mouseMoved', ...AWAY)
   await sleep(400)
-  if (!(at.inCard === pointed.inCard && pointed.inCard === pressed.inCard && pointed.hit && pressed.hit && pressed.magX === '' && pointed.frameInset === '0px' && pressed.frameInset === '2px' && pressed.frame !== focus.outlineColor))
-    ctrlMoved.push({ name: p.name, rest: at.inCard, pointed: [pointed.inCard, pointed.frameInset, pointed.magX], pressed: [pressed.inCard, pressed.frameInset, pressed.frame], hit: [pointed.hit, pressed.hit] })
+  if (!(at.rect === pointed.rect && pointed.rect === pressed.rect && pointed.hit && pressed.hit && pressed.magX === '' && pointed.frameInset === '0px' && pressed.frameInset === '2px' && pressed.frame !== focus.outlineColor))
+    ctrlMoved.push({ name: p.name, rest: at.rect, pointed: [pointed.rect, pointed.frameInset, pointed.magX], pressed: [pressed.rect, pressed.frameInset, pressed.frame], hit: [pointed.hit, pressed.hit] })
 }
 check('controls: brackets and yellow frame on hover equal those on focus, focus adds a solid ring', ctrlCount > 0 && ctrlParity.length === 0, JSON.stringify(ctrlParity).slice(0, 800) || 'all match')
 check('controls: the hit target never moves; press insets the frame 2 px; no magnet', ctrlCount > 0 && ctrlMoved.length === 0, JSON.stringify(ctrlMoved).slice(0, 800) || 'all still')
@@ -478,6 +476,24 @@ for (const media of [[{ name: 'prefers-reduced-motion', value: 'reduce' }], [{ n
 }
 await b.media([])
 check('links: no segment under reduced motion or forced colors', linkNoPulse.every((x) => x.image === 'none' && x.anim === 'none'), JSON.stringify(linkNoPulse))
+
+// decode() (spec 5.5): two overlapping runs on one label leave it visible, its text unchanged, and no copy behind.
+const decodeOverlap = await b.evaluate(`(async () => {
+  const { decode } = await import('/src/lib/decode.ts')
+  const label = document.createElement('span')
+  label.textContent = 'Access completed gigs'
+  label.dataset.qaDecode = ''
+  document.querySelector('main p').append(' ', label)
+  const first = decode(label, { signal: new AbortController().signal })
+  await new Promise((r) => setTimeout(r, 60))
+  const second = decode(label, { signal: new AbortController().signal })
+  await Promise.all([first, second])
+  await new Promise((r) => setTimeout(r, 500))
+  const out = { opacity: getComputedStyle(label).opacity, inline: label.style.opacity, text: label.textContent, copies: document.querySelectorAll('[data-decode]').length }
+  label.remove()
+  return out
+})()`)
+check('decode: overlapping runs leave the label visible, unchanged, with no copy left', decodeOverlap.opacity === '1' && decodeOverlap.inline === '' && decodeOverlap.text === 'Access completed gigs' && decodeOverlap.copies === 0, JSON.stringify(decodeOverlap))
 
 // The skip link is unchanged by Phase 4 (focused look recorded before Task 5).
 await b.key('Shift', 16)
