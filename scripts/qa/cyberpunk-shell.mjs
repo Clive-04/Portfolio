@@ -224,30 +224,33 @@ const mouse = (type, x, y, extra = {}) => b.send('Input.dispatchMouseEvent', { t
 const swallowClick = () => b.evaluate(`window.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation() }, { capture: true, once: true })`)
 const AWAY = [4, 796]
 /** Centers button i on screen and returns its box and the points the checks use. */
-const btnAt = (i) => b.evaluate(`(async () => {
-  const el = ${BTNS}[${i}]
+const btnAt = (i, list = BTNS) => b.evaluate(`(async () => {
+  const el = ${list}[${i}]
   el.scrollIntoView({ block: 'center', behavior: 'instant' })
   await new Promise((r) => setTimeout(r, 300))
   const q = el.getBoundingClientRect()
   return { x: q.left + q.width / 2, y: q.top + q.height / 2, edgeX: q.left + 1, rightX: q.right - 1, name: el.textContent.trim().slice(0, 40), plated: /primary|light/.test(el.className) }
 })()`)
-const btnState = (i, x = 0, y = 0) => `(() => {
-  const el = ${BTNS}[${i}], s = getComputedStyle(el, '::before'), q = el.getBoundingClientRect()
+const btnState = (i, x = 0, y = 0, list = BTNS) => `(() => {
+  const el = ${list}[${i}], s = getComputedStyle(el, '::before'), q = el.getBoundingClientRect()
   const plate = el.querySelector(':scope > [data-cp-layer="plate"]'), base = el.querySelector(':scope > [data-cp-layer="base"]')
   const hit = document.elementFromPoint(${x}, ${y})
   const last = (v) => (v.match(/rgba?\\([^)]*\\)/g) ?? []).pop() ?? v
   return {
     opacity: s.opacity, color: s.borderTopColor, style: s.borderTopStyle, mask: s.maskImage,
     rect: [q.left, q.top, q.width, q.height].join(), hit: !!hit && el.contains(hit),
+    // The box relative to its card (cards still lift on hover until the card family is built).
+    inCard: (() => { const c = el.closest('[data-spotlight]')?.getBoundingClientRect() ?? { left: 0, top: 0 }; return [Math.round(q.left - c.left), Math.round(q.top - c.top), Math.round(q.width), Math.round(q.height)].join() })(),
     focused: el.matches(':focus-visible'), outline: getComputedStyle(el).outlineStyle + ' ' + getComputedStyle(el).outlineWidth, outlineColor: getComputedStyle(el).outlineColor,
     plate: plate ? getComputedStyle(plate).transform : null, magX: el.style.getPropertyValue('--cp-mag-x'),
     icon: el.dataset.icon && plate ? getComputedStyle([...plate.querySelectorAll(':scope > svg')].pop()).transform : 'none',
-    indicator: el.matches('[class*=primary], [class*=light]') ? last(getComputedStyle(plate).backgroundImage) : getComputedStyle(base).borderTopColor,
+    indicator: !plate ? null : el.matches('[class*=primary], [class*=light]') ? last(getComputedStyle(plate).backgroundImage) : getComputedStyle(base).borderTopColor,
+    frame: getComputedStyle(el, '::after').borderTopColor, frameInset: getComputedStyle(el, '::after').top,
   }
 })()`
-const focusBtn = async (i) => {
+const focusBtn = async (i, list = BTNS) => {
   await b.key('Shift', 16) // a keyboard interaction, so programmatic focus counts as :focus-visible
-  return b.evaluate(`(async () => { ${BTNS}[${i}].focus(); await new Promise((r) => setTimeout(r, 300)); return ${btnState(i)} })()`)
+  return b.evaluate(`(async () => { ${list}[${i}].focus(); await new Promise((r) => setTimeout(r, 300)); return ${btnState(i, 0, 0, list)} })()`)
 }
 
 await b.media([])
@@ -386,6 +389,106 @@ const forcedCircuit = await b.evaluate(`getComputedStyle(${BTNS}[${primary}].que
 await b.evaluate(`document.activeElement.blur()`)
 check('forced colors: button brackets are solid borders, no pulse layer', forcedBtn.style === 'solid' && forcedBtn.mask === 'none' && forcedBtn.opacity === '1' && forcedBtn.outline.startsWith('solid') && forcedCircuit === 'none', JSON.stringify({ ...forcedBtn, forcedCircuit }))
 await b.media([])
+
+// ---------- Controls and text links (Phase 4a; interactions spec §5.1, §7.3) ----------
+// Controls (the design switch and the Verify pills; SoundPrompt renders in Pixel only) respond like secondary
+// buttons: yellow brackets and a yellow frame on acquire, no layers, no magnet.
+const CTRLS = `[...document.querySelectorAll('[data-cp-acquire="control"]')].filter((el) => !el.closest('dialog') && el.checkVisibility())`
+await open()
+const ctrlCount = await b.evaluate(`${CTRLS}.length`)
+const ctrlLayers = await b.evaluate(`${CTRLS}.reduce((n, el) => n + el.querySelectorAll('[data-cp-layer]').length, 0)`)
+const ctrlVerify = await b.evaluate(`${CTRLS}.filter((el) => el.matches('a[href^="http"]')).length`)
+check('controls: the design switch and Verify pills carry the control hook, with no layers', ctrlCount >= 3 && ctrlVerify >= 2 && ctrlLayers === 0, JSON.stringify({ ctrlCount, ctrlVerify, ctrlLayers }))
+const ctrlParity = []
+const ctrlMoved = []
+for (let i = 0; i < ctrlCount; i++) {
+  const p = await btnAt(i, CTRLS)
+  await mouse('mouseMoved', p.x, p.y)
+  await sleep(300)
+  const hover = await b.evaluate(btnState(i, 0, 0, CTRLS))
+  await mouse('mouseMoved', ...AWAY)
+  await sleep(300)
+  const rest = await b.evaluate(btnState(i, 0, 0, CTRLS))
+  const focus = await focusBtn(i, CTRLS)
+  await b.evaluate(`document.activeElement.blur()`)
+  // Focus parity (I3): the same yellow brackets and yellow frame either way; focus adds the ring.
+  if (!(hover.opacity === '1' && focus.opacity === hover.opacity && focus.color === hover.color && hover.color === 'rgb(245, 233, 0)' && hover.frame === 'rgb(245, 233, 0)' && focus.frame === hover.frame && rest.frame !== hover.frame && focus.focused && focus.outline.startsWith('solid') && focus.outline !== 'solid 0px'))
+    ctrlParity.push({ name: p.name, rest, hover, focus })
+  // No movement: the box stays put at rest, pointed 1 px inside its edge, and pressed; the frame insets on press.
+  // Verify pills are measured against their card, which still lifts on hover (card family: Shard Reader work).
+  const at = await b.evaluate(btnState(i, p.edgeX, p.y, CTRLS))
+  await mouse('mouseMoved', p.edgeX, p.y)
+  await sleep(300)
+  const pointed = await b.evaluate(btnState(i, p.edgeX, p.y, CTRLS))
+  await swallowClick()
+  await mouse('mousePressed', p.edgeX, p.y)
+  await sleep(120)
+  const pressed = await b.evaluate(btnState(i, p.edgeX, p.y, CTRLS))
+  await mouse('mouseReleased', p.edgeX, p.y)
+  await mouse('mouseMoved', ...AWAY)
+  await sleep(400)
+  if (!(at.inCard === pointed.inCard && pointed.inCard === pressed.inCard && pointed.hit && pressed.hit && pressed.magX === '' && pointed.frameInset === '0px' && pressed.frameInset === '2px' && pressed.frame !== focus.outlineColor))
+    ctrlMoved.push({ name: p.name, rest: at.inCard, pointed: [pointed.inCard, pointed.frameInset, pointed.magX], pressed: [pressed.inCard, pressed.frameInset, pressed.frame], hit: [pointed.hit, pressed.hit] })
+}
+check('controls: brackets and yellow frame on hover equal those on focus, focus adds a solid ring', ctrlCount > 0 && ctrlParity.length === 0, JSON.stringify(ctrlParity).slice(0, 800) || 'all match')
+check('controls: the hit target never moves; press insets the frame 2 px; no magnet', ctrlCount > 0 && ctrlMoved.length === 0, JSON.stringify(ctrlMoved).slice(0, 800) || 'all still')
+
+// Text links: the underline thickens into a trace on hover and on focus alike, with no brackets.
+// A plain body link (a:not([class])) is added for the check, since today's copy has none on screen;
+// the footer's Back to top is the hooked link.
+await b.evaluate(`(() => { const a = document.createElement('a'); a.href = '#contact'; a.textContent = 'qa text link'; a.dataset.qaLink = ''; document.querySelector('main p').append(' ', a) })()`)
+const LINKS = `[...document.querySelectorAll('[data-qa-link], [data-cp-acquire="link"]')].filter((el) => el.checkVisibility())`
+const linkCount = await b.evaluate(`${LINKS}.length`)
+const linkState = (i) => `(() => { const el = ${LINKS}[${i}], s = getComputedStyle(el), p = getComputedStyle(el, '::before'); return { line: s.textDecorationLine, thick: parseFloat(s.textDecorationThickness) || 0, color: s.textDecorationColor, before: p.content === 'none' || p.content === 'normal' || p.opacity === '0', focused: el.matches(':focus-visible'), name: el.textContent.trim().slice(0, 30) } })()`
+const linkBad = []
+for (let i = 0; i < linkCount; i++) {
+  const p = await btnAt(i, LINKS)
+  const rest = await b.evaluate(linkState(i))
+  await mouse('mouseMoved', p.x, p.y)
+  await sleep(300)
+  const hover = await b.evaluate(linkState(i))
+  await mouse('mouseMoved', ...AWAY)
+  await sleep(300)
+  await b.key('Shift', 16)
+  const focus = await b.evaluate(`(async () => { ${LINKS}[${i}].focus(); await new Promise((r) => setTimeout(r, 300)); return ${linkState(i)} })()`)
+  await b.evaluate(`document.activeElement.blur()`)
+  if (!(rest.line === 'underline' && rest.thick > 0 && hover.thick > rest.thick && focus.thick === hover.thick && focus.color === hover.color && focus.focused && hover.before && focus.before))
+    linkBad.push({ rest, hover, focus })
+}
+check('links: the underline thickens on hover and focus alike, no brackets (body and footer links)', linkCount >= 2 && linkBad.length === 0, JSON.stringify({ linkCount, linkBad }).slice(0, 800))
+
+// Link confirm (spec 5.1): one segment runs along the trace on press, gone within ~400 ms.
+const TOP = `document.querySelector('footer a[data-cp-acquire="link"]')`
+const linkPulse = `(() => { const el = ${TOP}, s = getComputedStyle(el); return { pulse: el.hasAttribute('data-cp-pulse'), anim: s.animationName, size: s.backgroundSize, image: s.backgroundImage.slice(0, 15) } })()`
+const topAt = await b.evaluate(`(async () => { const el = ${TOP}; el.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 300)); const q = el.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 } })()`)
+const linkRest = await b.evaluate(linkPulse)
+await swallowClick()
+await mouse('mousePressed', topAt.x, topAt.y)
+await sleep(60)
+const linkDuring = await b.evaluate(linkPulse)
+await mouse('mouseReleased', topAt.x, topAt.y)
+await mouse('mouseMoved', ...AWAY)
+await sleep(400)
+const linkAfter = await b.evaluate(linkPulse)
+check('links: one segment runs along the trace on press, gone after 400 ms', !linkRest.pulse && linkRest.size === '0px 0px' && linkDuring.pulse && linkDuring.anim === 'cp-link-pulse' && linkDuring.size === '35% 3px' && !linkAfter.pulse && linkAfter.size === '0px 0px', JSON.stringify({ linkRest, linkDuring, linkAfter }))
+const linkNoPulse = []
+for (const media of [[{ name: 'prefers-reduced-motion', value: 'reduce' }], [{ name: 'forced-colors', value: 'active' }]]) {
+  await b.media(media)
+  linkNoPulse.push({ media: media[0].name, ...(await b.evaluate(linkPulse)) })
+}
+await b.media([])
+check('links: no segment under reduced motion or forced colors', linkNoPulse.every((x) => x.image === 'none' && x.anim === 'none'), JSON.stringify(linkNoPulse))
+
+// The skip link is unchanged by Phase 4 (focused look recorded before Task 5).
+await b.key('Shift', 16)
+const skipLink = await b.evaluate(`(async () => {
+  window.scrollTo({ top: 0, behavior: 'instant' })
+  const a = document.querySelector('a[class*=skipLink]'); a.focus(); await new Promise((r) => setTimeout(r, 300))
+  const s = getComputedStyle(a), q = a.getBoundingClientRect()
+  return JSON.stringify({ fv: a.matches(':focus-visible'), outline: s.outline, color: s.color, bg: s.backgroundColor, transform: s.transform, deco: s.textDecorationLine + ' ' + s.textDecorationThickness, before: getComputedStyle(a, '::before').content, rect: [q.left, q.top, q.width, q.height].join(), hook: a.dataset.cpAcquire ?? null })
+})()`)
+await b.evaluate(`document.activeElement.blur()`)
+check('skip link: focused look unchanged', skipLink === '{"fv":true,"outline":"rgb(0, 240, 255) solid 3px","color":"rgb(5, 6, 8)","bg":"rgb(245, 233, 0)","transform":"none","deco":"none auto","before":"none","rect":"8,8,149.9375,42.390625","hook":null}', skipLink)
 
 // ---------- Entry gate (Phase 3) ----------
 // Every load here starts with a cleared sessionStorage (open() clears it; gate: true leaves it unseen).
@@ -750,6 +853,37 @@ await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: dive.x, y: d
 await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: dive.x, y: dive.y, button: 'left', clickCount: 1 })
 g = await b.evaluate(`(async () => { await ${untilGateGone}; return window.__stages.find((x) => x.stage === 'eject') ?? {} })()`)
 check('mouse dive: flight starts over the Dive button with the card tilted', tilt !== 'none' && g.startOff <= 4, JSON.stringify({ tilt, eject: g }))
+
+// ---------- Gate: Dive brackets only, Skip intro as a control (Phase 4a; I11) ----------
+await open({ gate: true })
+await b.evaluate(untilArrived)
+await sleep(300)
+const diveSkip = `(() => {
+  const d = ${gateButton('Dive into the net')}, k = ${gateButton('Skip intro')}
+  const br = (el) => { const s = getComputedStyle(el, '::before'); return { opacity: s.opacity, color: s.borderTopColor } }
+  const gh = ${gateButton('Switch to Pixel')}
+  return { dive: br(d), skip: br(k), ghost: br(gh), skipFrame: getComputedStyle(k, '::after').borderTopColor, ghostFrame: getComputedStyle(gh, '::after').borderTopColor, ghostFocus: gh.matches(':focus-visible'), hooks: [d.dataset.cpAcquire, k.dataset.cpAcquire, gh.dataset.cpAcquire], layers: ${GATE}.querySelectorAll('[data-cp-layer]').length, diveFocus: d.matches(':focus-visible'), skipFocus: k.matches(':focus-visible'), outline: [getComputedStyle(d).outlineStyle, getComputedStyle(k).outlineStyle] }
+})()`
+await b.key('Shift', 16)
+await b.evaluate(`${gateButton('Dive into the net')}.focus()`)
+await sleep(300)
+const diveFocused = await b.evaluate(diveSkip)
+await b.evaluate(`${gateButton('Skip intro')}.focus()`)
+await sleep(300)
+const skipFocused = await b.evaluate(diveSkip)
+check('Dive: brackets on focus, no layers in the gate', diveFocused.hooks[0] === 'dive' && diveFocused.diveFocus && diveFocused.dive.opacity === '1' && diveFocused.dive.color === 'rgb(245, 233, 0)' && diveFocused.outline[0] === 'solid' && diveFocused.layers === 0, JSON.stringify(diveFocused))
+check('Skip intro: the control treatment on focus (brackets, yellow frame, ring)', skipFocused.hooks[1] === 'control' && skipFocused.skipFocus && skipFocused.skip.opacity === '1' && skipFocused.skip.color === 'rgb(245, 233, 0)' && skipFocused.skipFrame === 'rgb(245, 233, 0)' && skipFocused.outline[1] === 'solid', JSON.stringify(skipFocused))
+await b.evaluate(`${gateButton('Switch to Pixel')}.focus()`)
+await sleep(300)
+const ghostFocused = await b.evaluate(diveSkip)
+check('gate Switch to Pixel: the control treatment on focus (brackets, yellow frame)', ghostFocused.hooks[2] === 'control' && ghostFocused.ghostFocus && ghostFocused.ghost.opacity === '1' && ghostFocused.ghost.color === 'rgb(245, 233, 0)' && ghostFocused.ghostFrame === 'rgb(245, 233, 0)', JSON.stringify(ghostFocused))
+await b.evaluate(`document.activeElement.blur()`)
+const diveBox = await b.evaluate(`(() => { const q = ${gateButton('Dive into the net')}.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 } })()`)
+await mouse('mouseMoved', diveBox.x, diveBox.y)
+await sleep(300)
+const diveHover = await b.evaluate(diveSkip)
+await mouse('mouseMoved', ...AWAY)
+check('Dive: brackets on hover equal brackets on focus', diveHover.dive.opacity === diveFocused.dive.opacity && diveHover.dive.color === diveFocused.dive.color, JSON.stringify({ hover: diveHover.dive, focus: diveFocused.dive }))
 
 // ---------- Gate: Dive or Skip while booting, Dive mid-arrival (spec §9, A1–A2) ----------
 for (const action of ['Dive into the net', 'Skip intro']) {

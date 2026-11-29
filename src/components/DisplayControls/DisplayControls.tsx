@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { cpHooks } from '../../lib/cpHooks'
 import { DESIGN_LABELS } from '../../lib/preferences'
 import { playSound, setSoundEnabled } from '../../lib/sound'
 import { switchThemeWithWipe } from '../../lib/themeTransition'
@@ -99,7 +100,7 @@ export function DisplayControls() {
       )}
 
       {/* An action button that names where it goes, so its label changing is expected. */}
-      <button type="button" className={`${styles.button} ${styles.designButton}`} onClick={toggleDesign}>
+      <button type="button" className={`${styles.button} ${styles.designButton}`} onClick={toggleDesign} {...cpHooks(design, 'control')}>
         Switch to {DESIGN_LABELS[otherDesign]}
       </button>
     </div>

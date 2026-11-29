@@ -255,6 +255,20 @@
   text-decoration-color: var(--cp-action);
 }
 
+/*
+ * Controls (interactions spec I11, 7.3): the acquire layer's ::after draws the frame, so the
+ * buttons' own borders stay transparent. Skip intro has no frame at rest; it appears in yellow
+ * on acquire.
+ */
+.ghost,
+.ghost:hover {
+  border-color: transparent;
+}
+
+.skip {
+  --cp-control-frame: transparent;
+}
+
 .dive:focus-visible,
 .ghost:focus-visible,
 .skip:focus-visible {

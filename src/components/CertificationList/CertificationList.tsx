@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react'
 import type { Certification } from '../../content/types'
+import { cpHooks } from '../../lib/cpHooks'
 import { formatMonthYear } from '../../lib/format'
+import { usePreferences } from '../../lib/usePreferences'
 import { Icon } from '../Icon/Icon'
 import styles from './CertificationList.module.css'
 
@@ -11,6 +13,7 @@ interface CertificationListProps {
 }
 
 function VerifyLink({ item, compact }: { item: Certification; compact?: boolean }) {
+  const { design } = usePreferences()
   if (!item.verificationUrl) return null
   return (
     <a
@@ -18,6 +21,7 @@ function VerifyLink({ item, compact }: { item: Certification; compact?: boolean 
       href={item.verificationUrl}
       target="_blank"
       rel="noopener noreferrer"
+      {...cpHooks(design, 'control')}
     >
       <Icon name="shield" />
       Verify

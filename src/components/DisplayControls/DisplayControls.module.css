@@ -150,10 +150,15 @@
 }
 
 
-/* ---------- Cyberpunk design (stored as `classic`): a ghost button in the status strip ---------- */
+/*
+ * ---------- Cyberpunk design (stored as `classic`): a ghost button in the status strip ----------
+ * A control (interactions spec 7.3): its frame is drawn by the acquire layer's ::after
+ * (src/styles/cyberpunk-interactions.css), which turns yellow on acquire and insets on press,
+ * so the button's own border stays transparent and its box never moves.
+ */
 
 :global(html[data-design="classic"]) .designButton {
-  border: 1px solid var(--cp-border-control);
+  border: 1px solid transparent;
   border-radius: 0;
   background: transparent;
   color: var(--cp-text-primary);
@@ -165,6 +170,11 @@
 }
 
 :global(html[data-design="classic"]) .designButton:hover {
-  border-color: var(--cp-structure);
   background: transparent;
+}
+
+/* Cancel the shared press scale: the confirm is the frame's inset. */
+:global(html[data-design="classic"]) .button {
+  transform: none;
+  translate: none;
 }

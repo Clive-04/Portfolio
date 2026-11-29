@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { flushSync } from 'react-dom'
 import { CYBER_PROFILE_TAG } from '../../content/cyberpunk'
 import { profile } from '../../content/profile'
+import { cpHooks } from '../../lib/cpHooks'
 import { getSessionStorage, markGateSeen, readGateSeen, shouldShowGate } from '../../lib/gate'
 import { settleWithin } from '../../lib/settle'
 import { usePreferences } from '../../lib/usePreferences'
@@ -210,7 +211,7 @@ export function Gate() {
           <p className={styles.tag} aria-hidden="true">
             {CYBER_PROFILE_TAG}
           </p>
-          <button type="button" className={styles.ghost} onClick={() => closeGate('pixel')}>
+          <button type="button" className={styles.ghost} onClick={() => closeGate('pixel')} {...cpHooks(design, 'control')}>
             Switch to Pixel
           </button>
         </header>
@@ -240,6 +241,9 @@ export function Gate() {
             className={styles.dive}
             disabled={phase !== 'open'}
             onClick={() => closeGate('dive')}
+            // Brackets only (interactions spec I11): no layers, press-drop, magnet, or decode,
+            // since the dive measures the port inside this button.
+            {...cpHooks(design, 'dive')}
           >
             {/* The shard rides in the button's port until the dive ejects it (spec §9.4). */}
             <span className={styles.port} data-gate-port aria-hidden="true">
@@ -247,7 +251,7 @@ export function Gate() {
             </span>
             Dive into the net
           </button>
-          <button ref={skipRef} type="button" className={styles.skip} onClick={() => closeGate('skip')}>
+          <button ref={skipRef} type="button" className={styles.skip} onClick={() => closeGate('skip')} {...cpHooks(design, 'control')}>
             Skip intro
           </button>
         </div>

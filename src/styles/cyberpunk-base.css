@@ -44,6 +44,31 @@ html[data-design="classic"] a:not([class]):visited {
   text-decoration-color: var(--cp-structure-dim);
 }
 
+/*
+ * Acquire (interactions spec 5.1): the underline thickens into a trace, on
+ * hover (fine pointers) and on keyboard focus alike; text links get no
+ * brackets. Hooked links (footer, credentials) get the same trace from
+ * cyberpunk-interactions.css.
+ */
+html[data-design="classic"] a:not([class]) {
+  transition:
+    text-decoration-thickness var(--cp-duration-fast) var(--cp-ease-snap),
+    text-decoration-color var(--cp-duration-fast) var(--cp-ease-snap),
+    text-underline-offset var(--cp-duration-fast) var(--cp-ease-snap);
+}
+
+html[data-design="classic"] a:not([class]):focus-visible {
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--cp-action);
+  text-underline-offset: 0.3em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design="classic"] a:not([class]):hover {
+    text-decoration-thickness: 3px;
+  }
+}
+
 /* The status strip scrolls away, so section jumps need only a small margin (not the old sticky header's height). */
 html[data-design="classic"] [id] {
   scroll-margin-top: var(--space-4);

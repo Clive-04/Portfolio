@@ -60,9 +60,17 @@ html[data-design="classic"] [data-cp-acquire="tab"]::before {
   --_s: var(--cp-bracket-size-sm);
 }
 
-/* Buttons lock on in the action color, yellow (spec 5.1). */
-html[data-design="classic"] [data-cp-acquire="button"]::before {
+/*
+ * Buttons, controls, and the gate's Dive button lock on in the action color,
+ * yellow (spec 5.1, I2, I11).
+ */
+html[data-design="classic"] :is([data-cp-acquire="button"], [data-cp-acquire="control"], [data-cp-acquire="dive"])::before {
   border-color: var(--cp-action);
+}
+
+/* Text links never get brackets: their acquire is the underline trace below. */
+html[data-design="classic"] [data-cp-acquire="link"]::before {
+  content: none;
 }
 
 /* Acquired by keyboard (and by focus inside a wrapper): everywhere. */
@@ -80,10 +88,123 @@ html[data-design="classic"] [data-cp-acquire]:has(:focus-visible)::before {
   }
 }
 
+/*
+ * Controls (spec 7.3): the design switch, the SoundPrompt buttons, and the
+ * gate's Skip intro respond like secondary buttons, without layers or a
+ * magnet. Their frame is drawn on ::after (the component makes its own border
+ * transparent in Cyberpunk), so it can turn yellow on acquire and inset on
+ * press while the control's box, the click target, never moves. A control
+ * with no frame at rest sets --cp-control-frame: transparent.
+ */
+html[data-design="classic"] [data-cp-acquire="control"] {
+  --_cp-frame: var(--cp-control-frame, var(--cp-border-control));
+  --_cp-seat: 0px;
+}
+
+html[data-design="classic"] [data-cp-acquire="control"]::after {
+  content: "";
+  position: absolute;
+  inset: var(--_cp-seat);
+  border: 1px solid var(--_cp-frame);
+  border-radius: inherit;
+  pointer-events: none;
+  transition:
+    inset var(--cp-duration-instant) var(--cp-ease-snap),
+    border-color var(--cp-duration-fast) var(--cp-ease-snap);
+}
+
+html[data-design="classic"] [data-cp-acquire="control"]:focus-visible {
+  --_cp-frame: var(--cp-action);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design="classic"] [data-cp-acquire="control"]:hover {
+    --_cp-frame: var(--cp-action);
+  }
+}
+
+/* Confirm: the frame insets 2px (0 under reduced motion) and darkens. */
+html[data-design="classic"] [data-cp-acquire="control"]:active {
+  --_cp-frame: var(--cp-action-active);
+  --_cp-seat: var(--cp-press-depth);
+}
+
+/*
+ * Text links (spec 5.1, 7.3) that carry the hook (footer and credential
+ * links; plain body links get the same trace in cyberpunk-base.css): the
+ * underline thickens into a trace on hover and on keyboard focus alike.
+ */
+html[data-design="classic"] [data-cp-acquire="link"] {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition:
+    text-decoration-thickness var(--cp-duration-fast) var(--cp-ease-snap),
+    text-decoration-color var(--cp-duration-fast) var(--cp-ease-snap);
+}
+
+html[data-design="classic"] [data-cp-acquire="link"]:focus-visible {
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--cp-action);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design="classic"] [data-cp-acquire="link"]:hover {
+    text-decoration-thickness: 3px;
+    text-decoration-color: var(--cp-action);
+  }
+}
+
+/*
+ * Link confirm (spec 5.1): on press, one short segment runs along the trace,
+ * left to right, then the link is plain again. Hooked links get
+ * data-cp-pulse from usePulse; plain body links run it while pressed.
+ * The segment is a background strip on the link's bottom edge, so it follows
+ * the text across line breaks. Dropped under reduced motion and forced colors.
+ */
+html[data-design="classic"] :is(a:not([class]), [data-cp-acquire="link"]) {
+  background-image: linear-gradient(90deg, transparent, var(--cp-action-hover), transparent);
+  background-repeat: no-repeat;
+  background-position: 160% 100%;
+  background-size: 0 0;
+  box-decoration-break: clone;
+}
+
+html[data-design="classic"] :is(a:not([class]):active, [data-cp-acquire="link"]:is(:active, [data-cp-pulse])) {
+  background-size: 35% 3px;
+  animation: cp-link-pulse var(--cp-pulse-duration) var(--cp-ease-glide) 1;
+}
+
+@keyframes cp-link-pulse {
+  from {
+    background-position: -60% 100%;
+  }
+  to {
+    background-position: 160% 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design="classic"] :is(a:not([class]), [data-cp-acquire="link"]) {
+    background-image: none;
+    animation: none;
+  }
+}
+
 /* Forced colors: solid system-color borders, no mask. */
 @media (forced-colors: active) {
   html[data-design="classic"] [data-cp-acquire]::before {
     mask: none;
     border-color: CanvasText;
+  }
+
+  html[data-design="classic"] [data-cp-acquire="control"]::after {
+    border-color: ButtonText;
+  }
+
+  /* The link pulse is dropped; the underline itself stays. */
+  html[data-design="classic"] :is(a:not([class]), [data-cp-acquire="link"]) {
+    background-image: none;
+    animation: none;
   }
 }
