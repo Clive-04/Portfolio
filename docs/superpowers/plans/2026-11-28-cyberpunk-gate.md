@@ -567,3 +567,26 @@ The neck port is replaced; the insertion beats stay.
   - every earlier check still passes
 
 **Commit:** `feat(gate): slot the shard into a side port on the card`
+
+### Task 18 (§9.6): a smaller shard in a real slot
+
+**Files:**
+- `Shard.module.css` (size variables)
+- `Gate.module.css` (Dive-button port size, portrait raised during a dive)
+- `IdentityCard.tsx` and `.module.css` (the 3D housing world: front, top, bottom, end plate around the slit, lip, key, throat, screws, light)
+- `dive.ts`:
+  - `SHARD_W` 24, `SHARD_L` 60, `ZOOM` 1.8
+  - the flight lives in the port world
+  - DOMMatrix conversion; the frame rotation runs from screen-flat to the world angle
+  - no clip wrapper
+- QA
+
+**Tests (RED first, `qa:cyberpunk`):**
+- `shard is a 3D object lying in the Dive port`: it also asserts the shard measures 24 × 60
+- `slit is cut to the shard`: the slot opening is the shard's width + 2 (26 px)
+- `flight starts over the Dive button`: at eject, the flight's center is within 4 px of where the button's shard was
+- `shard goes into the card port (1280 and 390)`: the flight is inside the port's world (no clip), and it reaches ≥ 50% of its length past the slit
+- `zoom pushes in …`: the insert scale is between 1.6 and 1.8
+- every earlier check still passes
+
+**Commit:** `feat(gate): seat a smaller shard in a machined slot`

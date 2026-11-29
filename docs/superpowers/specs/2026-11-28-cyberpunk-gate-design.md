@@ -336,3 +336,21 @@ Clive asked for the shard to go **into a port that juts out of the card**, not i
 - **At rest:** the housing sits folded flush with the frame and extends outward when Dive is pressed, so it reads as part of the card.
 - **Camera math:** a pure `cameraFor(port, view, need, maxZoom)` returns the zoom and pan. The zoom is as close as 2.2× while the shard's approach (left of the port) and the readout fit on screen; the pan centers that span horizontally and puts the port at mid-height.
 - **Readout:** centered above the port, measured before the zoom so the camera can make room for it.
+
+### 9.6 Amendment: a smaller shard that seats in a real slot (Clive, 2026-11-29, "Approve design")
+
+Clive asked for the shard and port to **connect properly**, to be **smaller**, and to look **realistically designed**. He approved the design after seeing a still preview (current vs proposed, lined up and seated). P1–P3 stay.
+
+| # | Decision (Clive) |
+|---|---|
+| Q1 | **Smaller:** the shard is 24 × 60 × 5 px (was 32 × 82 × 7), and the camera stops at 1.8× (was 2.2×). |
+| Q2 | **A real slot:** the housing is a machined 3D block (40 long, 34 tall, 14 deep) with a slit in its outer end cut to the shard's cross-section (26 × 7) with a lit bevel lip, a yellow key notch, a dark throat with cyan light deep inside, two screws into the rail, and the status light on its front. |
+| Q3 | **Connected:** the housing and the shard share one 3D space, so the shard passes through the slit and the housing's front plate hides the inserted part (no clip at an edge). Seated, only the grip cap and a sliver of glass stay outside. |
+| Q4 | **A slight turn:** the housing (and the shard once lined up) is angled toward the viewer, so the slit face shows. |
+
+**Implementation calls (Claude Code):**
+- **One 3D space:** during the dive the flying shard is a child of the port's rotated "world" (inside the hologram's 3D context), so the browser's depth sorting does the hiding. The clip wrapper is removed.
+- **From screen to port space:** the shard's start (the Dive button) and the approach points are converted into the world's coordinates with the inverse of its rotation (`DOMMatrix`), on the card's plane, so the flight starts exactly over the Dive button. On the way, the shard's orientation turns from screen-flat to the world's angle.
+- **The world's origin is the slit's center,** so its rotation never moves the point the camera and readout measure.
+- **The portrait is raised above the name block and Dive button during a dive,** so the shard (now inside the card) isn't drawn behind the button at the eject beat.
+- **Depth:** 65% of the shard's length goes in (39 px), which fits inside the 40 px housing.
