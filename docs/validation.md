@@ -906,7 +906,7 @@ Scope: Clive asked for the shard and port to connect properly, be smaller, and l
 
 ## Run 30 — 2026-11-29 (Phase 4a: the "seat and lock" interaction layer; automated)
 
-Scope: Phase 4a of the interactions spec (`docs/superpowers/specs/2026-11-29-cyberpunk-interactions-design.md`; the re-scope box wins) on `feature/cyberpunk-interactions`. Commits: `4b45df9`, `badd2fe`, `7558a28` (the shared acquire layer and tokens), `cdd8649`, `4924364` (buttons and the magnet), and `cbd67c4` (controls, links, and Dive). Pixel must not change. The results below were all run at `cbd67c4`, the end of Task 5. Results from earlier tasks are in their own task reports, not repeated here.
+Scope: Phase 4a of the interactions spec (`docs/superpowers/specs/2026-11-29-cyberpunk-interactions-design.md`; the re-scope box wins) on `feature/cyberpunk-interactions`. Commits: `4b45df9`, `badd2fe`, `7558a28` (the shared acquire layer and tokens), `cdd8649`, `4924364` (buttons and the magnet), and `cbd67c4` (controls, links, and Dive). Pixel must not change. The results below were run at the end of Task 5, after the review fixes (cert-card lift cancelled, decode made safe to overlap). Results from earlier tasks are in their own task reports, not repeated here.
 
 ### What changed (Cyberpunk only, stored as `classic`)
 
@@ -924,8 +924,9 @@ Scope: Phase 4a of the interactions spec (`docs/superpowers/specs/2026-11-29-cyb
   - On press, one short segment runs along the trace.
   - No segment under reduced motion or forced colors.
 - **Dive:** brackets only (I11). Its existing 1 px press translate is unchanged.
-- **Decode helper:** `src/lib/decode.ts` (an `aria-hidden` overlay copy; the real text is never changed) with a pure, tested `decodeFrame`. Nothing calls it yet; the hero buttons come with the Shard Reader.
-- **Unchanged:** the skip link, cards (they still lift on hover until the card family is built), nav, and tabs.
+- **Decode helper:** `src/lib/decode.ts` (an `aria-hidden` overlay copy; the real text is never changed) with a pure, tested `decodeFrame`. A second decode on the same label stops the running one and restores only the label's original opacity. Nothing calls it yet; the hero buttons come with the Shard Reader.
+- **No hover lift (I6):** certificate cards no longer lift 4 px on hover in Cyberpunk (review fix), so the Verify pills stay put. Project cards already didn't lift.
+- **Unchanged:** the skip link, the card family's brackets and shadow (later), nav, and tabs.
 
 ### Results
 
@@ -933,7 +934,7 @@ Scope: Phase 4a of the interactions spec (`docs/superpowers/specs/2026-11-29-cyb
 |---|---|
 | `npm run lint`, `tsc -b`, `npm run build` | **Passed** |
 | `npm test` | **Passed**: 245 of 245. New: `decodeFrame` settles to the real text at t = 1, keeps the label's length at every t, is scrambled before the end, keeps spaces, and is deterministic. It was RED first (module missing) |
-| `npm run qa:cyberpunk` | **Passed**: 112 of 112. New in Task 5:<ul><li>controls carry the hook with no layers</li><li>controls: hover equals focus (yellow brackets and frame), and focus adds a solid ring</li><li>controls: the box never moves (Verify measured against its card), the frame insets 2 px on press, and there is no magnet</li><li>links: the underline thickens on hover and focus alike, with no brackets</li><li>links: one segment on press, gone after 400 ms</li><li>links: no segment under reduced motion or forced colors</li><li>the skip link's focused look is unchanged</li><li>Dive: brackets on focus and hover, no layers in the gate</li><li>Skip intro and Switch to Pixel get the control treatment</li></ul>The first version of these checks went RED before the build (2 passed, 6 failed). The existing dive checks still pass: the flight starts over the Dive button at 0 px scripted and 0.1 px with a real mouse (limit 4 px) |
+| `npm run qa:cyberpunk` | **Passed**: 113 of 113 (after the review fixes). New in Task 5:<ul><li>controls carry the hook with no layers</li><li>controls: hover equals focus (yellow brackets and frame), and focus adds a solid ring</li><li>controls: the raw viewport box never moves (Verify included; RED until the certificate-card lift was cancelled), the frame insets 2 px on press, and there is no magnet</li><li>links: the underline thickens on hover and focus alike, with no brackets</li><li>links: one segment on press, gone after 400 ms</li><li>links: no segment under reduced motion or forced colors</li><li>the skip link's focused look is unchanged</li><li>Dive: brackets on focus and hover, no layers in the gate</li><li>Skip intro and Switch to Pixel get the control treatment</li><li>decode: two overlapping runs on one label (the module loaded in the page) leave it visible at opacity 1, its text unchanged, and no copy behind; RED before the fix (left at opacity 0)</li></ul>The first version of these checks went RED before the build (2 passed, 6 failed). The existing dive checks still pass: the flight starts over the Dive button at 0 px scripted and 0.1 px with a real mouse (limit 4 px) |
 | `npm run build && npm run qa:csp` | **Passed**: 49 of 49 |
 | Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1` | **Passed**: 0 differences in all 4 states |
 | Pixel state fingerprint vs `qa-baselines/2026-11-29-pixel-states-before-phase4` | **Passed**: 0 differences in all 8 states (hover, focus, pressed; both motion modes) |
