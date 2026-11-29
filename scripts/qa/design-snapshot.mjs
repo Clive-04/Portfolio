@@ -15,11 +15,21 @@
 //   npm run qa:snapshot -- capture <dir>           (records a baseline)
 //   npm run qa:snapshot -- compare <before> <after> (prints what changed)
 //
+// A second pair covers interaction states (the fingerprint above only sees the page at rest):
+//   npm run qa:snapshot -- states <dir>                      (records rest, hover, focus and pressed)
+//   npm run qa:snapshot -- compare-states <before> <after>   (prints differing paths and properties)
+// `states` visits every a[href], button, [role="tab"] and summary in main, header and footer. For each
+// it records the computed style of the element, its ::before/::after and all its descendants (icons
+// move on hover) at rest, under a real mouse hover, with focus + focus-visible forced, and with
+// active forced. Each read waits for the subtree's animations to finish (700 ms at most).
+// compare-states exits non-zero when it finds any difference.
+//
 // Options: QA_URL (default http://localhost:5173/), QA_DESIGNS (default "pixel").
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { launch, sleep as pause } from './cdp.mjs'
 
 const [mode, a, b] = process.argv.slice(2)
 
@@ -71,7 +81,199 @@ if (mode === 'compare') {
   process.exit(failed ? 1 : 0)
 }
 
-if (mode !== 'capture' || !a) throw new Error('Usage: capture <out-dir> | compare <before-dir> <after-dir>')
+/* ---------- states / compare-states ---------- */
+
+const STATE_NAMES = ['rest', 'hover', 'focus', 'pressed']
+
+if (mode === 'compare-states') {
+  if (!a || !b) throw new Error('Usage: compare-states <before-dir> <after-dir>')
+  // One flat map per capture: "path | state | descendant | part | property" -> value.
+  const flatten = (data) => {
+    const out = new Map()
+    for (const [path, states] of Object.entries(data.elements)) {
+      for (const state of STATE_NAMES) {
+        const entry = states[state]
+        if (typeof entry === 'string') {
+          out.set(`${path} | ${state}`, entry)
+          continue
+        }
+        for (const [rel, parts] of Object.entries(entry)) {
+          for (const [part, style] of Object.entries(parts)) {
+            for (const [prop, value] of Object.entries(style)) out.set(`${path} | ${state} | ${rel || '.'} | ${part} | ${prop}`, value)
+          }
+        }
+      }
+    }
+    return out
+  }
+  const names = JSON.parse(readFileSync(join(a, 'index.json'), 'utf8'))
+  let failed = false
+  for (const name of names) {
+    const afterPath = join(b, `${name}.states.json`)
+    if (!existsSync(afterPath)) {
+      console.log(`Failed  ${name}: missing in ${b}`)
+      failed = true
+      continue
+    }
+    const before = JSON.parse(readFileSync(join(a, `${name}.states.json`), 'utf8'))
+    const after = JSON.parse(readFileSync(afterPath, 'utf8'))
+    const was = flatten(before)
+    const now = flatten(after)
+    const diffs = []
+    for (const [key, value] of was) {
+      if (!now.has(key)) diffs.push(`${key}: ${value} -> (missing)`)
+      else if (now.get(key) !== value) diffs.push(`${key}: ${value} -> ${now.get(key)}`)
+    }
+    for (const key of now.keys()) if (!was.has(key)) diffs.push(`${key}: (missing) -> ${now.get(key)}`)
+    if (diffs.length) failed = true
+    console.log(`${diffs.length ? 'Failed ' : 'Passed '} ${name}: ${Object.keys(before.elements).length} elements, ${was.size} values, ${diffs.length} differences`)
+    for (const d of diffs.slice(0, 40)) console.log(`    ${d}`)
+    if (diffs.length > 40) console.log(`    … ${diffs.length - 40} more`)
+  }
+  process.exit(failed ? 1 : 0)
+}
+
+if (mode === 'states') {
+  if (!a) throw new Error('Usage: states <out-dir>')
+  const url = process.env.QA_URL ?? 'http://localhost:5173/'
+  const designs = (process.env.QA_DESIGNS ?? 'pixel').split(',')
+  const viewports = [
+    { name: 'desktop', width: 1280, height: 800, mobile: false },
+    { name: 'mobile', width: 390, height: 844, mobile: true },
+  ]
+  mkdirSync(a, { recursive: true })
+  const cdp = await launch()
+  const { send, evaluate } = cdp
+  await send('DOM.enable')
+  await send('CSS.enable')
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+
+  // In the page: the interactive elements, and a reader for one element's subtree.
+  const SETUP = `(() => {
+    const PROPS = ['display', 'position', 'top', 'left', 'width', 'height', 'margin', 'padding', 'color',
+      'background-color', 'background-image', 'border-top', 'border-right', 'border-bottom', 'border-left',
+      'border-radius', 'box-shadow', 'outline', 'outline-offset', 'font-family', 'font-size', 'font-weight',
+      'line-height', 'letter-spacing', 'text-transform', 'text-decoration', 'text-decoration-thickness',
+      'text-underline-offset', 'opacity', 'transform', 'translate', 'scale', 'rotate', 'clip-path', 'filter',
+      'z-index', 'visibility', 'content', 'grid-template-columns', 'gap']
+    const skip = (el) => el.closest('[class*=Companion], [class*=sprite], [class*=bubble]')
+    const pathOf = (el) => {
+      const parts = []
+      for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+        const i = n.parentElement ? [...n.parentElement.children].indexOf(n) : 0
+        parts.unshift(n.tagName.toLowerCase() + ':' + i)
+      }
+      return parts.join('>')
+    }
+    const read = (cs) => Object.fromEntries(PROPS.map((p) => [p, cs.getPropertyValue(p)]))
+    const pseudoOf = (el, pseudo) => {
+      const cs = getComputedStyle(el, pseudo)
+      return cs.content !== 'none' && cs.content !== 'normal' ? read(cs) : { content: cs.content }
+    }
+    const sel = ['a[href]', 'button', '[role="tab"]', 'summary']
+    const els = [...new Set(['main', 'header', 'footer'].flatMap((r) => sel.map((s) => r + ' ' + s)).flatMap((q) => [...document.querySelectorAll(q)]))]
+      .filter((el) => !skip(el))
+    window.__qa = {
+      els,
+      paths: els.map(pathOf),
+      point(i) {
+        const el = els[i]
+        el.scrollIntoView({ block: 'center', inline: 'center' })
+        const r = el.getBoundingClientRect()
+        if (r.width === 0 || r.height === 0) return { hidden: true }
+        const x = r.left + r.width / 2, y = r.top + r.height / 2
+        const top = document.elementFromPoint(x, y)
+        return { x, y, covered: !(top && (top === el || el.contains(top))) }
+      },
+      async read(i) {
+        const el = els[i]
+        getComputedStyle(el).opacity
+        const settle = Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished))
+        await Promise.race([settle, new Promise((r) => setTimeout(r, 700))])
+        const out = {}
+        for (const node of [el, ...el.querySelectorAll('*')]) {
+          let rel = ''
+          if (node !== el) {
+            const chain = []
+            for (let n = node; n !== el; n = n.parentElement) chain.unshift(n.tagName.toLowerCase() + ':' + [...n.parentElement.children].indexOf(n))
+            rel = chain.join('>')
+          }
+          out[rel] = { self: read(getComputedStyle(node)), before: pseudoOf(node, '::before'), after: pseudoOf(node, '::after') }
+        }
+        return out
+      },
+    }
+    return els.length
+  })()`
+
+  const forceState = async (i, classes) => {
+    await send('DOM.getDocument', { depth: 0 })
+    const { result } = await send('Runtime.evaluate', { expression: `window.__qa.els[${i}]` })
+    const { nodeId } = await send('DOM.requestNode', { objectId: result.objectId })
+    await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: classes })
+  }
+  const move = (x, y) => send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+
+  const index = []
+  for (const design of designs) {
+    const themes = design === 'pixel' ? ['day', 'night'] : ['day']
+    for (const theme of themes) {
+      for (const vp of viewports) {
+        const name = design === 'pixel' ? `${design}-${theme}-${vp.name}` : `${design}-${vp.name}`
+        await send('Emulation.setDeviceMetricsOverride', { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: vp.mobile })
+        await send('Page.navigate', { url })
+        await pause(500)
+        await evaluate(`localStorage.clear(); sessionStorage.setItem('portfolio:gate-seen','1'); localStorage.setItem('portfolio:sound-prompt-dismissed','true'); localStorage.setItem('portfolio:color-theme','${theme}'); localStorage.setItem('portfolio:design','${design}')`)
+        await send('Page.navigate', { url })
+        await pause(2500)
+        await evaluate('document.fonts.ready.then(() => true)')
+        const loaded = await evaluate('document.documentElement.dataset.design')
+        if (loaded !== design) throw new Error(`${name}: page loaded as ${loaded}`)
+        const count = await evaluate(SETUP)
+        const paths = await evaluate('window.__qa.paths')
+        const elements = {}
+        let notRendered = 0
+        for (let i = 0; i < count; i++) {
+          await move(0, 0)
+          const p = await evaluate(`window.__qa.point(${i})`)
+          await pause(80)
+          const entry = { rest: await evaluate(`window.__qa.read(${i})`) }
+          if (p.hidden) {
+            for (const s of ['hover', 'focus', 'pressed']) entry[s] = 'not rendered'
+            notRendered++
+          } else {
+            if (p.covered) {
+              entry.hover = 'covered'
+              console.log(`  skipped hover: ${name} ${paths[i]} is covered at its center`)
+            } else {
+              await move(p.x, p.y)
+              await pause(60)
+              entry.hover = await evaluate(`window.__qa.read(${i})`)
+              await move(0, 0)
+              await pause(60)
+            }
+            await forceState(i, ['focus', 'focus-visible'])
+            await pause(60)
+            entry.focus = await evaluate(`window.__qa.read(${i})`)
+            await forceState(i, ['active'])
+            await pause(60)
+            entry.pressed = await evaluate(`window.__qa.read(${i})`)
+            await forceState(i, [])
+          }
+          elements[paths[i]] = entry
+        }
+        writeFileSync(join(a, `${name}.states.json`), JSON.stringify({ name, elements }, null, 1))
+        index.push(name)
+        console.log(`Captured ${name}: ${count} elements${notRendered ? `, ${notRendered} not rendered` : ''}`)
+      }
+    }
+  }
+  writeFileSync(join(a, 'index.json'), JSON.stringify(index))
+  await cdp.close()
+  process.exit(0)
+}
+
+if (mode !== 'capture' || !a) throw new Error('Usage: capture <out-dir> | compare <before-dir> <after-dir> | states <out-dir> | compare-states <before-dir> <after-dir>')
 
 /* ---------- capture ---------- */
 

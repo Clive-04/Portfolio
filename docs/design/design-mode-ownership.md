@@ -133,9 +133,10 @@ Run after every phase. Automated parts first, then the interactions.
    - `npm run qa:snapshot -- capture qa-baselines/<date>-pixel-after-<phase>`
    - then `npm run qa:snapshot -- compare qa-baselines/2026-11-27-pixel-before-phase1 qa-baselines/<date>-pixel-after-<phase>`
    - Every state must report **0 differences**: Pixel Day and Night, desktop 1280×800 and mobile 390×844, reduced motion. Any difference must be explained and approved before moving on.
-3. `npm run qa:companion`: all checks pass. This covers the companion route and docking, scroll reveals, and axe in Day, Night, and Cyberpunk.
-4. `npm run qa:cyberpunk` (dev server running): the Cyberpunk shell checks, including "pixel: no Cyberpunk markup".
-5. `npm run build && npm run qa:csp`: the production build under the real `vercel.json` headers, including "Pixel never downloads Chakra Petch".
+3. Pixel state fingerprint (dev server running): `npm run qa:snapshot -- states qa-baselines/<date>-pixel-states-after-<task>`, then `npm run qa:snapshot -- compare-states qa-baselines/2026-11-29-pixel-states-before-phase4 qa-baselines/<date>-pixel-states-after-<task>`. It records rest, real hover, forced focus, and forced pressed styles (element, its pseudo-elements and descendants) for every link, button, tab and summary in main, header and footer, in all four Pixel states. **0 differences** required; it exits non-zero otherwise. Elements covered at their center (sticky header, mobile menu) are logged and compared as "covered".
+4. `npm run qa:companion`: all checks pass. This covers the companion route and docking, scroll reveals, and axe in Day, Night, and Cyberpunk.
+5. `npm run qa:cyberpunk` (dev server running): the Cyberpunk shell checks, including "pixel: no Cyberpunk markup".
+6. `npm run build && npm run qa:csp`: the production build under the real `vercel.json` headers, including "Pixel never downloads Chakra Petch".
 
 The compare step skips elements that are `display: none` in **both** captures, since they draw nothing. It still reports any change to `display` itself, so a hidden element that starts showing, or the reverse, is caught.
 
