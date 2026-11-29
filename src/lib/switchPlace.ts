@@ -8,8 +8,9 @@ import { sections } from '../content/sections.ts'
  *
  * `holdPlace` runs in the click, before the switch: it notes which section
  * sits at the top of the screen (and how far from the top), and whether the
- * design button had focus. `restorePlace` runs in a layout effect once the new
- * page is in the DOM (before paint): it scrolls that section back to the same
+ * design button had focus (the gate's "Switch to Pixel" always asks for focus:
+ * its own button goes with the gate). `restorePlace` runs in a layout effect
+ * once the new page is in the DOM (before paint): it scrolls that section back to the same
  * offset and moves focus to the new page's design button.
  */
 
@@ -30,13 +31,13 @@ const PLACE_IDS = ['top', ...sections.map((section) => section.id)]
 
 let held: { anchor: Top | null; refocus: boolean } | null = null
 
-export function holdPlace(button: HTMLElement) {
+export function holdPlace(button: HTMLElement | null, refocus = document.activeElement === button) {
   const tops = PLACE_IDS.flatMap((id) => {
     const element = document.getElementById(id)
     return element ? [{ id, top: element.getBoundingClientRect().top }] : []
   })
   // A quarter of the way down: the section the visitor is reading, not one whose last line is still showing.
-  held = { anchor: pickAnchor(tops, window.innerHeight / 4), refocus: document.activeElement === button }
+  held = { anchor: pickAnchor(tops, window.innerHeight / 4), refocus }
 }
 
 export function restorePlace(button: HTMLElement | null) {

@@ -570,7 +570,16 @@ await open({ gate: true })
 await b.evaluate(`${gateButton('Switch to Pixel')}.click()`)
 await sleep(500)
 g = await b.evaluate(gateState)
-check('switch to pixel from the gate', g.design === 'pixel' && g.flag === '1' && !g.dialog && g.data === null, JSON.stringify(g))
+check('switch to pixel from the gate', g.design === 'pixel' && g.flag === '1' && !g.dialog && g.data === null && (g.focus === 'Switch to Cyberpunk' || g.focus === 'main'), JSON.stringify(g))
+
+// Mid-page: the gate opened by a design switch, then "Switch to Pixel" in the gate keeps the section and focus.
+await open({ gate: true, design: 'pixel' })
+await scrollToId('skills')
+await b.evaluate(`[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to Cyberpunk').focus(); document.activeElement.click(); new Promise((r) => setTimeout(r, 800))`)
+await b.evaluate(`${gateButton('Switch to Pixel')}.click()`)
+await sleep(500)
+g = await b.evaluate(`({ ...${gateState}, skillsInView: (() => { const q = document.getElementById('skills').getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight })() })`)
+check('switch to pixel from the gate mid-page keeps section and focus', g.design === 'pixel' && !g.dialog && g.skillsInView && (g.focus === 'Switch to Cyberpunk' || g.focus === 'main'), JSON.stringify(g))
 
 await open({ gate: true })
 await b.evaluate(`window.__shift = 0; new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__shift += e.value }).observe({ type: 'layout-shift' })`)

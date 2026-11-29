@@ -63,7 +63,7 @@ The Shard Reader gives Cyberpunk its own structure and continues the gate's stor
 
 ### 5.1 Page branching
 
-- `App` renders `isCyberpunk ? <CyberpunkPage/> : <PixelPage/>`, and both render `<Gate/>` and `<Companion/>` at today's tree level.
+- `App` renders `isCyberpunk ? <CyberpunkPage/> : <PixelPage/>`, then `<Companion/>` and `<Gate/>` once, outside both pages, at today's tree level, so Pixel's sibling indexes stay intact.
 - `PixelPage` is today's JSX moved unchanged. The Pixel snapshot keys elements by tag and sibling index, so moving JSX between components is safe. **Adding any element to Pixel's tree is not.**
 - Shared data (`published`, certification splits, `stats`, `email`, marquee items) moves from `App.tsx` into `src/content/derived.ts` and is imported by both pages.
 - **Reused:**

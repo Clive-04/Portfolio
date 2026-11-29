@@ -3,7 +3,6 @@ import { AboutBento } from '../components/AboutBento/AboutBento'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
 import { KineticName } from '../components/KineticName/KineticName'
-import { Pending } from '../components/Pending/Pending'
 import { PixelIcon } from '../components/PixelIcon/PixelIcon'
 import { ProjectCard } from '../components/ProjectCard/ProjectCard'
 import { Section } from '../components/Section/Section'
@@ -21,11 +20,10 @@ import { useInterfaceSounds } from '../lib/useInterfaceSounds'
 import { useReveal } from '../lib/useReveal'
 import { useSpotlight } from '../lib/useSpotlight'
 import styles from '../App.module.css'
+import { contactAnchor, neighbour } from './shared'
+import { HeroActions, ResumeDownload } from './SharedParts'
 
-const { github, linkedin, resume } = profile.links
-
-// Pixel companion: where he may stand in Contact, best first (beside the Email button; else beside the last button).
-const contactAnchor = (place: string) => ({ 'data-companion-anchor': 'contact', 'data-companion-place': place, 'data-companion-act': '' })
+const { github, linkedin } = profile.links
 
 /**
  * The Pixel design's page: header, main, and footer. App renders it as a
@@ -37,22 +35,6 @@ export function PixelPage() {
   useReveal()
   useSpotlight()
   useInterfaceSounds()
-
-  // The hero's two calls to action.
-  const heroActions = (
-    <div className={styles.actions}>
-      <ButtonLink href="#projects" icon="down">View projects</ButtonLink>
-      {resume.href ? (
-        <ButtonLink href={resume.href} variant="secondary" icon="down" download>
-          {resume.label}
-        </ButtonLink>
-      ) : (
-        <ButtonLink href="#contact" variant="secondary" icon="arrow">
-          Contact me
-        </ButtonLink>
-      )}
-    </div>
-  )
 
   return (
     <>
@@ -71,7 +53,7 @@ export function PixelPage() {
               <KineticName id="hero-heading" name={profile.name} className={styles.heroTitle} />
               <p className={styles.eyebrow}>{profile.title}</p>
               <p className={styles.headline}>{profile.headline}</p>
-              {heroActions}
+              <HeroActions />
             </div>
 
             {/*
@@ -127,20 +109,16 @@ export function PixelPage() {
           intro="What I built, who I built it with, and how it was tested. Open any case study for the full story."
         >
           <ul role="list" className={styles.projectGrid}>
-            {projects.map((project, index) => {
-              const neighbour = (i: number) =>
-                projects[i] ? { slug: projects[i].slug, title: projects[i].title } : undefined
-              return (
-                <ProjectCard
-                  key={project.slug}
-                  project={project}
-                  index={index}
-                  total={projects.length}
-                  previous={neighbour(index - 1)}
-                  next={neighbour(index + 1)}
-                />
-              )
-            })}
+            {projects.map((project, index) => (
+              <ProjectCard
+                key={project.slug}
+                project={project}
+                index={index}
+                total={projects.length}
+                previous={neighbour(index - 1)}
+                next={neighbour(index + 1)}
+              />
+            ))}
           </ul>
         </Section>
 
@@ -168,15 +146,7 @@ export function PixelPage() {
               ))}
             </div>
           </div>
-          {resume.href ? (
-            <div className={styles.actions}>
-              <ButtonLink href={resume.href} icon="down" download>
-                {resume.label}
-              </ButtonLink>
-            </div>
-          ) : (
-            <Pending>A downloadable PDF is on its way.</Pending>
-          )}
+          <ResumeDownload />
         </Section>
 
         <Section

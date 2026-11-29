@@ -5,6 +5,7 @@ import { profile } from '../../content/profile'
 import { cpHooks } from '../../lib/cpHooks'
 import { getSessionStorage, markGateSeen, readGateSeen, shouldShowGate } from '../../lib/gate'
 import { settleWithin } from '../../lib/settle'
+import { holdPlace } from '../../lib/switchPlace'
 import { usePreferences } from '../../lib/usePreferences'
 import { IdentityCard } from '../IdentityCard/IdentityCard'
 import { runDive } from './dive'
@@ -113,12 +114,14 @@ export function Gate() {
     [],
   )
 
-  const finish = useCallback(() => {
+  /** `restoreFocus` is false when switching to Pixel: that page replaces this one, and restorePlace focuses its design button. */
+  const finish = useCallback((restoreFocus = true) => {
     dialogRef.current?.close()
     delete root().dataset.gate
     setPhase('closed')
     const target = returnTo.current
     returnTo.current = null
+    if (!restoreFocus) return
     if (target?.isConnected) target.focus({ preventScroll: true })
     else document.getElementById('main')?.focus({ preventScroll: true })
   }, [])
@@ -158,7 +161,8 @@ export function Gate() {
       if (phase === 'diving' && reason !== 'dive') {
         // Skip, Esc, or Switch to Pixel mid-dive: stop the animation and close at once.
         diveAbort.current?.abort()
-        finish()
+        if (reason === 'pixel') holdPlace(null, true)
+        finish(reason !== 'pixel')
         if (reason === 'pixel') setDesign('pixel')
         return
       }
@@ -171,7 +175,8 @@ export function Gate() {
       }
       if (reason === 'pixel') {
         // Pixel's tokens replace Cyberpunk's at once, so there is nothing to fade: close now.
-        finish()
+        holdPlace(null, true)
+        finish(false)
         setDesign('pixel')
         return
       }
