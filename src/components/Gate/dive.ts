@@ -283,7 +283,6 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
     const startAt = toWorld(src.left + src.width / 2, src.top + src.height / 2)
     // In world coordinates the slit's mouth is at x = 0, centered on y = 0.
     const slit = { left: 0, top: -SLIT_H / 2, width: 0, height: SLIT_H }
-    const path = portInsertPath(startAt, slit, { length: SHARD_L, width: SHARD_W })
     // The camera: as close as ZOOM while the lined-up shard (it reaches SHARD_L + 15 px left of the port), the
     // housing, and the readout (centered above the port) fit on screen, panned so that span is centered.
     const readout = port.querySelector<HTMLElement>('[data-gate-readout]')
@@ -317,10 +316,24 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
     setStyle(source, 'visibility', 'hidden')
     // Off the port, the shard is drawn screen-flat (undoing the world's turn); lined up, it takes the world's angle.
     const flat = unturn.toString()
-    const square = new DOMMatrix().toString()
+    // The identity as a 3D matrix, so every keyframe's frame is a matrix3d and the browser interpolates the
+    // rotations that follow it one by one (a 2D `matrix()` here would make it blend the whole transform at once).
+    const square = new DOMMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]).toString()
     // Centers in world coordinates; the shard keeps rotateZ(-90deg): lying level, contacts pointing into the slit.
     const pose = (p: { x: number; y: number; z?: number }, frame: string, ry = 0, rx = 0, scale = 1) =>
       `translate3d(${p.x - SHARD_W / 2}px, ${p.y - SHARD_L / 2}px, ${p.z ?? 0}px) ${frame} rotateZ(-90deg) rotateY(${ry}deg) rotateX(${rx}deg) scale(${scale})`
+    // The conversion above assumes the card faces the viewer, but it tilts toward the pointer (up to 6°), which
+    // moves the start by up to about 15 px. So place the shard, measure where it really lands, and correct
+    // (twice, as each step is close to 1:1).
+    const target = { x: src.left + src.width / 2, y: src.top + src.height / 2 }
+    for (let i = 0; i < 2; i++) {
+      flight.style.transform = pose(startAt, flat)
+      const at = flight.getBoundingClientRect()
+      startAt.x += target.x - (at.left + at.width / 2)
+      startAt.y += target.y - (at.top + at.height / 2)
+    }
+    flight.style.removeProperty('transform')
+    const path = portInsertPath(startAt, slit, { length: SHARD_L, width: SHARD_W })
     const sheen = flight.querySelector<HTMLElement>('[data-shard-sheen]')
     const setPort = (state: string) => {
       port.dataset.state = state

@@ -289,13 +289,25 @@
  * scrollbars appearing mid-zoom (classic Windows scrollbars) would shift the card away from the shard's path.
  * The scroll position is kept.
  */
-/* During a dive the shard flies inside the card (spec §9.6), so the card is drawn above the name and buttons. */
-.dialog[data-stage] [data-identity-portrait] {
-  z-index: 3;
-}
-
 .dialog[data-stage] {
   overflow: hidden;
+}
+
+/*
+ * Layering during a dive (spec §9.6). The shard flies inside the card, so the whole stage (card and shard) is
+ * drawn above the Dive button it leaves, including while the button fades out. The zoomed stage would then
+ * cover Skip, so the stage stops taking clicks and Skip alone is lifted above it: Skip stays visible and
+ * clickable at every beat.
+ */
+.dialog[data-stage] .stage {
+  position: relative;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.dialog[data-stage] .skip {
+  position: relative;
+  z-index: 4;
 }
 
 .dialog[data-aperture]::backdrop {
