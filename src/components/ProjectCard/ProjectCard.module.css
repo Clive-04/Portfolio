@@ -235,3 +235,10 @@
 :global(html[data-design="classic"]) .placeholder {
   background: var(--cp-surface-raised);
 }
+
+/* No hover lift (interactions spec I6): lifting would move the card's buttons out from under the pointer. */
+@media (hover: hover) {
+  :global(html[data-design="classic"]) .card:hover {
+    transform: none;
+  }
+}

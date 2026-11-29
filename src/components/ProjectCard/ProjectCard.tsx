@@ -1,8 +1,12 @@
 import { useRef, type CSSProperties } from 'react'
 import { cyberStatus } from '../../content/cyberpunk'
 import type { Project, ProjectStatus } from '../../content/types'
+import { cpHooks } from '../../lib/cpHooks'
+import { useMagnetic } from '../../lib/useMagnetic'
 import { usePreferences } from '../../lib/usePreferences'
+import { usePulse } from '../../lib/usePulse'
 import { Badge, type BadgeTone } from '../Badge/Badge'
+import { ButtonLayers } from '../ButtonLink/ButtonLayers'
 import buttonStyles from '../ButtonLink/ButtonLink.module.css'
 import { ButtonLink } from '../ButtonLink/ButtonLink'
 import { Icon } from '../Icon/Icon'
@@ -34,7 +38,10 @@ export function ProjectCard({ project, index = 0, total = 1, previous, next }: P
   const caseStudyRef = useRef<CaseStudyHandle>(null)
 
   const status = statusBadge[project.status]
-  const isCyberpunk = usePreferences().design === 'classic'
+  const { design } = usePreferences()
+  const isCyberpunk = design === 'classic'
+  useMagnetic(triggerRef)
+  usePulse(triggerRef)
   // Cyberpunk shows the themed word first, then the plain one: "Contract closed · Completed" (spec D12).
   const statusText = isCyberpunk ? (
     <>
@@ -125,11 +132,14 @@ export function ProjectCard({ project, index = 0, total = 1, previous, next }: P
             data-icon="arrow"
             aria-haspopup="dialog"
             onClick={() => caseStudyRef.current?.open()}
+            {...cpHooks(design, 'button')}
           >
-            <span className={buttonStyles.label}>
-              View case study{forProject}
-            </span>
-            <Icon name="arrow" className={buttonStyles.icon} />
+            <ButtonLayers>
+              <span className={buttonStyles.label}>
+                View case study{forProject}
+              </span>
+              <Icon name="arrow" className={buttonStyles.icon} />
+            </ButtonLayers>
           </button>
           {project.links.live && (
             <ButtonLink href={project.links.live} variant="secondary" size="sm" external>

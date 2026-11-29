@@ -60,6 +60,11 @@ html[data-design="classic"] [data-cp-acquire="tab"]::before {
   --_s: var(--cp-bracket-size-sm);
 }
 
+/* Buttons lock on in the action color, yellow (spec 5.1). */
+html[data-design="classic"] [data-cp-acquire="button"]::before {
+  border-color: var(--cp-action);
+}
+
 /* Acquired by keyboard (and by focus inside a wrapper): everywhere. */
 html[data-design="classic"] [data-cp-acquire]:focus-visible::before,
 html[data-design="classic"] [data-cp-acquire]:has(:focus-visible)::before {

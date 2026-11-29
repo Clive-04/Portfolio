@@ -208,11 +208,165 @@ for (const open320 of [false, true]) {
 await open({ design: 'pixel' })
 const pixelMarkup = await b.evaluate(`['[data-sync-rail]', '[data-kicker]', '[data-cyber-status]'].filter((q) => document.querySelector(q))`)
 check('pixel: no Cyberpunk markup', pixelMarkup.length === 0, pixelMarkup.join(', ') || 'none')
+const pixelHooks = await b.evaluate(`document.querySelectorAll('[data-cp-acquire], [data-cp-layer], [data-cp-pulse]').length`)
+check('pixel: no interaction hooks or layer spans', pixelHooks === 0, `${pixelHooks} found`)
 await b.evaluate(`window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); new Promise((r) => setTimeout(r, 900))`)
 const before = await b.evaluate(`document.querySelector('header nav [aria-current]')?.getAttribute('href') ?? null`)
 await b.evaluate(`document.querySelector('footer a[href="#top"]').click(); new Promise((r) => { const t = Date.now(); (function wait() { if (scrollY < 2 || Date.now() - t > 4000) setTimeout(r, 600); else requestAnimationFrame(wait) })() })`)
 const after = await b.evaluate(`document.querySelector('header nav [aria-current]')?.getAttribute('href') ?? null`)
 check('pixel: aria-current unchanged after Back to top (existing behavior, D11)', before !== null && after !== null, JSON.stringify({ before, after }))
+
+// ---------- Buttons: seat and lock (Phase 4a; interactions spec I1–I4, I6, §5.1) ----------
+// Real mouse input through CDP, so :hover and pointer events are the browser's own.
+const BTNS = `[...document.querySelectorAll('[data-cp-acquire="button"]')].filter((el) => !el.closest('dialog') && el.checkVisibility())`
+const mouse = (type, x, y, extra = {}) => b.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1, ...extra })
+// A press must not navigate, download, or open a dialog: swallow the one click it causes.
+const swallowClick = () => b.evaluate(`window.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation() }, { capture: true, once: true })`)
+const AWAY = [4, 796]
+/** Centers button i on screen and returns its box and the points the checks use. */
+const btnAt = (i) => b.evaluate(`(async () => {
+  const el = ${BTNS}[${i}]
+  el.scrollIntoView({ block: 'center', behavior: 'instant' })
+  await new Promise((r) => setTimeout(r, 300))
+  const q = el.getBoundingClientRect()
+  return { x: q.left + q.width / 2, y: q.top + q.height / 2, edgeX: q.left + 1, rightX: q.right - 1, name: el.textContent.trim().slice(0, 40), plated: /primary|light/.test(el.className) }
+})()`)
+const btnState = (i, x = 0, y = 0) => `(() => {
+  const el = ${BTNS}[${i}], s = getComputedStyle(el, '::before'), q = el.getBoundingClientRect()
+  const plate = el.querySelector(':scope > [data-cp-layer="plate"]'), base = el.querySelector(':scope > [data-cp-layer="base"]')
+  const hit = document.elementFromPoint(${x}, ${y})
+  const last = (v) => (v.match(/rgba?\\([^)]*\\)/g) ?? []).pop() ?? v
+  return {
+    opacity: s.opacity, color: s.borderTopColor, style: s.borderTopStyle, mask: s.maskImage,
+    rect: [q.left, q.top, q.width, q.height].join(), hit: !!hit && el.contains(hit),
+    focused: el.matches(':focus-visible'), outline: getComputedStyle(el).outlineStyle + ' ' + getComputedStyle(el).outlineWidth, outlineColor: getComputedStyle(el).outlineColor,
+    plate: plate ? getComputedStyle(plate).transform : null, magX: el.style.getPropertyValue('--cp-mag-x'),
+    icon: el.dataset.icon && plate ? getComputedStyle([...plate.querySelectorAll(':scope > svg')].pop()).transform : 'none',
+    indicator: el.matches('[class*=primary], [class*=light]') ? last(getComputedStyle(plate).backgroundImage) : getComputedStyle(base).borderTopColor,
+  }
+})()`
+const focusBtn = async (i) => {
+  await b.key('Shift', 16) // a keyboard interaction, so programmatic focus counts as :focus-visible
+  return b.evaluate(`(async () => { ${BTNS}[${i}].focus(); await new Promise((r) => setTimeout(r, 300)); return ${btnState(i)} })()`)
+}
+
+await b.media([])
+await open()
+const btnCount = await b.evaluate(`${BTNS}.length`)
+const variants = await b.evaluate(`[...new Set(${BTNS}.map((el) => el.className.match(/(primary|secondary|light|ghost)/)?.[1]))]`)
+check('buttons: every variant carries the acquire hook', btnCount >= 6 && ['primary', 'secondary', 'light', 'ghost'].every((v) => variants.includes(v)), JSON.stringify({ btnCount, variants }))
+const parity = []
+const moved = []
+for (let i = 0; i < btnCount; i++) {
+  const p = await btnAt(i)
+  // Focus parity (I3): pointing and keyboard focus show the same yellow brackets; focus adds the ring.
+  await mouse('mouseMoved', p.x, p.y)
+  await sleep(300)
+  const hover = await b.evaluate(btnState(i))
+  await mouse('mouseMoved', ...AWAY)
+  await sleep(300)
+  const focus = await focusBtn(i)
+  await b.evaluate(`document.activeElement.blur()`)
+  // The trailing icon holds still on hover; it only nudges on press.
+  if (!(hover.icon === 'none' && hover.opacity === '1' && focus.opacity === hover.opacity && focus.color === hover.color && hover.color === 'rgb(245, 233, 0)' && focus.focused && focus.outline.startsWith('solid') && focus.outline !== 'solid 0px'))
+    parity.push({ name: p.name, hover, focus })
+  // No hit-target movement (I4, I6): the box stays put at rest, pointed 1 px inside its edge, and pressed.
+  const rest = await b.evaluate(btnState(i, p.edgeX, p.y))
+  await mouse('mouseMoved', p.edgeX, p.y)
+  await sleep(300)
+  const pointed = await b.evaluate(btnState(i, p.edgeX, p.y))
+  await swallowClick()
+  await mouse('mousePressed', p.edgeX, p.y)
+  await sleep(120)
+  const pressed = await b.evaluate(btnState(i, p.edgeX, p.y))
+  await mouse('mouseReleased', p.edgeX, p.y)
+  await mouse('mouseMoved', ...AWAY)
+  await sleep(400)
+  if (!(rest.rect === pointed.rect && pointed.rect === pressed.rect && pointed.hit && pressed.hit)) moved.push({ name: p.name, rest, pointed, pressed })
+}
+check('buttons: brackets on hover equal brackets on focus, focus adds a solid ring, the icon holds still', btnCount > 0 && parity.length === 0, JSON.stringify(parity).slice(0, 600) || 'all match')
+check('buttons: the hit target never moves (rest, pointed at the edge, pressed)', btnCount > 0 && moved.length === 0, JSON.stringify(moved.map((m) => ({ name: m.name, rest: m.rest.rect, pointed: m.pointed.rect, pressed: m.pressed.rect, hit: [m.pointed.hit, m.pressed.hit] }))) || 'all still')
+
+// Magnetic pull (I4): a fine pointer leans the plate (at most 3 px); the anchor box stays.
+const primary = await b.evaluate(`${BTNS}.findIndex((el) => /primary/.test(el.className))`)
+let p = await btnAt(primary)
+const magRest = await b.evaluate(btnState(primary))
+for (let k = 0; k <= 4; k++) await mouse('mouseMoved', p.x + ((p.rightX - p.x) * k) / 4, p.y)
+await sleep(300)
+let mag = await b.evaluate(btnState(primary))
+// The x translation of a computed `matrix(a, b, c, d, tx, ty)`.
+const lean = (t) => (t && t.startsWith('matrix(') ? Number(t.slice(7, -1).split(',')[4]) : 0)
+check('magnet: a fine pointer leans the plate up to 3 px; the box stays', mag.magX !== '' && lean(mag.plate) > 0 && lean(mag.plate) <= 3 && mag.rect === magRest.rect, JSON.stringify({ magX: mag.magX, plate: mag.plate, rest: magRest.rect, now: mag.rect }))
+await mouse('mouseMoved', ...AWAY)
+await sleep(300)
+mag = await b.evaluate(btnState(primary))
+check('magnet: leaving resets the plate', mag.magX === '', JSON.stringify({ magX: mag.magX, plate: mag.plate }))
+
+// Focus vs. active (I3): pressing changes the indicator color, and it never matches the focus ring.
+const activeVsFocus = []
+for (const kind of ['primary', 'secondary']) {
+  const i = await b.evaluate(`${BTNS}.findIndex((el) => el.className.includes('${kind}'))`)
+  p = await btnAt(i)
+  const focus = await focusBtn(i)
+  await swallowClick()
+  await mouse('mousePressed', p.x, p.y)
+  await sleep(120)
+  const pressed = await b.evaluate(btnState(i))
+  await mouse('mouseReleased', p.x, p.y)
+  await mouse('mouseMoved', ...AWAY)
+  await b.evaluate(`document.activeElement.blur()`)
+  await sleep(400)
+  activeVsFocus.push({ kind, focusRing: focus.outlineColor, focusIndicator: focus.indicator, pressedIndicator: pressed.indicator })
+}
+check('buttons: active and focus colors differ', activeVsFocus.every((x) => x.pressedIndicator !== x.focusIndicator && x.pressedIndicator !== x.focusRing), JSON.stringify(activeVsFocus))
+
+// One pulse per press: data-cp-pulse appears on press and is gone within 400 ms.
+p = await btnAt(primary)
+await b.evaluate(`(() => { const el = ${BTNS}[${primary}]; window.__pulse = []; new MutationObserver(() => window.__pulse.push({ on: el.hasAttribute('data-cp-pulse'), t: performance.now() })).observe(el, { attributes: true, attributeFilter: ['data-cp-pulse'] }); window.__press = 0 })()`)
+await swallowClick()
+await b.evaluate(`window.__press = performance.now()`)
+await mouse('mousePressed', p.x, p.y)
+await sleep(60)
+const pulseDuring = await b.evaluate(`${BTNS}[${primary}].hasAttribute('data-cp-pulse')`)
+await mouse('mouseReleased', p.x, p.y)
+await sleep(400)
+const pulse = await b.evaluate(`({ log: window.__pulse.map((x) => ({ on: x.on, ms: Math.round(x.t - window.__press) })), now: ${BTNS}[${primary}].hasAttribute('data-cp-pulse') })`)
+check('buttons: one pulse on press, gone after 400 ms', pulseDuring && !pulse.now && pulse.log.filter((x) => x.on).length === 1 && pulse.log.some((x) => !x.on && x.ms <= 400), JSON.stringify({ pulseDuring, ...pulse }))
+await mouse('mouseMoved', ...AWAY)
+
+// Touch: no magnet, whatever the finger does.
+await b.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+await b.send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' })
+await open()
+p = await btnAt(primary)
+await b.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] })
+for (let k = 1; k <= 4; k++) await b.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p.x + ((p.rightX - p.x) * k) / 4, y: p.y }] })
+await sleep(300)
+const touchMag = await b.evaluate(btnState(primary))
+await b.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+await b.send('Emulation.setEmitTouchEventsForMouse', { enabled: false })
+await b.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+check('touch: the plate never leans', touchMag.plate === 'none' && touchMag.magX === '', JSON.stringify({ plate: touchMag.plate, magX: touchMag.magX }))
+
+// Reduced motion: no magnet for a real mouse either.
+await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+await open()
+p = await btnAt(primary)
+for (let k = 0; k <= 4; k++) await mouse('mouseMoved', p.x + ((p.rightX - p.x) * k) / 4, p.y)
+await sleep(300)
+const reducedMag = await b.evaluate(btnState(primary))
+await mouse('mouseMoved', ...AWAY)
+check('reduced motion: the plate never leans', reducedMag.plate === 'none' && reducedMag.magX === '', JSON.stringify({ plate: reducedMag.plate, magX: reducedMag.magX }))
+
+// Forced colors: brackets become solid, unmasked system-color borders; the pulse layer is dropped.
+await b.media([{ name: 'forced-colors', value: 'active' }])
+await open()
+await btnAt(primary)
+const forcedBtn = await focusBtn(primary)
+const forcedCircuit = await b.evaluate(`getComputedStyle(${BTNS}[${primary}].querySelector('[data-cp-layer="circuit"]')).display`)
+await b.evaluate(`document.activeElement.blur()`)
+check('forced colors: button brackets are solid borders, no pulse layer', forcedBtn.style === 'solid' && forcedBtn.mask === 'none' && forcedBtn.opacity === '1' && forcedBtn.outline.startsWith('solid') && forcedCircuit === 'none', JSON.stringify({ ...forcedBtn, forcedCircuit }))
+await b.media([])
 
 // ---------- Entry gate (Phase 3) ----------
 // Every load here starts with a cleared sessionStorage (open() clears it; gate: true leaves it unseen).
