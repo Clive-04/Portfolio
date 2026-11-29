@@ -334,7 +334,26 @@ const pulse = await b.evaluate(`({ log: window.__pulse.map((x) => ({ on: x.on, m
 check('buttons: one pulse on press, gone after 400 ms', pulseDuring && !pulse.now && pulse.log.filter((x) => x.on).length === 1 && pulse.log.some((x) => !x.on && x.ms <= 400), JSON.stringify({ pulseDuring, ...pulse }))
 await mouse('mouseMoved', ...AWAY)
 
-// Touch: no magnet, whatever the finger does.
+// Hybrid devices (fine primary pointer plus a touchscreen): with fine-pointer media still
+// matching, only the pointerType guard keeps a finger from pulling the plate. Synthetic
+// pointermoves near the right edge: a mouse one must set --cp-mag-x (positive control),
+// a touch one must leave it unset.
+p = await btnAt(primary)
+const pullBy = (pointerType) => b.evaluate(`(async () => {
+  const el = ${BTNS}[${primary}]
+  el.style.removeProperty('--cp-mag-x')
+  el.dispatchEvent(new PointerEvent('pointermove', { pointerType: '${pointerType}', clientX: ${p.rightX}, clientY: ${p.y}, bubbles: true }))
+  await new Promise((r) => setTimeout(r, 120))
+  const magX = el.style.getPropertyValue('--cp-mag-x')
+  el.dispatchEvent(new PointerEvent('pointerleave', { pointerType: '${pointerType}' }))
+  return { magX, fine: matchMedia('(pointer: fine)').matches }
+})()`)
+const mousePull = await pullBy('mouse')
+const touchPull = await pullBy('touch')
+check('magnet: a mouse pointermove pulls the plate (control)', mousePull.fine && mousePull.magX !== '', JSON.stringify(mousePull))
+check('magnet: a touch pointermove on a fine-pointer device never pulls', touchPull.fine && touchPull.magX === '', JSON.stringify(touchPull))
+
+// Touch screens (coarse pointer): no magnet, whatever the finger does.
 await b.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
 await b.send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' })
 await open()
