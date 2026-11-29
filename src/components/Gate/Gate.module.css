@@ -206,8 +206,8 @@
   position: relative;
   display: inline-block;
   flex: none;
-  width: 92px;
-  height: 40px;
+  width: 76px;
+  height: 32px;
   border: 1px solid rgb(5 6 8 / 0.55);
   background: rgb(5 6 8 / 0.18);
 }
@@ -289,6 +289,11 @@
  * scrollbars appearing mid-zoom (classic Windows scrollbars) would shift the card away from the shard's path.
  * The scroll position is kept.
  */
+/* During a dive the shard flies inside the card (spec §9.6), so the card is drawn above the name and buttons. */
+.dialog[data-stage] [data-identity-portrait] {
+  z-index: 3;
+}
+
 .dialog[data-stage] {
   overflow: hidden;
 }

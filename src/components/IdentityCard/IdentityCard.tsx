@@ -71,14 +71,31 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
             />
             <span className={styles.scanlines} data-holo="scan" aria-hidden="true" />
             {variant === 'gate' && (
-              // The shard port jutting out of the card's left side: folded flush at rest, it extends when the dive starts (spec §9.5).
-              // The element itself is a point at the slot's center; the dive measures it.
+              // The shard port jutting out of the card's left side: a machined block with a slit cut to the shard,
+              // folded flush at rest and extended when the dive starts (spec §9.5, §9.6). The element itself is a
+              // point at the slit's center; the dive measures it and flies the shard inside its world.
               <span className={styles.sidePort} data-gate-socket data-state="idle" aria-hidden="true">
                 <span className={styles.portMount} />
                 <span className={styles.portGuides} data-gate-guides />
-                <span className={styles.portHousing} data-gate-housing>
-                  <span className={styles.portSlot} data-gate-slot />
-                  <span className={styles.portLight} data-gate-light />
+                <span className={styles.portWorld} data-gate-world>
+                  <span className={styles.portHousing} data-gate-housing>
+                    <span className={`${styles.hFace} ${styles.hTop}`} />
+                    <span className={`${styles.hFace} ${styles.hBottom}`} />
+                    <span className={styles.throat} />
+                    <span className={styles.throatRoof} />
+                    <span className={styles.throatFloor} />
+                    <span className={styles.portEnd}>
+                      <span className={`${styles.endPiece} ${styles.endTop}`} />
+                      <span className={`${styles.endPiece} ${styles.endBottom}`} />
+                      <span className={`${styles.endPiece} ${styles.endLeft}`} />
+                      <span className={`${styles.endPiece} ${styles.endRight}`} />
+                      <span className={styles.portSlot} data-gate-slot />
+                      <span className={styles.portKey} />
+                    </span>
+                    <span className={`${styles.hFace} ${styles.hFront}`}>
+                      <span className={styles.portLight} data-gate-light />
+                    </span>
+                  </span>
                 </span>
                 <span className={styles.portReadout} data-gate-readout aria-hidden="true" />
               </span>

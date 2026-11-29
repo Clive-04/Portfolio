@@ -1,12 +1,12 @@
 /*
  * The 3D identity shard (Cyberpunk gate only): a slab of six faces in one
  * preserve-3d box. Width, length, and thickness are custom properties, so the
- * Dive port and the flight share one geometry. Spec §9.4, N2.
+ * Dive port and the flight share one geometry. Spec §9.4 N2, §9.6 Q1.
  */
 .shard {
-  --shard-w: 32px;
-  --shard-l: 82px;
-  --shard-d: 7px;
+  --shard-w: 24px;
+  --shard-l: 60px;
+  --shard-d: 5px;
   position: relative;
   display: block;
   width: var(--shard-w);

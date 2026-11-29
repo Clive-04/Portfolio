@@ -376,13 +376,17 @@ const recordStages = `(() => {
     const e = { stage }
     const port = d.querySelector('[data-gate-socket]'), flight = d.querySelector('[data-gate-shard-flight]'), st = d.querySelector('[data-gate-stage]')
     const scale = st ? new DOMMatrix(getComputedStyle(st).transform === 'none' ? undefined : getComputedStyle(st).transform).a : 1
+    if (stage === 'eject' && flight) {
+      const f = flight.getBoundingClientRect(), s = d.querySelector('[data-gate-shard]').getBoundingClientRect()
+      Object.assign(e, { startOff: +Math.hypot(f.left + f.width / 2 - (s.left + s.width / 2), f.top + f.height / 2 - (s.top + s.height / 2)).toFixed(1) })
+    }
     if (stage === 'insert' && flight && port) {
       const f = flight.getBoundingClientRect(), p = port.getBoundingClientRect()
       Object.assign(e, { wide: f.width > f.height, dy: Math.abs(f.top + f.height / 2 - p.top), scale: +scale.toFixed(2), scrolls: getComputedStyle(d).overflowX !== 'hidden' || getComputedStyle(d).overflowY !== 'hidden', shardOn: f.left >= 0 && f.right <= innerWidth && f.top >= 0 && f.bottom <= innerHeight })
     }
     if (stage === 'locked' && flight && port) {
-      const f = flight.getBoundingClientRect(), rimX = port.getBoundingClientRect().left - 5 * scale
-      Object.assign(e, { clip: flight.parentElement.style.clipPath !== '', reach: +((f.right - rimX) / f.width).toFixed(2) })
+      const f = flight.getBoundingClientRect(), rimX = port.getBoundingClientRect().left
+      Object.assign(e, { inPort: port.contains(flight), clipped: !!flight.closest('[style*="clip-path"]'), reach: +((f.right - rimX) / f.width).toFixed(2) })
     }
     if (stage === 'pulse') {
       const r = d.querySelector('[data-gate-readout]'), rb = r?.getBoundingClientRect()
@@ -437,14 +441,15 @@ for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
   const at = (name) => g.stages.find((x) => x.stage === name) ?? {}
   if (width === 1280) {
     check('insertion completes before the dissolve', g.stages.map((x) => x.stage).join(',') === STAGES.join(','), g.stages.map((x) => x.stage).join(','))
-    check('zoom pushes in for the insertion and returns before the dissolve', at('insert').scale >= 1.8 && at('dissolve').scale === 1, JSON.stringify({ insert: at('insert').scale, dissolve: at('dissolve').scale }))
+    check('flight starts over the Dive button', at('eject').startOff <= 4, JSON.stringify(at('eject')))
+    check('zoom pushes in for the insertion and returns before the dissolve', at('insert').scale >= 1.6 && at('insert').scale <= 1.8 && at('dissolve').scale === 1, JSON.stringify({ insert: at('insert').scale, dissolve: at('dissolve').scale }))
     check('no blank frame between gate and hero', g.frames > 30 && g.blank === 0, JSON.stringify({ frames: g.frames, blank: g.blank }))
     check('dive leaves nothing behind', g.leftovers.length === 0 && g.focus === 'main', JSON.stringify({ leftovers: g.leftovers, focus: g.focus }))
   }
   check(`shard lies level with the side port before inserting (${width}px)`, at('insert').wide && at('insert').dy <= 3, JSON.stringify(at('insert')))
   check(`zoom never makes the gate scroll (${width}px)`, at('insert').scrolls === false && at('insert').scale >= 1.3, JSON.stringify(at('insert')))
   check(`camera keeps the shard and readout on screen (${width}px)`, at('insert').shardOn === true && at('pulse').readoutOn === true, JSON.stringify({ insert: at('insert'), pulse: at('pulse') }))
-  check(`shard goes into the card port (${width}px)`, at('locked').clip && at('locked').reach >= 0.5, JSON.stringify(at('locked')))
+  check(`shard goes into the card port (${width}px)`, at('locked').inPort === true && at('locked').clipped === false && at('locked').reach >= 0.5, JSON.stringify(at('locked')))
   check(`read beat types the readout (${width}px)`, at('pulse').readout === 'SHARD ACCEPTED // IDENTITY' && at('pulse').readoutHidden === 'true', JSON.stringify(at('pulse')))
   check(`handoff lands on the hero lines (${width}px)`, at('landing').nameDx <= 2 && at('landing').nameDy <= 2, JSON.stringify(at('landing')))
 }
@@ -532,10 +537,12 @@ g = await b.evaluate(`(() => {
     readoutHidden: port?.querySelector('[data-gate-readout]')?.getAttribute('aria-hidden') ?? null,
     faces: shard?.children.length ?? 0, core: !!shard?.querySelector('[data-shard-core]'), contacts: !!shard?.querySelector('[data-shard-contacts]'),
     lying: m ? Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI) : null,
+    size: shard ? [shard.offsetWidth, shard.offsetHeight] : null, slit: port?.querySelector('[data-gate-slot]')?.offsetHeight ?? null,
   }
 })()`)
 check('side port juts out of the card, folded at rest', g.outside && g.state === 'idle' && g.folded === true && g.readoutHidden === 'true', JSON.stringify(g))
-check('shard is a 3D object lying in the Dive port', g.faces === 6 && g.core && g.contacts && Math.abs(g.lying) === 90, JSON.stringify(g))
+check('shard is a 3D object lying in the Dive port', g.faces === 6 && g.core && g.contacts && Math.abs(g.lying) === 90 && g.size?.join() === '24,60', JSON.stringify(g))
+check('slit is cut to the shard', g.size && g.slit === g.size[0] + 2, JSON.stringify({ size: g.size, slit: g.slit }))
 
 // ---------- Gate: Dive or Skip while booting, Dive mid-arrival (spec §9, A1–A2) ----------
 for (const action of ['Dive into the net', 'Skip intro']) {

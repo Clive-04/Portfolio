@@ -108,58 +108,31 @@
 }
 
 /*
- * The shard port on the card's left side (gate only, spec §9.5). The port
- * element is a point at the slot's center, 36 px outside the photo (24 px
- * outside the frame brackets), level with the middle of the photo. The slot's
- * mouth (the rim) is 5 px to its left; the housing runs from the rim back into
- * the frame. At rest the housing is folded flush against the frame; the dive
- * extends it (data-state).
+ * The shard port on the card's left side (gate only, spec §9.5, §9.6). The
+ * port element is a point at the center of the slit, 48 px outside the photo.
+ * Its "world" turns the housing toward the viewer about that point, and the
+ * dive flies the shard inside the same world, so the housing's front plate
+ * hides the part that goes in. The housing is a machined block 40 long (x),
+ * 34 tall (y), and 14 deep (z); the slit in its outer end is cut to the
+ * shard's cross-section (26 × 7). Folded flush at rest; the dive extends it.
  */
 .sidePort {
   position: absolute;
-  left: -36px;
+  left: -48px;
   top: 50%;
   width: 0;
   height: 0;
+  transform-style: preserve-3d;
   pointer-events: none;
 }
 
-.portHousing {
-  position: absolute;
-  left: -5px;
-  top: -26px;
-  width: 34px;
-  height: 52px;
-  border-radius: 4px 2px 2px 4px;
-  /* Gunmetal: a lit top edge, a darker body, and the yellow index stripe along the top. */
-  background:
-    linear-gradient(#d8b23a, #d8b23a) 12px 3px / 16px 2px no-repeat,
-    linear-gradient(90deg, rgb(255 255 255 / 0.12), transparent 30%),
-    linear-gradient(#55626b, #2a333a 18%, #161c20 80%, #0a1216);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.25),
-    inset -1px 0 0 rgb(0 0 0 / 0.6),
-    0 0 0 1px rgb(0 240 255 / 0.35),
-    0 6px 14px rgb(0 0 0 / 0.55);
-  transform-origin: 100% 50%;
-  transform: scaleX(0.18);
-  opacity: 0.7;
-  transition:
-    transform 260ms var(--cp-ease-glide),
-    opacity 200ms ease-out;
-}
-
-/*
- * The card's side rail the housing mounts on: a short lit stretch of the
- * frame's left edge (24 px right of the port, where the brackets run), with a
- * dark backplate, so the port reads as coming out of the card.
- */
+/* The card's side rail the housing is screwed to: the frame's left edge, lit, with a dark backplate. */
 .portMount {
   position: absolute;
-  left: 20px;
-  top: -64px;
+  left: 28px;
+  top: -56px;
   width: 8px;
-  height: 128px;
+  height: 112px;
   border-right: 2px solid var(--cp-data-dim);
   background: linear-gradient(90deg, transparent, rgb(10 18 22 / 0.85) 60%);
   box-shadow: 1px 0 8px rgb(0 240 255 / 0.25);
@@ -173,40 +146,226 @@
   box-shadow: 1px 0 10px rgb(0 240 255 / 0.6);
 }
 
-/* The keyed slot: a dark recess at the housing's outer end, with a cyan rim. */
-.portSlot {
+.portWorld {
   position: absolute;
   left: 0;
-  top: 8px;
-  width: 10px;
-  height: 36px;
-  border: 2px solid var(--cp-data);
-  border-right-width: 0;
-  border-radius: 3px 0 0 3px;
-  background: linear-gradient(90deg, #000, #050608 60%, #0d1a1f);
-  box-shadow: 0 0 10px rgb(0 240 255 / 0.6), inset 3px 0 6px #000;
+  top: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(34deg) rotateX(-6deg);
+}
+
+.portHousing {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+  /* Folded against the rail (the inner end, x = 40) at rest. */
+  transform-origin: 40px 0;
+  transform: scaleX(0.18);
+  transition: transform 260ms var(--cp-ease-glide);
+}
+
+.sidePort:not([data-state="idle"]) .portHousing {
+  transform: scaleX(1);
+}
+
+.hFace {
+  position: absolute;
+  backface-visibility: hidden;
+}
+
+/* Front plate: brushed gunmetal, a lit top edge, two screws into the rail, and the status light. */
+.hFront {
+  left: 0;
+  top: -17px;
+  width: 40px;
+  height: 34px;
+  transform: translateZ(7px);
+  border-radius: 2px 3px 3px 2px;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.16), transparent 22%, transparent 80%, rgb(0 0 0 / 0.35)),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 2px),
+    linear-gradient(#5d6a73, #2e383f 22%, #1a2126 78%, #0d1316);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.6);
+}
+
+.hFront::before,
+.hFront::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #9aa6ad, #2a3238 70%);
+  box-shadow: 0 0 0 0.5px #0a0f12;
+}
+
+.hFront::before {
+  top: 5px;
+}
+
+.hFront::after {
+  bottom: 5px;
+}
+
+.hTop {
+  left: 0;
+  top: -7px;
+  width: 40px;
+  height: 14px;
+  transform: translateY(-17px) rotateX(90deg);
+  background: linear-gradient(90deg, #6b7880, #3d474e);
+}
+
+.hBottom {
+  left: 0;
+  top: -7px;
+  width: 40px;
+  height: 14px;
+  transform: translateY(17px) rotateX(-90deg);
+  background: #0b1013;
+}
+
+/* The throat inside the slit: dark walls, with cyan light deep inside. */
+.throat {
+  position: absolute;
+  left: 0;
+  top: -13px;
+  width: 38px;
+  height: 26px;
+  transform: translateZ(-3.5px);
+  background: linear-gradient(90deg, #020405, #03080a 55%, rgb(0 240 255 / 0.55) 80%, #a9faff);
+}
+
+.throatRoof,
+.throatFloor {
+  position: absolute;
+  left: 0;
+  top: -3.5px;
+  width: 38px;
+  height: 7px;
+}
+
+.throatRoof {
+  transform: translateY(-13px) rotateX(90deg);
+  background: linear-gradient(90deg, #010203, rgb(0 240 255 / 0.25));
+}
+
+.throatFloor {
+  transform: translateY(13px) rotateX(-90deg);
+  background: linear-gradient(90deg, #000, rgb(0 240 255 / 0.2));
+}
+
+/* The outer end plate, built around the slit so the shard really passes through it. */
+.portEnd {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(-90deg);
+}
+
+.endPiece {
+  position: absolute;
+  background: linear-gradient(#4b575f, #222a30 60%, #151b1f);
+  backface-visibility: hidden;
+}
+
+.endTop {
+  left: -7px;
+  top: -17px;
+  width: 14px;
+  height: 4px;
+}
+
+.endBottom {
+  left: -7px;
+  top: 13px;
+  width: 14px;
+  height: 4px;
+}
+
+.endLeft {
+  left: -7px;
+  top: -13px;
+  width: 3.5px;
+  height: 26px;
+}
+
+.endRight {
+  left: 3.5px;
+  top: -13px;
+  width: 3.5px;
+  height: 26px;
+}
+
+/* The slit (26 × 7, the shard's cross-section + 2 px) with its machined lip. */
+.portSlot {
+  position: absolute;
+  left: -3.5px;
+  top: -13px;
+  width: 7px;
+  height: 26px;
+  border-radius: 1px;
+  box-shadow:
+    0 0 0 1px #2a3238,
+    0 -1px 0 1px #b7c3c9,
+    0 1px 0 1px #05080a,
+    0 0 4px 1px rgb(0 240 255 / 0.5);
+  transform: translateZ(0.2px);
+  backface-visibility: hidden;
+}
+
+/* The yellow key notch above the slit: it matches the shard's index stripe. */
+.portKey {
+  position: absolute;
+  left: -1.5px;
+  top: -17px;
+  width: 3px;
+  height: 2.5px;
+  background: var(--cp-action);
+  transform: translateZ(0.3px);
 }
 
 .portLight {
   position: absolute;
-  right: 5px;
+  left: 9px;
   bottom: 6px;
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
   background: var(--cp-structure);
   opacity: 0.5;
   transition: opacity 200ms ease-out;
 }
 
+.sidePort:not([data-state="idle"]) .portLight {
+  opacity: 1;
+}
+
+.sidePort[data-state="seating"] .portLight {
+  background: #ffb000;
+  box-shadow: 0 0 6px rgb(255 176 0 / 0.9);
+}
+
+.sidePort:is([data-state="locked"], [data-state="reading"]) .portLight {
+  background: var(--cp-data);
+  box-shadow: 0 0 6px rgb(0 240 255 / 0.9);
+}
+
 .portGuides {
   position: absolute;
   left: -22px;
-  top: -18px;
+  top: -13px;
   width: 8px;
-  height: 36px;
+  height: 26px;
   border-block: 1px dashed var(--cp-data);
   opacity: 0;
+}
+
+.sidePort[data-guides] .portGuides {
+  opacity: 1;
 }
 
 /* Centered above the port; the dive types it during the read beat. */
@@ -221,28 +380,6 @@
   letter-spacing: var(--cp-tracking-telemetry);
   color: var(--cp-data);
   text-shadow: 0 0 6px rgb(0 240 255 / 0.8);
-}
-
-.sidePort:not([data-state="idle"]) .portHousing {
-  opacity: 1;
-  transform: scaleX(1);
-}
-
-.sidePort:not([data-state="idle"]) .portLight {
-  opacity: 1;
-}
-
-.sidePort[data-state="seating"] .portLight {
-  background: #ffb000;
-}
-
-.sidePort:is([data-state="locked"], [data-state="reading"]) .portLight {
-  background: var(--cp-data);
-  box-shadow: 0 0 8px rgb(0 240 255 / 0.9);
-}
-
-.sidePort[data-guides] .portGuides {
-  opacity: 1;
 }
 
 /* Soft floor light under the figure. */
