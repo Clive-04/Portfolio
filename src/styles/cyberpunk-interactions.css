@@ -8,9 +8,15 @@
  * html[data-design="classic"], so Pixel is never touched (designIsolation.test.ts).
  */
 
-/* The brackets are positioned against the target; only add it when nothing else did. */
-html[data-design="classic"] [data-cp-acquire]:where(:not([style*="position"])) {
-  position: relative;
+/*
+ * The brackets are positioned against the target. This sits in a cascade layer,
+ * so any unlayered rule that positions the target (absolute, fixed, sticky)
+ * wins over it; it only fills in when nothing else positioned the element.
+ */
+@layer cp-interactions {
+  html[data-design="classic"] [data-cp-acquire] {
+    position: relative;
+  }
 }
 
 html[data-design="classic"] [data-cp-acquire]::before {
