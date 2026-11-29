@@ -146,6 +146,10 @@ describe('cyberpunk-tokens.css', () => {
       '--cp-perspective', '--cp-depth-1', '--cp-depth-2', '--cp-depth-3',
       // motion
       '--cp-duration-fast', '--cp-duration-base', '--cp-ease-snap',
+      // interaction (acquire, press, magnet, pulse, decode)
+      '--cp-bracket-size', '--cp-bracket-size-sm', '--cp-bracket-width',
+      '--cp-acquire-offset', '--cp-acquire-lock', '--cp-press-depth', '--cp-magnet-max',
+      '--cp-base-edge', '--cp-pulse-duration', '--cp-decode-duration',
       // typography roles
       '--cp-font-display', '--cp-font-body', '--cp-font-data',
       // red structure roles (D5)
@@ -159,6 +163,8 @@ describe('cyberpunk-tokens.css', () => {
       Object.assign({}, ...cp.filter((r) => r.at.some((a) => query.test(a))).map((r) => declarations(r.body)))
     const reduced = inside(/prefers-reduced-motion:\s*reduce/)
     assert.equal(reduced['--cp-depth-3'], '0px')
+    assert.equal(reduced['--cp-press-depth'], '0px')
+    assert.equal(reduced['--cp-magnet-max'], '0px')
     assert.match(reduced['--cp-duration-base'] ?? '', /^0\.01ms$/)
     for (const query of [/prefers-contrast:\s*more/, /forced-colors:\s*active/]) {
       const tokens = inside(query)
@@ -245,6 +251,39 @@ describe('cyberpunk-base.css', () => {
 
   it('never mentions the pixel design', () => {
     assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /pixel/i)
+  })
+})
+
+describe('cyberpunk-interactions.css', () => {
+  const css = read('cyberpunk-interactions.css')
+
+  it('only targets the Cyberpunk design (stored value "classic")', () => {
+    const all = rules(css)
+    assert.ok(all.length > 0)
+    for (const rule of all) {
+      if (rule.at.some((at) => at.startsWith('@keyframes'))) continue
+      for (const part of selectors(rule.selector)) assert.match(part, CYBERPUNK_SCOPE, `unscoped selector: ${part}`)
+    }
+  })
+
+  it('never mentions the pixel design', () => {
+    assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /pixel/i)
+  })
+
+  it('shows the brackets on focus everywhere and on hover only for fine pointers', () => {
+    const all = rules(css)
+    const hover = all.filter((r) => /:hover/.test(r.selector))
+    assert.ok(hover.length > 0)
+    for (const rule of hover) {
+      assert.ok(rule.at.some((a) => /hover:\s*hover/.test(a) && /pointer:\s*fine/.test(a)), `hover outside fine-pointer media: ${rule.selector}`)
+    }
+    assert.ok(all.some((r) => /:focus-visible/.test(r.selector) && r.at.length === 0))
+    assert.ok(all.some((r) => /:has\(:focus-visible\)/.test(r.selector) && r.at.length === 0))
+  })
+
+  it('draws solid CanvasText borders in forced colors', () => {
+    const forced = rules(css).filter((r) => r.at.some((a) => /forced-colors:\s*active/.test(a)))
+    assert.ok(forced.some((r) => /mask:\s*none/.test(r.body) && /CanvasText/.test(r.body)))
   })
 })
 

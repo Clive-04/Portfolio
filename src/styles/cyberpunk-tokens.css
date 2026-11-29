@@ -143,6 +143,22 @@ html:not([data-design]) {
   --cp-ease-mechanical: steps(4, end);
 
   /*
+   * Interaction (seat and lock): corner brackets that acquire a target, a hard
+   * pressed-in edge, a small magnetic pull, and the pulse and decode timings.
+   * Press depth and magnet travel drop to 0 under reduced motion.
+   */
+  --cp-bracket-size: 10px;
+  --cp-bracket-size-sm: 8px;
+  --cp-bracket-width: 2px;
+  --cp-acquire-offset: 6px;
+  --cp-acquire-lock: 2px;
+  --cp-press-depth: 2px;
+  --cp-magnet-max: 3px;
+  --cp-base-edge: 0 3px 0 #000;
+  --cp-pulse-duration: 240ms;
+  --cp-decode-duration: 240ms;
+
+  /*
    * Typography roles: Chakra Petch (cyberpunk-font.css, self-hosted) for the
    * name, headings, navigation labels, and buttons; Plus Jakarta Sans for body
    * copy; the system monospace for telemetry. Body copy is never monospace.
@@ -168,6 +184,8 @@ html:not([data-design]) {
     --cp-depth-2: 0px;
     --cp-depth-3: 0px;
     --cp-tilt-max: 0deg;
+    --cp-press-depth: 0px;
+    --cp-magnet-max: 0px;
   }
 }
 

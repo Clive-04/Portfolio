@@ -1,0 +1,61 @@
+/*
+ * Cyberpunk interaction layer: "seat and lock".
+ *
+ * An element opts in with data-cp-acquire (see src/lib/cpHooks.ts, which emits
+ * it only for the Cyberpunk design, stored as `classic`). Four corner brackets
+ * sit just outside the target at rest-invisible, then snap in to lock onto it
+ * on hover (fine pointers only) or keyboard focus. Every rule starts with
+ * html[data-design="classic"], so Pixel is never touched (designIsolation.test.ts).
+ */
+
+/* The brackets are positioned against the target; only add it when nothing else did. */
+html[data-design="classic"] [data-cp-acquire]:where(:not([style*="position"])) {
+  position: relative;
+}
+
+html[data-design="classic"] [data-cp-acquire]::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--cp-acquire-offset));
+  border: var(--cp-bracket-width) solid var(--cp-data);
+  pointer-events: none;
+  opacity: 0;
+  /* Keep only the four corners: each corner is a bracket-sized square. */
+  --_s: var(--cp-bracket-size);
+  mask:
+    linear-gradient(#000 0 0) top left / var(--_s) var(--_s) no-repeat,
+    linear-gradient(#000 0 0) top right / var(--_s) var(--_s) no-repeat,
+    linear-gradient(#000 0 0) bottom left / var(--_s) var(--_s) no-repeat,
+    linear-gradient(#000 0 0) bottom right / var(--_s) var(--_s) no-repeat;
+  transition:
+    inset var(--cp-duration-fast) var(--cp-ease-snap),
+    opacity var(--cp-duration-fast) var(--cp-ease-snap);
+}
+
+html[data-design="classic"] [data-cp-acquire="nav"]::before,
+html[data-design="classic"] [data-cp-acquire="tab"]::before {
+  --_s: var(--cp-bracket-size-sm);
+}
+
+/* Acquired by keyboard (and by focus inside a wrapper): everywhere. */
+html[data-design="classic"] [data-cp-acquire]:focus-visible::before,
+html[data-design="classic"] [data-cp-acquire]:has(:focus-visible)::before {
+  opacity: 1;
+  inset: calc(-1 * var(--cp-acquire-lock));
+}
+
+/* Acquired by pointer: only where hover is real. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-design="classic"] [data-cp-acquire]:hover::before {
+    opacity: 1;
+    inset: calc(-1 * var(--cp-acquire-lock));
+  }
+}
+
+/* Forced colors: solid system-color borders, no mask. */
+@media (forced-colors: active) {
+  html[data-design="classic"] [data-cp-acquire]::before {
+    mask: none;
+    border-color: CanvasText;
+  }
+}
