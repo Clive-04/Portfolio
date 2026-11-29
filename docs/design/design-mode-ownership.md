@@ -122,6 +122,22 @@ Built from `docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md`; the pla
 
 **Guard rules.** `designIsolation.test.ts` still requires every `cyberpunk-base.css` selector to be scoped to Cyberpunk; it skips `@keyframes` steps (`from`, `to`), which are not element selectors.
 
+## Interaction layer, "seat and lock" (Phase 4a, 2026-11-29)
+
+Spec: `docs/superpowers/specs/2026-11-29-cyberpunk-interactions-design.md` (the re-scope box at the top wins). The card, nav, and tabs families, the themed hero buttons, and their decode come later, with the Shard Reader page.
+
+| Piece | Owner | Notes |
+|---|---|---|
+| Hooks | `src/lib/cpHooks.ts` | `cpHooks(design, kind)` returns `{ 'data-cp-acquire': kind }` in Cyberpunk and `{}` in Pixel, so Pixel's DOM gets no attributes. Kinds used so far: `button`, `control`, `link`, `dive` |
+| Brackets and families | `src/styles/cyberpunk-interactions.css` | Every rule starts with `html[data-design="classic"]`.<ul><li>The brackets own `::before`, in cyan by default and yellow for `button`, `control`, and `dive`. Links get none.</li><li>**Controls** draw their frame on `::after`: it turns yellow on acquire, insets on press, and follows the element's radius. A control with no frame at rest sets `--cp-control-frame: transparent`.</li><li>**Hooked links** get the underline trace (1px → 3px) and the confirm segment.</li></ul> |
+| Buttons | `ButtonLink` (+ `ButtonLayers`), `ButtonLink.module.css`, `src/lib/useMagnetic.ts`, `src/lib/usePulse.ts` | Base, circuit, and plate layers in Cyberpunk only; the magnet and press move only the plate |
+| Controls | `DisplayControls` (design switch), `SoundPrompt` (Pixel-only today, so its hook adds nothing), `CertificationList` Verify pills, gate Skip intro and Switch to Pixel | Brackets, yellow frame, inset press; no layers or magnet. Each component sets its own border to transparent in Cyberpunk, because the frame comes from `::after`. Verify keeps its pill. Cards still lift on hover until the card family is built |
+| Text links | `cyberpunk-base.css` (`a:not([class])`), `SiteFooter` Back to top (`link` hook + `usePulse`) | The underline thickens on hover (fine pointers) and focus alike. On press one segment runs along it: `data-cp-pulse` on hooked links, `:active` on plain ones. It is dropped under reduced motion and forced colors |
+| Dive | `Gate.tsx` (`cpHooks(design, 'dive')`) | Brackets only (I11): no layers, press-drop, magnet, or decode. Its existing 1px press translate is kept |
+| Decode helper | `src/lib/decode.ts` | `decode(el, { signal, duration? })` overlays an `aria-hidden`, inert copy and never changes the real text. `decodeFrame` is pure and tested. Nothing calls it yet |
+
+**Unchanged:** the skip link (QA compares its focused look with a signature recorded before Task 5).
+
 ## Pixel regression checklist
 
 Run after every phase. Automated parts first, then the interactions.

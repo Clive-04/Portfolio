@@ -903,3 +903,45 @@ Scope: Clive asked for the shard and port to connect properly, be smaller, and l
 
 - The animation watched live in a visible browser (headless frame captures only).
 - Firefox and Safari (3D depth sorting of intersecting planes, `@property`), real phones, a screen reader.
+
+## Run 30 — 2026-11-29 (Phase 4a: the "seat and lock" interaction layer; automated)
+
+Scope: Phase 4a of the interactions spec (`docs/superpowers/specs/2026-11-29-cyberpunk-interactions-design.md`; the re-scope box wins) on `feature/cyberpunk-interactions`. Commits: `4b45df9`, `badd2fe`, `7558a28` (the shared acquire layer and tokens), `cdd8649`, `4924364` (buttons and the magnet), and `cbd67c4` (controls, links, and Dive). Pixel must not change. The results below were all run at `cbd67c4`, the end of Task 5. Results from earlier tasks are in their own task reports, not repeated here.
+
+### What changed (Cyberpunk only, stored as `classic`)
+
+- **Brackets and acquire:**
+  - Four corner brackets lock onto a target on hover (fine pointers) or keyboard focus.
+  - The hooks render only in Cyberpunk (`cpHooks`).
+- **Buttons:**
+  - Base, circuit, and plate layers.
+  - A magnetic pull of at most 3 px on the plate, with the box never moving.
+  - Press seats the plate, one pulse runs, and the icon nudges.
+  - Secondary buttons turn yellow on acquire.
+- **Controls:** the design switch, the Verify pills (they keep their pill), and the gate's Skip intro and Switch to Pixel. Each gets brackets, a yellow frame on acquire, and a 2 px inset on press. No layers and no magnet. The old shared press scale is cancelled. SoundPrompt is hooked, but it renders only in Pixel.
+- **Text links:**
+  - Plain body links (`a:not([class])`) and the footer's Back to top get a thicker underline trace (1 px → 3 px, yellow) on hover and on focus alike.
+  - On press, one short segment runs along the trace.
+  - No segment under reduced motion or forced colors.
+- **Dive:** brackets only (I11). Its existing 1 px press translate is unchanged.
+- **Decode helper:** `src/lib/decode.ts` (an `aria-hidden` overlay copy; the real text is never changed) with a pure, tested `decodeFrame`. Nothing calls it yet; the hero buttons come with the Shard Reader.
+- **Unchanged:** the skip link, cards (they still lift on hover until the card family is built), nav, and tabs.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `tsc -b`, `npm run build` | **Passed** |
+| `npm test` | **Passed**: 245 of 245. New: `decodeFrame` settles to the real text at t = 1, keeps the label's length at every t, is scrambled before the end, keeps spaces, and is deterministic. It was RED first (module missing) |
+| `npm run qa:cyberpunk` | **Passed**: 112 of 112. New in Task 5:<ul><li>controls carry the hook with no layers</li><li>controls: hover equals focus (yellow brackets and frame), and focus adds a solid ring</li><li>controls: the box never moves (Verify measured against its card), the frame insets 2 px on press, and there is no magnet</li><li>links: the underline thickens on hover and focus alike, with no brackets</li><li>links: one segment on press, gone after 400 ms</li><li>links: no segment under reduced motion or forced colors</li><li>the skip link's focused look is unchanged</li><li>Dive: brackets on focus and hover, no layers in the gate</li><li>Skip intro and Switch to Pixel get the control treatment</li></ul>The first version of these checks went RED before the build (2 passed, 6 failed). The existing dive checks still pass: the flight starts over the Dive button at 0 px scripted and 0.1 px with a real mouse (limit 4 px) |
+| `npm run build && npm run qa:csp` | **Passed**: 49 of 49 |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1` | **Passed**: 0 differences in all 4 states |
+| Pixel state fingerprint vs `qa-baselines/2026-11-29-pixel-states-before-phase4` | **Passed**: 0 differences in all 8 states (hover, focus, pressed; both motion modes) |
+
+### Not checked
+
+- `npm run qa:companion` (not run in Task 5).
+- Frame captures at 1280 and 390 for the UI Designer, and Clive watching it live.
+- The code review at the end (Code Reviewer).
+- Firefox and Safari, real phones, a screen reader.
+- The plain-link segment also runs on classless links that have no underline (the Skills matrix headers); those belong to the tabs family, which comes later.
