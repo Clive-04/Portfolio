@@ -4,6 +4,12 @@
 **Branch:** `feature/cyberpunk-interactions` (local), cut from `feature/cyberpunk-gate` at `822eb59`.
 **Inputs:** UI Designer and UX Architect subagent proposals (suggestions only, 2026-11-29); roadmap Phase 4 (AEGIS `Portfolio Cyberpunk Redesign Roadmap`); shell spec `2026-11-27-cyberpunk-shell-design.md` (D1–D13); gate spec `2026-11-28-cyberpunk-gate-design.md`; `docs/design/design-mode-ownership.md`.
 
+> **Re-scoped the same day (Clive, 2026-11-29).** Before approving this spec, Clive asked for Cyberpunk to be a unique, cinematic page, not Pixel's layout recolored. He chose the **"Shard Reader"** page direction, which gets its own spec. That direction gives Cyberpunk new structures (a docked reader rail, gig index rows with a projection viewport, a loadout schematic, logs), so this spec splits into two parts:
+> - **Phase 4a (built first, on today's page):** tokens; the bracket and acquire system; buttons (primary, secondary, light, ghost, and the project card's button, via shared layers); the **controls** family; text links; keyboard focus parity (I3); no hover lift (I6); magnetic pull (I4); press, pulse, and icon nudge; Dive brackets only (I11); the Pixel hover/focus fingerprint (I9). The `decode()` helper is built and unit-tested here, but the themed hero buttons and their decode (I5, I7) are built in the Shard Reader's new hero, so nothing is built twice.
+> - **Deferred to the Shard Reader work:** the **card**, **nav**, and **tabs** families. They will target the new rows, rail nodes, and loadout slots instead of today's grid cards, dot line, and Skills tabs. Portrait refraction (I8) also waits, since it goes on the card's new home in the rail.
+>
+> The original text below is kept as approved history. Where it conflicts with this note, this note wins.
+
 ## 1. Intent
 
 In Cyberpunk, interactions are improvised per component:
