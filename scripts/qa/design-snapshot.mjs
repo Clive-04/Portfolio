@@ -22,6 +22,8 @@
 // it records the computed style of the element, its ::before/::after and all its descendants (icons
 // move on hover) at rest, under a real mouse hover, with focus + focus-visible forced, and with
 // active forced. Each read waits for the subtree's animations to finish (700 ms at most).
+// Both run under reduced motion and no-preference (names end -reduce / -motion); on mobile the phone menu
+// is opened for a second pass over its links. A covered element gets forced :hover instead of the pointer.
 // compare-states exits non-zero when it finds any difference.
 //
 // Options: QA_URL (default http://localhost:5173/), QA_DESIGNS (default "pixel").
@@ -126,7 +128,8 @@ if (mode === 'compare-states') {
     }
     for (const key of now.keys()) if (!was.has(key)) diffs.push(`${key}: (missing) -> ${now.get(key)}`)
     if (diffs.length) failed = true
-    console.log(`${diffs.length ? 'Failed ' : 'Passed '} ${name}: ${Object.keys(before.elements).length} elements, ${was.size} values, ${diffs.length} differences`)
+    const c = after.counts ?? {}
+    console.log(`${diffs.length ? 'Failed ' : 'Passed '} ${name}: ${Object.keys(before.elements).length} entries, ${was.size} values, ${diffs.length} differences (after: ${c.forcedHover ?? '?'} forced hover, ${c.notRendered ?? '?'} not rendered, ${c.menu ?? 0} menu items)`)
     for (const d of diffs.slice(0, 40)) console.log(`    ${d}`)
     if (diffs.length > 40) console.log(`    … ${diffs.length - 40} more`)
   }
@@ -178,9 +181,10 @@ if (mode === 'states') {
       paths: els.map(pathOf),
       point(i) {
         const el = els[i]
-        el.scrollIntoView({ block: 'center', inline: 'center' })
-        const r = el.getBoundingClientRect()
-        if (r.width === 0 || r.height === 0) return { hidden: true }
+        el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+        const box = el.getBoundingClientRect()
+        if (box.width === 0 || box.height === 0) return { hidden: true }
+        const r = el.getClientRects()[0] || box
         const x = r.left + r.width / 2, y = r.top + r.height / 2
         const top = document.elementFromPoint(x, y)
         return { x, y, covered: !(top && (top === el || el.contains(top))) }
@@ -188,7 +192,10 @@ if (mode === 'states') {
       async read(i) {
         const el = els[i]
         getComputedStyle(el).opacity
-        const settle = Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished))
+        // Endless animations never finish: freeze them at their start so every read is the same.
+        const running = el.getAnimations({ subtree: true })
+        for (const an of running) if (an.effect.getComputedTiming().iterations === Infinity) { an.pause(); an.currentTime = 0 }
+        const settle = Promise.allSettled(running.filter((an) => an.effect.getComputedTiming().iterations !== Infinity).map((an) => an.finished))
         await Promise.race([settle, new Promise((r) => setTimeout(r, 700))])
         const out = {}
         for (const node of [el, ...el.querySelectorAll('*')]) {
@@ -215,56 +222,88 @@ if (mode === 'states') {
   const move = (x, y) => send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
 
   const index = []
+  // One pass over the page's interactive elements. `only` limits it to some paths; `suffix` tags the keys.
+  const pass = async (name, elements, methods, counts, { only = null, suffix = '' } = {}) => {
+    const count = await evaluate(SETUP)
+    const paths = await evaluate('window.__qa.paths')
+    for (let i = 0; i < count; i++) {
+      if (only && !only.has(paths[i])) continue
+      const key = paths[i] + suffix
+      await move(0, 0)
+      const p = await evaluate(`window.__qa.point(${i})`)
+      await pause(80)
+      const entry = { rest: await evaluate(`window.__qa.read(${i})`) }
+      if (p.hidden) {
+        for (const s of ['hover', 'focus', 'pressed']) entry[s] = 'not rendered'
+      } else {
+        if (p.covered) {
+          // The pointer would hit something else here, so force :hover instead.
+          await forceState(i, ['hover'])
+          await pause(60)
+          entry.hover = await evaluate(`window.__qa.read(${i})`)
+          await forceState(i, [])
+          methods[key] = 'forced'
+          counts.forcedHover += suffix ? 0 : 1
+        } else {
+          await move(p.x, p.y)
+          await pause(60)
+          entry.hover = await evaluate(`window.__qa.read(${i})`)
+          await move(0, 0)
+          await pause(60)
+          methods[key] = 'mouse'
+        }
+        await forceState(i, ['focus', 'focus-visible'])
+        await pause(60)
+        entry.focus = await evaluate(`window.__qa.read(${i})`)
+        await forceState(i, ['active'])
+        await pause(60)
+        entry.pressed = await evaluate(`window.__qa.read(${i})`)
+        await forceState(i, [])
+      }
+      elements[key] = entry
+    }
+    return { count, paths }
+  }
+
   for (const design of designs) {
     const themes = design === 'pixel' ? ['day', 'night'] : ['day']
     for (const theme of themes) {
       for (const vp of viewports) {
-        const name = design === 'pixel' ? `${design}-${theme}-${vp.name}` : `${design}-${vp.name}`
-        await send('Emulation.setDeviceMetricsOverride', { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: vp.mobile })
-        await send('Page.navigate', { url })
-        await pause(500)
-        await evaluate(`localStorage.clear(); sessionStorage.setItem('portfolio:gate-seen','1'); localStorage.setItem('portfolio:sound-prompt-dismissed','true'); localStorage.setItem('portfolio:color-theme','${theme}'); localStorage.setItem('portfolio:design','${design}')`)
-        await send('Page.navigate', { url })
-        await pause(2500)
-        await evaluate('document.fonts.ready.then(() => true)')
-        const loaded = await evaluate('document.documentElement.dataset.design')
-        if (loaded !== design) throw new Error(`${name}: page loaded as ${loaded}`)
-        const count = await evaluate(SETUP)
-        const paths = await evaluate('window.__qa.paths')
-        const elements = {}
-        let notRendered = 0
-        for (let i = 0; i < count; i++) {
-          await move(0, 0)
-          const p = await evaluate(`window.__qa.point(${i})`)
-          await pause(80)
-          const entry = { rest: await evaluate(`window.__qa.read(${i})`) }
-          if (p.hidden) {
-            for (const s of ['hover', 'focus', 'pressed']) entry[s] = 'not rendered'
-            notRendered++
-          } else {
-            if (p.covered) {
-              entry.hover = 'covered'
-              console.log(`  skipped hover: ${name} ${paths[i]} is covered at its center`)
-            } else {
-              await move(p.x, p.y)
-              await pause(60)
-              entry.hover = await evaluate(`window.__qa.read(${i})`)
-              await move(0, 0)
-              await pause(60)
+        for (const motion of ['reduce', 'motion']) {
+          const base = design === 'pixel' ? `${design}-${theme}-${vp.name}` : `${design}-${vp.name}`
+          const name = `${base}-${motion}`
+          await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion === 'reduce' ? 'reduce' : 'no-preference' }] })
+          await send('Emulation.setDeviceMetricsOverride', { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: vp.mobile })
+          await send('Page.navigate', { url })
+          await pause(500)
+          await evaluate(`localStorage.clear(); sessionStorage.setItem('portfolio:gate-seen','1'); localStorage.setItem('portfolio:sound-prompt-dismissed','true'); localStorage.setItem('portfolio:color-theme','${theme}'); localStorage.setItem('portfolio:design','${design}')`)
+          await send('Page.navigate', { url })
+          await pause(2500)
+          await evaluate('document.fonts.ready.then(() => true)')
+          const loaded = await evaluate('document.documentElement.dataset.design')
+          if (loaded !== design) throw new Error(`${name}: page loaded as ${loaded}`)
+          const elements = {}
+          const methods = {}
+          const counts = { forcedHover: 0, notRendered: 0, menu: 0 }
+          const { paths } = await pass(name, elements, methods, counts)
+          if (vp.mobile) {
+            // The phone menu keeps its links off-screen or covered until the toggle is pressed: record those with it open.
+            const hidden = new Set(paths.filter((p) => elements[p].hover === 'not rendered' || methods[p] === 'forced'))
+            const opened = await evaluate(`(() => { const t = document.querySelector('header button[aria-expanded]'); if (!t) return false; t.click(); return true })()`)
+            if (opened) {
+              await pause(700)
+              await pass(name, elements, methods, counts, { only: hidden, suffix: '#menu' })
+              counts.menu = hidden.size
+              await evaluate(`document.querySelector('header button[aria-expanded]').click()`)
+              await pause(300)
             }
-            await forceState(i, ['focus', 'focus-visible'])
-            await pause(60)
-            entry.focus = await evaluate(`window.__qa.read(${i})`)
-            await forceState(i, ['active'])
-            await pause(60)
-            entry.pressed = await evaluate(`window.__qa.read(${i})`)
-            await forceState(i, [])
           }
-          elements[paths[i]] = entry
+          // Blind spots: still unrendered after the menu pass (a base entry with a rendered #menu twin is covered).
+          counts.notRendered = Object.keys(elements).filter((k) => elements[k].hover === 'not rendered' && !(elements[k + '#menu'] && elements[k + '#menu'].hover !== 'not rendered')).length
+          writeFileSync(join(a, `${name}.states.json`), JSON.stringify({ name, elements, methods, counts }, null, 1))
+          index.push(name)
+          console.log(`Captured ${name}: ${Object.keys(elements).length} entries, ${counts.forcedHover} forced hover, ${counts.notRendered} not rendered, ${counts.menu} menu items re-read`)
         }
-        writeFileSync(join(a, `${name}.states.json`), JSON.stringify({ name, elements }, null, 1))
-        index.push(name)
-        console.log(`Captured ${name}: ${count} elements${notRendered ? `, ${notRendered} not rendered` : ''}`)
       }
     }
   }
