@@ -9,15 +9,15 @@ import { Gate } from './components/Gate/Gate'
 import { IdentityCard } from './components/IdentityCard/IdentityCard'
 import { Pending } from './components/Pending/Pending'
 import { PixelIcon } from './components/PixelIcon/PixelIcon'
-import type { PixelIconName } from './components/PixelIcon/bitmaps'
 import { ProjectCard } from './components/ProjectCard/ProjectCard'
 import { Section } from './components/Section/Section'
 import { SiteFooter } from './components/SiteFooter/SiteFooter'
 import { SiteHeader } from './components/SiteHeader/SiteHeader'
 import { SkillsMatrix } from './components/SkillsMatrix/SkillsMatrix'
 import { SoundPrompt } from './components/SoundPrompt/SoundPrompt'
-import { certifications, credlyProfile } from './content/certifications'
+import { credlyProfile } from './content/certifications'
 import { CYBER_PROFILE_TAG } from './content/cyberpunk'
+import { courseBadges, email, examCertifications, marqueeItems, stats } from './content/derived'
 import { profile } from './content/profile'
 import { projects } from './content/projects'
 import { skillGroups } from './content/skills'
@@ -27,28 +27,10 @@ import { useReveal } from './lib/useReveal'
 import { useSpotlight } from './lib/useSpotlight'
 import styles from './App.module.css'
 
-const published = certifications.filter((item) => item.published)
-const examCertifications = published.filter((item) => item.kind === 'certification')
-const courseBadges = published.filter((item) => item.kind === 'course-badge')
-
-// Counts shown in the About tiles come from the content files, so they stay accurate.
-const liveCount = projects.filter((project) => project.links.live).length
-const stats: { value: number; label: string; icon: PixelIconName }[] = [
-  { value: projects.length, label: projects.length === 1 ? 'Project' : 'Projects', icon: 'monitor' },
-  { value: published.length, label: published.length === 1 ? 'Credential' : 'Credentials', icon: 'emblem' },
-  { value: liveCount, label: liveCount === 1 ? 'Live app' : 'Live apps', icon: 'globe' },
-]
-
-// Assembled at render time so the full address is never a single string in the page source.
-const email = profile.email ? `${profile.email.user}@${profile.email.domain}` : undefined
-
 const { github, linkedin, resume } = profile.links
 
 // Pixel companion: where he may stand in Contact, best first (beside the Email button; else beside the last button).
 const contactAnchor = (place: string) => ({ 'data-companion-anchor': 'contact', 'data-companion-place': place, 'data-companion-act': '' })
-
-// The ticker shows each technology once, in the order the skills list them.
-const marqueeItems = [...new Set(skillGroups.flatMap((group) => group.skills.map((skill) => skill.name)))]
 
 export default function App() {
   useReveal()

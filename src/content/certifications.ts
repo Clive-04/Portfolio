@@ -1,4 +1,4 @@
-import type { Certification } from './types'
+import type { Certification } from './types.ts'
 
 /** Public Credly badge page; anyone can open it to verify the badge. */
 const credly = (badgeId: string) => `https://www.credly.com/badges/${badgeId}/public_url`

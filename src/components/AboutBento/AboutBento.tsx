@@ -1,26 +1,9 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import type { Profile } from '../../content/types'
+import { useManilaTime } from '../../lib/useManilaTime'
 import { PixelIcon } from '../PixelIcon/PixelIcon'
 import type { PixelIconName } from '../PixelIcon/bitmaps'
 import styles from './AboutBento.module.css'
-
-const manilaTime = new Intl.DateTimeFormat('en-US', {
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZone: 'Asia/Manila',
-})
-
-/** Live local time in Manila, refreshed every 30 seconds. */
-function useManilaTime() {
-  const [time, setTime] = useState('')
-  useEffect(() => {
-    const update = () => setTime(manilaTime.format(new Date()))
-    update()
-    const timer = window.setInterval(update, 30_000)
-    return () => window.clearInterval(timer)
-  }, [])
-  return time
-}
 
 /**
  * Pixel design: a generic symbol for each focus area in profile.ts (drawn for

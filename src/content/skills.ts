@@ -1,4 +1,4 @@
-import type { SkillGroup } from './types'
+import type { SkillGroup } from './types.ts'
 
 /**
  * Skills grouped by capability, each mapped to the projects whose

@@ -1,4 +1,4 @@
-import type { Project } from './types'
+import type { Project } from './types.ts'
 
 /**
  * Every claim here was checked against the project's repository

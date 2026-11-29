@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { CYBER_PROFILE_TAG, nodeCode } from '../../content/cyberpunk'
 import { sections, type SectionId } from '../../content/sections'
-import { currentNode, isAtTop, scrollProgress } from '../../lib/syncNodes'
+import { currentNode } from '../../lib/syncNodes'
+import { useSectionSync } from '../../lib/useSectionSync'
 import { usePreferences } from '../../lib/usePreferences'
 import { DisplayControls } from '../DisplayControls/DisplayControls'
 import { PixelIcon } from '../PixelIcon/PixelIcon'
@@ -14,6 +15,8 @@ function initials(name: string) {
   const parts = name.split(' ').filter((part) => !part.endsWith('.'))
   return `${parts[0]?.[0] ?? ''}${parts.at(-1)?.[0] ?? ''}`
 }
+
+const sectionIds = sections.map((section) => section.id)
 
 /** The last section is shown as a call-to-action button instead of a plain link. */
 const navLinks = sections.slice(0, -1)
@@ -43,9 +46,6 @@ export function SiteHeader({ name }: SiteHeaderProps) {
   const isCyberpunk = usePreferences().design === 'classic'
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [activeId, setActiveId] = useState<string | null>(null)
-  // Cyberpunk only reads this: no section is "current" while the reader is on the hero (spec D11).
-  const [atTop, setAtTop] = useState(true)
   const menuId = useId()
   const toggleRef = useRef<HTMLButtonElement>(null)
   const progressRef = useRef<HTMLSpanElement>(null)
@@ -63,48 +63,30 @@ export function SiteHeader({ name }: SiteHeaderProps) {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [menuOpen])
 
-  // Header elevation and the reading-progress line. The progress bar is
-  // updated directly (no React state) so scrolling never re-renders the page.
+  // Header elevation: a small flag that flips once, a few pixels down the page.
   useEffect(() => {
     let frame = 0
     function update() {
       frame = 0
-      const progress = scrollProgress(window.scrollY, document.documentElement.scrollHeight, window.innerHeight)
-      progressRef.current?.style.setProperty('--progress', String(progress))
       setScrolled(window.scrollY > 8)
-      const first = document.getElementById(sections[0].id)
-      setAtTop(first ? isAtTop(first.getBoundingClientRect().top, window.innerHeight) : true)
     }
     function onScroll() {
       if (!frame) frame = requestAnimationFrame(update)
     }
     update()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
     }
   }, [])
 
-  // Highlight the section currently in the middle of the screen.
-  useEffect(() => {
-    const targets = sections
-      .map((section) => document.getElementById(section.id))
-      .filter((element): element is HTMLElement => element !== null)
-    if (targets.length === 0 || !('IntersectionObserver' in window)) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActiveId(entry.target.id)
-        }
-      },
-      { rootMargin: '-45% 0px -50% 0px' },
-    )
-    targets.forEach((target) => observer.observe(target))
-    return () => observer.disconnect()
-  }, [])
+  // Reading-progress line and current section. The progress bar is updated
+  // directly (no React state) so scrolling never re-renders the page.
+  // Cyberpunk only reads `atTop`: no section is "current" while the reader is on the hero (spec D11).
+  const { activeId, atTop } = useSectionSync(sectionIds, (progress) => {
+    progressRef.current?.style.setProperty('--progress', String(progress))
+  })
 
   // Pixel keeps its existing behavior; Cyberpunk clears the current section on the hero (spec D11).
   const currentId = isCyberpunk ? currentNode(activeId, atTop) : activeId
