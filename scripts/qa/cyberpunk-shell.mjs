@@ -7,6 +7,8 @@
 //
 // Headless, so animation frames run whether or not any window is visible.
 import { launch, reporter, sleep } from './cdp.mjs'
+import { stats } from '../../src/content/derived.ts'
+import { profile } from '../../src/content/profile.ts'
 
 const URL = process.env.QA_URL ?? 'http://localhost:5173/'
 const b = await launch()
@@ -1377,6 +1379,16 @@ await open({ gate: true })
 g = await b.evaluate(`(() => { const n = ${GATE}.querySelector('[data-identity-name]'), cs = getComputedStyle(n); return { animation: cs.animationName, delay: cs.animationDelay } })()`)
 check('reduced motion: gate text shows instantly', g.animation === 'none', JSON.stringify(g))
 await b.media([])
+
+// ---------- Identity (#about) and Secure comms (#contact): Tasks 9 and 11 ----------
+await open()
+const identity = await b.evaluate(`(() => {
+  const s = document.getElementById('about'), paragraphs = [...s.querySelectorAll('p')].map((p) => p.textContent)
+  const chips = [...s.querySelectorAll('ul li')].map((li) => li.textContent)
+  return { paragraphs, chips, dd: [...s.querySelectorAll('dd')].map((d) => d.textContent) }
+})()`)
+check('identity: the About paragraphs and the focus chips show', profile.about.every((t) => identity.paragraphs.includes(t)) && profile.focus.every((c) => identity.chips.includes(c)), JSON.stringify({ n: identity.paragraphs.length, chips: identity.chips }))
+check('identity: no stat value in #about (stats live on the rail card only)', !identity.dd.some((d) => stats.some((x) => d === String(x.value))), JSON.stringify({ dd: identity.dd }))
 
 // ---------- Entry gate: the pre-paint cover can never trap the page ----------
 // theme-init.js still runs (it sets data-gate="pending"), but the app bundle is

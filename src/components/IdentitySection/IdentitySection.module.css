@@ -1,0 +1,68 @@
+/*
+ * Cyberpunk's Identity section (shard reader spec 7.1): a readable prose column in the shell's
+ * panel language (carbon panel, one-sided yellow keyline). Cyberpunk only, so no Pixel rules here.
+ */
+
+:global(html[data-design="classic"]) .column {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 44rem;
+  padding: var(--space-6) var(--space-6) var(--space-6) calc(var(--space-6) - var(--cp-keyline-width));
+  background: var(--cp-surface-panel);
+  border: 1px solid var(--cp-border-subtle);
+  border-left: var(--cp-keyline-width) solid var(--cp-keyline);
+}
+
+:global(html[data-design="classic"]) .prose {
+  margin: 0;
+  color: var(--cp-text-primary);
+  font-size: var(--text-lg);
+  line-height: 1.65;
+}
+
+:global(html[data-design="classic"]) .facts {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--cp-structure-dim);
+}
+
+:global(html[data-design="classic"]) .label {
+  margin: 0;
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .value {
+  margin: 0 0 var(--space-3);
+  color: var(--cp-text-primary);
+  font-weight: var(--weight-medium);
+}
+
+:global(html[data-design="classic"]) .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .chip {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--cp-data-dim);
+  background: var(--cp-data-soft);
+  color: var(--cp-text-primary);
+  font-family: var(--cp-font-data);
+  font-size: var(--text-sm);
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .column,
+  :global(html[data-design="classic"]) .chip {
+    border-color: CanvasText;
+  }
+}

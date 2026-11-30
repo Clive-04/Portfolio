@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
-import { AboutBento } from '../components/AboutBento/AboutBento'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
+import { IdentitySection } from '../components/IdentitySection/IdentitySection'
 import { ProjectCard } from '../components/ProjectCard/ProjectCard'
 import { ReaderHero } from '../components/ReaderHero/ReaderHero'
 import { ReaderRail } from '../components/ReaderRail/ReaderRail'
@@ -10,7 +10,7 @@ import { SiteFooter } from '../components/SiteFooter/SiteFooter'
 import { SkillsMatrix } from '../components/SkillsMatrix/SkillsMatrix'
 import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
 import { credlyProfile } from '../content/certifications'
-import { courseBadges, email, examCertifications, stats } from '../content/derived'
+import { courseBadges, email, examCertifications } from '../content/derived'
 import { profile } from '../content/profile'
 import { projects } from '../content/projects'
 import { skillGroups } from '../content/skills'
@@ -46,7 +46,7 @@ export function CyberpunkPage() {
         <ReaderHero />
 
         <Section id="about" index="01" title="About">
-          <AboutBento profile={profile} stats={stats} />
+          <IdentitySection profile={profile} />
         </Section>
 
         <Section
