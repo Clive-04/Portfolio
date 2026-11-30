@@ -37,7 +37,7 @@ export interface DiveOptions {
   /** The gate's photo. */
   portrait: HTMLImageElement
   /** The rail card's portrait box (`[data-dock-target] [data-identity-portrait]`), or null if there is none. */
-  heroPortrait: HTMLElement | null
+  dockPortrait: HTMLElement | null
   /** The gate's name block and the rail card's (both `[data-identity-name]`). */
   nameFrom: HTMLElement
   nameTo: HTMLElement | null
@@ -213,7 +213,7 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
 }
 
 async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<DiveResult> {
-  const { portrait, heroPortrait, nameFrom, nameTo, canDock, shard, reducedMotion, signal, close } = opts
+  const { portrait, dockPortrait, nameFrom, nameTo, canDock, shard, reducedMotion, signal, close } = opts
   const dialog = portrait.closest('dialog')
   const gatePortrait = portrait.closest<HTMLElement>('[data-identity-portrait]')
   if (!dialog || !gatePortrait) {
@@ -485,7 +485,7 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
   }
 
   // ---------- 5b. Below 64rem: release in place; the scroll position never changes ----------
-  if (!steps.includes('handoff') || !heroPortrait || !nameTo) {
+  if (!steps.includes('handoff') || !dockPortrait || !nameTo) {
     stage('release')
     void play(nameFrom, [{ opacity: 1 }, { opacity: 0 }], { duration: RELEASE_MS, delay: 300, easing: 'ease-in' }, signal)
     void play(gatePortrait, [{ opacity: 1 }, { opacity: 0 }], { duration: RELEASE_MS, delay: 300, easing: 'ease-in' }, signal)
@@ -504,10 +504,10 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
   // Handing off: the hero's portrait and lines wait hidden until the landing, so the gate's copies never sit on
   // top of them. (Mid-page, above, the page is revealed as it is.) Once the landing starts, the reconstruction
   // owns the lines' visibility, and the undo below must not fight it.
-  const heroLines = [...nameTo.children] as HTMLElement[]
+  const dockLines = [...nameTo.children] as HTMLElement[]
   let landed = false
-  setStyle(heroPortrait, 'opacity', '0')
-  for (const line of heroLines) {
+  setStyle(dockPortrait, 'opacity', '0')
+  for (const line of dockLines) {
     line.style.opacity = '0'
     undo.push(() => !landed && line.style.removeProperty('opacity'))
   }
@@ -530,17 +530,17 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
 
   const pairs: Array<{ from: HTMLElement; to: HTMLElement; text: boolean }> = []
   const gateName = nameFrom.firstElementChild as HTMLElement | null
-  const heroName = nameTo.firstElementChild as HTMLElement | null
-  if (gateName && heroName) pairs.push({ from: gateName, to: heroName, text: true })
+  const dockName = nameTo.firstElementChild as HTMLElement | null
+  if (gateName && dockName) pairs.push({ from: gateName, to: dockName, text: true })
   for (const part of ['role', 'status']) {
     const from = nameFrom.querySelector<HTMLElement>(`[data-identity-part="${part}"]`)
     const to = nameTo.querySelector<HTMLElement>(`[data-identity-part="${part}"]`)
     if (from && to) pairs.push({ from, to, text: part === 'role' })
   }
-  const heroFrame = rectOf(heroPortrait.getBoundingClientRect())
-  const heroPhoto = rectOf((heroPortrait.querySelector('img') ?? heroPortrait).getBoundingClientRect())
+  const dockFrame = rectOf(dockPortrait.getBoundingClientRect())
+  const dockPhoto = rectOf((dockPortrait.querySelector('img') ?? dockPortrait).getBoundingClientRect())
   const moves = [
-    { el: gatePortrait, delta: handoffDelta(frameRect, heroFrame, heroFrame.height / frameRect.height) },
+    { el: gatePortrait, delta: handoffDelta(frameRect, dockFrame, dockFrame.height / frameRect.height) },
     ...pairs.map(({ from, to, text }) => {
       const a = text ? textRect(from) : rectOf(from.getBoundingClientRect())
       const b = text ? textRect(to) : rectOf(to.getBoundingClientRect())
@@ -559,8 +559,8 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
   const tx = new Float32Array(n)
   const ty = new Float32Array(n)
   for (let i = 0; i < n; i++) {
-    tx[i] = heroPhoto.left + ((sx[i] - photoRect.left) / photoRect.width) * heroPhoto.width
-    ty[i] = heroPhoto.top + ((sy[i] - photoRect.top) / photoRect.height) * heroPhoto.height
+    tx[i] = dockPhoto.left + ((sx[i] - photoRect.left) / photoRect.width) * dockPhoto.width
+    ty[i] = dockPhoto.top + ((sy[i] - photoRect.top) / photoRect.height) * dockPhoto.height
   }
   await tween(HANDOFF_MS, signal, (t) => {
     const u = scatterT + (t * HANDOFF_MS) / 1000
@@ -577,16 +577,16 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
 
   // ---------- 7. Landing: the hero portrait scans in under the arriving points; the hero lines reconstruct ----------
   stage('landing')
-  heroPortrait.style.removeProperty('opacity')
-  void play(heroPortrait, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: SCAN_IN_MS, easing: 'ease-out' }, signal)
-  undo.push(() => heroPortrait.getAnimations().forEach((a) => a.cancel()))
+  dockPortrait.style.removeProperty('opacity')
+  void play(dockPortrait, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: SCAN_IN_MS, easing: 'ease-out' }, signal)
+  undo.push(() => dockPortrait.getAnimations().forEach((a) => a.cancel()))
   // The copies take over exactly where the gate lines landed; from here the reconstruction owns the hero lines.
   landed = true
-  for (const line of heroLines) line.style.removeProperty('opacity')
+  for (const line of dockLines) line.style.removeProperty('opacity')
   // Each gate line steps aside the moment its hero line's copies appear; the gate frame gives way to the hero portrait now.
   const gateFor = new Map(pairs.map(({ from, to }) => [to, from]))
   setStyle(gatePortrait, 'visibility', 'hidden')
-  const rebuilt = reconstruct(heroLines, {
+  const rebuilt = reconstruct(dockLines, {
     signal,
     stagger: 60,
     scramble: (el) => el.tagName !== 'DIV',

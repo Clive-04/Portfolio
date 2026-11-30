@@ -2,18 +2,15 @@ import type { CSSProperties } from 'react'
 import { AboutBento } from '../components/AboutBento/AboutBento'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
-import { IdentityCard } from '../components/IdentityCard/IdentityCard'
-import { KineticName } from '../components/KineticName/KineticName'
 import { ProjectCard } from '../components/ProjectCard/ProjectCard'
+import { ReaderHero } from '../components/ReaderHero/ReaderHero'
 import { ReaderRail } from '../components/ReaderRail/ReaderRail'
 import { Section } from '../components/Section/Section'
 import { SiteFooter } from '../components/SiteFooter/SiteFooter'
 import { SkillsMatrix } from '../components/SkillsMatrix/SkillsMatrix'
 import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
-import { TechMarquee } from '../components/TechMarquee/TechMarquee'
 import { credlyProfile } from '../content/certifications'
-import { CYBER_PROFILE_TAG } from '../content/cyberpunk'
-import { courseBadges, email, examCertifications, marqueeItems, stats } from '../content/derived'
+import { courseBadges, email, examCertifications, stats } from '../content/derived'
 import { profile } from '../content/profile'
 import { projects } from '../content/projects'
 import { skillGroups } from '../content/skills'
@@ -23,15 +20,16 @@ import { useSpotlight } from '../lib/useSpotlight'
 import styles from '../App.module.css'
 import page from './CyberpunkPage.module.css'
 import { contactAnchor, neighbour } from './shared'
-import { HeroActions, ResumeDownload } from './SharedParts'
+import { ResumeDownload } from './SharedParts'
 
 const { github, linkedin } = profile.links
 
 /**
  * The Cyberpunk design's page (stored as `classic`): the Shard Reader rail as
- * its banner, beside the sections. For now the sections are the ones both
- * designs shared, with the identity-card hero; the Shard Reader sections
- * replace them piece by piece, without touching PixelPage.
+ * its banner, beside the sections: the reader hero, then the sections both
+ * designs shared, which the Shard Reader sections replace piece by piece,
+ * without touching PixelPage. No tech marquee: the Skills section lists the
+ * same technologies.
  */
 export function CyberpunkPage() {
   // Per page, so a page mounted by a design switch observes its own reveal targets.
@@ -45,20 +43,7 @@ export function CyberpunkPage() {
 
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />
-        <section id="top" aria-labelledby="hero-heading" className={styles.hero}>
-          {/* The holographic identity card (the entry gate re-forms into it). */}
-          <div className={styles.cyberHero}>
-            <p className={styles.cyberTag} aria-hidden="true">
-              {CYBER_PROFILE_TAG}
-            </p>
-            <IdentityCard variant="hero" name={<KineticName id="hero-heading" name={profile.name} className={styles.heroTitle} />}>
-              <p className={styles.headline}>{profile.headline}</p>
-              <HeroActions />
-            </IdentityCard>
-          </div>
-        </section>
-
-        <TechMarquee items={marqueeItems} />
+        <ReaderHero />
 
         <Section id="about" index="01" title="About">
           <AboutBento profile={profile} stats={stats} />

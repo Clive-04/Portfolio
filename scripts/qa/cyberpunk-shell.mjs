@@ -128,10 +128,11 @@ for (const [from, to] of [['classic', 'Pixel'], ['pixel', 'Cyberpunk']]) {
     const button = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to ${to}')
     button.focus(); button.click()
     await new Promise((r) => setTimeout(r, 1200))
-    const inView = (el) => { const q = el.getBoundingClientRect(); return q.width + q.height > 0 && q.bottom > 0 && q.top < innerHeight && q.right > 0 && q.left < innerWidth }
+    // useReveal reveals once any part is 40 px into view (its rootMargin), so a sliver at the bottom edge may still wait.
+    const inView = (el, edge = 0) => { const q = el.getBoundingClientRect(); return q.width + q.height > 0 && q.bottom > 0 && q.top < innerHeight - edge && q.right > 0 && q.left < innerWidth }
     return {
       design: document.documentElement.dataset.design,
-      hidden: [...document.querySelectorAll('[data-reveal]:not([data-revealed])')].filter(inView).map((el) => el.className.split(' ')[0] || el.tagName),
+      hidden: [...document.querySelectorAll('[data-reveal]:not([data-revealed])')].filter((el) => inView(el, 40)).map((el) => el.className.split(' ')[0] || el.tagName),
       skillsInView: inView(document.getElementById('skills')),
       cpAttrs: [...document.querySelectorAll('*')].flatMap((el) => [...el.attributes].map((a) => a.name)).filter((n) => n.startsWith('data-cp-')).length,
       focus: document.activeElement === document.body ? 'body' : document.activeElement.textContent.trim().slice(0, 40),
@@ -573,6 +574,93 @@ const decodeOverlap = await b.evaluate(`(async () => {
   return out
 })()`)
 check('decode: overlapping runs leave the label visible, unchanged, with no copy left', decodeOverlap.opacity === '1' && decodeOverlap.inline === '' && decodeOverlap.text === 'Access completed gigs' && decodeOverlap.copies === 0, JSON.stringify(decodeOverlap))
+
+// ---------- The reader hero (interactions spec I5, I7; shard reader spec 7.4) ----------
+// The hero holds the h1, the tag, the headline, and two themed actions; no identity card and no tech marquee.
+await open()
+const HERO_ACTS = `[...document.querySelectorAll('main section#top a[data-cp-acquire="button"]')]`
+const hero = await b.evaluate(`(() => {
+  const top = document.querySelector('main section#top')
+  return {
+    h1: document.querySelectorAll('h1').length, heading: top?.querySelector('h1')?.id ?? null,
+    cards: document.querySelectorAll('main [data-identity-portrait], main [data-identity-name]').length,
+    marquee: document.querySelectorAll('main [data-companion-anchor="start"]').length,
+    actions: ${HERO_ACTS}.map((a) => ({ href: a.getAttribute('href'), label: a.querySelector('[data-hero-label]')?.textContent, plain: a.querySelector('[data-hero-plain]')?.textContent, shown: a.querySelector('[data-hero-plain]')?.checkVisibility() })),
+  }
+})()`)
+check(
+  'hero: one h1 in #top, no identity card or marquee in main, two themed actions with visible plain words',
+  hero.h1 === 1 && hero.heading === 'hero-heading' && hero.cards === 0 && hero.marquee === 0 &&
+    JSON.stringify(hero.actions.map((a) => [a.href, a.label])) === JSON.stringify([['#projects', 'Access completed gigs'], ['/Clive-Owen-Benito-Resume.pdf', 'Extract personnel shard']]) &&
+    hero.actions[0].plain === 'View projects' && hero.actions[1].plain === 'Download résumé (PDF)' && hero.actions.every((a) => a.shown),
+  JSON.stringify(hero),
+)
+// WCAG 2.5.3: the browser's own accessible name contains both visible texts (Chrome applies the
+// uppercase text-transform to names, and speech input matches regardless of case).
+await b.send('Accessibility.enable')
+const linkNames = (await b.send('Accessibility.getFullAXTree')).nodes.filter((n) => n.role?.value === 'link').map((n) => (n.name?.value ?? '').toLowerCase())
+await b.send('Accessibility.disable')
+const heroNames = hero.actions.map((a) => linkNames.find((n) => n.includes(a.label?.toLowerCase())) ?? null)
+check('hero: each accessible name contains its visible label and plain words', heroNames.every((n, i) => n && n.includes(hero.actions[i].label.toLowerCase()) && n.includes(hero.actions[i].plain.toLowerCase())), JSON.stringify(heroNames))
+
+// Decode (I5): on press, an aria-hidden copy scrambles over the label; the real text never changes; gone within 400 ms.
+const decodeState = (i) => `(() => {
+  const a = ${HERO_ACTS}[${i}], label = a.querySelector('[data-hero-label]'), copies = [...document.querySelectorAll('[data-decode]')]
+  return { label: label.textContent, opacity: getComputedStyle(label).opacity, inline: label.style.opacity, copies: copies.length, hidden: copies.every((c) => c.getAttribute('aria-hidden') === 'true'), copyText: copies[0]?.textContent ?? null }
+})()`
+const heroDecode = []
+for (let i = 0; i < 2; i++) {
+  p = await btnAt(i, HERO_ACTS)
+  await swallowClick()
+  await mouse('mousePressed', p.x, p.y)
+  await sleep(60)
+  const during = await b.evaluate(decodeState(i))
+  await mouse('mouseReleased', p.x, p.y)
+  await mouse('mouseMoved', ...AWAY)
+  await sleep(340)
+  const after = await b.evaluate(decodeState(i))
+  heroDecode.push({ during, after })
+}
+check(
+  'hero: press decodes an aria-hidden copy, the real label never changes, gone within 400 ms',
+  heroDecode.every(({ during, after }, i) => during.copies === 1 && during.hidden && during.copyText !== during.label && during.opacity === '0' && during.label === hero.actions[i].label && after.copies === 0 && after.opacity === '1' && after.inline === '' && after.label === hero.actions[i].label),
+  JSON.stringify(heroDecode),
+)
+// Enter decodes too (the keyboard press); the default navigation is held back for the check.
+await b.evaluate(`window.__hold = (e) => e.preventDefault(); window.addEventListener('click', window.__hold, true); ${HERO_ACTS}[0].focus()`)
+await b.key('Enter', 13)
+await sleep(60)
+const enterDecode = await b.evaluate(decodeState(0))
+await sleep(400)
+await b.evaluate(`window.removeEventListener('click', window.__hold, true); document.activeElement.blur()`)
+check('hero: Enter decodes the label too', enterDecode.copies === 1 && enterDecode.label === 'Access completed gigs', JSON.stringify(enterDecode))
+// Only the two hero actions decode: another button's press leaves no copy.
+const other = await b.evaluate(`${BTNS}.findIndex((el) => !el.closest('section#top'))`)
+p = await btnAt(other)
+await swallowClick()
+await mouse('mousePressed', p.x, p.y)
+await sleep(60)
+const otherCopies = await b.evaluate(`document.querySelectorAll('[data-decode]').length`)
+await mouse('mouseReleased', p.x, p.y)
+await mouse('mouseMoved', ...AWAY)
+check('hero: no other button decodes', other >= 0 && otherCopies === 0, JSON.stringify({ other: p.name, otherCopies }))
+// Reduced motion: no decode at all.
+await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+await open()
+p = await btnAt(0, HERO_ACTS)
+await swallowClick()
+await mouse('mousePressed', p.x, p.y)
+await sleep(60)
+const reducedDecode = await b.evaluate(decodeState(0))
+await mouse('mouseReleased', p.x, p.y)
+await mouse('mouseMoved', ...AWAY)
+await b.media([])
+check('reduced motion: no decode on the hero actions', reducedDecode.copies === 0 && reducedDecode.opacity === '1', JSON.stringify(reducedDecode))
+// At 390 the two hero actions share one width (UI Designer, approved for Task 8), inside the screen.
+await open({ width: 390, height: 844, mobile: true })
+const phoneActs = await b.evaluate(`${HERO_ACTS}.map((a) => { const q = a.getBoundingClientRect(); return { left: Math.round(q.left), right: Math.round(q.right), width: Math.round(q.width) } })`)
+check('hero: at 390 both actions share one width, inside the screen', phoneActs.length === 2 && phoneActs[0].width === phoneActs[1].width && phoneActs.every((r) => r.left >= 0 && r.right <= 390), JSON.stringify(phoneActs))
+await open()
 
 // The skip link is unchanged by Phase 4 (focused look recorded before Task 5).
 await b.key('Shift', 16)
@@ -1142,7 +1230,7 @@ check('Dive mid-arrival settles the text at once', g.stage === 'align' && g.copi
 // ---------- Gate refinement: final-review fixes ----------
 // The hero stays visible through a release (on the compact rail the gate always releases, SR9).
 await open({ gate: false, width: 900 })
-const heroY = await b.evaluate(`(() => { const c = document.querySelector('main [data-identity-portrait]').parentElement.getBoundingClientRect(); return Math.round(c.top + scrollY + c.height * 0.6) })()`)
+const heroY = await b.evaluate(`(() => { const c = document.getElementById('top').getBoundingClientRect(); return Math.round(c.top + scrollY + c.height * 0.6) })()`)
 await b.evaluate(`window.scrollTo({ top: ${heroY}, behavior: 'instant' }); sessionStorage.clear(); history.scrollRestoration = 'auto'`)
 await sleep(600)
 await b.send('Page.reload')
@@ -1151,10 +1239,10 @@ g = await b.evaluate(`(async () => {
   const d = ${GATE}
   if (!d) return { gate: false }
   const seen = []
-  new MutationObserver(() => { if (d.dataset.stage === 'release') seen.push({ portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('main [data-identity-name]').firstElementChild).opacity }) }).observe(d, { attributes: true, attributeFilter: ['data-stage'] });
+  new MutationObserver(() => { if (d.dataset.stage === 'release') seen.push({ portrait: getComputedStyle(document.querySelector('${DOCK} [data-identity-portrait]')).opacity, name: getComputedStyle(document.getElementById('hero-heading')).opacity }) }).observe(d, { attributes: true, attributeFilter: ['data-stage'] });
   ${gateButton('Dive into the net')}.click()
   await new Promise((r) => setTimeout(r, 4500))
-  const later = { portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity }
+  const later = { portrait: getComputedStyle(document.querySelector('${DOCK} [data-identity-portrait]')).opacity }
   return { gate: true, seen, later }
 })()`)
 check('mid-page release keeps a partly visible hero visible', g.gate && g.seen.length > 0 && g.seen.every((x) => x.portrait === '1' && x.name === '1'), JSON.stringify(g))

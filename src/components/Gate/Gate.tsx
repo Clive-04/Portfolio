@@ -142,7 +142,7 @@ export function Gate() {
     void runDive({
       portrait,
       // The rail card (its own attribute, so the gate dialog's copies never match).
-      heroPortrait: document.querySelector<HTMLElement>('[data-dock-target] [data-identity-portrait]'),
+      dockPortrait: document.querySelector<HTMLElement>('[data-dock-target] [data-identity-portrait]'),
       nameFrom,
       nameTo: document.querySelector<HTMLElement>('[data-dock-target] [data-identity-name]'),
       // The full rail (and its card) is there only from 64rem; below it the gate dissolves in place (SR9).
