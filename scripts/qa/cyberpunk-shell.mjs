@@ -299,6 +299,10 @@ const before = await b.evaluate(`document.querySelector('header nav [aria-curren
 await b.evaluate(`document.querySelector('footer a[href="#top"]').click(); new Promise((r) => { const t = Date.now(); (function wait() { if (scrollY < 2 || Date.now() - t > 4000) setTimeout(r, 600); else requestAnimationFrame(wait) })() })`)
 const after = await b.evaluate(`document.querySelector('header nav [aria-current]')?.getAttribute('href') ?? null`)
 check('pixel: aria-current unchanged after Back to top (existing behavior, D11)', before !== null && after !== null, JSON.stringify({ before, after }))
+// A first load at /#projects lands on that section in Pixel too (the page renders after the browser's own fragment scroll).
+await open({ design: 'pixel', hash: '#projects' })
+const pixelDeep = await b.evaluate(`({ design: document.documentElement.dataset.design, top: Math.round(document.getElementById('projects-heading').getBoundingClientRect().top), vh: innerHeight })`)
+check('pixel: a fresh load at /#projects puts the Projects heading near the top', pixelDeep.design === 'pixel' && pixelDeep.top >= 0 && pixelDeep.top < pixelDeep.vh / 2, JSON.stringify(pixelDeep))
 
 // ---------- Buttons: seat and lock (Phase 4a; interactions spec I1–I4, I6, §5.1) ----------
 // Real mouse input through CDP, so :hover and pointer events are the browser's own.

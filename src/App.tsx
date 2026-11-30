@@ -1,5 +1,6 @@
 import { Companion } from './components/Companion/Companion'
 import { Gate } from './components/Gate/Gate'
+import { useDeepLink } from './lib/deepLink'
 import { usePreferences } from './lib/usePreferences'
 import { CyberpunkPage } from './pages/CyberpunkPage'
 import { PixelPage } from './pages/PixelPage'
@@ -12,6 +13,7 @@ import { PixelPage } from './pages/PixelPage'
  */
 export default function App() {
   const isCyberpunk = usePreferences().design === 'classic'
+  useDeepLink()
 
   return (
     <>
