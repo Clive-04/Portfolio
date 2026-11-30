@@ -15,7 +15,8 @@
     "qa:companion": "node scripts/qa/companion-browser.mjs",
     "qa:snapshot": "node scripts/qa/design-snapshot.mjs",
     "qa:cyberpunk": "node scripts/qa/cyberpunk-shell.mjs",
-    "qa:csp": "node scripts/qa/csp-check.mjs"
+    "qa:csp": "node scripts/qa/csp-check.mjs",
+    "test:dist": "node scripts/qa/email-in-build.mjs"
   },
   "dependencies": {
     "@fontsource-variable/pixelify-sans": "5.3.0",

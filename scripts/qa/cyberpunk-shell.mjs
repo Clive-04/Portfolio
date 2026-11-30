@@ -23,6 +23,8 @@ async function open({ design = 'classic', width = 1280, height = 800, mobile = f
   await b.send('Page.navigate', { url: URL })
   await sleep(400)
   await b.evaluate(`localStorage.clear(); localStorage.setItem('portfolio:sound-prompt-dismissed','true'); localStorage.setItem('portfolio:color-theme','${theme}'); localStorage.setItem('portfolio:design','${design}'); sessionStorage.clear(); ${gate ? '' : "sessionStorage.setItem('portfolio:gate-seen','1');"} history.scrollRestoration = 'manual'`)
+  // A fragment-only navigation would not reload, so saved preferences would never apply: always load afresh.
+  if (hash) await b.send('Page.navigate', { url: 'about:blank' })
   await b.send('Page.navigate', { url: URL + hash })
   await sleep(1800)
 }
@@ -1385,10 +1387,10 @@ await open()
 const identity = await b.evaluate(`(() => {
   const s = document.getElementById('about'), paragraphs = [...s.querySelectorAll('p')].map((p) => p.textContent)
   const chips = [...s.querySelectorAll('ul li')].map((li) => li.textContent)
-  return { paragraphs, chips, dd: [...s.querySelectorAll('dd')].map((d) => d.textContent) }
+  return { paragraphs, chips, dd: [...document.querySelectorAll('#main dd')].filter((d) => !d.closest('#certifications')).map((d) => d.textContent) }
 })()`)
 check('identity: the About paragraphs and the focus chips show', profile.about.every((t) => identity.paragraphs.includes(t)) && profile.focus.every((c) => identity.chips.includes(c)), JSON.stringify({ n: identity.paragraphs.length, chips: identity.chips }))
-check('identity: no stat value in #about (stats live on the rail card only)', !identity.dd.some((d) => stats.some((x) => d === String(x.value))), JSON.stringify({ dd: identity.dd }))
+check('identity: no stat value in main outside Certifications (stats live on the rail card only)', !identity.dd.some((d) => stats.some((x) => d === String(x.value))), JSON.stringify({ dd: identity.dd }))
 
 await open()
 const comms = await b.evaluate(`(() => {
@@ -1397,13 +1399,24 @@ const comms = await b.evaluate(`(() => {
 })()`)
 await open({ design: 'pixel' })
 const pixelComms = await b.evaluate(`[...document.getElementById('contact').querySelectorAll('a')].map((a) => ({ text: a.textContent.replace(/\\s+/g, ' ').trim(), href: a.getAttribute('href') }))`)
-const hrefOf = (list, name) => list.find((l) => l.text.startsWith(name))?.href
+const hrefOf = (list, name) => list.find((l) => l.text.includes(name))?.href
 check(
   'comms: Email, LinkedIn and GitHub rows are real links with the same hrefs as Pixel',
   ['Email me', 'LinkedIn', 'GitHub'].every((n) => hrefOf(comms, n) && hrefOf(comms, n) === hrefOf(pixelComms, n)) && hrefOf(comms, 'Email me').startsWith('mailto:'),
   JSON.stringify({ comms, pixelComms }),
 )
-check('comms: a résumé row links the PDF', /\.pdf$/.test(hrefOf(comms, 'Download') ?? ''), JSON.stringify(comms))
+check('comms: a résumé row links the PDF', /\.pdf$/.test(hrefOf(comms, 'résumé') ?? ''), JSON.stringify(comms))
+await open()
+// Each row is one large link: a click at the row's far right lands on it, and every row is at least 44px tall.
+const rowHits = await b.evaluate(`(() => [...document.querySelectorAll('#contact li')].map((li) => {
+  const a = li.querySelector('a'); a.scrollIntoView({ block: 'center', behavior: 'instant' })
+  const r = a.getBoundingClientRect(), hit = document.elementFromPoint(r.right - 4, r.top + r.height / 2)
+  return { href: a.getAttribute('href'), fullWidth: Math.round(r.width) === Math.round(li.getBoundingClientRect().width), height: Math.round(r.height), hit: !!hit && (hit === a || a.contains(hit)) }
+}))()`)
+check('comms: every row is one link across the whole row, at least 44px tall, hit at its far right', rowHits.length === 4 && rowHits.every((x) => x.fullWidth && x.height >= 44 && x.hit), JSON.stringify(rowHits))
+await open({ width: 320, height: 700, mobile: true })
+const pad = await b.evaluate(`(() => { const s = getComputedStyle(document.querySelector('#about p:not([data-kicker])').parentElement); return { left: s.paddingLeft, right: s.paddingRight } })()`)
+check('identity: card side padding is 16px at 320px (14px left plus the 2px keyline)', pad.right === '16px' && pad.left === '14px', JSON.stringify(pad))
 
 // ---------- Entry gate: the pre-paint cover can never trap the page ----------
 // theme-init.js still runs (it sets data-gate="pending"), but the app bundle is

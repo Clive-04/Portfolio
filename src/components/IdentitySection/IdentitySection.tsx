@@ -15,6 +15,12 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
 
   return (
     <div className={styles.column}>
+      {/* A file opened read-only: a decorative header line and tag, static. */}
+      <p className={styles.fileBar} aria-hidden="true">
+        <span>FILE // identity.shard</span>
+        <span className={styles.readOnly}>READ-ONLY</span>
+      </p>
+
       {profile.about.map((paragraph, index) => (
         <p key={paragraph.slice(0, 24)} className={styles.prose} data-reveal style={step(index)}>
           {paragraph}

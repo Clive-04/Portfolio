@@ -10,7 +10,36 @@
   padding: var(--space-6) var(--space-6) var(--space-6) calc(var(--space-6) - var(--cp-keyline-width));
   background: var(--cp-surface-panel);
   border: 1px solid var(--cp-border-subtle);
+  border-top: 2px solid var(--cp-structure);
   border-left: var(--cp-keyline-width) solid var(--cp-keyline);
+}
+
+/* The opened file's header line: the path on the left, a READ-ONLY tag on the right. */
+:global(html[data-design="classic"]) .fileBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--cp-structure-dim);
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .readOnly {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--cp-data-dim);
+  color: var(--cp-data);
+}
+
+/* Tighter on a phone: 16px of side padding. */
+@media (max-width: 30rem) {
+  :global(html[data-design="classic"]) .column {
+    padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) - var(--cp-keyline-width));
+  }
 }
 
 :global(html[data-design="classic"]) .prose {
@@ -62,7 +91,8 @@
 
 @media (forced-colors: active) {
   :global(html[data-design="classic"]) .column,
-  :global(html[data-design="classic"]) .chip {
+  :global(html[data-design="classic"]) .chip,
+  :global(html[data-design="classic"]) .readOnly {
     border-color: CanvasText;
   }
 }
