@@ -122,7 +122,7 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
       <div ref={nameRef} className={styles.nameBlock} data-identity-name>
         {name}
         <p id={roleId} className={styles.role} data-identity-part="role">
-          {profile.title}
+          {variant === 'rail' ? keepHyphenated(profile.title) : profile.title}
         </p>
         <p className={styles.status} data-identity-part="status">
           <span className={styles.statusDot} aria-hidden="true" />
@@ -133,6 +133,19 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
       {/* Outside the name block: the dive treats every child of it as a line. */}
       {variant === 'rail' && <RailFacts />}
     </div>
+  )
+}
+
+/** Keeps each hyphenated word on one line (the narrow rail would break "front-end" at its hyphen). */
+function keepHyphenated(text: string) {
+  return text.split(/(\S*-\S*)/).map((part, index) =>
+    index % 2 ? (
+      <span key={index} className={styles.nowrap}>
+        {part}
+      </span>
+    ) : (
+      part
+    ),
   )
 }
 

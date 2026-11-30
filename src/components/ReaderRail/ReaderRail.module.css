@@ -94,6 +94,8 @@
   letter-spacing: var(--tracking-display);
   line-height: 1.1;
   color: var(--cp-text-primary);
+  /* No lone surname when the compact rail wraps it. */
+  text-wrap: balance;
 }
 
 /* ---------- The panel: opens in the page flow on short screens, as a drop-down under the sticky strip ---------- */

@@ -631,11 +631,49 @@ for (const width of [1280, 900]) {
       port: port?.dataset.state ?? null, portShown: !!port && port.checkVisibility(), shard: !!port?.querySelector('[data-shard-core]'),
       tilt: tilt ? tilt.style.getPropertyValue('--tilt-x') + tilt.style.getPropertyValue('--tilt-y') : null,
       overflow: rail.scrollWidth - rail.clientWidth,
+      // The seated shard lies inside the card's box with 8 px to spare (so well inside the rail, never at its edge).
+      shardIn: (() => { const sh = port?.querySelector('[data-shard-core]')?.closest('[aria-hidden]')?.getBoundingClientRect(), c = card?.getBoundingClientRect(); return !!sh && !!c && sh.left >= c.left + 8 && sh.right <= c.right && sh.width > 0 })(),
+      ...(() => {
+        // Lines of a text element: the words grouped by the top of their boxes.
+        const lineWords = (el) => {
+          const lines = new Map(), text = el.textContent, range = document.createRange()
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+          for (let node; (node = walker.nextNode()); ) for (const m of node.data.matchAll(/\\S+/g)) {
+            range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length)
+            const top = Math.round(range.getBoundingClientRect().top)
+            lines.set(top, [...(lines.get(top) ?? []), m[0]])
+          }
+          return [...lines.values()].map((w) => w.join(' '))
+        }
+        // A hyphenated word broken at its hyphen spans two lines: its boxes have two tops.
+        const oneLine = (el, word) => {
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange()
+          for (let node; (node = walker.nextNode()); ) {
+            const at = node.data.toLowerCase().indexOf(word)
+            if (at < 0) continue
+            range.setStart(node, at); range.setEnd(node, at + word.length)
+            return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size === 1
+          }
+          return false
+        }
+        const name = block?.firstElementChild, role = block?.querySelector('[data-identity-part="role"]'), status = block?.querySelector('[data-identity-part="status"]')
+        const dot = status?.querySelector('span')?.getBoundingClientRect(), st = status?.getBoundingClientRect()
+        return {
+          nameLines: name ? lineWords(name) : null, roleLines: role ? lineWords(role) : null, frontEnd: !!role && oneLine(role, 'front-end'), statusLines: status ? lineWords(status) : null,
+          dotInLine: !!dot && !!st && dot.top >= st.top && dot.bottom <= st.bottom && Math.abs((dot.top + dot.bottom) / 2 - (st.top + st.bottom) / 2) <= 2,
+        }
+      })(),
     }
   })()`)
   check(`rail card at rest (${width}px): in the rail, three name lines, facts outside them`, rc.count === 1 && rc.inRail && rc.shown && rc.lines?.join() === 'name,role,status' && rc.facts && /Manila/.test(rc.factText) && /Projects?/.test(rc.factText), JSON.stringify(rc))
   check(`rail card port (${width}px): static, shard seated, no gate hooks, no tilt`, rc.port === 'locked' && rc.portShown && rc.shard && rc.gateHooks?.length === 0 && rc.tilt === '', JSON.stringify(rc))
   check(`rail card fits the rail (${width}px): no sideways scroll`, rc.overflow <= 0, JSON.stringify({ overflow: rc.overflow }))
+  check(`rail card seated shard lies inside the rail (${width}px)`, rc.shardIn, JSON.stringify({ shardIn: rc.shardIn }))
+  check(
+    `rail card text wraps cleanly (${width}px): no lone name word, FRONT-END on one line, status on one line with its dot`,
+    rc.nameLines?.length > 0 && (rc.nameLines.length === 1 || rc.nameLines.every((l) => l.includes(' '))) && rc.frontEnd && rc.statusLines?.length === 1 && rc.dotInLine,
+    JSON.stringify({ name: rc.nameLines, role: rc.roleLines, frontEnd: rc.frontEnd, status: rc.statusLines, dot: rc.dotInLine }),
+  )
 }
 
 // ---------- Entry gate (Phase 3) ----------

@@ -33,11 +33,44 @@
 }
 
 .card[data-variant="rail"] .portrait {
-  margin-inline: 68px 12px;
+  margin-inline: 84px 8px;
 }
 
 .card[data-variant="rail"] .photo {
-  height: 128px;
+  height: 120px;
+}
+
+/* The rail's port a little larger, so the seated shard's cap, stripe, and light read at 1x. */
+.card[data-variant="rail"] .sidePort {
+  scale: 1.15;
+}
+
+/* The rail it is screwed to stays dim, so its glow never washes over the shard. */
+.card[data-variant="rail"] .sidePort .portMount {
+  border-right-color: var(--cp-data-dim);
+  box-shadow: none;
+}
+
+.card[data-variant="rail"] .role {
+  text-wrap: balance;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* The status pill stays one line, its dot beside the words. */
+.card[data-variant="rail"] .status {
+  white-space: nowrap;
+}
+
+/* The compact rail (56–64rem) is 13rem wide: the pill tightens to fit. */
+@media (max-width: 63.99rem) {
+  .card[data-variant="rail"] .status {
+    padding-inline: var(--space-2);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
 }
 
 /* Three layers so tilt (pointer) and swing (arrival) never fight over `transform`. */
