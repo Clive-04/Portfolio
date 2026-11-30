@@ -69,15 +69,19 @@ html[data-design="classic"] a:not([class]):focus-visible {
   }
 }
 
-/* The status strip scrolls away, so section jumps need only a small margin (not the old sticky header's height). */
+/* The reader rail sits beside the content, so section jumps need only a small margin (spec 5.3). */
+html[data-design="classic"] {
+  --cp-strip-height: 3.5rem;
+}
+
 html[data-design="classic"] [id] {
   scroll-margin-top: var(--space-4);
 }
 
-/* Phones and touch screens keep the strip pinned (SiteHeader.module.css), so jumps clear its height there. */
-@media (max-width: 55.99rem), (pointer: coarse) {
+/* Below 56rem the strip is pinned on top (ReaderRail.module.css), so jumps clear its height; on short screens it scrolls away. */
+@media (max-width: 55.99rem) and (min-height: 30.01rem) {
   html[data-design="classic"] [id] {
-    scroll-margin-top: calc(var(--header-height) + var(--space-4));
+    scroll-margin-top: calc(var(--cp-strip-height) + var(--space-4));
   }
 }
 

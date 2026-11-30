@@ -1,0 +1,29 @@
+/*
+ * The Shard Reader grid (spec 2026-11-29-cyberpunk-shard-reader-design.md, 5.3): the rail
+ * column beside the page from 56rem (13rem compact, 18rem from 64rem). Below 56rem the
+ * rail is a strip above one column, so no grid is needed. Nothing here clips or scrolls,
+ * so the rail can stay sticky.
+ */
+
+@media (min-width: 56rem) {
+  :global(html[data-design="classic"]) .reader {
+    --cp-rail-width: 13rem;
+    display: grid;
+    grid-template-columns: var(--cp-rail-width) minmax(0, 1fr);
+  }
+
+  :global(html[data-design="classic"]) .reader > header {
+    grid-row: 1 / span 2;
+  }
+
+  :global(html[data-design="classic"]) .reader > main,
+  :global(html[data-design="classic"]) .reader > footer {
+    grid-column: 2;
+  }
+}
+
+@media (min-width: 64rem) {
+  :global(html[data-design="classic"]) .reader {
+    --cp-rail-width: 18rem;
+  }
+}

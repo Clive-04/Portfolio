@@ -1,5 +1,5 @@
 // Browser checks for the Cyberpunk shell (design stored as `classic`):
-// the dot line, phone menu, themed headings and chips, and that Pixel is untouched.
+// the reader rail and its phone strip, themed headings and chips, and that Pixel is untouched.
 // Spec: docs/superpowers/specs/2026-11-27-cyberpunk-shell-design.md
 //
 //   npm run dev               (in one terminal)
@@ -24,18 +24,24 @@ async function open({ design = 'classic', width = 1280, height = 800, mobile = f
   await b.send('Page.navigate', { url: URL + hash })
   await sleep(1800)
 }
-const rail = `document.querySelector('[data-sync-rail]')`
+// The Shard Reader rail (spec 2026-11-29-cyberpunk-shard-reader-design.md, 5.3): the banner holds the
+// Sections nav, replacing the old header nav and the right-edge dot line; below 56rem it is a strip with a "Nodes" menu.
+const rail = `document.querySelector('header nav[aria-label="Sections"]')`
 const state = `(() => { const r = ${rail}; return r ? { current: r.querySelector('[aria-current]')?.dataset.node ?? null, states: [...r.querySelectorAll('a')].map((a) => a.dataset.state).join(',') } : null })()`
 const exposedNavs = `[...document.querySelectorAll('nav')].filter((n) => !n.closest('dialog') && getComputedStyle(n).display !== 'none').map((n) => n.getAttribute('aria-label'))`
 const scrollToId = (id) => b.evaluate(`document.getElementById('${id}').scrollIntoView({ behavior: 'instant' }); new Promise((r) => setTimeout(r, 900))`)
+const toggle = `document.querySelector('header button[aria-controls]')`
 
 await b.media([])
 
-// ---------- Desktop: dot line ----------
+// ---------- Desktop: the reader rail ----------
 await open()
+const landmarks = await b.evaluate(`({ headers: [...document.querySelectorAll('header')].filter((h) => !h.closest('article, aside, main, nav, section, dialog')).length, navs: document.querySelectorAll('nav[aria-label="Sections"]').length, h1: document.querySelectorAll('h1').length })`)
+check('reader: one banner, one Sections nav, one h1', landmarks.headers === 1 && landmarks.navs === 1 && landmarks.h1 === 1, JSON.stringify(landmarks))
 let navs = await b.evaluate(exposedNavs)
 check('rail: one nav exposed per breakpoint (desktop)', navs.length === 1 && navs[0] === 'Sections', navs.join(', '))
-const names = await b.evaluate(`[...${rail}.querySelectorAll('a')].map((a) => a.textContent.replace(/\\s+/g, ' ').trim())`)
+// The accessible name: the text without the decorative (aria-hidden) node code.
+const names = await b.evaluate(`[...${rail}.querySelectorAll('a')].map((a) => { const c = a.cloneNode(true); c.querySelectorAll('[aria-hidden]').forEach((x) => x.remove()); return c.textContent.replace(/\\s+/g, ' ').trim() })`)
 check(
   'rail: six nodes with accessible names',
   JSON.stringify(names) ===
@@ -52,68 +58,41 @@ await b.evaluate(`document.querySelector('footer a[href="#top"]').click(); new P
 s = await b.evaluate(state)
 check('rail: Back to top clears the current node', s.current === null, JSON.stringify(s))
 
-// Keyboard: Tab from "Switch to Pixel" reaches the first dot; five more reach the last.
-await b.evaluate(`window.scrollTo({ top: 0, behavior: 'instant' }); [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to Pixel').focus()`)
-const label = `new Promise((r) => setTimeout(() => { const a = document.activeElement, h = a.querySelector('[data-holo]'); const q = h?.getBoundingClientRect(); r({ node: a.dataset?.node, opacity: h && getComputedStyle(h).opacity, inside: !!q && q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight, ring: getComputedStyle(a).outlineStyle + ' ' + getComputedStyle(a).outlineColor }) }, 350))`
+// Sticky, not fixed: it stays in view without covering content, so nothing above it may clip or scroll.
+const stuck = await b.evaluate(`window.scrollTo({ top: 2000, behavior: 'instant' }); new Promise((r) => setTimeout(() => { const q = document.querySelector('header').getBoundingClientRect(); r({ y: Math.round(scrollY), top: Math.round(q.top), height: Math.round(q.height), vh: innerHeight, sync: document.querySelector('header [data-sync]')?.textContent }) }, 300))`)
+check('rail: stays at the top after scrolling 2000 px, full height, sync readout moves', stuck.y === 2000 && stuck.top === 0 && stuck.height === stuck.vh && /^SYNC [1-9]\d?%$/.test(stuck.sync ?? ''), JSON.stringify(stuck))
+const guard = await b.evaluate(`(() => { const bad = []; for (let el = document.querySelector('header').parentElement; el; el = el.parentElement) { const s = getComputedStyle(el); for (const o of [s.overflowX, s.overflowY]) if (o !== 'visible' && o !== 'clip') bad.push(el.tagName + (el.id ? '#' + el.id : '') + ' ' + o) } return bad })()`)
+check('rail: every ancestor has overflow visible or clip (sticky guard)', guard.length === 0, guard.join(', ') || 'all visible or clip')
+
+// Keyboard: Tab from the Email action reaches the first node; five more reach the last.
+await b.evaluate(`window.scrollTo({ top: 0, behavior: 'instant' }); document.querySelector('header a[href^="mailto:"]').focus()`)
+const focusedNode = `new Promise((r) => setTimeout(() => { const a = document.activeElement; r({ node: a.dataset?.node, ring: getComputedStyle(a).outlineStyle + ' ' + getComputedStyle(a).outlineColor }) }, 350))`
 await b.key('Tab', 9)
-const first = await b.evaluate(label)
+const first = await b.evaluate(focusedNode)
 for (let i = 0; i < 5; i++) await b.key('Tab', 9)
-const last = await b.evaluate(label)
+const last = await b.evaluate(focusedNode)
 check(
-  'focused labels stay in viewport',
-  first.node === 'about' && last.node === 'contact' && [first, last].every((x) => x.opacity === '1' && x.inside && x.ring === 'solid rgb(0, 240, 255)'),
+  'rail: Tab from Email walks the six nodes with a cyan ring',
+  first.node === 'about' && last.node === 'contact' && [first, last].every((x) => x.ring === 'solid rgb(0, 240, 255)'),
   JSON.stringify({ first, last }),
 )
 
-// The fixed dot line must never sit over page content (spec 5.3), including at mid widths.
-for (const width of [1024, 1280]) {
+// Breakpoints (spec 5.3): an 18rem rail from 64rem, a compact 13rem rail from 56rem; it never covers content.
+for (const [width, rem] of [[1280, 18], [1024, 18], [900, 13]]) {
   await open({ width, height: 800 })
-  const gap = await b.evaluate(`(() => {
-    const railLeft = ${rail}.querySelector('ol').getBoundingClientRect().left
-    const contentRight = Math.max(...[...document.querySelectorAll('main section > div, header > div')].map((e) => e.getBoundingClientRect().right - parseFloat(getComputedStyle(e).paddingRight)))
-    return Math.round(railLeft - contentRight)
-  })()`)
-  check(`rail: never overlaps content at ${width}px`, gap >= 4, `gap ${gap}px`)
+  const g = await b.evaluate(`(() => { const h = document.querySelector('header').getBoundingClientRect(), m = document.getElementById('main').getBoundingClientRect(); return { rail: Math.round(h.width), railRight: Math.round(h.right), mainLeft: Math.round(m.left), toggle: getComputedStyle(${toggle}).display } })()`)
+  check(`rail: a ${rem}rem column beside the content at ${width}px`, g.rail === rem * 16 && g.railRight <= g.mainLeft && g.toggle === 'none', JSON.stringify(g))
 }
 
-// Wide touch screens (tablets in landscape, touch laptops) have no dot line, so they need the menu.
+// Wide touch screens (tablets in landscape, touch laptops) use the same rail; no menu is needed.
 await b.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
 await open({ width: 1024, height: 768 })
-const touch = await b.evaluate(`({ navs: ${exposedNavs}, menuShown: getComputedStyle(document.querySelector('header button[aria-expanded]')).display !== 'none', coarse: matchMedia('(pointer: coarse)').matches })`)
-check('touch 1024px: the menu replaces the dot line', touch.coarse && touch.menuShown && touch.navs.length === 1 && touch.navs[0] === 'Main', JSON.stringify(touch))
-const touchMenu = await b.evaluate(`(async () => {
-  const btn = document.querySelector('header button[aria-expanded]')
-  btn.click(); await new Promise((r) => setTimeout(r, 500))
-  const row = document.querySelector('header nav a[href="#projects"]')
-  const q = row.getBoundingClientRect()
-  const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)
-  return { expanded: btn.getAttribute('aria-expanded'), rowVisible: getComputedStyle(row).visibility === 'visible' && q.height > 0, clickable: row.contains(hit) }
+const touch = await b.evaluate(`(() => {
+  const a = ${rail}.querySelector('a[href="#projects"]'), q = a.getBoundingClientRect()
+  return { navs: ${exposedNavs}, toggle: getComputedStyle(${toggle}).display, coarse: matchMedia('(pointer: coarse)').matches, clickable: a.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)) }
 })()`)
-check('touch 1024px: the menu opens with clickable node rows', touchMenu.expanded === 'true' && touchMenu.rowVisible && touchMenu.clickable, JSON.stringify(touchMenu))
+check('touch 1024px: the rail nodes are shown and clickable, no menu button', touch.coarse && touch.toggle === 'none' && touch.navs.length === 1 && touch.navs[0] === 'Sections' && touch.clickable, JSON.stringify(touch))
 await b.send('Emulation.setTouchEmulationEnabled', { enabled: false })
-
-// The narrowest width with a dot line, and where the current node's label stays on screen.
-for (const width of [896]) {
-  await open({ width, height: 800 })
-  const gap = await b.evaluate(`(() => {
-    const railLeft = ${rail}.querySelector('ol').getBoundingClientRect().left
-    const contentRight = Math.max(...[...document.querySelectorAll('main section > div, header > div')].map((e) => e.getBoundingClientRect().right - parseFloat(getComputedStyle(e).paddingRight)))
-    return Math.round(railLeft - contentRight)
-  })()`)
-  check(`rail: never overlaps content at ${width}px`, gap >= 4, `gap ${gap}px`)
-}
-for (const width of [1440, 1680]) {
-  await open({ width, height: 900 })
-  await scrollToId('skills')
-  const lbl = await b.evaluate(`(() => {
-    const h = ${rail}.querySelector('[aria-current] [data-holo]')
-    const shown = getComputedStyle(h).opacity === '1'
-    const left = h.getBoundingClientRect().left
-    const contentRight = Math.max(...[...document.querySelectorAll('main section > div')].map((e) => e.getBoundingClientRect().right - parseFloat(getComputedStyle(e).paddingRight)))
-    return { shown, clear: Math.round(left - contentRight) }
-  })()`)
-  check(`current label never covers content at ${width}px`, !lbl.shown || lbl.clear >= 4, JSON.stringify(lbl))
-}
 
 // The footer is a dark panel too: its focus ring stays cyan, and its link is not yellow.
 await open()
@@ -174,24 +153,20 @@ check('chips: themed + plain', chip === 'Contract closed · Completed', chip)
 // ---------- Reduced motion and forced colors ----------
 await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
 await open()
-await b.evaluate(`[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to Pixel').focus()`)
-await b.key('Tab', 9)
-// A transition always reports its start value in the frame it begins, so read after 30 ms:
-// reduced motion is fully shown by then (normal motion is still mid-fade at about 0.56).
-const instant = await b.evaluate(`new Promise((r) => setTimeout(() => { const h = document.activeElement.querySelector('[data-holo]'); r({ opacity: getComputedStyle(h).opacity, duration: getComputedStyle(h).transitionDuration }) }, 30))`)
-check('reduced motion: label shows instantly', instant.opacity === '1' && parseFloat(instant.duration) < 0.001, JSON.stringify(instant))
+const scrollBehavior = await b.evaluate(`getComputedStyle(document.documentElement).scrollBehavior`)
+check('reduced motion: smooth scrolling is off', scrollBehavior === 'auto', scrollBehavior)
 await b.media([{ name: 'forced-colors', value: 'active' }])
 await open()
-await b.evaluate(`[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Switch to Pixel').focus()`)
+await b.evaluate(`document.querySelector('header a[href^="mailto:"]').focus()`)
 await b.key('Tab', 9)
-const forced = await b.evaluate(`new Promise((r) => setTimeout(() => { const a = document.activeElement, d = a.querySelector('[class*=dot]'); r({ dotBorder: getComputedStyle(d).borderTopStyle, outline: getComputedStyle(a).outlineStyle }) }, 350))`)
-check('forced colors: dots and focus visible', forced.dotBorder === 'solid' && forced.outline === 'solid', JSON.stringify(forced))
+const forced = await b.evaluate(`new Promise((r) => setTimeout(() => { const a = document.activeElement; r({ node: a.dataset?.node, outline: getComputedStyle(a).outlineStyle }) }, 350))`)
+check('forced colors: rail node focus visible', forced.node === 'about' && forced.outline === 'solid', JSON.stringify(forced))
 await b.media([])
 
 // ---------- Phones ----------
 await open({ width: 390, height: 844, mobile: true })
 navs = await b.evaluate(exposedNavs)
-check('rail: one nav exposed per breakpoint (phone)', navs.length === 1 && navs[0] === 'Main', navs.join(', '))
+check('rail: one nav exposed per breakpoint (phone)', navs.length === 1 && navs[0] === 'Sections', navs.join(', '))
 await scrollToId('skills')
 const phone = await b.evaluate(`(async () => {
   const btn = document.querySelector('header button[aria-expanded]')
@@ -228,6 +203,40 @@ for (const open320 of [false, true]) {
   if (open320) await b.evaluate(`document.querySelector('header button[aria-expanded]').click(); new Promise((r) => setTimeout(r, 400))`)
   const over = await b.evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
   check(`cyber 320px: no horizontal overflow (menu ${open320 ? 'open' : 'closed'})`, over <= 0, `${over}px`)
+}
+
+// The strip (spec 5.3): the Nodes menu by keyboard, deep links clear the strip, no sideways scroll at 400% zoom.
+await open({ width: 390, height: 844, mobile: true })
+const menuState = `(() => { const btn = ${toggle}; return { name: btn.textContent.trim(), expanded: btn.getAttribute('aria-expanded'), shown: document.getElementById(btn.getAttribute('aria-controls')).checkVisibility(), focus: document.activeElement === btn, inMenu: document.getElementById(btn.getAttribute('aria-controls')).contains(document.activeElement), sticky: getComputedStyle(document.querySelector('header')).position } })()`
+await b.evaluate(`${toggle}.focus()`)
+const menuBefore = await b.evaluate(menuState)
+await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' })
+await b.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 })
+await sleep(400)
+const menuOpened = await b.evaluate(menuState)
+await b.key('Tab', 9)
+const menuTab = await b.evaluate(menuState)
+await b.key('Escape', 27)
+await sleep(400)
+const menuClosed = await b.evaluate(menuState)
+check(
+  'strip: the Nodes menu opens by keyboard, Esc closes it and returns focus',
+  menuBefore.name === 'Nodes' && menuBefore.sticky === 'sticky' && menuBefore.expanded === 'false' && !menuBefore.shown &&
+    menuOpened.expanded === 'true' && menuOpened.shown && menuTab.inMenu &&
+    menuClosed.expanded === 'false' && !menuClosed.shown && menuClosed.focus,
+  JSON.stringify({ menuBefore, menuOpened, menuTab: menuTab.inMenu, menuClosed }),
+)
+await open({ width: 390, height: 844, mobile: true, hash: '#projects' })
+const deepStrip = await b.evaluate(`(() => { const h = document.getElementById('projects-heading').getBoundingClientRect(), q = document.querySelector('header').getBoundingClientRect(); return { sectionTop: Math.round(document.getElementById('projects').getBoundingClientRect().top), headingTop: Math.round(h.top), stripTop: Math.round(q.top), stripBottom: Math.round(q.bottom) } })()`)
+// The section lands one small margin below the strip, so its heading (after the section's padding) is never under it.
+check('strip: the #projects deep link puts its heading below the strip', deepStrip.stripTop === 0 && deepStrip.headingTop >= deepStrip.stripBottom && deepStrip.sectionTop >= deepStrip.stripBottom - 1 && deepStrip.sectionTop <= deepStrip.stripBottom + 40, JSON.stringify(deepStrip))
+await open({ width: 390, height: 460, mobile: true })
+const shortStrip = await b.evaluate(`getComputedStyle(document.querySelector('header')).position`)
+check('strip: static below 30rem tall (WCAG 1.4.10)', shortStrip === 'static', shortStrip)
+for (const [width, height] of [[390, 844], [320, 200]]) {
+  await open({ width, height })
+  const over = await b.evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
+  check(`no horizontal overflow at ${width}x${height}${height === 200 ? ' (1280x800 at 400% zoom)' : ''}`, over <= 0, `${over}px`)
 }
 
 // ---------- Pixel is untouched ----------
