@@ -226,6 +226,48 @@ check(
     menuClosed.expanded === 'false' && !menuClosed.shown && menuClosed.focus,
   JSON.stringify({ menuBefore, menuOpened, menuTab: menuTab.inMenu, menuClosed }),
 )
+
+// The open menu: a scrim behind it, a clear open state, and it closes when focus or a pointer leaves it.
+// The sync readout stays readable in the rail and in the menu (at least 11 px text, a 3 px bar).
+const syncSize = `(() => { const r = document.querySelector('header [data-sync]'); return { font: parseFloat(getComputedStyle(r).fontSize), bar: Math.round(r.nextElementSibling.getBoundingClientRect().height * 10) / 10 } })()`
+await open()
+const railSync = await b.evaluate(syncSize)
+check('rail: the sync readout is readable (11 px text, 3 px bar)', railSync.font >= 11 && railSync.bar >= 3, JSON.stringify(railSync))
+await open({ width: 390, height: 844, mobile: true })
+const scrimState = `(() => { const s = document.querySelector('header [data-scrim]'); return { scrim: !!s && s.checkVisibility(), expanded: ${toggle}.getAttribute('aria-expanded') } })()`
+await b.evaluate(`${toggle}.click(); new Promise((r) => setTimeout(r, 400))`)
+const openMenu = { ...(await b.evaluate(scrimState)), name: await b.evaluate(`${toggle}.textContent.trim()`), sync: await b.evaluate(syncSize) }
+check(
+  'strip: the open menu has a scrim, an open-state label, and a readable sync readout',
+  openMenu.scrim && openMenu.expanded === 'true' && openMenu.name === 'Close' && openMenu.sync.font >= 11 && openMenu.sync.bar >= 3,
+  JSON.stringify(openMenu),
+)
+await b.evaluate(`[...document.querySelectorAll('header button')].find((x) => x.textContent.trim() === 'Switch to Pixel').focus()`)
+await b.key('Tab', 9)
+await sleep(300)
+const tabbedOut = await b.evaluate(scrimState)
+await b.evaluate(`${toggle}.click(); new Promise((r) => setTimeout(r, 400))`)
+const menuReopened = await b.evaluate(scrimState)
+await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 195, y: 835, button: 'left', clickCount: 1 })
+await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 195, y: 835, button: 'left', clickCount: 1 })
+await sleep(300)
+const clickedOut = await b.evaluate(scrimState)
+check(
+  'strip: Tab past the last control and an outside click both close the menu',
+  tabbedOut.expanded === 'false' && !tabbedOut.scrim && menuReopened.expanded === 'true' && clickedOut.expanded === 'false' && !clickedOut.scrim,
+  JSON.stringify({ tabbedOut, menuReopened, clickedOut }),
+)
+// A short phone in landscape: the panel scrolls inside itself, and the last node is reachable by keyboard.
+await open({ width: 390, height: 360, mobile: true })
+await b.evaluate(`${toggle}.click(); new Promise((r) => setTimeout(r, 400))`)
+await b.evaluate(`${rail}.querySelector('a[href="#certifications"]').focus()`)
+await b.key('Tab', 9)
+await sleep(300)
+const shortMenu = await b.evaluate(`(() => {
+  const a = document.activeElement, p = document.getElementById(${toggle}.getAttribute('aria-controls')), q = a.getBoundingClientRect(), r = p.getBoundingClientRect()
+  return { node: a.dataset?.node, scrolls: p.scrollHeight > p.clientHeight && getComputedStyle(p).overflowY === 'auto', inside: q.top >= r.top && q.bottom <= r.bottom && q.top >= 0 && q.bottom <= innerHeight }
+})()`)
+check('strip: at 390x360 the panel scrolls and the last node is reachable by keyboard', shortMenu.node === 'contact' && shortMenu.scrolls && shortMenu.inside, JSON.stringify(shortMenu))
 await open({ width: 390, height: 844, mobile: true, hash: '#projects' })
 const deepStrip = await b.evaluate(`(() => { const h = document.getElementById('projects-heading').getBoundingClientRect(), q = document.querySelector('header').getBoundingClientRect(); return { sectionTop: Math.round(document.getElementById('projects').getBoundingClientRect().top), headingTop: Math.round(h.top), stripTop: Math.round(q.top), stripBottom: Math.round(q.bottom) } })()`)
 // The section lands one small margin below the strip, so its heading (after the section's padding) is never under it.

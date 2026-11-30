@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type FocusEvent } from 'react'
 import { nodeCode } from '../../content/cyberpunk'
 import { email } from '../../content/derived'
 import { profile } from '../../content/profile'
@@ -25,6 +25,8 @@ export function ReaderRail() {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuId = useId()
   const toggleRef = useRef<HTMLButtonElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const railRef = useRef<HTMLElement>(null)
   const readoutRef = useRef<HTMLParagraphElement>(null)
 
@@ -36,7 +38,8 @@ export function ReaderRail() {
   const current = currentNode(activeId, atTop)
   const states = nodeStates(sectionIds, current)
 
-  // Escape closes the Nodes menu and returns focus to its button.
+  // Escape closes the Nodes menu and returns focus to its button; a press outside the bar and panel
+  // (the scrim included) closes it too.
   useEffect(() => {
     if (!menuOpen) return
     function onKeyDown(event: KeyboardEvent) {
@@ -45,16 +48,30 @@ export function ReaderRail() {
         toggleRef.current?.focus()
       }
     }
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node
+      if (!barRef.current?.contains(target) && !panelRef.current?.contains(target)) setMenuOpen(false)
+    }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
   }, [menuOpen])
 
+  // Focus moving out of the banner (Tab past the last control) closes the menu, so it never hides the focused element.
+  function onBlur(event: FocusEvent<HTMLElement>) {
+    const next = event.relatedTarget
+    if (menuOpen && next instanceof Node && !event.currentTarget.contains(next)) setMenuOpen(false)
+  }
+
   return (
-    <header ref={railRef} className={styles.rail}>
+    <header ref={railRef} className={styles.rail} onBlur={onBlur}>
       <a className={styles.skipLink} href="#main">
         Skip to content
       </a>
-      <div className={styles.bar}>
+      <div ref={barRef} className={styles.bar}>
         <a className={styles.name} href="#top">
           {profile.name}
         </a>
@@ -66,14 +83,17 @@ export function ReaderRail() {
           aria-controls={menuId}
           onClick={() => setMenuOpen((open) => !open)}
         >
-          Nodes
+          {menuOpen ? 'Close' : 'Nodes'}
         </button>
       </div>
 
       {/* The rail card (Task 7) goes here. */}
       <div className={styles.card} data-rail-card />
 
-      <div id={menuId} className={styles.panel} data-open={menuOpen}>
+      {/* Below 56rem: dims the page behind the open menu; a press on it closes the menu. */}
+      {menuOpen && <div className={styles.scrim} data-scrim aria-hidden="true" />}
+
+      <div ref={panelRef} id={menuId} className={styles.panel} data-open={menuOpen}>
         <div className={styles.actions}>
           <ButtonLink href={resume.href || '#resume'} variant="secondary" size="sm" icon="down" download={Boolean(resume.href)}>
             Résumé

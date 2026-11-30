@@ -36,6 +36,8 @@
 /* ---------- The strip's bar: name and the Nodes button ---------- */
 
 :global(html[data-design="classic"]) .bar {
+  position: relative;
+  z-index: 10;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -85,8 +87,13 @@
 /* ---------- The panel: opens in the page flow on short screens, as a drop-down under the sticky strip ---------- */
 
 :global(html[data-design="classic"]) .panel {
+  position: relative;
+  z-index: 10;
   display: none;
   flex-direction: column;
+  max-height: calc(100dvh - var(--cp-strip-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   gap: var(--space-5);
   padding: var(--space-4) var(--gutter) var(--space-5);
   border-top: 2px solid var(--cp-structure);
@@ -109,10 +116,15 @@
     top: 100%;
     left: 0;
     right: 0;
-    max-height: calc(100dvh - var(--cp-strip-height));
-    overflow-y: auto;
-    overscroll-behavior: contain;
   }
+}
+
+/* Dims the page behind the open menu (the bar and panel sit above it). */
+:global(html[data-design="classic"]) .scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: var(--cp-surface-overlay);
 }
 
 :global(html[data-design="classic"]) .actions {
@@ -189,17 +201,18 @@
   gap: var(--space-2);
 }
 
+/* Off-white text so it reads at a glance; the red meter stays the structure line. */
 :global(html[data-design="classic"]) .readout {
   margin: 0;
   font-family: var(--cp-font-data);
-  font-size: 10px;
+  font-size: var(--text-xs);
   letter-spacing: var(--cp-tracking-telemetry);
-  color: var(--cp-structure);
+  color: var(--cp-text-primary);
 }
 
 :global(html[data-design="classic"]) .meter {
   display: block;
-  height: 2px;
+  height: 4px;
   background: linear-gradient(var(--cp-structure), var(--cp-structure)) 0 0 / calc(var(--sync, 0) * 100%) 100% no-repeat,
     var(--cp-structure-dim);
 }
@@ -227,7 +240,8 @@
     border: 0;
   }
 
-  :global(html[data-design="classic"]) .toggle {
+  :global(html[data-design="classic"]) .toggle,
+  :global(html[data-design="classic"]) .scrim {
     display: none;
   }
 
