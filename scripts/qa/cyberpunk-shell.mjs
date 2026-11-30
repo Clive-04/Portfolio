@@ -626,6 +626,38 @@ check(
   heroDecode.every(({ during, after }, i) => during.copies === 1 && during.hidden && during.copyText !== during.label && during.opacity === '0' && during.label === hero.actions[i].label && after.copies === 0 && after.opacity === '1' && after.inline === '' && after.label === hero.actions[i].label),
   JSON.stringify(heroDecode),
 )
+// The copy keeps the label's box while it scrambles (it may wrap like the label, never clips),
+// and the arrow holds still: samples during the decode, against the same press once it has ended.
+const steadyState = (i) => `(() => {
+  const a = ${HERO_ACTS}[${i}], label = a.querySelector('[data-hero-label]'), copy = document.querySelector('[data-decode]')
+  const r = (el) => { const q = el.getBoundingClientRect(); return [q.left, q.top, q.width, q.height].map((v) => Math.round(v * 10) / 10) }
+  return { label: r(label), copy: copy ? r(copy) : null, fit: copy ? [copy.scrollWidth, copy.clientWidth, copy.scrollHeight, copy.clientHeight] : null, icon: r([...a.querySelectorAll('svg')].pop()) }
+})()`
+const near = (x, y) => !!x && !!y && x.every((v, k) => Math.abs(v - y[k]) <= 1)
+const steadyDecode = async (where) => {
+  const bad = []
+  for (let i = 0; i < 2; i++) {
+    p = await btnAt(i, HERO_ACTS)
+    await swallowClick()
+    await mouse('mousePressed', p.x, p.y)
+    // Timed from the copy's appearance: a busy page can handle the press a little late.
+    await b.evaluate(`new Promise((r) => { const t = performance.now(); (function poll() { if (document.querySelector('[data-decode]') || performance.now() - t > 400) r(); else requestAnimationFrame(poll) })() })`)
+    const samples = []
+    for (const ms of [120, 40, 35]) {
+      await sleep(ms)
+      samples.push(await b.evaluate(steadyState(i)))
+    }
+    await sleep(300)
+    const settled = await b.evaluate(steadyState(i))
+    await mouse('mouseReleased', p.x, p.y)
+    await mouse('mouseMoved', ...AWAY)
+    await sleep(300)
+    const off = samples.filter((x) => !x.copy || !near(x.copy, x.label) || x.fit[0] > x.fit[1] || x.fit[2] > x.fit[3] || !near(x.icon, settled.icon))
+    if (off.length || settled.copy) bad.push({ i, settled, off })
+  }
+  check(`hero: the decode copy keeps the label's box, never clips, the arrow holds still (${where})`, bad.length === 0, JSON.stringify(bad).slice(0, 900) || 'steady')
+}
+await steadyDecode('1280')
 // Enter decodes too (the keyboard press); the default navigation is held back for the check.
 await b.evaluate(`window.__hold = (e) => e.preventDefault(); window.addEventListener('click', window.__hold, true); ${HERO_ACTS}[0].focus()`)
 await b.key('Enter', 13)
@@ -656,10 +688,14 @@ await mouse('mouseReleased', p.x, p.y)
 await mouse('mouseMoved', ...AWAY)
 await b.media([])
 check('reduced motion: no decode on the hero actions', reducedDecode.copies === 0 && reducedDecode.opacity === '1', JSON.stringify(reducedDecode))
-// At 390 the two hero actions share one width (UI Designer, approved for Task 8), inside the screen.
-await open({ width: 390, height: 844, mobile: true })
-const phoneActs = await b.evaluate(`${HERO_ACTS}.map((a) => { const q = a.getBoundingClientRect(); return { left: Math.round(q.left), right: Math.round(q.right), width: Math.round(q.width) } })`)
-check('hero: at 390 both actions share one width, inside the screen', phoneActs.length === 2 && phoneActs[0].width === phoneActs[1].width && phoneActs.every((r) => r.left >= 0 && r.right <= 390), JSON.stringify(phoneActs))
+// Stacked, the two hero actions share one width (UI Designer, approved for Task 8); always inside the screen.
+for (const [width, mobile] of [[1280, false], [900, false], [390, true], [320, true]]) {
+  await open({ width, height: 844, mobile })
+  const acts = await b.evaluate(`${HERO_ACTS}.map((a) => { const q = a.getBoundingClientRect(); return { top: q.top, left: q.left, right: q.right, width: q.width } })`)
+  const stacked = acts.length === 2 && Math.abs(acts[0].top - acts[1].top) > 1
+  check(`hero: at ${width} the actions are inside the screen, one width when stacked`, acts.length === 2 && (!stacked || Math.abs(acts[0].width - acts[1].width) <= 1) && acts.every((r) => r.left >= 0 && r.right <= width), JSON.stringify({ stacked, acts }))
+  if (width === 320) await steadyDecode('320')
+}
 await open()
 
 // The skip link is unchanged by Phase 4 (focused look recorded before Task 5).

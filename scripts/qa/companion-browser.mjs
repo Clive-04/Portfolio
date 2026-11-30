@@ -418,11 +418,12 @@ try {
   const stillSaid = qa.log.some((e) => e.ev === 'say' && e.text === lines.contact)
   check('reduced motion: says goodbye; no walking, waving, pressing, or teleporting; docks', stillSaid && !qa.clips.some((c) => /walk|wave|press|teleport/.test(c)) && (await evaluate(BRAND)).docked, qa.clips.join(' > '))
 
-  // Classic: unchanged.
+  // Cyberpunk (stored as `classic`): no companion. Its reader rail replaced the header (shard reader spec SR2), so there is no brand slot either.
   await open({ design: 'classic' })
   await evaluate(`scrollTo(0, document.documentElement.scrollHeight)`)
   await sleep(1500)
-  check('Classic: no companion, "CB" unchanged', !(await evaluate(`!!document.querySelector('[class*=sprite]')`)) && (await evaluate(BRAND)).cbVisible)
+  const cyber = await evaluate(`({ sprite: !!document.querySelector('[class*=sprite]'), slot: !!document.querySelector('[data-companion-slot]') })`)
+  check('Cyberpunk: no companion', !cyber.sprite && !cyber.slot, JSON.stringify(cyber))
 
   check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '))
 } finally {

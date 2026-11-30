@@ -155,6 +155,7 @@ Phase 4 turns them into one family that speaks the gate's physical language (ins
 - Confirm adds a directional icon move:
   - the gigs arrow drops toward the archive
   - the shard glyph slides 4 px up out of its slot, the reverse of the gate's insert
+- Shard-glyph slide dropped (Clive, 2026-11-30): the résumé button keeps the download arrow, which nudges on press like the other buttons.
 
 ### 5.7 Portrait refraction (I8)
 

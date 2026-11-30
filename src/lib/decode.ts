@@ -32,7 +32,7 @@ const running = new WeakMap<HTMLElement, { controller: AbortController; done: Pr
 /** Computed styles the copy needs to look exactly like the label it covers. */
 const COPIED = [
   'font-family', 'font-size', 'font-weight', 'font-style', 'font-variation-settings', 'letter-spacing', 'word-spacing',
-  'line-height', 'text-transform', 'text-align', 'color', 'padding', 'box-sizing',
+  'text-transform', 'color',
 ]
 
 /**
@@ -52,11 +52,40 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
   })
 }
 
-/** The label's visible words: screen-reader-only text is left out of the copy. */
-function visibleText(el: HTMLElement): string {
-  const clone = el.cloneNode(true) as HTMLElement
-  clone.querySelectorAll('.visually-hidden').forEach((n) => n.remove())
-  return (clone.textContent ?? '').replace(/\s+/g, ' ').trim()
+/**
+ * The label's visible characters (screen-reader-only text left out), with whitespace collapsed
+ * to single spaces, and each character's box relative to the label's: the copy draws every
+ * glyph in its character's own box, so it keeps the label's layout, line breaks included.
+ */
+function glyphs(el: HTMLElement): { text: string; boxes: Array<{ x: number; y: number; w: number; h: number } | null> } {
+  const origin = el.getBoundingClientRect()
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement?.closest('.visually-hidden') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  })
+  const range = document.createRange()
+  let text = ''
+  const boxes: Array<{ x: number; y: number; w: number; h: number } | null> = []
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    for (let i = 0; i < node.data.length; i++) {
+      if (/\s/.test(node.data[i])) {
+        if (text && !text.endsWith(' ')) {
+          text += ' '
+          boxes.push(null)
+        }
+        continue
+      }
+      range.setStart(node, i)
+      range.setEnd(node, i + 1)
+      const r = range.getBoundingClientRect()
+      text += node.data[i]
+      boxes.push({ x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height })
+    }
+  }
+  if (text.endsWith(' ')) {
+    text = text.slice(0, -1)
+    boxes.pop()
+  }
+  return { text, boxes }
 }
 
 /**
@@ -66,7 +95,7 @@ function visibleText(el: HTMLElement): string {
 export async function decode(el: HTMLElement, opts: DecodeOptions): Promise<void> {
   const { signal, duration = DEFAULT_MS } = opts
   if (signal.aborted || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-  const text = visibleText(el)
+  const { text, boxes } = glyphs(el)
   if (!text) return
 
   // One decode per label: stop the running one, keep the label's original opacity, then take over.
@@ -97,11 +126,37 @@ export async function decode(el: HTMLElement, opts: DecodeOptions): Promise<void
   // Same box as the label, and nothing can spill out of it, so the scramble never jitters the layout.
   Object.assign(copy.style, {
     position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
-    display: 'flex', alignItems: 'center', justifyContent: cs.textAlign === 'center' ? 'center' : 'flex-start',
-    margin: '0', overflow: 'hidden', whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: '1',
+    boxSizing: 'border-box', margin: '0', padding: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '1',
   })
-  const node = document.createTextNode(decodeFrame(text, 0))
-  copy.append(node)
+  // One cell per character, at that character's box. The line height equals the box, so each glyph
+  // sits exactly where the label draws it; a noise glyph wider than its cell is squeezed to fit.
+  const cells: Array<{ glyph: HTMLSpanElement; index: number; width: number }> = []
+  boxes.forEach((box, index) => {
+    if (!box) return
+    const cell = document.createElement('span')
+    Object.assign(cell.style, {
+      position: 'absolute', left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px`,
+      display: 'flex', justifyContent: 'center', lineHeight: `${box.h}px`, whiteSpace: 'pre',
+    })
+    const glyph = document.createElement('span')
+    glyph.style.display = 'inline-block'
+    cell.append(glyph)
+    copy.append(cell)
+    cells.push({ glyph, index, width: box.w })
+  })
+  const show = (frame: string) => {
+    for (const c of cells) {
+      c.glyph.textContent = frame[c.index]
+      c.glyph.style.removeProperty('transform')
+    }
+    const widths = cells.map((c) => c.glyph.getBoundingClientRect().width)
+    cells.forEach((c, k) => {
+      if (widths[k] > c.width) c.glyph.style.setProperty('transform', `scaleX(${c.width / widths[k]})`)
+    })
+    // The plate seats on press: the copy follows the label.
+    const now = el.getBoundingClientRect()
+    Object.assign(copy.style, { left: `${now.left}px`, top: `${now.top}px` })
+  }
 
   // Hold the real label invisible underneath (its text is never touched), then hand it back.
   el.style.setProperty('opacity', '0')
@@ -110,7 +165,7 @@ export async function decode(el: HTMLElement, opts: DecodeOptions): Promise<void
     const start = performance.now()
     while (!own.aborted) {
       const t = (performance.now() - start) / duration
-      node.data = decodeFrame(text, t)
+      show(decodeFrame(text, t))
       if (t >= 1) break
       await wait(TICK_MS, own)
     }

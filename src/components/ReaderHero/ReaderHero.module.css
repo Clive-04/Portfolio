@@ -6,6 +6,7 @@
 
 :global(html[data-design="classic"]) .hero {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: var(--space-5);
   max-width: var(--content-max);
@@ -32,21 +33,17 @@
   font-size: var(--text-xl);
 }
 
-/* Phones: stacked, one shared width (UI Designer, approved for Task 8). Wider: side by side. */
+/*
+ * Side by side where two 21rem columns fit, otherwise stacked; either way both actions share
+ * one width (UI Designer, approved for Task 8). The max width keeps side-by-side columns at 21rem.
+ */
 :global(html[data-design="classic"]) .actions {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
   gap: var(--space-3);
   width: 100%;
+  max-width: calc(42rem + var(--space-3));
   margin-top: var(--space-3);
-}
-
-@media (min-width: 36rem) {
-  :global(html[data-design="classic"]) .actions {
-    display: flex;
-    flex-wrap: wrap;
-    width: auto;
-  }
 }
 
 /* The themed label over its plain words, both left-aligned beside the icon. They may wrap (320px). */

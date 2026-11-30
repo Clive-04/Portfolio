@@ -501,7 +501,7 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
     return 'dissolved'
   }
 
-  // Handing off: the hero's portrait and lines wait hidden until the landing, so the gate's copies never sit on
+  // Handing off: the rail card's portrait and lines wait hidden until the landing, so the gate's copies never sit on
   // top of them. (Mid-page, above, the page is revealed as it is.) Once the landing starts, the reconstruction
   // owns the lines' visibility, and the undo below must not fight it.
   const dockLines = [...nameTo.children] as HTMLElement[]
@@ -522,7 +522,7 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
   await scatterFor
   if (signal.aborted) return aborted()
 
-  // ---------- 6. Handoff: frame and identity lines travel to their hero positions; the points stream into the hero portrait ----------
+  // ---------- 6. Handoff: frame and identity lines travel to their rail card positions; the points stream into the card's portrait ----------
   stage('handoff')
   // Fonts settle before measuring, so the lines aim at their real landing spots (bounded: never hold the dive up).
   if (document.fonts?.ready) await Promise.race([document.fonts.ready, wait(300, signal)])
@@ -545,7 +545,7 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
       const a = text ? textRect(from) : rectOf(from.getBoundingClientRect())
       const b = text ? textRect(to) : rectOf(to.getBoundingClientRect())
       const fontScale = textScale(parseFloat(getComputedStyle(from).fontSize), parseFloat(getComputedStyle(to).fontSize))
-      // A line that wraps in the hero (the name on phones) is never scaled wider than the hero's text box.
+      // A line that wraps on the rail card is never scaled wider than the card's text box.
       const scale = text ? Math.min(fontScale, b.width / a.width) : b.height / a.height
       return { el: from, delta: handoffDelta(a, b, Number.isFinite(scale) && scale > 0 ? scale : 1) }
     }),
@@ -555,7 +555,7 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
   )
   for (const { el } of moves) undo.push(() => el.getAnimations().forEach((a) => a.cancel()))
 
-  // The points keep scattering a little longer, then stream into the hero photo, mapped pixel for pixel.
+  // The points keep scattering a little longer, then stream into the rail card's photo, mapped pixel for pixel.
   const tx = new Float32Array(n)
   const ty = new Float32Array(n)
   for (let i = 0; i < n; i++) {
@@ -575,15 +575,15 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
   await Promise.all(travel)
   if (signal.aborted) return aborted()
 
-  // ---------- 7. Landing: the hero portrait scans in under the arriving points; the hero lines reconstruct ----------
+  // ---------- 7. Landing: the rail card's portrait scans in under the arriving points; its lines reconstruct ----------
   stage('landing')
   dockPortrait.style.removeProperty('opacity')
   void play(dockPortrait, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: SCAN_IN_MS, easing: 'ease-out' }, signal)
   undo.push(() => dockPortrait.getAnimations().forEach((a) => a.cancel()))
-  // The copies take over exactly where the gate lines landed; from here the reconstruction owns the hero lines.
+  // The copies take over exactly where the gate lines landed; from here the reconstruction owns the rail card's lines.
   landed = true
   for (const line of dockLines) line.style.removeProperty('opacity')
-  // Each gate line steps aside the moment its hero line's copies appear; the gate frame gives way to the hero portrait now.
+  // Each gate line steps aside the moment its rail card line's copies appear; the gate frame gives way to the card's portrait now.
   const gateFor = new Map(pairs.map(({ from, to }) => [to, from]))
   setStyle(gatePortrait, 'visibility', 'hidden')
   const rebuilt = reconstruct(dockLines, {
