@@ -744,7 +744,7 @@ for (const width of [1280, 900]) {
   await sleep(400)
   const rc = await b.evaluate(`(() => {
     const cards = document.querySelectorAll('${DOCK}'), card = cards[0], block = card?.querySelector('[data-identity-name]')
-    const port = card?.querySelector('[data-rail-port]')
+    const photo = card?.querySelector('[data-identity-portrait] img'), portrait = card?.querySelector('[data-identity-portrait]')
     const rail = document.querySelector('header'), facts = card?.querySelector('[data-rail-facts]')
     const tilt = card?.querySelector('[data-identity-portrait]').firstElementChild
     return {
@@ -752,11 +752,12 @@ for (const width of [1280, 900]) {
       lines: block ? [...block.children].map((el) => el.dataset.identityPart ?? 'name') : null,
       facts: !!facts && !!block && !block.contains(facts), factText: facts?.textContent ?? '',
       gateHooks: card ? [card, ...card.querySelectorAll('*')].flatMap((el) => [...el.attributes].map((a) => a.name)).filter((n) => n.startsWith('data-gate')) : null,
-      port: port?.dataset.state ?? null, portShown: !!port && port.checkVisibility(), shard: !!port?.querySelector('[data-shard-core]'),
+      // Hologram only (SR11): no port, no shard anywhere in the card.
+      extras: card ? card.querySelectorAll('[data-rail-port], [data-gate-shard], [data-shard-core], [data-gate-socket]').length : null,
+      photoH: photo ? photo.getBoundingClientRect().height : null,
+      centerGap: (() => { const p = portrait?.getBoundingClientRect(), c = card?.getBoundingClientRect(); return p && c ? Math.abs((p.left - c.left) - (c.right - p.right)) : null })(),
       tilt: tilt ? tilt.style.getPropertyValue('--tilt-x') + tilt.style.getPropertyValue('--tilt-y') : null,
       overflow: rail.scrollWidth - rail.clientWidth,
-      // The seated shard lies inside the card's box with 8 px to spare (so well inside the rail, never at its edge).
-      shardIn: (() => { const sh = port?.querySelector('[data-shard-core]')?.closest('[aria-hidden]')?.getBoundingClientRect(), c = card?.getBoundingClientRect(); return !!sh && !!c && sh.left >= c.left + 8 && sh.right <= c.right && sh.width > 0 })(),
       ...(() => {
         // Lines of a text element: the words grouped by the top of their boxes.
         const lineWords = (el) => {
@@ -790,9 +791,11 @@ for (const width of [1280, 900]) {
     }
   })()`)
   check(`rail card at rest (${width}px): in the rail, three name lines, facts outside them`, rc.count === 1 && rc.inRail && rc.shown && rc.lines?.join() === 'name,role,status' && rc.facts && /Manila/.test(rc.factText) && /Projects?/.test(rc.factText), JSON.stringify(rc))
-  check(`rail card port (${width}px): static, shard seated, no gate hooks, no tilt`, rc.port === 'locked' && rc.portShown && rc.shard && rc.gateHooks?.length === 0 && rc.tilt === '', JSON.stringify(rc))
+  check(`rail card (${width}px): hologram only, no port or shard, no gate hooks, no tilt`, rc.extras === 0 && rc.gateHooks?.length === 0 && rc.tilt === '', JSON.stringify(rc))
+  const wantH = width === 1280 ? 104 : 88
+  check(`rail card photo is ${wantH}px tall (${width}px)`, rc.photoH !== null && Math.abs(rc.photoH - wantH) <= 1, JSON.stringify({ photoH: rc.photoH }))
+  check(`rail card portrait is centered in the card (${width}px)`, rc.centerGap !== null && rc.centerGap <= 2, JSON.stringify({ centerGap: rc.centerGap }))
   check(`rail card fits the rail (${width}px): no sideways scroll`, rc.overflow <= 0, JSON.stringify({ overflow: rc.overflow }))
-  check(`rail card seated shard lies inside the rail (${width}px)`, rc.shardIn, JSON.stringify({ shardIn: rc.shardIn }))
   check(
     `rail card text wraps cleanly (${width}px): no lone name word, FRONT-END on one line, status on one line with its dot`,
     rc.nameLines?.length > 0 && (rc.nameLines.length === 1 || rc.nameLines.every((l) => l.includes(' '))) && rc.frontEnd && rc.statusLines?.length === 1 && rc.dotInLine,
@@ -1335,14 +1338,13 @@ g = await b.evaluate(`(async () => {
   let canvas = false
   const port = ${GATE}?.querySelector('[data-gate-socket]')
   const portShown = !!port && port.checkVisibility() && getComputedStyle(port).display !== 'none'
-  const railPort = document.querySelector('${DOCK} [data-rail-port]'), railPortShown = !!railPort && railPort.checkVisibility()
   new MutationObserver(() => { if (document.querySelector('canvas')) canvas = true }).observe(document.body, { childList: true, subtree: true });
   ${gateButton('Dive into the net')}.click()
   await ${untilGateGone}
-  return { canvas, portShown, railPortShown, leftovers: ${leftovers} }
+  return { canvas, portShown, leftovers: ${leftovers} }
 })()`)
 check('forced colors: gate fades, no particles', !g.canvas && g.leftovers.length === 0, JSON.stringify(g))
-check('forced colors: no side port drawn (the shard is hidden too)', g.portShown === false && g.railPortShown === false, JSON.stringify(g))
+check('forced colors: no side port drawn (the shard is hidden too)', g.portShown === false, JSON.stringify(g))
 await b.media([])
 
 // ---------- Gate: final-review fixes ----------

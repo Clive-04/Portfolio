@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { stats } from '../../content/derived'
 import { profile } from '../../content/profile'
 import { useManilaTime } from '../../lib/useManilaTime'
-import { Shard } from '../Gate/Shard'
 import { reconstruct } from './reconstruct'
 import { usePointerTilt } from './usePointerTilt'
 import styles from './IdentityCard.module.css'
@@ -10,7 +9,7 @@ import styles from './IdentityCard.module.css'
 interface IdentityCardProps {
   /**
    * `gate`: centered stack in the entry gate. `hero`: the Cyberpunk hero at the top of the page.
-   * `rail`: the Shard Reader rail's card, where the gate's dive lands (no tilt, a static port with the shard seated).
+   * `rail`: the Shard Reader rail's card, where the gate's dive lands (no tilt, no port: the hologram only).
    */
   variant: 'gate' | 'hero' | 'rail'
   /** The name: the page's h1 in the hero, plain text in the gate and the rail. */
@@ -114,7 +113,6 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
                 <span className={styles.portReadout} data-gate-readout aria-hidden="true" />
               </span>
             )}
-            {variant === 'rail' && <RailPort />}
           </div>
         </div>
         <span className={styles.floor} data-holo="floor" aria-hidden="true" />
@@ -146,40 +144,6 @@ function keepHyphenated(text: string) {
     ) : (
       part
     ),
-  )
-}
-
-/**
- * The rail card's port: the gate's side port, extended and locked, with the
- * shard seated in it as the dive leaves it. Static and decorative, with none
- * of the gate's hooks, so the dive never finds it.
- */
-function RailPort() {
-  return (
-    <span className={styles.sidePort} data-rail-port data-state="locked" aria-hidden="true">
-      <span className={styles.portMount} />
-      <span className={styles.portWorld}>
-        <span className={styles.portHousing}>
-          <span className={`${styles.hFace} ${styles.hTop}`} />
-          <span className={`${styles.hFace} ${styles.hBottom}`} />
-          <span className={styles.throat} />
-          <span className={styles.throatRoof} />
-          <span className={styles.throatFloor} />
-          <span className={styles.portEnd}>
-            <span className={`${styles.endPiece} ${styles.endTop}`} />
-            <span className={`${styles.endPiece} ${styles.endBottom}`} />
-            <span className={`${styles.endPiece} ${styles.endLeft}`} />
-            <span className={`${styles.endPiece} ${styles.endRight}`} />
-            <span className={styles.portSlot} />
-            <span className={styles.portKey} />
-          </span>
-          <span className={`${styles.hFace} ${styles.hFront}`}>
-            <span className={styles.portLight} />
-          </span>
-        </span>
-        <Shard className={styles.seatedShard} gateHook={false} />
-      </span>
-    </span>
   )
 }
 

@@ -24,31 +24,33 @@
 }
 
 /*
- * The reader rail's card (shard reader spec SR2, 5.2): a small portrait with
- * room on its left for the port and the seated shard, so the whole object fits
- * the 13rem compact rail without sideways scroll.
+ * The reader rail's card (shard reader spec SR11): the cyan hologram only, small
+ * and centered on the same axis as the name below it. No port, no shard.
  */
 .card[data-variant="rail"] {
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .card[data-variant="rail"] .portrait {
-  margin-inline: 84px 8px;
+  margin-inline: auto;
 }
 
 .card[data-variant="rail"] .photo {
-  height: 120px;
+  height: 104px;
 }
 
-/* The rail's port a little larger, so the seated shard's cap, stripe, and light read at 1x. */
-.card[data-variant="rail"] .sidePort {
-  scale: 1.15;
+/* The brackets are inset 12px, so the name gets a little extra room under them. */
+.card[data-variant="rail"] .nameBlock {
+  margin-top: 4px;
 }
 
-/* The rail it is screwed to stays dim, so its glow never washes over the shard. */
-.card[data-variant="rail"] .sidePort .portMount {
-  border-right-color: var(--cp-data-dim);
-  box-shadow: none;
+/* Smaller brackets to match the smaller portrait: 12px arms, 14px when lit. */
+.card[data-variant="rail"] .frame {
+  background-size: 12px 1px, 1px 12px, 12px 1px, 1px 12px, 12px 1px, 1px 12px, 12px 1px, 1px 12px;
+}
+
+.card[data-variant="rail"] .frameLit {
+  background-size: 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px;
 }
 
 .card[data-variant="rail"] .role {
@@ -66,6 +68,10 @@
 
 /* The compact rail (56–64rem) is 13rem wide: the pill tightens to fit. */
 @media (max-width: 63.99rem) {
+  .card[data-variant="rail"] .photo {
+    height: 88px;
+  }
+
   .card[data-variant="rail"] .status {
     padding-inline: var(--space-2);
     font-size: 11px;
@@ -416,14 +422,6 @@
 
 .sidePort[data-guides] .portGuides {
   opacity: 1;
-}
-
-/* The rail card's shard, seated as the dive leaves it: 39 of its 60 px inside the slit (portInsertPath). */
-.sidePort .seatedShard {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform: translate3d(-3px, -30px, 0) rotateZ(-90deg);
 }
 
 /* Centered above the port; the dive types it during the read beat. */
