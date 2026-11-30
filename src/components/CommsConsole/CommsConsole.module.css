@@ -1,0 +1,66 @@
+/*
+ * Cyberpunk's Secure comms console (shard reader spec SR6): a stack of channel rows, each a
+ * code, a real link, and (for email) the address as a readout. Cyberpunk only.
+ */
+
+:global(html[data-design="classic"]) .console {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 44rem;
+  margin: 0;
+  padding: var(--space-4);
+  list-style: none;
+  background: var(--cp-surface-panel);
+  border: 1px solid var(--cp-border-subtle);
+  border-top: 2px solid var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3);
+  background: var(--cp-surface-raised);
+  border-left: var(--cp-keyline-width) solid var(--cp-keyline-data);
+}
+
+:global(html[data-design="classic"]) .row > a {
+  justify-self: start;
+  max-width: 100%;
+  white-space: normal; /* a long label (the résumé's) wraps on a 320px screen instead of overflowing */
+}
+
+:global(html[data-design="classic"]) .code {
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  color: var(--cp-text-muted);
+}
+
+/* The address sits under the button, aligned with it. */
+:global(html[data-design="classic"]) .readout {
+  grid-column: 2;
+  font-family: var(--cp-font-data);
+  font-size: var(--text-sm);
+  color: var(--cp-data);
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .console,
+  :global(html[data-design="classic"]) .row {
+    border-color: CanvasText;
+  }
+}
+
+/* On a phone the code sits above the link, so a long label like the résumé's has the row's full width. */
+@media (max-width: 30rem) {
+  :global(html[data-design="classic"]) .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :global(html[data-design="classic"]) .readout {
+    grid-column: 1;
+  }
+}

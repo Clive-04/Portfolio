@@ -1390,6 +1390,21 @@ const identity = await b.evaluate(`(() => {
 check('identity: the About paragraphs and the focus chips show', profile.about.every((t) => identity.paragraphs.includes(t)) && profile.focus.every((c) => identity.chips.includes(c)), JSON.stringify({ n: identity.paragraphs.length, chips: identity.chips }))
 check('identity: no stat value in #about (stats live on the rail card only)', !identity.dd.some((d) => stats.some((x) => d === String(x.value))), JSON.stringify({ dd: identity.dd }))
 
+await open()
+const comms = await b.evaluate(`(() => {
+  const s = document.getElementById('contact')
+  return [...s.querySelectorAll('a')].map((a) => ({ text: a.textContent.replace(/\\s+/g, ' ').trim(), href: a.getAttribute('href'), target: a.target }))
+})()`)
+await open({ design: 'pixel' })
+const pixelComms = await b.evaluate(`[...document.getElementById('contact').querySelectorAll('a')].map((a) => ({ text: a.textContent.replace(/\\s+/g, ' ').trim(), href: a.getAttribute('href') }))`)
+const hrefOf = (list, name) => list.find((l) => l.text.startsWith(name))?.href
+check(
+  'comms: Email, LinkedIn and GitHub rows are real links with the same hrefs as Pixel',
+  ['Email me', 'LinkedIn', 'GitHub'].every((n) => hrefOf(comms, n) && hrefOf(comms, n) === hrefOf(pixelComms, n)) && hrefOf(comms, 'Email me').startsWith('mailto:'),
+  JSON.stringify({ comms, pixelComms }),
+)
+check('comms: a résumé row links the PDF', /\.pdf$/.test(hrefOf(comms, 'Download') ?? ''), JSON.stringify(comms))
+
 // ---------- Entry gate: the pre-paint cover can never trap the page ----------
 // theme-init.js still runs (it sets data-gate="pending"), but the app bundle is
 // blocked, so React never opens the gate. In dev, Vite loads CSS through that

@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
+import { CommsConsole } from '../components/CommsConsole/CommsConsole'
 import { IdentitySection } from '../components/IdentitySection/IdentitySection'
 import { ProjectCard } from '../components/ProjectCard/ProjectCard'
 import { ReaderHero } from '../components/ReaderHero/ReaderHero'
@@ -10,7 +11,7 @@ import { SiteFooter } from '../components/SiteFooter/SiteFooter'
 import { SkillsMatrix } from '../components/SkillsMatrix/SkillsMatrix'
 import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
 import { credlyProfile } from '../content/certifications'
-import { courseBadges, email, examCertifications } from '../content/derived'
+import { courseBadges, examCertifications } from '../content/derived'
 import { profile } from '../content/profile'
 import { projects } from '../content/projects'
 import { skillGroups } from '../content/skills'
@@ -19,10 +20,8 @@ import { useReveal } from '../lib/useReveal'
 import { useSpotlight } from '../lib/useSpotlight'
 import styles from '../App.module.css'
 import page from './CyberpunkPage.module.css'
-import { contactAnchor, neighbour } from './shared'
+import { neighbour } from './shared'
 import { ResumeDownload } from './SharedParts'
-
-const { github, linkedin } = profile.links
 
 /**
  * The Cyberpunk design's page (stored as `classic`): the Shard Reader rail as
@@ -140,24 +139,7 @@ export function CyberpunkPage() {
           title="Let’s work together"
           intro="Email is the fastest way to reach me. You can also find me on LinkedIn and GitHub."
         >
-          <div className={`${styles.actions} ${styles.contactActions}`}>
-            {email && (
-              <ButtonLink href={`mailto:${email}`} variant="light" icon="mail" data={contactAnchor("beside below top")}>
-                Email me
-              </ButtonLink>
-            )}
-            {linkedin.href && (
-              <ButtonLink href={linkedin.href} variant="ghost" leadingIcon="linkedin" external>
-                {linkedin.label}
-              </ButtonLink>
-            )}
-            {github.href && (
-              <ButtonLink href={github.href} variant="ghost" leadingIcon="github" external data={contactAnchor("beside")}>
-                {github.label}
-              </ButtonLink>
-            )}
-          </div>
-          {email && <p className={styles.contactEmail}>{email}</p>}
+          <CommsConsole />
         </Section>
       </main>
 
