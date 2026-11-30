@@ -7,6 +7,7 @@ import { currentNode, nodeStates, syncLabel } from '../../lib/syncNodes'
 import { useSectionSync } from '../../lib/useSectionSync'
 import { ButtonLink } from '../ButtonLink/ButtonLink'
 import { DisplayControls } from '../DisplayControls/DisplayControls'
+import { IdentityCard } from '../IdentityCard/IdentityCard'
 import styles from './ReaderRail.module.css'
 
 const sectionIds = sections.map((section) => section.id)
@@ -16,7 +17,7 @@ const { resume } = profile.links
  * The Cyberpunk page's banner (the Shard Reader rail, spec
  * docs/superpowers/specs/2026-11-29-cyberpunk-shard-reader-design.md, SR2, SR3, 5.3).
  *
- * From 56rem it is a sticky column beside the page: the card slot, the Résumé
+ * From 56rem it is a sticky column beside the page: the identity card, the Résumé
  * and Email actions, the section nodes, the sync readout, and the display
  * controls. Below 56rem it is a sticky strip whose "Nodes" button shows the
  * same panel. Cyberpunk only; Pixel keeps SiteHeader.
@@ -87,8 +88,10 @@ export function ReaderRail() {
         </button>
       </div>
 
-      {/* The rail card (Task 7) goes here. */}
-      <div className={styles.card} data-rail-card />
+      {/* The rail card: where the gate's dive lands from 64rem (spec 5.2, SR9). */}
+      <div className={styles.card} data-rail-card>
+        <IdentityCard variant="rail" name={<p className={styles.cardName}>{profile.name}</p>} />
+      </div>
 
       {/* Below 56rem: dims the page behind the open menu; a press on it closes the menu. */}
       {menuOpen && <div className={styles.scrim} data-scrim aria-hidden="true" />}

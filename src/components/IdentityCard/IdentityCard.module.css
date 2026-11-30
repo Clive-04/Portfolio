@@ -23,6 +23,23 @@
   }
 }
 
+/*
+ * The reader rail's card (shard reader spec SR2, 5.2): a small portrait with
+ * room on its left for the port and the seated shard, so the whole object fits
+ * the 13rem compact rail without sideways scroll.
+ */
+.card[data-variant="rail"] {
+  gap: var(--space-4);
+}
+
+.card[data-variant="rail"] .portrait {
+  margin-inline: 68px 12px;
+}
+
+.card[data-variant="rail"] .photo {
+  height: 128px;
+}
+
 /* Three layers so tilt (pointer) and swing (arrival) never fight over `transform`. */
 .portrait {
   position: relative;
@@ -368,6 +385,14 @@
   opacity: 1;
 }
 
+/* The rail card's shard, seated as the dive leaves it: 39 of its 60 px inside the slit (portInsertPath). */
+.sidePort .seatedShard {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate3d(-3px, -30px, 0) rotateZ(-90deg);
+}
+
 /* Centered above the port; the dive types it during the read beat. */
 .portReadout {
   position: absolute;
@@ -428,6 +453,45 @@
   width: 8px;
   height: 8px;
   background: var(--cp-action);
+}
+
+/* The rail card's location and key numbers (outside the name block). */
+.facts {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+}
+
+.location {
+  margin: 0;
+}
+
+.time {
+  color: var(--cp-text-primary);
+}
+
+.stats {
+  display: grid;
+  margin: 0;
+  text-align: left;
+}
+
+.stats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  border-top: 1px solid var(--cp-structure-dim);
+}
+
+.stats dd {
+  margin: 0;
+  color: var(--cp-text-primary);
 }
 
 /* ---------- Arrival (gate): swing in once and build the scanlines top-down ---------- */

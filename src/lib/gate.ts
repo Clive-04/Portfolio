@@ -18,13 +18,6 @@ export function shouldShowGate({ design, seen, hash }: { design: DesignMode; see
   return design === 'classic' && !seen && TOP_HASHES.has(hash)
 }
 
-/** The dive re-forms the hologram in the hero only when at least half the hero card is on screen. */
-export function shouldDock(rect: { top: number; height: number }, viewportHeight: number): boolean {
-  if (rect.height <= 0) return false
-  const visible = Math.min(rect.top + rect.height, viewportHeight) - Math.max(rect.top, 0)
-  return visible / rect.height >= 0.5
-}
-
 /** `sessionStorage`, or null where it is unavailable or access throws. */
 export function getSessionStorage(): StorageLike | null {
   try {

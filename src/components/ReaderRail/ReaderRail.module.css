@@ -79,9 +79,21 @@
   border-color: var(--cp-action);
 }
 
-/* The rail card arrives in Task 7; until then the slot takes no space. */
-:global(html[data-design="classic"]) .card:empty {
+/* The rail card shows only in the column (from 56rem); the strip keeps just the name. */
+:global(html[data-design="classic"]) .card {
   display: none;
+}
+
+/* The gate name's typography at rail size, so the dive's handoff reads as one object scaling into place. */
+:global(html[data-design="classic"]) .cardName {
+  margin: 0;
+  font-family: var(--cp-font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-extrabold);
+  font-variation-settings: "wght" 800;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
+  color: var(--cp-text-primary);
 }
 
 /* ---------- The panel: opens in the page flow on short screens, as a drop-down under the sticky strip ---------- */
@@ -234,10 +246,13 @@
     border-right: 1px solid var(--cp-structure);
   }
 
+  /* The card carries the name in the column, so the strip's bar (name and Nodes button) steps aside. */
   :global(html[data-design="classic"]) .bar {
-    height: auto;
-    padding: 0;
-    border: 0;
+    display: none;
+  }
+
+  :global(html[data-design="classic"]) .card {
+    display: block;
   }
 
   :global(html[data-design="classic"]) .toggle,

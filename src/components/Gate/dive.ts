@@ -6,16 +6,15 @@
  * The shard lifts out of the Dive button, lines up over the socket, and locks
  * in; the power pulse runs up the card and triggers the dissolve; the page is
  * revealed through an opening around the card while the frame and identity
- * lines travel to their hero positions and the points stream into the hero
- * portrait; the hero lines then reconstruct where the gate lines landed.
- * Mid-page, the gate releases in place instead. React-free: Gate.tsx passes
+ * lines travel to the rail card and the points stream into its portrait; the
+ * rail card's lines then reconstruct where the gate lines landed (shard reader
+ * spec 5.2). Below 64rem the gate releases in place instead (SR9). React-free: Gate.tsx passes
  * the elements and gets the outcome back.
  *
  * Every temporary change (inline styles, attributes, added elements) is
  * recorded in one undo list, which runs on every exit, so nothing is left
  * behind after completion or a stop at any beat.
  */
-import { shouldDock } from '../../lib/gate.ts'
 import { particleBudget, samplePoints } from '../../lib/particles.ts'
 import { reconstruct } from '../IdentityCard/reconstruct.ts'
 import { apertureRadius, cameraFor, handoffDelta, portInsertPath, scrambleText, textScale, type Rect } from './choreography.ts'
@@ -24,8 +23,9 @@ export type DiveStep = 'eject' | 'align' | 'insert' | 'pulse' | 'dissolve' | 'ha
 export type DiveResult = 'reformed' | 'dissolved' | 'faded' | 'aborted'
 
 /**
- * Which beats to run (spec §8.2). With the hero card on screen the gate hands
- * off into it; mid-page it releases in place. Reduced motion or no canvas: a fade.
+ * Which beats to run (spec §8.2). Where the gate can dock (the rail card, from
+ * 64rem) it hands off onto it; otherwise it releases in place (SR9). Reduced
+ * motion or no canvas: a fade.
  */
 export function planDive(reducedMotion: boolean, canDock: boolean, hasCanvas: boolean): DiveStep[] {
   if (reducedMotion || !hasCanvas) return ['fade']
@@ -36,11 +36,13 @@ export function planDive(reducedMotion: boolean, canDock: boolean, hasCanvas: bo
 export interface DiveOptions {
   /** The gate's photo. */
   portrait: HTMLImageElement
-  /** The hero's portrait box (`[data-identity-portrait]` in <main>), or null if the hero has none. */
+  /** The rail card's portrait box (`[data-dock-target] [data-identity-portrait]`), or null if there is none. */
   heroPortrait: HTMLElement | null
-  /** The gate's name block and the hero's (both `[data-identity-name]`). */
+  /** The gate's name block and the rail card's (both `[data-identity-name]`). */
   nameFrom: HTMLElement
   nameTo: HTMLElement | null
+  /** True where the rail card is the dock target (from 64rem); false releases in place. */
+  canDock: boolean
   /** The 3D shard in the Dive button's port, and the side port on the card it goes into. Null skips the insertion. */
   shard: { el: Element; socket: HTMLElement } | null
   reducedMotion: boolean
@@ -211,7 +213,7 @@ export async function runDive(opts: DiveOptions): Promise<DiveResult> {
 }
 
 async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<DiveResult> {
-  const { portrait, heroPortrait, nameFrom, nameTo, shard, reducedMotion, signal, close } = opts
+  const { portrait, heroPortrait, nameFrom, nameTo, canDock, shard, reducedMotion, signal, close } = opts
   const dialog = portrait.closest('dialog')
   const gatePortrait = portrait.closest<HTMLElement>('[data-identity-portrait]')
   if (!dialog || !gatePortrait) {
@@ -242,8 +244,6 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
   // Diving mid-arrival: settle it first, so the points come from the upright photo and no line is half-built.
   gatePortrait.getAnimations({ subtree: true }).forEach((a) => a.finish())
   nameFrom.parentElement?.dispatchEvent(new Event('identity:settle'))
-  const heroCard = heroPortrait?.parentElement ?? null
-  const canDock = !!heroCard && shouldDock(heroCard.getBoundingClientRect(), window.innerHeight)
   const sample = reducedMotion ? null : samplePortrait(portrait)
   const layer = sample ? createLayer(dialog) : null
   if (layer) undo.push(() => layer.canvas.remove())
@@ -484,7 +484,7 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
     return [sx[i] + vx[i] * e + drift * u * u, sy[i] + vy[i] * e]
   }
 
-  // ---------- 5b. Mid-page: release in place; the scroll position never changes ----------
+  // ---------- 5b. Below 64rem: release in place; the scroll position never changes ----------
   if (!steps.includes('handoff') || !heroPortrait || !nameTo) {
     stage('release')
     void play(nameFrom, [{ opacity: 1 }, { opacity: 0 }], { duration: RELEASE_MS, delay: 300, easing: 'ease-in' }, signal)

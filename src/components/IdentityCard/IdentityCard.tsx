@@ -1,13 +1,19 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { stats } from '../../content/derived'
 import { profile } from '../../content/profile'
+import { useManilaTime } from '../../lib/useManilaTime'
+import { Shard } from '../Gate/Shard'
 import { reconstruct } from './reconstruct'
 import { usePointerTilt } from './usePointerTilt'
 import styles from './IdentityCard.module.css'
 
 interface IdentityCardProps {
-  /** `gate`: centered stack in the entry gate. `hero`: the Cyberpunk hero at the top of the page. */
-  variant: 'gate' | 'hero'
-  /** The name: the page's h1 in the hero, plain text in the gate. */
+  /**
+   * `gate`: centered stack in the entry gate. `hero`: the Cyberpunk hero at the top of the page.
+   * `rail`: the Shard Reader rail's card, where the gate's dive lands (no tilt, a static port with the shard seated).
+   */
+  variant: 'gate' | 'hero' | 'rail'
+  /** The name: the page's h1 in the hero, plain text in the gate and the rail. */
   name: ReactNode
   /** Id for the role line (the gate dialog's aria-describedby). */
   roleId?: string
@@ -23,8 +29,9 @@ interface IdentityCardProps {
  * Clive's holographic identity card for the Cyberpunk design (stored as
  * `classic`): the cut-out photo as a cyan hologram with scanlines, a
  * wireframe frame and floor light, then name, role, and availability.
- * Shared by the entry gate and the hero, so the gate's card can re-form
- * into the hero (spec G3/G5). Renders only in Cyberpunk; Pixel never uses it.
+ * Shared by the entry gate, the hero, and the reader rail, so the gate's card
+ * can re-form into the rail card (shard reader spec SR2, 5.2). Renders only in
+ * Cyberpunk; Pixel never uses it.
  */
 export function IdentityCard({ variant, name, roleId, materialize = false, textDelay = 500, children }: IdentityCardProps) {
   const tiltRef = useRef<HTMLDivElement>(null)
@@ -52,9 +59,16 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
   if (!photo) return null
 
   return (
-    <div className={styles.card} data-variant={variant} data-materialize={materialize ? '' : undefined}>
+    <div
+      className={styles.card}
+      data-variant={variant}
+      data-materialize={materialize ? '' : undefined}
+      // The gate's dive lands here (Gate.tsx looks for this attribute).
+      data-dock-target={variant === 'rail' ? '' : undefined}
+    >
       <div className={styles.portrait} data-identity-portrait>
-        <div ref={tiltRef} className={styles.tilt}>
+        {/* No ref in the rail, so the tilt hook never runs there. */}
+        <div ref={variant === 'rail' ? undefined : tiltRef} className={styles.tilt}>
           <div className={styles.swing}>
             <span className={styles.glow} data-holo="glow" aria-hidden="true" />
             <span className={styles.frame} data-holo="frame" aria-hidden="true" />
@@ -100,6 +114,7 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
                 <span className={styles.portReadout} data-gate-readout aria-hidden="true" />
               </span>
             )}
+            {variant === 'rail' && <RailPort />}
           </div>
         </div>
         <span className={styles.floor} data-holo="floor" aria-hidden="true" />
@@ -115,6 +130,62 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
         </p>
         {children}
       </div>
+      {/* Outside the name block: the dive treats every child of it as a line. */}
+      {variant === 'rail' && <RailFacts />}
+    </div>
+  )
+}
+
+/**
+ * The rail card's port: the gate's side port, extended and locked, with the
+ * shard seated in it as the dive leaves it. Static and decorative, with none
+ * of the gate's hooks, so the dive never finds it.
+ */
+function RailPort() {
+  return (
+    <span className={styles.sidePort} data-rail-port data-state="locked" aria-hidden="true">
+      <span className={styles.portMount} />
+      <span className={styles.portWorld}>
+        <span className={styles.portHousing}>
+          <span className={`${styles.hFace} ${styles.hTop}`} />
+          <span className={`${styles.hFace} ${styles.hBottom}`} />
+          <span className={styles.throat} />
+          <span className={styles.throatRoof} />
+          <span className={styles.throatFloor} />
+          <span className={styles.portEnd}>
+            <span className={`${styles.endPiece} ${styles.endTop}`} />
+            <span className={`${styles.endPiece} ${styles.endBottom}`} />
+            <span className={`${styles.endPiece} ${styles.endLeft}`} />
+            <span className={`${styles.endPiece} ${styles.endRight}`} />
+            <span className={styles.portSlot} />
+            <span className={styles.portKey} />
+          </span>
+          <span className={`${styles.hFace} ${styles.hFront}`}>
+            <span className={styles.portLight} />
+          </span>
+        </span>
+        <Shard className={styles.seatedShard} gateHook={false} />
+      </span>
+    </span>
+  )
+}
+
+/** Location, local time, and the key numbers, under the rail card's name block. */
+function RailFacts() {
+  const time = useManilaTime()
+  return (
+    <div className={styles.facts} data-rail-facts>
+      <p className={styles.location}>
+        Manila · <span className={styles.time}>{time || '—'}</span> local time
+      </p>
+      <dl className={styles.stats}>
+        {stats.map((stat) => (
+          <div key={stat.label}>
+            <dt>{stat.label}</dt>
+            <dd>{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   )
 }

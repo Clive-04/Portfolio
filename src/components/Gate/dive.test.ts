@@ -4,11 +4,11 @@ import { describe, it } from 'node:test'
 import { planDive } from './dive.ts'
 
 describe('planDive', () => {
-  it('runs the full insertion and handoff when the hero card is on screen', () => {
+  it('runs the full insertion and handoff onto the rail card where it can dock (from 64rem)', () => {
     assert.deepEqual(planDive(false, true, true), ['eject', 'align', 'insert', 'pulse', 'dissolve', 'handoff', 'landing'])
   })
 
-  it('releases in place when the visitor is mid-page (no handoff)', () => {
+  it('releases in place where it cannot dock (below 64rem, SR9)', () => {
     assert.deepEqual(planDive(false, false, true), ['eject', 'align', 'insert', 'pulse', 'dissolve', 'release'])
   })
 

@@ -31,6 +31,8 @@ const state = `(() => { const r = ${rail}; return r ? { current: r.querySelector
 const exposedNavs = `[...document.querySelectorAll('nav')].filter((n) => !n.closest('dialog') && getComputedStyle(n).display !== 'none').map((n) => n.getAttribute('aria-label'))`
 const scrollToId = (id) => b.evaluate(`document.getElementById('${id}').scrollIntoView({ behavior: 'instant' }); new Promise((r) => setTimeout(r, 900))`)
 const toggle = `document.querySelector('header button[aria-controls]')`
+// The dive's landing spot: the rail card (shard reader spec SR2, 5.2), docked onto from 64rem only (SR9).
+const DOCK = '[data-dock-target]'
 
 await b.media([])
 
@@ -609,6 +611,33 @@ await open({ design: 'pixel' })
 scan = await scanAt('projects')
 check('scan: Pixel has none', scan.length === 0, JSON.stringify(scan))
 
+// ---------- The rail card at rest (shard reader spec SR2, 5.2) ----------
+for (const width of [1280, 900]) {
+  await open({ width })
+  // A real pointer sweep across the card: the rail card never tilts.
+  const box = await b.evaluate(`(() => { const r = document.querySelector('${DOCK} [data-identity-portrait]')?.getBoundingClientRect(); return r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null })()`)
+  for (let i = 0; box && i <= 6; i++) await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x + (box.w * i) / 6, y: box.y + (box.h * i) / 6 })
+  await sleep(400)
+  const rc = await b.evaluate(`(() => {
+    const cards = document.querySelectorAll('${DOCK}'), card = cards[0], block = card?.querySelector('[data-identity-name]')
+    const port = card?.querySelector('[data-rail-port]')
+    const rail = document.querySelector('header'), facts = card?.querySelector('[data-rail-facts]')
+    const tilt = card?.querySelector('[data-identity-portrait]').firstElementChild
+    return {
+      count: cards.length, inRail: !!card && rail.contains(card), shown: !!card?.checkVisibility(),
+      lines: block ? [...block.children].map((el) => el.dataset.identityPart ?? 'name') : null,
+      facts: !!facts && !!block && !block.contains(facts), factText: facts?.textContent ?? '',
+      gateHooks: card ? [card, ...card.querySelectorAll('*')].flatMap((el) => [...el.attributes].map((a) => a.name)).filter((n) => n.startsWith('data-gate')) : null,
+      port: port?.dataset.state ?? null, portShown: !!port && port.checkVisibility(), shard: !!port?.querySelector('[data-shard-core]'),
+      tilt: tilt ? tilt.style.getPropertyValue('--tilt-x') + tilt.style.getPropertyValue('--tilt-y') : null,
+      overflow: rail.scrollWidth - rail.clientWidth,
+    }
+  })()`)
+  check(`rail card at rest (${width}px): in the rail, three name lines, facts outside them`, rc.count === 1 && rc.inRail && rc.shown && rc.lines?.join() === 'name,role,status' && rc.facts && /Manila/.test(rc.factText) && /Projects?/.test(rc.factText), JSON.stringify(rc))
+  check(`rail card port (${width}px): static, shard seated, no gate hooks, no tilt`, rc.port === 'locked' && rc.portShown && rc.shard && rc.gateHooks?.length === 0 && rc.tilt === '', JSON.stringify(rc))
+  check(`rail card fits the rail (${width}px): no sideways scroll`, rc.overflow <= 0, JSON.stringify({ overflow: rc.overflow }))
+}
+
 // ---------- Entry gate (Phase 3) ----------
 // Every load here starts with a cleared sessionStorage (open() clears it; gate: true leaves it unseen).
 const GATE = `document.querySelector('dialog[aria-labelledby="gate-name"]')`
@@ -616,6 +645,7 @@ const untilArrived = `new Promise((r) => { const t = performance.now(); (functio
 const gateButton = (text) => `[...${GATE}.querySelectorAll('button')].find((x) => x.textContent.trim() === '${text}')`
 const gateState = `({ open: !!${GATE}?.open, dialog: !!${GATE}, flag: sessionStorage.getItem('portfolio:gate-seen'), data: document.documentElement.dataset.gate ?? null, canvas: !!document.querySelector('canvas'), focus: document.activeElement === document.body ? 'body' : document.activeElement.id || document.activeElement.textContent.trim().slice(0, 40), y: Math.round(scrollY), design: document.documentElement.dataset.design })`
 const waitGateGone = `new Promise((r) => { const t = performance.now(); (function poll() { if (!${GATE} || performance.now() - t > 4000) setTimeout(r, 300); else setTimeout(poll, 30) })() })`
+const untilGateGone = `new Promise((r) => { const t = performance.now(); (function poll() { if (!${GATE} || performance.now() - t > 10000) setTimeout(r, 900); else setTimeout(poll, 30) })() })`
 
 await open({ gate: true })
 let g = await b.evaluate(gateState)
@@ -663,8 +693,8 @@ await b.evaluate(`window.__shift = 0; new PerformanceObserver((list) => { for (c
 await b.evaluate(`${gateButton('Dive into the net')}.click()`)
 await b.evaluate(waitGateGone)
 await sleep(1200)
-g = await b.evaluate(`({ ...${gateState}, portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('main [data-identity-name]')).opacity, shift: window.__shift })`)
-check('dive reforms in the hero', !g.dialog && !g.canvas && g.portrait === '1' && g.name === '1' && g.focus === 'main' && g.data === null, JSON.stringify(g))
+g = await b.evaluate(`({ ...${gateState}, portrait: getComputedStyle(document.querySelector('${DOCK} [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('${DOCK} [data-identity-name]')).opacity, shift: window.__shift })`)
+check('dive reforms in the rail card',!g.dialog && !g.canvas && g.portrait === '1' && g.name === '1' && g.focus === 'main' && g.data === null, JSON.stringify(g))
 check('gate: no layout shift', g.shift < 0.01, `CLS ${g.shift.toFixed(4)}`)
 
 await open({ gate: true })
@@ -676,7 +706,7 @@ await b.send('Page.reload')
 await sleep(2000)
 const reopened = await b.evaluate(gateState)
 await b.evaluate(`${gateButton('Dive into the net')}.click()`)
-await b.evaluate(waitGateGone)
+await b.evaluate(untilGateGone)
 g = await b.evaluate(gateState)
 check('reload mid-page: dive keeps scroll', reopened.open && !g.dialog && !g.canvas && Math.abs(g.y - yBefore) <= 2 && Math.abs(reopened.y - yBefore) <= 2, JSON.stringify({ yBefore, reopened: reopened.y, after: g.y }))
 
@@ -705,7 +735,7 @@ check('reduced motion: gate fades, no canvas', !reducedDive.canvas && !reducedDi
 await b.media([])
 
 await open({ gate: true })
-g = await b.evaluate(`(async () => { delete Document.prototype.startViewTransition; ${gateButton('Dive into the net')}.click(); await ${waitGateGone}; await new Promise((r) => setTimeout(r, 1200)); return { vt: typeof document.startViewTransition, portrait: getComputedStyle(document.querySelector('main [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('main [data-identity-name]')).opacity, ...${gateState} } })()`)
+g = await b.evaluate(`(async () => { delete Document.prototype.startViewTransition; ${gateButton('Dive into the net')}.click(); await ${waitGateGone}; await new Promise((r) => setTimeout(r, 1200)); return { vt: typeof document.startViewTransition, portrait: getComputedStyle(document.querySelector('${DOCK} [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('${DOCK} [data-identity-name]')).opacity, ...${gateState} } })()`)
 check('reform completes in every browser (no View Transitions)', g.vt === 'undefined' && !g.dialog && !g.canvas && g.portrait === '1' && g.name === '1', JSON.stringify(g))
 
 // ---------- Gate refinement (spec §8): hierarchy and name ----------
@@ -816,7 +846,7 @@ const recordStages = `(() => {
     if (stage === 'dissolve') Object.assign(e, { scale: +scale.toFixed(2) })
     if (stage === 'landing') {
       const a = document.getElementById('gate-name').getBoundingClientRect(), range = document.createRange()
-      range.selectNodeContents(document.querySelector('#hero-heading [aria-hidden]'))
+      range.selectNodeContents(document.querySelector('${DOCK} [data-identity-name] > :first-child'))
       const h = range.getBoundingClientRect()
       Object.assign(e, { nameDx: Math.abs(a.left + a.width / 2 - (h.left + h.width / 2)), nameDy: Math.abs(a.top + a.height / 2 - (h.top + h.height / 2)) })
     }
@@ -831,33 +861,40 @@ const leftovers = `(() => {
   if (document.querySelector('[data-reconstruct]')) out.push('copies')
   if (document.querySelector('[data-gate-trace]')) out.push('trace')
   for (const a of ['gate', 'dive', 'stage']) if (a in document.documentElement.dataset) out.push('html data-' + a)
-  const parts = [...document.querySelectorAll('main [data-identity-portrait], main [data-identity-name], main [data-identity-name] > *, main h1')]
+  const parts = [...document.querySelectorAll('main [data-identity-portrait], main [data-identity-name], main [data-identity-name] > *, main h1, ${DOCK} [data-identity-portrait], ${DOCK} [data-identity-name], ${DOCK} [data-identity-name] > *')]
   for (const el of parts) {
     for (const prop of ['opacity', 'transform', 'clip-path', 'view-transition-name', 'visibility']) if (el.style.getPropertyValue(prop)) out.push(prop + ' on ' + (el.id || el.tagName))
     if (getComputedStyle(el).opacity !== '1') out.push('hidden ' + (el.id || el.tagName))
   }
   return out
 })()`
-const untilGateGone = `new Promise((r) => { const t = performance.now(); (function poll() { if (!${GATE} || performance.now() - t > 10000) setTimeout(r, 900); else setTimeout(poll, 30) })() })`
+// The rail card after a dive: how many lines its name block has, and any inline style the dive left on it.
+const railCard = `(() => {
+  const card = document.querySelector('${DOCK}'), block = card?.querySelector('[data-identity-name]')
+  if (!block) return null
+  const inline = []
+  for (const el of [card.querySelector('[data-identity-portrait]'), block, ...block.children]) for (const prop of ['opacity', 'transform', 'clip-path', 'visibility']) if (el.style.getPropertyValue(prop)) inline.push(prop + ' on ' + el.tagName)
+  return { lines: block.children.length, inline }
+})()`
 
 for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
   await open({ gate: true, width, height, mobile })
   await b.evaluate(recordStages)
-  // Continuity: every animation frame shows identity text somewhere (gate line, reconstruction copy, or hero line).
+  // Continuity: every animation frame shows identity text somewhere (gate line, reconstruction copy, or rail card line).
   g = await b.evaluate(`(async () => {
     const seen = (el) => !!el && el.isConnected && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
     let frames = 0, blank = 0, running = true
     ;(function sample() {
       if (!running) return
       frames++
-      const any = seen(document.getElementById('gate-name')) || [...document.querySelectorAll('[data-reconstruct]')].some(seen) || seen(document.getElementById('hero-heading'))
+      const any = seen(document.getElementById('gate-name')) || [...document.querySelectorAll('[data-reconstruct]')].some(seen) || seen(document.querySelector('${DOCK} [data-identity-name] > :first-child'))
       if (!any) blank++
       requestAnimationFrame(sample)
     })();
     ${gateButton('Dive into the net')}.click()
     await ${untilGateGone}
     running = false
-    return { frames, blank, stages: window.__stages, leftovers: ${leftovers}, focus: document.activeElement.id }
+    return { frames, blank, stages: window.__stages, leftovers: ${leftovers}, card: ${railCard}, focus: document.activeElement.id }
   })()`)
   const at = (name) => g.stages.find((x) => x.stage === name) ?? {}
   if (width === 1280) {
@@ -866,8 +903,13 @@ for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
     check('shard is drawn above the Dive button as it leaves', at('eject').onTop === true && at('align').onTop === true, JSON.stringify({ eject: at('eject').onTop, align: at('align').onTop }))
     check('approach keyframes share one matrix type', at('align').kinds?.length > 0 && at('align').kinds.every((k) => k === '3d'), JSON.stringify(at('align')))
     check('zoom pushes in for the insertion and returns before the dissolve', at('insert').scale >= 1.6 && at('insert').scale <= 1.8 && at('dissolve').scale === 1, JSON.stringify({ insert: at('insert').scale, dissolve: at('dissolve').scale }))
-    check('no blank frame between gate and hero', g.frames > 30 && g.blank === 0, JSON.stringify({ frames: g.frames, blank: g.blank }))
+    check('no blank frame between gate and rail card', g.frames > 30 && g.blank === 0, JSON.stringify({ frames: g.frames, blank: g.blank }))
     check('dive leaves nothing behind', g.leftovers.length === 0 && g.focus === 'main', JSON.stringify({ leftovers: g.leftovers, focus: g.focus }))
+    check('dive ends on the rail card: three name lines, no inline opacity or transform, focus on #main', g.card?.lines === 3 && g.card.inline.length === 0 && g.focus === 'main', JSON.stringify({ card: g.card, focus: g.focus }))
+    check('handoff lands on the rail card name', at('landing').nameDx <= 2 && at('landing').nameDy <= 2, JSON.stringify(at('landing')))
+  } else {
+    // Below 64rem the gate dissolves where it is (SR9).
+    check(`narrow screens release in place (${width}px)`, g.stages.at(-1)?.stage === 'release' && g.leftovers.length === 0 && g.focus === 'main', JSON.stringify({ stages: g.stages.map((x) => x.stage), leftovers: g.leftovers, focus: g.focus }))
   }
   check(`shard lies level with the side port before inserting (${width}px)`, at('insert').wide && at('insert').dy <= 3, JSON.stringify(at('insert')))
   check(`zoom never makes the gate scroll (${width}px)`, at('insert').scrolls === false && at('insert').scale >= 1.3, JSON.stringify(at('insert')))
@@ -875,7 +917,16 @@ for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
   check(`shard goes into the card port (${width}px)`, at('locked').inPort === true && at('locked').flatteners?.length === 0 && at('locked').reach >= 0.5, JSON.stringify(at('locked')))
   check(`Skip stays on top during the zoom (${width}px)`, at('insert').skipOnTop === true, JSON.stringify(at('insert')))
   check(`read beat types the readout (${width}px)`, at('pulse').readout === 'SHARD ACCEPTED // IDENTITY' && at('pulse').readoutHidden === 'true', JSON.stringify(at('pulse')))
-  check(`handoff lands on the hero lines (${width}px)`, at('landing').nameDx <= 2 && at('landing').nameDy <= 2, JSON.stringify(at('landing')))
+}
+
+// The dock decision at the 64rem line (Review Focus 1): 1024 px docks; just under it, and on the compact rail, the gate releases.
+for (const width of [1024, 1023, 900]) {
+  await open({ gate: true, width })
+  await b.evaluate(recordStages)
+  g = await b.evaluate(`(async () => { ${gateButton('Dive into the net')}.click(); await ${untilGateGone}; return { stages: window.__stages.map((x) => x.stage), leftovers: ${leftovers}, card: ${railCard}, focus: document.activeElement.id } })()`)
+  const docks = width >= 1024
+  const ends = g.stages.slice(docks ? -2 : -1).join(',')
+  check(`dive at ${width}px ${docks ? 'docks onto the rail card' : 'releases in place'}, leaving nothing behind`, ends === (docks ? 'handoff,landing' : 'release') && g.leftovers.length === 0 && g.card?.lines === 3 && g.card.inline.length === 0 && g.focus === 'main', JSON.stringify(g))
 }
 
 // Skip (Esc) at every beat: the gate closes at once and leaves nothing behind.
@@ -1051,8 +1102,8 @@ g = await b.evaluate(`(async () => {
 check('Dive mid-arrival settles the text at once', g.stage === 'align' && g.copies === 0 && g.lines.every((o) => o === ''), JSON.stringify(g))
 
 // ---------- Gate refinement: final-review fixes ----------
-// A hero that is partly on screen (under the 50% docking line) stays visible through a mid-page release.
-await open({ gate: false })
+// The hero stays visible through a release (on the compact rail the gate always releases, SR9).
+await open({ gate: false, width: 900 })
 const heroY = await b.evaluate(`(() => { const c = document.querySelector('main [data-identity-portrait]').parentElement.getBoundingClientRect(); return Math.round(c.top + scrollY + c.height * 0.6) })()`)
 await b.evaluate(`window.scrollTo({ top: ${heroY}, behavior: 'instant' }); sessionStorage.clear(); history.scrollRestoration = 'auto'`)
 await sleep(600)
@@ -1069,6 +1120,24 @@ g = await b.evaluate(`(async () => {
   return { gate: true, seen, later }
 })()`)
 check('mid-page release keeps a partly visible hero visible', g.gate && g.seen.length > 0 && g.seen.every((x) => x.portrait === '1' && x.name === '1'), JSON.stringify(g))
+
+// Diving mid-scroll, then using the rail nodes (Review Focus 4): the rail card is fully restored and aria-current tracks the section.
+await open({ gate: false })
+await scrollToId('projects')
+await b.evaluate(`sessionStorage.clear(); history.scrollRestoration = 'auto'`)
+await b.send('Page.reload')
+await sleep(2000)
+await b.evaluate(recordStages)
+g = await b.evaluate(`(async () => {
+  if (!${GATE}) return { gate: false };
+  ${gateButton('Dive into the net')}.click()
+  await ${untilGateGone}
+  const after = { stages: window.__stages.map((x) => x.stage).slice(-2).join(','), card: ${railCard}, leftovers: ${leftovers}, focus: document.activeElement.id }
+  document.querySelector('header [data-node="skills"]').click()
+  await new Promise((r) => setTimeout(r, 1500))
+  return { gate: true, ...after, current: document.querySelector('header [aria-current]')?.dataset.node ?? null }
+})()`)
+check('mid-scroll dive docks and restores the rail card, then the skills node takes aria-current', g.gate && g.stages === 'handoff,landing' && g.card?.lines === 3 && g.card.inline.length === 0 && g.leftovers.length === 0 && g.focus === 'main' && g.current === 'skills', JSON.stringify(g))
 
 // An unexpected error mid-dive still closes the gate and undoes everything.
 await open({ gate: true })
@@ -1104,13 +1173,14 @@ g = await b.evaluate(`(async () => {
   let canvas = false
   const port = ${GATE}?.querySelector('[data-gate-socket]')
   const portShown = !!port && port.checkVisibility() && getComputedStyle(port).display !== 'none'
+  const railPort = document.querySelector('${DOCK} [data-rail-port]'), railPortShown = !!railPort && railPort.checkVisibility()
   new MutationObserver(() => { if (document.querySelector('canvas')) canvas = true }).observe(document.body, { childList: true, subtree: true });
   ${gateButton('Dive into the net')}.click()
   await ${untilGateGone}
-  return { canvas, portShown, leftovers: ${leftovers} }
+  return { canvas, portShown, railPortShown, leftovers: ${leftovers} }
 })()`)
 check('forced colors: gate fades, no particles', !g.canvas && g.leftovers.length === 0, JSON.stringify(g))
-check('forced colors: no side port drawn (the shard is hidden too)', g.portShown === false, JSON.stringify(g))
+check('forced colors: no side port drawn (the shard is hidden too)', g.portShown === false && g.railPortShown === false, JSON.stringify(g))
 await b.media([])
 
 // ---------- Gate: final-review fixes ----------

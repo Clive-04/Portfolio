@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { GATE_KEY, markGateSeen, readGateSeen, shouldDock, shouldShowGate } from './gate.ts'
+import { GATE_KEY, markGateSeen, readGateSeen, shouldShowGate } from './gate.ts'
 import type { StorageLike } from './preferences.ts'
 
 function memoryStorage(): StorageLike & { data: Map<string, string> } {
@@ -30,15 +30,6 @@ describe('shouldShowGate', () => {
     assert.equal(shouldShowGate({ design: 'classic', seen: false, hash: '#projects' }), false)
     assert.equal(shouldShowGate({ design: 'classic', seen: true, hash: '' }), false)
     assert.equal(shouldShowGate({ design: 'pixel', seen: false, hash: '' }), false)
-  })
-})
-
-describe('shouldDock', () => {
-  it('docks only when at least half the hero card is on screen', () => {
-    assert.equal(shouldDock({ top: 0, height: 400 }, 800), true)
-    assert.equal(shouldDock({ top: -250, height: 400 }, 800), false) // 37.5 % visible
-    assert.equal(shouldDock({ top: 700, height: 400 }, 800), false) // 25 % visible
-    assert.equal(shouldDock({ top: 600, height: 400 }, 800), true) // exactly 50 %
   })
 })
 
