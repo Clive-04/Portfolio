@@ -583,6 +583,32 @@ const skipLink = await b.evaluate(`(async () => {
 await b.evaluate(`document.activeElement.blur()`)
 check('skip link: focused look unchanged', skipLink === '{"fv":true,"outline":"rgb(0, 240, 255) solid 3px","color":"rgb(5, 6, 8)","bg":"rgb(245, 233, 0)","transform":"none","deco":"none auto","before":"none","rect":"8,8,149.9375,42.390625","hook":null}', skipLink)
 
+// ---------- Section arrival scan (SR7): one pass the first time a section header is revealed ----------
+const scanRuns = `[...document.getAnimations()].filter((a) => a.animationName === 'cp-section-scan' && a.playState === 'running' && a.effect.target.closest('section')).map((a) => ({ id: a.effect.target.closest('section').id, state: a.playState }))`
+const scanAt = (id) => b.evaluate(`(async () => { document.getElementById('${id}').scrollIntoView({ behavior: 'instant' }); await new Promise((r) => setTimeout(r, 200)); return ${scanRuns} })()`)
+await b.media([])
+await open()
+let scan = await scanAt('projects')
+check('scan: the first reveal of a section runs one scan on it', scan.filter((x) => x.id === 'projects').length === 1, JSON.stringify(scan))
+await sleep(1500)
+scan = await b.evaluate(scanRuns)
+check('scan: it ends, never perpetual', scan.length === 0, JSON.stringify(scan))
+scan = await b.evaluate(`(async () => { window.scrollTo(0, 0); await new Promise((r) => setTimeout(r, 300)); document.getElementById('projects').scrollIntoView({ behavior: 'instant' }); await new Promise((r) => setTimeout(r, 200)); return ${scanRuns} })()`)
+check('scan: scrolling away and back does not run it again', scan.filter((x) => x.id === 'projects').length === 0, JSON.stringify(scan))
+const scanStyle = await b.evaluate(`(() => { const cs = getComputedStyle(document.querySelector('#projects > div > header'), '::after'); return { red: cs.backgroundImage.includes('255, 48, 79'), events: cs.pointerEvents } })()`)
+check('scan: red structure line, no pointer events', scanStyle.red && scanStyle.events === 'none', JSON.stringify(scanStyle))
+for (const [label, features] of [['reduced motion', [{ name: 'prefers-reduced-motion', value: 'reduce' }]], ['forced colors', [{ name: 'forced-colors', value: 'active' }]]]) {
+  await b.media(features)
+  await open()
+  scan = await scanAt('skills')
+  const shown = await b.evaluate(`getComputedStyle(document.querySelector('#skills > div > header'), '::after').display`)
+  check(`scan: none under ${label}`, scan.length === 0 && shown === 'none', JSON.stringify({ scan, shown }))
+}
+await b.media([])
+await open({ design: 'pixel' })
+scan = await scanAt('projects')
+check('scan: Pixel has none', scan.length === 0, JSON.stringify(scan))
+
 // ---------- Entry gate (Phase 3) ----------
 // Every load here starts with a cleared sessionStorage (open() clears it; gate: true leaves it unseen).
 const GATE = `document.querySelector('dialog[aria-labelledby="gate-name"]')`

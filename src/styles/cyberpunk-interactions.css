@@ -208,3 +208,43 @@ html[data-design="classic"] :is(a:not([class]):active, [data-cp-acquire="link"]:
     animation: none;
   }
 }
+
+/*
+ * Section arrival scan (SR7): "a single pass used when content first becomes
+ * relevant". A section header carries data-reveal; useReveal sets data-revealed
+ * once, the first time it scrolls in, and never removes it. This rule keys off
+ * that attribute, so the line runs once per section and scrolling back never
+ * replays it. It is one red (structure) hairline sliding down the header; the
+ * cyan hologram color stays reserved for rarer moments. motion-ready is only
+ * set when the visitor has not asked for reduced motion; the media queries
+ * below drop the layer for reduced motion and forced colors regardless.
+ */
+html[data-design="classic"].motion-ready section[id] > div > header[data-reveal][data-revealed]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--cp-structure) 20%, var(--cp-structure) 80%, transparent) 0 0 / 100% 2px no-repeat;
+  animation: cp-section-scan 900ms var(--cp-ease-glide) 200ms 1 both;
+}
+
+@keyframes cp-section-scan {
+  from {
+    background-position: 0 0;
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    background-position: 0 100%;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  html[data-design="classic"] section[id] > div > header[data-reveal]::after {
+    display: none;
+  }
+}
