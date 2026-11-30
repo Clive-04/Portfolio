@@ -49,8 +49,12 @@ export interface Neighbour {
 }
 
 export interface CaseStudyHandle {
-  /** Opens the case study, morphing out of the card where the browser supports it. */
-  open: () => void
+  /**
+   * Opens the case study, morphing out of the card where the browser supports it.
+   * `coverSource` replaces the card's cover as the image the morph starts from
+   * (null: no image morph); omitted, the card's cover is used.
+   */
+  open: (coverSource?: HTMLElement | null) => void
   /** Closes it, morphing back into the card when the card is on screen. */
   close: () => void
 }
@@ -64,7 +68,7 @@ interface CaseStudyDialogProps {
   next?: Neighbour
   /** The card and its cover: the other halves of the morph, and where focus returns on close. */
   cardRef: RefObject<HTMLLIElement | null>
-  cardCoverRef: RefObject<HTMLDivElement | null>
+  cardCoverRef: RefObject<HTMLElement | null>
   triggerRef: RefObject<HTMLButtonElement | null>
   /** The status badge and the cover image (or placeholder), built once by the card. */
   statusBadge: ReactNode
@@ -91,6 +95,8 @@ export function CaseStudyDialog({
   const panelCoverRef = useRef<HTMLDivElement>(null)
   const asideRef = useRef<HTMLDivElement>(null)
   const mainRef = useRef<HTMLDivElement>(null)
+  /** What the cover morphs out of and back into: the card's cover unless open() was given another. */
+  const coverSourceRef = useRef<HTMLElement | null>(null)
 
   /** Every open starts at the top of both columns (and of the sheet on phones). */
   function resetScroll(dialog: HTMLDialogElement) {
@@ -112,16 +118,18 @@ export function CaseStudyDialog({
       const dialog = dialogRef.current
       if ((event as CustomEvent<string>).detail !== project.slug || !dialog || dialog.open) return
       if (document.documentElement.dataset.caseDirection) setName(dialog, 'case-switch')
+      coverSourceRef.current = cardCoverRef.current
       dialog.showModal()
       resetScroll(dialog)
     }
     window.addEventListener(OPEN_EVENT, onOpen)
     return () => window.removeEventListener(OPEN_EVENT, onOpen)
-  }, [project.slug])
+  }, [project.slug, cardCoverRef])
 
-  function openCaseStudy() {
+  function openCaseStudy(coverSource?: HTMLElement | null) {
     const dialog = dialogRef.current
     if (!dialog || dialog.open) return
+    coverSourceRef.current = coverSource === undefined ? cardCoverRef.current : coverSource
 
     if (!canMorph()) {
       if (!prefersReducedMotion()) dialog.dataset.anim = 'in'
@@ -131,10 +139,10 @@ export function CaseStudyDialog({
     }
 
     setName(cardRef.current, panelName)
-    setName(cardCoverRef.current, coverName)
+    setName(coverSourceRef.current, coverName)
     const transition = document.startViewTransition(() => {
       setName(cardRef.current, '')
-      setName(cardCoverRef.current, '')
+      setName(coverSourceRef.current, '')
       setName(dialog, panelName)
       setName(panelCoverRef.current, coverName)
       dialog.showModal()
@@ -169,7 +177,7 @@ export function CaseStudyDialog({
 
     // Morph back into the card only if the card is on screen (after Previous / Next it may not be).
     const cardVisible = isOnScreen(cardRef.current)
-    const coverInView = cardVisible && isVisibleIn(panelCoverRef.current, dialog)
+    const coverInView = cardVisible && !!coverSourceRef.current && isVisibleIn(panelCoverRef.current, dialog)
     if (cardVisible) setName(dialog, panelName)
     if (coverInView) setName(panelCoverRef.current, coverName)
     const transition = document.startViewTransition(() => {
@@ -177,11 +185,11 @@ export function CaseStudyDialog({
       setName(panelCoverRef.current, '')
       dialog.close()
       if (cardVisible) setName(cardRef.current, panelName)
-      if (coverInView) setName(cardCoverRef.current, coverName)
+      if (coverInView) setName(coverSourceRef.current, coverName)
     })
     transition.finished.finally(() => {
       setName(cardRef.current, '')
-      setName(cardCoverRef.current, '')
+      setName(coverSourceRef.current, '')
     })
   }
 

@@ -26,7 +26,12 @@ export function DisplayControls() {
   const designRef = useRef<HTMLButtonElement>(null)
 
   // After a switch the new page is in the DOM: put the visitor back at the same section, focus here.
-  useLayoutEffect(() => restorePlace(designRef.current), [design])
+  // The provider mirrors the design onto <html> in a passive effect, which runs after this one,
+  // so set it here first: the new page must be measured in its own design's styles.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.design = design
+    restorePlace(designRef.current)
+  }, [design])
 
   function chooseTheme(theme: typeof colorTheme, event: MouseEvent<HTMLButtonElement>) {
     playSound('confirm')

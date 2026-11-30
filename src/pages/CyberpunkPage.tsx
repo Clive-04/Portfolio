@@ -2,8 +2,8 @@ import type { CSSProperties } from 'react'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
 import { CommsConsole } from '../components/CommsConsole/CommsConsole'
+import { GigArchive } from '../components/GigArchive/GigArchive'
 import { IdentitySection } from '../components/IdentitySection/IdentitySection'
-import { ProjectCard } from '../components/ProjectCard/ProjectCard'
 import { ReaderHero } from '../components/ReaderHero/ReaderHero'
 import { ReaderRail } from '../components/ReaderRail/ReaderRail'
 import { Section } from '../components/Section/Section'
@@ -13,14 +13,12 @@ import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
 import { credlyProfile } from '../content/certifications'
 import { courseBadges, examCertifications } from '../content/derived'
 import { profile } from '../content/profile'
-import { projects } from '../content/projects'
 import { skillGroups } from '../content/skills'
 import { useInterfaceSounds } from '../lib/useInterfaceSounds'
 import { useReveal } from '../lib/useReveal'
 import { useSpotlight } from '../lib/useSpotlight'
 import styles from '../App.module.css'
 import page from './CyberpunkPage.module.css'
-import { neighbour } from './shared'
 import { ResumeDownload } from './SharedParts'
 
 /**
@@ -55,18 +53,7 @@ export function CyberpunkPage() {
           title="Selected projects"
           intro="What I built, who I built it with, and how it was tested. Open any case study for the full story."
         >
-          <ul role="list" className={styles.projectGrid}>
-            {projects.map((project, index) => (
-              <ProjectCard
-                key={project.slug}
-                project={project}
-                index={index}
-                total={projects.length}
-                previous={neighbour(index - 1)}
-                next={neighbour(index + 1)}
-              />
-            ))}
-          </ul>
+          <GigArchive />
         </Section>
 
         <Section
