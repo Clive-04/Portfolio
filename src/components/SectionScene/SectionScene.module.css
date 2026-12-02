@@ -1,0 +1,66 @@
+/*
+ * Section photo backdrops (shard reader v2 spec 5.2). Cyberpunk only: the
+ * component renders nowhere else. The photo is graded at download time; the
+ * layers here are plain CSS. Forced colors: no photo, no effects.
+ */
+
+:global(html[data-design="classic"]) .scene {
+  position: relative;
+  isolation: isolate;
+}
+
+:global(html[data-design="classic"]) .backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--cp-void);
+}
+
+/* 8 px of spare edge on every side, so the drift never shows a gap. */
+:global(html[data-design="classic"]) .photo {
+  position: absolute;
+  inset: -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
+  object-fit: cover;
+  transform: translate(var(--scene-x, 0px), var(--scene-y, 0px));
+  transition: transform 180ms ease-out;
+}
+
+/* Haze: cool light pooling at the top, red at the foot (the token grade's two colors). */
+:global(html[data-design="classic"]) .fog {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--cp-electric-cyan) 8%, transparent), transparent 70%),
+    linear-gradient(0deg, color-mix(in srgb, var(--cp-structure) 8%, transparent), transparent 45%);
+}
+
+:global(html[data-design="classic"]) .scan {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, rgb(5 6 8 / 0.28) 0 1px, transparent 1px 3px);
+}
+
+/* The dark layer that keeps text at 4.5:1 or better; opacity per section from content/scenes.ts. */
+:global(html[data-design="classic"]) .scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--cp-void);
+  opacity: var(--scene-scrim, 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .photo {
+    transform: none;
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .backdrop {
+    display: none;
+  }
+}

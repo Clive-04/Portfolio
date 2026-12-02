@@ -203,19 +203,21 @@
   color: var(--cp-text-primary);
 }
 
-/* Every section after the first opens with a red hairline and a small diamond node marker. */
-:global(html[data-design="classic"]) .section + .section .inner,
-:global(html[data-design="classic"]) .section[data-tone="plain"] + .section[data-tone="plain"] .inner {
+/*
+ * Every section after the first opens with a red hairline and a small diamond node marker.
+ * Each section sits in its own SectionScene wrapper (data-scene), so the rule follows the wrapper.
+ */
+:global(html[data-design="classic"] [data-scene] + [data-scene]) > .section .inner {
   position: relative;
   padding-top: var(--section-space);
   border-top: 1px solid var(--cp-structure-dim);
 }
 
-:global(html[data-design="classic"]) .section + .section {
+:global(html[data-design="classic"] [data-scene] + [data-scene]) > .section {
   padding-top: 0;
 }
 
-:global(html[data-design="classic"]) .section + .section .inner::before {
+:global(html[data-design="classic"] [data-scene] + [data-scene]) > .section .inner::before {
   content: "";
   position: absolute;
   top: -5px;

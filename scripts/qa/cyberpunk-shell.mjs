@@ -1707,6 +1707,113 @@ groups.set('cover', async () => {
   await b.send('Network.setBlockedURLs', { urls: [] })
 })
 
+// ---------- Section photo backdrops (shard reader v2 spec 5.2, V3) ----------
+const SCENES = `[...document.querySelectorAll('[data-scene]')]`
+const sceneImg = (id) => `document.querySelector('[data-scene="${id}"] [data-scene-backdrop] img')`
+const sceneLoaded = (id) => `(() => { const i = ${sceneImg(id)}; return !!i && i.complete && i.naturalWidth > 0 })()`
+
+groups.set('scenes', async () => {
+  await open()
+  const shape = await b.evaluate(`${SCENES}.map((s) => { const d = s.querySelector(':scope > [data-scene-backdrop]'), i = d?.querySelector('img'); return { id: s.dataset.scene, hidden: d?.getAttribute('aria-hidden'), alt: i?.getAttribute('alt'), imgs: d?.querySelectorAll('img').length, behind: !!d && getComputedStyle(d).zIndex === '-1' } })`)
+  check('scenes: six backdrops, each aria-hidden with one empty-alt photo behind the content', shape.length === 6 && shape.every((x) => x.hidden === 'true' && x.alt === '' && x.imgs === 1 && x.behind), JSON.stringify(shape))
+  check("scenes: the hero's photo is eager, the rest lazy", await b.evaluate(`${SCENES}.every((s) => s.querySelector('img').loading === (s.dataset.scene === 'about' ? 'eager' : 'lazy'))`))
+
+  // Under 64rem only the photos in or near the viewport have loaded; scrolling brings the next in.
+  // Cache off: a photo already in memory would count as loaded the moment it is asked for.
+  await b.send('Network.enable')
+  await b.send('Network.setCacheDisabled', { cacheDisabled: true })
+  await open({ width: 600, height: 800 })
+  await settle()
+  const top = await b.evaluate(`({ about: ${sceneLoaded('about')}, certifications: ${sceneLoaded('certifications')}, contact: ${sceneLoaded('contact')} })`)
+  check('scenes: at the top of a narrow page the hero photo is loaded and the far ones are not', top.about && !top.certifications && !top.contact, JSON.stringify(top))
+  await b.evaluate(`document.getElementById('contact').scrollIntoView({ behavior: 'instant' }); ${until(sceneLoaded('contact'), 4000)}`)
+  const bottom = await b.evaluate(`({ contact: ${sceneLoaded('contact')}, skills: ${sceneLoaded('skills')} })`)
+  check('scenes: scrolling to Comms loads its photo, and a far-off one stays unloaded', bottom.contact && !bottom.skills, JSON.stringify(bottom))
+  await b.send('Network.setCacheDisabled', { cacheDisabled: false })
+
+  // Text contrast against the rendered backdrop: collect every text box and its color, hide the content,
+  // photograph the scene alone, and take the worst pixel under each box.
+  const SAMPLE = (id) => `(async () => {
+    const scene = document.querySelector('[data-scene="${id}"]')
+    scene.scrollIntoView({ block: 'start', behavior: 'instant' })
+    await ${until(sceneLoaded(id), 5000)}
+    await ${SETTLE}
+    const px = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+    const boxes = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const el = n.parentElement
+      if (!n.textContent.trim() || el.closest('[data-scene-backdrop], dialog, script, style') || !el.checkVisibility()) continue
+      const range = document.createRange(); range.selectNodeContents(n)
+      const q = range.getBoundingClientRect()
+      if (q.width < 2 || q.height < 2) continue
+      // Text on its own opaque surface (a filled button, a panel) is checked by the token tests, not against the photo.
+      let onSurface = false
+      for (let up = el; up && up !== scene; up = up.parentElement) {
+        px.clearRect(0, 0, 1, 1); px.fillStyle = getComputedStyle(up).backgroundColor; px.fillRect(0, 0, 1, 1)
+        if (px.getImageData(0, 0, 1, 1).data[3] >= 230 || up.matches('[data-cp-acquire="button"]')) { onSurface = true; break }
+      }
+      if (onSurface) continue
+      // Computed colors can be color(srgb ...) (color-mix), so let a canvas turn any of them into 0-255 rgb.
+      px.fillStyle = '#000'; px.fillStyle = getComputedStyle(el).color; px.clearRect(0, 0, 1, 1); px.fillRect(0, 0, 1, 1)
+      // Gradient-filled text (transparent color) has no single color to measure.
+      if (px.getImageData(0, 0, 1, 1).data[3] === 0) continue
+      boxes.push({ x: q.left + scrollX, y: q.top + scrollY, w: q.width, h: q.height, rgb: [...px.getImageData(0, 0, 1, 1).data].slice(0, 3), text: n.textContent.trim().slice(0, 30) + ' <' + el.tagName.toLowerCase() + '.' + String(el.className).slice(0, 24) + '>' })
+    }
+    const s = scene.getBoundingClientRect()
+    return { boxes, rect: { x: s.left + scrollX, y: s.top + scrollY, width: s.width, height: s.height } }
+  })()`
+  const HIDE = `(() => { const st = document.createElement('style'); st.id = '__qaHide'; st.textContent = '[data-scene] > :not([data-scene-backdrop]) { visibility: hidden !important }'; document.head.append(st) })()`
+  for (const id of ['about', 'projects', 'skills', 'resume', 'certifications', 'contact']) {
+    await open({ height: 800 })
+    const { boxes, rect } = await b.evaluate(SAMPLE(id))
+    await b.evaluate(HIDE)
+    const shot = await b.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, scale: 1 } })
+    const worst = await b.evaluate(`(async () => {
+      const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,${shot.data}')).blob())
+      const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height
+      const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(bmp, 0, 0)
+      const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
+      const L = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+      let min = Infinity
+      const low = new Set()
+      for (const bx of ${JSON.stringify(boxes)}) {
+        const x = Math.max(0, Math.floor(bx.x - ${rect.x})), y = Math.max(0, Math.floor(bx.y - ${rect.y}))
+        const w = Math.min(bmp.width - x, Math.ceil(bx.w)), h = Math.min(bmp.height - y, Math.ceil(bx.h))
+        if (w < 1 || h < 1) continue
+        const d = cx.getImageData(x, y, w, h).data, lt = L(...bx.rgb)
+        for (let i = 0; i < d.length; i += 8) {
+          const lb = L(d[i], d[i + 1], d[i + 2]), c = (Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05)
+          if (c < min) min = c
+          if (c < 4.5 && low.size < 6) low.add(bx.text + ' ' + c.toFixed(2))
+        }
+      }
+      return { min: +min.toFixed(2), low: [...low], boxes: ${boxes.length} }
+    })()`)
+    await b.evaluate(`document.getElementById('__qaHide')?.remove()`)
+    check(`scenes: ${id} text is at least 4.5:1 against its rendered backdrop`, worst.boxes > 0 && worst.min >= 4.5, JSON.stringify(worst))
+  }
+
+  // Pointer drift: at most 8 px for a fine pointer, none under reduced motion.
+  await open()
+  await mouse('mouseMoved', 1270, 790)
+  await sleep(150)
+  const drift = await b.evaluate(`(() => { const i = ${sceneImg('about')}; return { x: parseFloat(i.style.getPropertyValue('--scene-x')), y: parseFloat(i.style.getPropertyValue('--scene-y')) } })()`)
+  check('scenes: a fine pointer drifts the photo by 1 to 8 px at most', Math.abs(drift.x) > 1 && Math.abs(drift.x) <= 8 && Math.abs(drift.y) <= 8, JSON.stringify(drift))
+  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  await open()
+  await mouse('mouseMoved', 1270, 790)
+  await sleep(150)
+  const still = await b.evaluate(`(() => { const i = ${sceneImg('about')}; return { x: i.style.getPropertyValue('--scene-x'), tf: getComputedStyle(i).transform } })()`)
+  check('scenes: reduced motion leaves the photo still', still.x === '' && (still.tf === 'none' || still.tf === 'matrix(1, 0, 0, 1, 0, 0)'), JSON.stringify(still))
+
+  // Forced colors: no photo, plain Canvas.
+  await b.media([{ name: 'forced-colors', value: 'active' }])
+  await open()
+  const forced = await b.evaluate(`${SCENES}.map((s) => { const d = s.querySelector('[data-scene-backdrop]'); return { display: getComputedStyle(d).display, painted: d.getClientRects().length } })`)
+  check('scenes: forced colors shows no photo', forced.length === 6 && forced.every((x) => x.display === 'none' && x.painted === 0), JSON.stringify(forced))
+  await b.media([])
+})
+
 // ---------- Run ----------
 const order = ['smoke', ...[...groups.keys()].filter((k) => k !== 'smoke' && (!only || only.includes(k)))]
 const unknown = (only ?? []).filter((k) => !groups.has(k))

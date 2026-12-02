@@ -7,6 +7,7 @@ import { IdentitySection } from '../components/IdentitySection/IdentitySection'
 import { ReaderHero } from '../components/ReaderHero/ReaderHero'
 import { ReaderRail } from '../components/ReaderRail/ReaderRail'
 import { Section } from '../components/Section/Section'
+import { SectionScene } from '../components/SectionScene/SectionScene'
 import { SiteFooter } from '../components/SiteFooter/SiteFooter'
 import { SkillsMatrix } from '../components/SkillsMatrix/SkillsMatrix'
 import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
@@ -40,94 +41,106 @@ export function CyberpunkPage() {
 
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />
-        <ReaderHero />
+        <SectionScene id="about" eager>
+          <ReaderHero />
 
-        <Section id="about" index="01" title="About">
-          <IdentitySection profile={profile} />
-        </Section>
+          <Section id="about" index="01" title="About">
+            <IdentitySection profile={profile} />
+          </Section>
+        </SectionScene>
 
-        <Section
-          id="projects"
-          index="02"
-          tone="band"
-          title="Selected projects"
-          intro="What I built, who I built it with, and how it was tested. Open any case study for the full story."
-        >
-          <GigArchive />
-        </Section>
+        <SectionScene id="projects">
+          <Section
+            id="projects"
+            index="02"
+            tone="band"
+            title="Selected projects"
+            intro="What I built, who I built it with, and how it was tested. Open any case study for the full story."
+          >
+            <GigArchive />
+          </Section>
+        </SectionScene>
 
-        <Section
-          id="skills"
-          index="03"
-          title="Skills"
-          intro="Pick a category to see each skill and the projects that show it."
-        >
-          <SkillsMatrix groups={skillGroups} />
-        </Section>
+        <SectionScene id="skills">
+          <Section
+            id="skills"
+            index="03"
+            title="Skills"
+            intro="Pick a category to see each skill and the projects that show it."
+          >
+            <SkillsMatrix groups={skillGroups} />
+          </Section>
+        </SectionScene>
 
-        <Section id="resume" index="04" title="Résumé">
-          <div className={styles.resume}>
-            <div className={styles.resumeBlock} data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '0ms' } as CSSProperties}>
-              <h3 className={styles.resumeLabel}>Education</h3>
-              <p className={styles.resumeStrong}>{profile.education.school}</p>
-              <p>{profile.education.program}</p>
-              <p className={styles.muted}>{profile.education.years}</p>
-            </div>
-            <div className={styles.resumeBlock} data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '100ms' } as CSSProperties}>
-              <h3 className={styles.resumeLabel}>Organization</h3>
-              {profile.affiliations.map((item) => (
-                <p key={item}>{item}</p>
-              ))}
-            </div>
-          </div>
-          <ResumeDownload />
-        </Section>
-
-        <Section
-          id="certifications"
-          index="05"
-          tone="band"
-          title="Certifications"
-          intro="Every entry links to a public page where anyone can verify it."
-        >
-          {/* Summary strip: the counts at a glance, plus the full Credly profile. */}
-          <div className={styles.certSummary} data-reveal>
-            <dl className={styles.certStats}>
-              <div>
-                <dt>Certifications</dt>
-                <dd>{examCertifications.length}</dd>
+        <SectionScene id="resume">
+          <Section id="resume" index="04" title="Résumé">
+            <div className={styles.resume}>
+              <div className={styles.resumeBlock} data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '0ms' } as CSSProperties}>
+                <h3 className={styles.resumeLabel}>Education</h3>
+                <p className={styles.resumeStrong}>{profile.education.school}</p>
+                <p>{profile.education.program}</p>
+                <p className={styles.muted}>{profile.education.years}</p>
               </div>
-              <div>
-                <dt>Course badges</dt>
-                <dd>{courseBadges.length}</dd>
+              <div className={styles.resumeBlock} data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '100ms' } as CSSProperties}>
+                <h3 className={styles.resumeLabel}>Organization</h3>
+                {profile.affiliations.map((item) => (
+                  <p key={item}>{item}</p>
+                ))}
               </div>
-            </dl>
-            <ButtonLink href={credlyProfile} variant="secondary" size="sm" external>
-              View all on Credly
-            </ButtonLink>
-          </div>
+            </div>
+            <ResumeDownload />
+          </Section>
+        </SectionScene>
 
-          <h3 className={`${styles.subheading} ${styles.spaced}`}>Exam-based certifications</h3>
-          <CertificationList items={examCertifications} />
+        <SectionScene id="certifications">
+          <Section
+            id="certifications"
+            index="05"
+            tone="band"
+            title="Certifications"
+            intro="Every entry links to a public page where anyone can verify it."
+          >
+            {/* Summary strip: the counts at a glance, plus the full Credly profile. */}
+            <div className={styles.certSummary} data-reveal>
+              <dl className={styles.certStats}>
+                <div>
+                  <dt>Certifications</dt>
+                  <dd>{examCertifications.length}</dd>
+                </div>
+                <div>
+                  <dt>Course badges</dt>
+                  <dd>{courseBadges.length}</dd>
+                </div>
+              </dl>
+              <ButtonLink href={credlyProfile} variant="secondary" size="sm" external>
+                View all on Credly
+              </ButtonLink>
+            </div>
 
-          <div className={`${styles.certGroupHead} ${styles.spaced}`}>
-            <h3 className={styles.subheading}>Cisco Networking Academy course badges</h3>
-            <p className={styles.note}>
-              Verified badges for completing each course. These are course completions, not Cisco exam certifications.
-            </p>
-          </div>
-          <CertificationList items={courseBadges} variant="compact" />
-        </Section>
+            <h3 className={`${styles.subheading} ${styles.spaced}`}>Exam-based certifications</h3>
+            <CertificationList items={examCertifications} />
 
-        <Section
-          id="contact"
-          index="06"
-          tone="ink"
-          title="Let’s work together"
-          intro="Email is the fastest way to reach me. You can also find me on LinkedIn and GitHub."
-        >
-          <CommsConsole />
-        </Section>
+            <div className={`${styles.certGroupHead} ${styles.spaced}`}>
+              <h3 className={styles.subheading}>Cisco Networking Academy course badges</h3>
+              <p className={styles.note}>
+                Verified badges for completing each course. These are course completions, not Cisco exam certifications.
+              </p>
+            </div>
+            <CertificationList items={courseBadges} variant="compact" />
+          </Section>
+        </SectionScene>
+
+        <SectionScene id="contact">
+          <Section
+            id="contact"
+            index="06"
+            tone="ink"
+            title="Let’s work together"
+            intro="Email is the fastest way to reach me. You can also find me on LinkedIn and GitHub."
+          >
+            <CommsConsole />
+          </Section>
+        </SectionScene>
       </main>
 
       <SiteFooter name={profile.name} />
