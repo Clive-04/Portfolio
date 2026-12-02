@@ -446,8 +446,87 @@ groups.set('identity', async () => {
   check('identity: the About paragraphs and the focus chips show', profile.about.every((t) => identity.paragraphs.includes(t)) && profile.focus.every((c) => identity.chips.includes(c)), JSON.stringify({ n: identity.paragraphs.length, chips: identity.chips }))
   check('identity: no stat value in main outside Certifications (stats live on the rail card only)', !identity.dd.some((d) => stats.some((x) => d === String(x.value))), JSON.stringify({ dd: identity.dd }))
   await open({ width: 320, height: 700, mobile: true })
-  const pad = await b.evaluate(`(() => { const s = getComputedStyle(document.querySelector('#about p:not([data-kicker])').parentElement); return { left: s.paddingLeft, right: s.paddingRight } })()`)
-  check('identity: card side padding is 16px at 320px (14px left plus the 2px keyline)', pad.right === '16px' && pad.left === '14px', JSON.stringify(pad))
+  const fit = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'); return { dossier: d.scrollWidth - d.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth } })()`)
+  check('identity: the dossier fits at 320px with no sideways scroll', fit.dossier <= 0 && fit.page <= 0, JSON.stringify(fit))
+
+  // The seven readouts: each is reached by Tab and shows its context line on focus.
+  await open()
+  await b.evaluate(`(() => { const f = document.querySelector('[data-dossier] figure'); f.scrollIntoView({ block: 'center', behavior: 'instant' }); f.tabIndex = -1; f.focus(); return ${SETTLE} })()`)
+  const order = []
+  for (let i = 0; i < 8; i++) {
+    await b.key('Tab', 9)
+    await b.evaluate(`new Promise((r) => setTimeout(r, 260))`)
+    order.push(await b.evaluate(`(() => { const a = document.activeElement, items = [...document.querySelectorAll('[data-dossier] [role="listitem"]')], i = items.indexOf(a); return { i, label: a.firstElementChild?.textContent ?? null, shown: i >= 0 ? getComputedStyle(a.lastElementChild).opacity : null, others: items.filter((x) => x !== a).map((x) => getComputedStyle(x.lastElementChild).opacity), name: a.textContent.slice(0, 40) } })()`))
+  }
+  const seven = order.slice(0, 7)
+  check('identity: seven readouts, each reached by Tab in order', seven.every((x, k) => x.i === k), JSON.stringify(seven.map((x) => x.label)))
+  check('identity: a focused readout shows its context line and the other six stay hidden', seven.every((x) => x.shown === '1' && x.others.every((o) => o === '0')), JSON.stringify(seven.map((x) => [x.shown, x.others.join('')])))
+  check('identity: after the seven readouts Tab reaches "Read full profile"', order[7].i === -1 && order[7].name === 'Read full profile', JSON.stringify(order[7]))
+
+  // Read full profile: aria-expanded toggles and the panel is inert while closed.
+  const full = () => b.evaluate(`(() => { const btn = document.querySelector('[data-dossier] button[aria-expanded]'), panel = document.getElementById(btn.getAttribute('aria-controls')); return { expanded: btn.getAttribute('aria-expanded'), name: btn.textContent, inert: panel.inert } })()`)
+  const toggleFull = () => b.evaluate(`document.querySelector('[data-dossier] button[aria-expanded]').click()`)
+  const closed = await full()
+  await toggleFull()
+  const opened = await full()
+  await toggleFull()
+  const closedAgain = await full()
+  check('identity: Read full profile starts closed with its panel inert', closed.expanded === 'false' && closed.inert === true && closed.name === 'Read full profile', JSON.stringify(closed))
+  check('identity: Read full profile opens the panel (aria-expanded true, not inert) and closes it again', opened.expanded === 'true' && opened.inert === false && opened.name === 'Hide full profile' && closedAgain.expanded === 'false' && closedAgain.inert === true, JSON.stringify({ opened, closedAgain }))
+
+  // Arrival: waits until 30% in view, plays once, finishes within 1.8 s; the real text is in the DOM throughout.
+  await open()
+  const pre = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'), q = d.getBoundingClientRect(); return { phase: d.dataset.phase, textThere: d.textContent.includes(${JSON.stringify(profile.name)}) && ${JSON.stringify(stats.map((x) => String(x.value)))}.every((v) => d.textContent.includes(v)), name: getComputedStyle(d.querySelector('[data-vis="name"]').parentElement).opacity, top: q.top, height: q.height } })()`)
+  check('identity: before it is in view the dossier waits (phase pre, pieces hidden) with its real text in the DOM', pre.phase === 'pre' && pre.name === '0' && pre.textThere, JSON.stringify(pre))
+  // 15% in view: no start. About half in view: starts.
+  await b.evaluate(`window.scrollTo(0, scrollY + ${pre.top} - innerHeight + ${pre.height} * 0.15)`)
+  await b.evaluate(`new Promise((r) => setTimeout(r, 400))`)
+  const early = await b.evaluate(`document.querySelector('[data-dossier]').dataset.phase`)
+  check('identity: at 15% in view the arrival has not started', early === 'pre', early)
+  const run = await b.evaluate(`(async () => {
+    const d = document.querySelector('[data-dossier]'); let t0 = 0
+    new MutationObserver(() => { if (d.dataset.phase === 'go' && !t0) t0 = performance.now() }).observe(d, { attributes: true, attributeFilter: ['data-phase'] })
+    const q = d.getBoundingClientRect(); window.scrollBy(0, q.top + q.height * 0.5 - innerHeight)
+    await ${until("d.dataset.phase === 'go'")}
+    const anims = () => d.getAnimations({ subtree: true }).filter((a) => a.playState === 'running')
+    await ${until('anims().length > 0', 500)}
+    const started = anims().length
+    await ${until('t0 && anims().length === 0 && performance.now() - t0 > 1500', 3000)}
+    const finished = performance.now() - t0
+    return { phase: d.dataset.phase, started, finished: Math.round(finished), counts: [...d.querySelectorAll('[data-count]')].map((c) => c.textContent), name: d.querySelector('[data-vis="name"]').textContent, bio: [...d.querySelectorAll('[data-vis="bio"]')].map((x) => x.textContent) }
+  })()`)
+  check('identity: at 30% in view it plays and finishes within 1.8 s', run.phase === 'go' && run.started > 0 && run.finished <= 1800, JSON.stringify(run))
+  check('identity: the arrival settles on the real name, bio lines and counts', run.name === profile.name && run.counts.join() === stats.map((x) => x.value).join() && run.bio.length === 3 && run.bio.every((x) => !/[#%&/<>_=+]/.test(x)), JSON.stringify(run))
+  const again = await b.evaluate(`(async () => {
+    const d = document.querySelector('[data-dossier]')
+    window.scrollTo(0, 0); await new Promise((r) => setTimeout(r, 300)); d.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 400))
+    return { phase: d.dataset.phase, running: d.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length }
+  })()`)
+  check('identity: it runs once (scrolling away and back plays nothing)', again.phase === 'go' && again.running === 0, JSON.stringify(again))
+
+  // Reduced motion: the final state at once.
+  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  await open()
+  const still = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'); return { phase: d.dataset.phase ?? null, hidden: [...d.querySelectorAll('[data-seq]')].filter((x) => getComputedStyle(x).opacity !== '1').length, anims: d.getAnimations({ subtree: true }).length, counts: [...d.querySelectorAll('[data-count]')].map((c) => c.textContent).join(), clip: getComputedStyle(d.querySelector('img')).clipPath } })()`)
+  check('identity: reduced motion shows the final state at once (no phase, nothing hidden, no animation)', still.phase === null && still.hidden === 0 && still.anims === 0 && still.counts === stats.map((x) => x.value).join() && still.clip === 'none', JSON.stringify(still))
+  await b.media([])
+
+  // The portrait keeps natural color: no filter or overlay tints it red, and its pixels are not red-dominant.
+  await open()
+  const hue = await b.evaluate(`(async () => {
+    const img = document.querySelector('[data-dossier] img'), fig = img.parentElement
+    await img.decode()
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0)
+    const px = x.getImageData(0, 0, c.width, c.height).data
+    let r = 0, g = 0, bl = 0, n = 0
+    for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { r += px[i]; g += px[i + 1]; bl += px[i + 2]; n++ }
+    r /= n; g /= n; bl /= n
+    const layers = ['::before', '::after'].map((p) => getComputedStyle(fig, p).backgroundImage + getComputedStyle(fig, p).boxShadow).join(' ')
+    return { mean: [r, g, bl].map(Math.round), filter: getComputedStyle(img).filter, redLayer: /255,\\s*48,\\s*79/.test(layers), n }
+  })()`)
+  const [mr, mg, mb] = hue.mean
+  check('identity: the portrait has no red duotone (no tinting filter or red overlay; mean color not red-dominant)', hue.n > 1000 && !/url|sepia|hue-rotate/.test(hue.filter) && !hue.redLayer && mr < 1.35 * Math.max(mg, mb), JSON.stringify(hue))
 })
 
 groups.set('topbar', async () => {
@@ -788,7 +867,7 @@ groups.set('controls', async () => {
   // Text links: the underline thickens into a trace on hover and on focus alike, with no brackets.
   // A plain body link (a:not([class])) is added for the check, since today's copy has none on screen;
   // the footer's Back to top is the hooked link.
-  await b.evaluate(`(() => { const a = document.createElement('a'); a.href = '#contact'; a.textContent = 'qa text link'; a.dataset.qaLink = ''; document.querySelector('#about p:not([data-kicker])').append(' ', a) })()`)
+  await b.evaluate(`(() => { const a = document.createElement('a'); a.href = '#contact'; a.textContent = 'qa text link'; a.dataset.qaLink = ''; document.querySelector('[data-dossier] p[class*=role]').append(' ', a) })()`)
   const LINKS = `[...document.querySelectorAll('[data-qa-link], [data-cp-acquire="link"]')].filter((el) => el.checkVisibility())`
   const linkCount = await b.evaluate(`${LINKS}.length`)
   const linkState = (i) => `(() => { const el = ${LINKS}[${i}], s = getComputedStyle(el), p = getComputedStyle(el, '::before'); return { line: s.textDecorationLine, thick: parseFloat(s.textDecorationThickness) || 0, color: s.textDecorationColor, before: p.content === 'none' || p.content === 'normal' || p.opacity === '0', focused: el.matches(':focus-visible'), name: el.textContent.trim().slice(0, 30) } })()`
