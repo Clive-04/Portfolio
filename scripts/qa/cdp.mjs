@@ -55,6 +55,19 @@ export async function launch() {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
     return r.result.value
   }
+  /**
+   * Polls `expression` (page JavaScript, may be async) until it is truthy, then returns its value.
+   * On timeout it returns the last value instead of throwing, so the check that follows reports the failure.
+   * Errors while polling (a page mid-navigation) count as "not yet".
+   */
+  const waitFor = async (expression, timeoutMs = 5000, intervalMs = 20) => {
+    const end = Date.now() + timeoutMs
+    for (;;) {
+      const value = await evaluate(expression).catch(() => undefined)
+      if (value || Date.now() >= end) return value
+      await sleep(intervalMs)
+    }
+  }
   const key = async (k, code, modifiers = 0) => {
     await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: k, code: k, windowsVirtualKeyCode: code, modifiers })
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: k, windowsVirtualKeyCode: code, modifiers })
@@ -76,7 +89,7 @@ export async function launch() {
       // The browser can hold its profile briefly; the OS temp cleanup removes it later.
     }
   }
-  return { send, evaluate, key, size, media, onEvent: (fn) => listeners.push(fn), close }
+  return { send, evaluate, waitFor, key, size, media, onEvent: (fn) => listeners.push(fn), close }
 }
 
 /** A Passed/Failed reporter; `done()` prints the total and returns the exit code. */
@@ -87,6 +100,7 @@ export function reporter() {
       results.push(ok)
       console.log(`${ok ? 'Passed' : 'Failed'}  ${name}${detail ? ` — ${detail}` : ''}`)
     },
+    count: () => results.length,
     done() {
       const failed = results.filter((r) => !r).length
       console.log(`\n${results.length - failed} passed, ${failed} failed`)
