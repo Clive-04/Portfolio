@@ -3,6 +3,7 @@ import { CYBER_PROFILE_TAG, cyberHeroActions } from '../../content/cyberpunk'
 import { profile } from '../../content/profile'
 import { decode } from '../../lib/decode'
 import { ButtonLink } from '../ButtonLink/ButtonLink'
+import { IdentityCard } from '../IdentityCard/IdentityCard'
 import { KineticName } from '../KineticName/KineticName'
 import styles from './ReaderHero.module.css'
 
@@ -21,8 +22,9 @@ function ActionLabel({ themed, plain }: { themed: string; plain: string }) {
 }
 
 /**
- * The Shard Reader's hero (shard reader spec 7.4; interactions spec I5, I7):
- * the page's h1, the profile tag, the headline, and two themed actions. On
+ * The Shard Reader's hero (shard reader spec 7.4; interactions spec I5, I7; v2 spec 5.1):
+ * the hologram card (portrait, the page's h1, role, status; the gate docks onto it), the
+ * profile tag, the headline, and two themed actions. On
  * press (pointer or Enter) each action's themed label decodes; the decode runs
  * on an aria-hidden copy, so the real label never changes.
  */
@@ -50,24 +52,26 @@ export function ReaderHero() {
 
   return (
     <section id="top" aria-labelledby="hero-heading" className={styles.hero}>
-      <p className={styles.tag} aria-hidden="true">
-        {CYBER_PROFILE_TAG}
-      </p>
-      <KineticName id="hero-heading" name={profile.name} className={styles.name} />
-      <p className={styles.headline}>{profile.headline}</p>
-      <div ref={actions} className={styles.actions}>
-        <ButtonLink href="#projects" icon="down">
-          <ActionLabel themed={cyberHeroActions.projects} plain="View projects" />
-        </ButtonLink>
-        {resume.href ? (
-          <ButtonLink href={resume.href} variant="secondary" icon="down" download>
-            <ActionLabel themed={cyberHeroActions.resume} plain={resume.label} />
+      <IdentityCard variant="hero" name={<KineticName id="hero-heading" name={profile.name} className={styles.name} />} />
+      <div className={styles.copy}>
+        <p className={styles.tag} aria-hidden="true">
+          {CYBER_PROFILE_TAG}
+        </p>
+        <p className={styles.headline}>{profile.headline}</p>
+        <div ref={actions} className={styles.actions}>
+          <ButtonLink href="#projects" icon="down">
+            <ActionLabel themed={cyberHeroActions.projects} plain="View projects" />
           </ButtonLink>
-        ) : (
-          <ButtonLink href="#contact" variant="secondary" icon="arrow">
-            <ActionLabel themed={cyberHeroActions.resume} plain="Contact me" />
-          </ButtonLink>
-        )}
+          {resume.href ? (
+            <ButtonLink href={resume.href} variant="secondary" icon="down" download>
+              <ActionLabel themed={cyberHeroActions.resume} plain={resume.label} />
+            </ButtonLink>
+          ) : (
+            <ButtonLink href="#contact" variant="secondary" icon="arrow">
+              <ActionLabel themed={cyberHeroActions.resume} plain="Contact me" />
+            </ButtonLink>
+          )}
+        </div>
       </div>
     </section>
   )

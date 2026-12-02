@@ -62,8 +62,8 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
       className={styles.card}
       data-variant={variant}
       data-materialize={materialize ? '' : undefined}
-      // The gate's dive lands here (Gate.tsx looks for this attribute).
-      data-dock-target={variant === 'rail' ? '' : undefined}
+      // The gate's dive lands on the hero card (Gate.tsx looks for this attribute).
+      data-dock-target={variant === 'hero' ? '' : undefined}
     >
       <div className={styles.portrait} data-identity-portrait>
         {/* No ref in the rail, so the tilt hook never runs there. */}

@@ -5,7 +5,6 @@ import { CommsConsole } from '../components/CommsConsole/CommsConsole'
 import { GigArchive } from '../components/GigArchive/GigArchive'
 import { IdentitySection } from '../components/IdentitySection/IdentitySection'
 import { ReaderHero } from '../components/ReaderHero/ReaderHero'
-import { ReaderRail } from '../components/ReaderRail/ReaderRail'
 import { Section } from '../components/Section/Section'
 import { SectionScene } from '../components/SectionScene/SectionScene'
 import { SiteFooter } from '../components/SiteFooter/SiteFooter'
@@ -19,12 +18,11 @@ import { useInterfaceSounds } from '../lib/useInterfaceSounds'
 import { useReveal } from '../lib/useReveal'
 import { useSpotlight } from '../lib/useSpotlight'
 import styles from '../App.module.css'
-import page from './CyberpunkPage.module.css'
 import { ResumeDownload } from './SharedParts'
 
 /**
- * The Cyberpunk design's page (stored as `classic`): the Shard Reader rail as
- * its banner, beside the sections: the reader hero, then the sections both
+ * The Cyberpunk design's page (stored as `classic`): full-width content, the reader hero
+ * (with the hologram card the gate docks onto), then the sections both
  * designs shared, which the Shard Reader sections replace piece by piece,
  * without touching PixelPage. No tech marquee: the Skills section lists the
  * same technologies.
@@ -36,9 +34,7 @@ export function CyberpunkPage() {
   useInterfaceSounds()
 
   return (
-    <div className={page.reader}>
-      <ReaderRail />
-
+    <>
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />
         <SectionScene id="about" eager>
@@ -144,6 +140,6 @@ export function CyberpunkPage() {
       </main>
 
       <SiteFooter name={profile.name} />
-    </div>
+    </>
   )
 }

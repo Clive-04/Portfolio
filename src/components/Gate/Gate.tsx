@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { CYBER_PROFILE_TAG } from '../../content/cyberpunk'
 import { profile } from '../../content/profile'
 import { cpHooks } from '../../lib/cpHooks'
-import { getSessionStorage, markGateSeen, readGateSeen, shouldShowGate } from '../../lib/gate'
+import { canDock, getSessionStorage, markGateSeen, readGateSeen, shouldShowGate } from '../../lib/gate'
 import { settleWithin } from '../../lib/settle'
 import { holdPlace } from '../../lib/switchPlace'
 import { usePreferences } from '../../lib/usePreferences'
@@ -126,7 +126,7 @@ export function Gate() {
     else document.getElementById('main')?.focus({ preventScroll: true })
   }, [])
 
-  /** Neural insertion and handoff onto the rail card (or a release in place below 64rem), per spec §8.2 and SR9. */
+  /** Neural insertion and handoff onto the hero card (or a release in place when not at the top, or below 64rem), per spec §8.2 and v2 §5.1. */
   const dive = useCallback(() => {
     // A ref, not `phase`: two clicks in one tick both see phase "open" before React re-renders.
     if (diveAbort.current) return
@@ -141,13 +141,12 @@ export function Gate() {
     skipRef.current?.focus({ preventScroll: true })
     void runDive({
       portrait,
-      // The rail card (its own attribute, so the gate dialog's copies never match).
+      // The hero card (its own attribute, so the gate dialog's copies never match).
       dockPortrait: document.querySelector<HTMLElement>('[data-dock-target] [data-identity-portrait]'),
       nameFrom,
       nameTo: document.querySelector<HTMLElement>('[data-dock-target] [data-identity-name]'),
-      // The full rail (and its card) is there only from 64rem; below it the gate dissolves in place (SR9).
-      // A media query, not a measured width, so the line holds at any zoom.
-      canDock: !!window.matchMedia?.('(min-width: 64rem)').matches,
+      // Dock only at the top of the page and from 64rem; a deep link or restored scroll releases in place.
+      canDock: canDock(window.innerWidth, window.scrollY),
       shard: shardRef.current && socket ? { el: shardRef.current, socket } : null,
       // Reduced motion, Windows High Contrast (an opaque sheet the particles can't show through), and a Dive
       // pressed while the gate is still booting (nothing has arrived to dissolve) get the plain fade.

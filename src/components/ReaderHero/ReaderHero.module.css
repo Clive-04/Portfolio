@@ -1,17 +1,37 @@
 /*
  * The Shard Reader's hero (Cyberpunk only; shard reader spec 7.4): the profile tag, the name
  * (the page's h1), the headline, and two themed actions, each with its plain words underneath.
- * The rail card carries the portrait now, so the hero is type only.
+ * The hologram card (the gate's dock target) sits beside the copy from 64rem, above it below.
+ * It comes first in the DOM so the h1 leads; the grid puts the copy on the left.
  */
 
 :global(html[data-design="classic"]) .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  justify-items: start;
-  gap: var(--space-5);
+  gap: var(--space-10);
   max-width: var(--content-max);
   margin-inline: auto;
   padding: var(--space-16) var(--gutter) var(--space-20);
+}
+
+@media (min-width: 64rem) {
+  :global(html[data-design="classic"]) .hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 22rem);
+    align-items: center;
+  }
+
+  :global(html[data-design="classic"]) .hero > :first-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+:global(html[data-design="classic"]) .copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  justify-items: start;
+  gap: var(--space-5);
 }
 
 :global(html[data-design="classic"]) .tag {

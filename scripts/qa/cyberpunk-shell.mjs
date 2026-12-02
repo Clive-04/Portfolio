@@ -98,7 +98,7 @@ const state = `(() => { const r = ${rail}; return r ? { current: r.querySelector
 const exposedNavs = `[...document.querySelectorAll('nav')].filter((n) => !n.closest('dialog') && getComputedStyle(n).display !== 'none').map((n) => n.getAttribute('aria-label'))`
 const scrollToId = (id) => b.evaluate(`document.getElementById('${id}').scrollIntoView({ behavior: 'instant' }); ${SETTLE}`)
 const toggle = `document.querySelector('header button[aria-controls]')`
-// The dive's landing spot: the rail card (shard reader spec SR2, 5.2), docked onto from 64rem only (SR9).
+// The dive's landing spot: the hero card (v2 spec 5.1), docked onto at the top of the page from 64rem only.
 const DOCK = '[data-dock-target]'
 
 // Real mouse input through CDP, so :hover and pointer events are the browser's own.
@@ -188,7 +188,9 @@ const recordStages = `(() => {
     if (stage === 'dissolve') Object.assign(e, { scale: +scale.toFixed(2) })
     if (stage === 'landing') {
       const a = document.getElementById('gate-name').getBoundingClientRect(), range = document.createRange()
-      range.selectNodeContents(document.querySelector('${DOCK} [data-identity-name] > :first-child'))
+      const nameEl = document.querySelector('${DOCK} [data-identity-name] > :first-child')
+      // The hero's name is an h1 with a screen-reader copy: measure the visible letters, as the dive does.
+      range.selectNodeContents(nameEl.querySelector(':scope > [aria-hidden="true"]') ?? nameEl)
       const h = range.getBoundingClientRect()
       Object.assign(e, { nameDx: Math.abs(a.left + a.width / 2 - (h.left + h.width / 2)), nameDy: Math.abs(a.top + a.height / 2 - (h.top + h.height / 2)) })
     }
@@ -210,7 +212,7 @@ const leftovers = `(() => {
   }
   return out
 })()`
-// The rail card after a dive: how many lines its name block has, and any inline style the dive left on it.
+// The hero card after a dive: how many lines its name block has, and any inline style the dive left on it.
 const railCard = `(() => {
   const card = document.querySelector('${DOCK}'), block = card?.querySelector('[data-identity-name]')
   if (!block) return null
@@ -782,8 +784,8 @@ groups.set('hero', async () => {
     }
   })()`)
   check(
-    'hero: one h1 in #top, no identity card or marquee in main, two themed actions with visible plain words',
-    hero.h1 === 1 && hero.heading === 'hero-heading' && hero.cards === 0 && hero.marquee === 0 &&
+    'hero: one h1 in #top, the hologram card (portrait and name block) in the hero, no marquee, two themed actions with visible plain words',
+    hero.h1 === 1 && hero.heading === 'hero-heading' && hero.cards === 2 && hero.marquee === 0 &&
       JSON.stringify(hero.actions.map((a) => [a.href, a.label])) === JSON.stringify([['#projects', 'Access completed gigs'], ['/Clive-Owen-Benito-Resume.pdf', 'Extract personnel shard']]) &&
       hero.actions[0].plain === 'View projects' && hero.actions[1].plain === 'Download résumé (PDF)' && hero.actions.every((a) => a.shown),
     JSON.stringify(hero),
@@ -937,73 +939,31 @@ groups.set('scan', async () => {
   check('scan: Pixel has none', scan.length === 0, JSON.stringify(scan))
 })
 
+// The hero's hologram card (v2 spec 5.1): the gate's dock target. Group id kept as `railcard` for the --only list.
 groups.set('railcard', async () => {
   for (const width of [1280, 900]) {
     await open({ width })
-    // A real pointer sweep across the card: the rail card never tilts.
-    const box = await b.evaluate(`(() => { const r = document.querySelector('${DOCK} [data-identity-portrait]')?.getBoundingClientRect(); return r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null })()`)
-    for (let i = 0; box && i <= 6; i++) await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x + (box.w * i) / 6, y: box.y + (box.h * i) / 6 })
-    // Timed on purpose: a negative check (the card never tilts), so it waits long enough for a tilt to show if one were wrongly applied.
-    await sleep(400)
     const rc = await b.evaluate(`(() => {
       const cards = document.querySelectorAll('${DOCK}'), card = cards[0], block = card?.querySelector('[data-identity-name]')
       const photo = card?.querySelector('[data-identity-portrait] img'), portrait = card?.querySelector('[data-identity-portrait]')
-      const rail = document.querySelector('header'), facts = card?.querySelector('[data-rail-facts]')
-      const tilt = card?.querySelector('[data-identity-portrait]').firstElementChild
+      const tilt = portrait?.firstElementChild, h1 = block?.firstElementChild
+      const inline = [card, ...(card?.querySelectorAll('*') ?? [])].filter((el) => el.getAttribute('style') && !el.matches('[class*="letter"]')).map((el) => el.tagName + ':' + el.getAttribute('style'))
       return {
-        count: cards.length, inRail: !!card && rail.contains(card), shown: !!card?.checkVisibility(),
-        lines: block ? [...block.children].map((el) => el.dataset.identityPart ?? 'name') : null,
-        facts: !!facts && !!block && !block.contains(facts), factText: facts?.textContent ?? '',
+        count: cards.length, inHero: !!card && !!card.closest('main section#top'), inRail: !!card?.closest('header'), shown: !!card?.checkVisibility(),
+        lines: block ? [...block.children].map((el) => el.dataset.identityPart ?? el.tagName) : null,
+        h1: h1?.tagName === 'H1' && h1.id === 'hero-heading', h1Count: document.querySelectorAll('h1').length,
+        inline, extras: card ? card.querySelectorAll('[data-rail-facts], [data-gate-shard], [data-shard-core], [data-gate-socket]').length : null,
         gateHooks: card ? [card, ...card.querySelectorAll('*')].flatMap((el) => [...el.attributes].map((a) => a.name)).filter((n) => n.startsWith('data-gate')) : null,
-        // Hologram only (SR11): no port, no shard anywhere in the card.
-        extras: card ? card.querySelectorAll('[data-rail-port], [data-gate-shard], [data-shard-core], [data-gate-socket]').length : null,
         photoH: photo ? photo.getBoundingClientRect().height : null,
-        centerGap: (() => { const p = portrait?.getBoundingClientRect(), c = card?.getBoundingClientRect(); return p && c ? Math.abs((p.left - c.left) - (c.right - p.right)) : null })(),
         tilt: tilt ? tilt.style.getPropertyValue('--tilt-x') + tilt.style.getPropertyValue('--tilt-y') : null,
-        overflow: rail.scrollWidth - rail.clientWidth,
-        ...(() => {
-          // Lines of a text element: the words grouped by the top of their boxes.
-          const lineWords = (el) => {
-            const lines = new Map(), text = el.textContent, range = document.createRange()
-            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-            for (let node; (node = walker.nextNode()); ) for (const m of node.data.matchAll(/\\S+/g)) {
-              range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length)
-              const top = Math.round(range.getBoundingClientRect().top)
-              lines.set(top, [...(lines.get(top) ?? []), m[0]])
-            }
-            return [...lines.values()].map((w) => w.join(' '))
-          }
-          // A hyphenated word broken at its hyphen spans two lines: its boxes have two tops.
-          const oneLine = (el, word) => {
-            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange()
-            for (let node; (node = walker.nextNode()); ) {
-              const at = node.data.toLowerCase().indexOf(word)
-              if (at < 0) continue
-              range.setStart(node, at); range.setEnd(node, at + word.length)
-              return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size === 1
-            }
-            return false
-          }
-          const name = block?.firstElementChild, role = block?.querySelector('[data-identity-part="role"]'), status = block?.querySelector('[data-identity-part="status"]')
-          const dot = status?.querySelector('span')?.getBoundingClientRect(), st = status?.getBoundingClientRect()
-          return {
-            nameLines: name ? lineWords(name) : null, roleLines: role ? lineWords(role) : null, frontEnd: !!role && oneLine(role, 'front-end'), statusLines: status ? lineWords(status) : null,
-            dotInLine: !!dot && !!st && dot.top >= st.top && dot.bottom <= st.bottom && Math.abs((dot.top + dot.bottom) / 2 - (st.top + st.bottom) / 2) <= 2,
-          }
-        })(),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        beside: (() => { const c = card?.getBoundingClientRect(), t = document.querySelector('#top p[class*="headline"]')?.getBoundingClientRect(); return c && t ? (c.left >= t.right - 1 ? 'right' : c.bottom <= t.top + 1 ? 'above' : 'overlap') : null })(),
       }
     })()`)
-    check(`rail card at rest (${width}px): in the rail, three name lines, facts outside them`, rc.count === 1 && rc.inRail && rc.shown && rc.lines?.join() === 'name,role,status' && rc.facts && /Manila/.test(rc.factText) && /Projects?/.test(rc.factText), JSON.stringify(rc))
-    check(`rail card (${width}px): hologram only, no port or shard, no gate hooks, no tilt`, rc.extras === 0 && rc.gateHooks?.length === 0 && rc.tilt === '', JSON.stringify(rc))
-    const wantH = width === 1280 ? 104 : 88
-    check(`rail card photo is ${wantH}px tall (${width}px)`, rc.photoH !== null && Math.abs(rc.photoH - wantH) <= 1, JSON.stringify({ photoH: rc.photoH }))
-    check(`rail card portrait is centered in the card (${width}px)`, rc.centerGap !== null && rc.centerGap <= 2, JSON.stringify({ centerGap: rc.centerGap }))
-    check(`rail card fits the rail (${width}px): no sideways scroll`, rc.overflow <= 0, JSON.stringify({ overflow: rc.overflow }))
-    check(
-      `rail card text wraps cleanly (${width}px): no lone name word, FRONT-END on one line, status on one line with its dot`,
-      rc.nameLines?.length > 0 && (rc.nameLines.length === 1 || rc.nameLines.every((l) => l.includes(' '))) && rc.frontEnd && rc.statusLines?.length === 1 && rc.dotInLine,
-      JSON.stringify({ name: rc.nameLines, role: rc.roleLines, frontEnd: rc.frontEnd, status: rc.statusLines, dot: rc.dotInLine }),
-    )
+    check(`hero card at rest (${width}px): one, in the hero, name (h1), role, status, no inline styles`, rc.count === 1 && rc.inHero && !rc.inRail && rc.shown && rc.lines?.join() === 'H1,role,status' && rc.h1 && rc.h1Count === 1 && rc.inline.length === 0, JSON.stringify(rc))
+    check(`hero card (${width}px): no port or shard, no gate hooks, no tilt at rest`, rc.extras === 0 && rc.gateHooks?.length === 0 && rc.tilt === '', JSON.stringify(rc))
+    check(`hero card reserves its size (${width}px): photo 280px tall`, rc.photoH !== null && Math.abs(rc.photoH - 280) <= 1, JSON.stringify({ photoH: rc.photoH }))
+    check(`hero card layout (${width}px): ${width >= 1024 ? 'beside' : 'above'} the copy, no sideways scroll`, rc.beside === (width >= 1024 ? 'right' : 'above') && rc.overflow <= 0, JSON.stringify({ beside: rc.beside, overflow: rc.overflow }))
   }
 })
 
@@ -1056,7 +1016,7 @@ groups.set('gate', async () => {
   await b.evaluate(waitGateGone)
   await settle()
   g = await b.evaluate(`({ ...${gateState}, portrait: getComputedStyle(document.querySelector('${DOCK} [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('${DOCK} [data-identity-name]')).opacity, shift: window.__shift })`)
-  check('dive reforms in the rail card',!g.dialog && !g.canvas && g.portrait === '1' && g.name === '1' && g.focus === 'main' && g.data === null, JSON.stringify(g))
+  check('dive reforms in the hero card',!g.dialog && !g.canvas && g.portrait === '1' && g.name === '1' && g.focus === 'main' && g.data === null, JSON.stringify(g))
   check('gate: no layout shift', g.shift < 0.01, `CLS ${g.shift.toFixed(4)}`)
 
   await open({ gate: true })
@@ -1164,7 +1124,7 @@ groups.set('dive', async () => {
   for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
     await open({ gate: true, width, height, mobile })
     await b.evaluate(recordStages)
-    // Continuity: every animation frame shows identity text somewhere (gate line, reconstruction copy, or rail card line).
+    // Continuity: every animation frame shows identity text somewhere (gate line, reconstruction copy, or hero card line).
     g = await b.evaluate(`(async () => {
       const seen = (el) => !!el && el.isConnected && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
       let frames = 0, blank = 0, running = true
@@ -1187,10 +1147,10 @@ groups.set('dive', async () => {
       check('shard is drawn above the Dive button as it leaves', at('eject').onTop === true && at('align').onTop === true, JSON.stringify({ eject: at('eject').onTop, align: at('align').onTop }))
       check('approach keyframes share one matrix type', at('align').kinds?.length > 0 && at('align').kinds.every((k) => k === '3d'), JSON.stringify(at('align')))
       check('zoom pushes in for the insertion and returns before the dissolve', at('insert').scale >= 1.6 && at('insert').scale <= 1.8 && at('dissolve').scale === 1, JSON.stringify({ insert: at('insert').scale, dissolve: at('dissolve').scale }))
-      check('no blank frame between gate and rail card', g.frames > 30 && g.blank === 0, JSON.stringify({ frames: g.frames, blank: g.blank }))
+      check('no blank frame between gate and hero card', g.frames > 30 && g.blank === 0, JSON.stringify({ frames: g.frames, blank: g.blank }))
       check('dive leaves nothing behind', g.leftovers.length === 0 && g.focus === 'main', JSON.stringify({ leftovers: g.leftovers, focus: g.focus }))
-      check('dive ends on the rail card: three name lines, no inline opacity or transform, focus on #main', g.card?.lines === 3 && g.card.inline.length === 0 && g.focus === 'main', JSON.stringify({ card: g.card, focus: g.focus }))
-      check('handoff lands on the rail card name', at('landing').nameDx <= 2 && at('landing').nameDy <= 2, JSON.stringify(at('landing')))
+      check('dive ends on the hero card: three name lines, no inline opacity or transform, focus on #main', g.card?.lines === 3 && g.card.inline.length === 0 && g.focus === 'main', JSON.stringify({ card: g.card, focus: g.focus }))
+      check('handoff lands on the hero card name', at('landing').nameDx <= 2 && at('landing').nameDy <= 2, JSON.stringify(at('landing')))
     } else {
       // Below 64rem the gate dissolves where it is (SR9).
       check(`narrow screens release in place (${width}px)`, g.stages.at(-1)?.stage === 'release' && g.leftovers.length === 0 && g.focus === 'main', JSON.stringify({ stages: g.stages.map((x) => x.stage), leftovers: g.leftovers, focus: g.focus }))
@@ -1203,14 +1163,14 @@ groups.set('dive', async () => {
     check(`read beat types the readout (${width}px)`, at('pulse').readout === 'SHARD ACCEPTED // IDENTITY' && at('pulse').readoutHidden === 'true', JSON.stringify(at('pulse')))
   }
 
-  // The dock decision at the 64rem line (Review Focus 1): 1024 px docks; just under it, and on the compact rail, the gate releases.
+  // The dock decision at the 64rem line (Review Focus 1): 1024 px docks; just under it, and below it, the gate releases.
   for (const width of [1024, 1023, 900]) {
     await open({ gate: true, width })
     await b.evaluate(recordStages)
     g = await b.evaluate(`(async () => { ${gateButton('Dive into the net')}.click(); await ${untilGateGone}; return { stages: window.__stages.map((x) => x.stage), leftovers: ${leftovers}, card: ${railCard}, focus: document.activeElement.id } })()`)
     const docks = width >= 1024
     const ends = g.stages.slice(docks ? -2 : -1).join(',')
-    check(`dive at ${width}px ${docks ? 'docks onto the rail card' : 'releases in place'}, leaving nothing behind`, ends === (docks ? 'handoff,landing' : 'release') && g.leftovers.length === 0 && g.card?.lines === 3 && g.card.inline.length === 0 && g.focus === 'main', JSON.stringify(g))
+    check(`dive at ${width}px ${docks ? 'docks onto the hero card' : 'releases in place'}, leaving nothing behind`, ends === (docks ? 'handoff,landing' : 'release') && g.leftovers.length === 0 && g.card?.lines === 3 && g.card.inline.length === 0 && g.focus === 'main', JSON.stringify(g))
   }
 
   // Skip (Esc) at every beat: the gate closes at once and leaves nothing behind.
@@ -1404,7 +1364,7 @@ groups.set('gate-fixes', async () => {
   })()`)
   check('mid-page release keeps a partly visible hero visible', g.gate && g.seen.length > 0 && g.seen.every((x) => x.portrait === '1' && x.name === '1'), JSON.stringify(g))
 
-  // Diving mid-scroll, then using the rail nodes (Review Focus 4): the rail card is fully restored and aria-current tracks the section.
+  // A reload restored mid-page: the gate releases in place (it docks only from the top, v2 spec 5.1) and the hero card is left whole.
   await open({ gate: false })
   await scrollToId('projects')
   await b.evaluate(`sessionStorage.clear(); history.scrollRestoration = 'auto'`)
@@ -1414,13 +1374,9 @@ groups.set('gate-fixes', async () => {
     if (!${GATE}) return { gate: false };
     ${gateButton('Dive into the net')}.click()
     await ${untilGateGone}
-    const after = { stages: window.__stages.map((x) => x.stage).slice(-2).join(','), card: ${railCard}, leftovers: ${leftovers}, focus: document.activeElement.id }
-    document.querySelector('header [data-node="skills"]').click()
-    await ${until("document.querySelector('header [aria-current]')?.dataset.node === 'skills'")}
-    await ${SETTLE}
-    return { gate: true, ...after, current: document.querySelector('header [aria-current]')?.dataset.node ?? null }
+    return { gate: true, stages: window.__stages.map((x) => x.stage).slice(-1).join(','), card: ${railCard}, leftovers: ${leftovers}, focus: document.activeElement.id }
   })()`)
-  check('mid-scroll dive docks and restores the rail card, then the skills node takes aria-current', g.gate && g.stages === 'handoff,landing' && g.card?.lines === 3 && g.card.inline.length === 0 && g.leftovers.length === 0 && g.focus === 'main' && g.current === 'skills', JSON.stringify(g))
+  check('mid-scroll dive releases in place and leaves the hero card whole', g.gate && g.stages === 'release' && g.card?.lines === 3 && g.card.inline.length === 0 && g.leftovers.length === 0 && g.focus === 'main', JSON.stringify(g))
 
   // An unexpected error mid-dive still closes the gate and undoes everything.
   await open({ gate: true })

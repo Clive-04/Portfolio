@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { GATE_KEY, markGateSeen, readGateSeen, shouldShowGate } from './gate.ts'
+import { GATE_KEY, canDock, markGateSeen, readGateSeen, shouldShowGate } from './gate.ts'
 import type { StorageLike } from './preferences.ts'
 
 function memoryStorage(): StorageLike & { data: Map<string, string> } {
@@ -47,5 +47,15 @@ describe('gate session flag', () => {
     assert.doesNotThrow(() => markGateSeen(null))
     assert.equal(readGateSeen(throwing), false)
     assert.doesNotThrow(() => markGateSeen(throwing))
+  })
+})
+
+describe('canDock', () => {
+  it('docks only at 64rem and wider, at the top of the page', () => {
+    assert.equal(canDock(1280, 0), true)
+    assert.equal(canDock(1024, 1), true)
+    assert.equal(canDock(1280, 400), false)
+    assert.equal(canDock(800, 0), false)
+    assert.equal(canDock(1023, 0), false)
   })
 })
