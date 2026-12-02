@@ -957,11 +957,22 @@ groups.set('railcard', async () => {
         photoH: photo ? photo.getBoundingClientRect().height : null,
         tilt: tilt ? tilt.style.getPropertyValue('--tilt-x') + tilt.style.getPropertyValue('--tilt-y') : null,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        centerGap: (() => { const p = portrait?.getBoundingClientRect(), c = card?.getBoundingClientRect(); return p && c ? Math.abs((p.left - c.left) - (c.right - p.right)) : null })(),
+        // The name's words grouped into lines by the top of their boxes (the visible copy, not the screen-reader one).
+        nameLines: (() => { const lines = new Map(); for (const w of h1?.querySelectorAll('[aria-hidden="true"] > span') ?? []) { const t = Math.round(w.getBoundingClientRect().top); lines.set(t, [...(lines.get(t) ?? []), w.textContent]) } return [...lines.values()].map((x) => x.join(' ')) })(),
+        statusLines: (() => { const st = block?.querySelector('[data-identity-part="status"]'); if (!st) return null; const r = document.createRange(); r.selectNodeContents(st.lastChild); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size })(),
+        dotInLine: (() => { const st = block?.querySelector('[data-identity-part="status"]'), dot = st?.querySelector('span')?.getBoundingClientRect(), q = st?.getBoundingClientRect(); return !!dot && !!q && dot.top >= q.top && dot.bottom <= q.bottom && Math.abs((dot.top + dot.bottom) / 2 - (q.top + q.bottom) / 2) <= 2 })(),
+        nameH: block?.getBoundingClientRect().height ?? null,
         beside: (() => { const c = card?.getBoundingClientRect(), t = document.querySelector('#top p[class*="headline"]')?.getBoundingClientRect(); return c && t ? (c.left >= t.right - 1 ? 'right' : c.bottom <= t.top + 1 ? 'above' : 'overlap') : null })(),
       }
     })()`)
     check(`hero card at rest (${width}px): one, in the hero, name (h1), role, status, no inline styles`, rc.count === 1 && rc.inHero && !rc.inRail && rc.shown && rc.lines?.join() === 'H1,role,status' && rc.h1 && rc.h1Count === 1 && rc.inline.length === 0, JSON.stringify(rc))
     check(`hero card (${width}px): no port or shard, no gate hooks, no tilt at rest`, rc.extras === 0 && rc.gateHooks?.length === 0 && rc.tilt === '', JSON.stringify(rc))
+    check(`hero card text wraps cleanly (${width}px): no lone name word, status on one line with its dot`, rc.nameLines?.length > 0 && (rc.nameLines.length === 1 || rc.nameLines.every((l) => l.includes(' '))) && rc.statusLines === 1 && rc.dotInLine, JSON.stringify({ name: rc.nameLines, status: rc.statusLines, dot: rc.dotInLine }))
+    check(`hero card portrait is centered in the card (${width}px)`, rc.centerGap !== null && rc.centerGap <= 2, JSON.stringify({ centerGap: rc.centerGap }))
+    // The card keeps its size when the fonts finish: its box is the same before and after document.fonts.ready, and the name block has its reserved height.
+    const reserve = await b.evaluate(`(async () => { const c = document.querySelector('${DOCK}'), box = () => { const q = c.getBoundingClientRect(); return [q.left, q.top, q.width, q.height].map((v) => Math.round(v * 10) / 10).join() }; const before = box(); await document.fonts.ready; await ${SETTLE}; return { before, after: box(), nameMin: parseFloat(getComputedStyle(c.querySelector('[data-identity-name]')).minHeight) } })()`)
+    check(`hero card reserves its size (${width}px): same box after the fonts are ready, name block min-height 160px`, reserve.before === reserve.after && reserve.nameMin === 160 && rc.nameH >= 160, JSON.stringify({ ...reserve, nameH: rc.nameH }))
     check(`hero card reserves its size (${width}px): photo 280px tall`, rc.photoH !== null && Math.abs(rc.photoH - 280) <= 1, JSON.stringify({ photoH: rc.photoH }))
     check(`hero card layout (${width}px): ${width >= 1024 ? 'beside' : 'above'} the copy, no sideways scroll`, rc.beside === (width >= 1024 ? 'right' : 'above') && rc.overflow <= 0, JSON.stringify({ beside: rc.beside, overflow: rc.overflow }))
   }
@@ -1123,6 +1134,15 @@ groups.set('gate', async () => {
 groups.set('dive', async () => {
   for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
     await open({ gate: true, width, height, mobile })
+    if (width === 1280) {
+      // A real pointer sweep across the hero card (under the gate): the card must stay flat, so the dive measures it true.
+      const box = await b.evaluate(`(() => { const r = document.querySelector('${DOCK} [data-identity-portrait]').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height } })()`)
+      for (let i = 0; i <= 6; i++) await mouse('mouseMoved', box.x + (box.w * i) / 6, box.y + (box.h * i) / 6)
+      // Timed on purpose: a negative check, so it waits long enough for a tilt to show if one were wrongly applied.
+      await sleep(400)
+      const flat = await b.evaluate(`(() => { const t = document.querySelector('${DOCK} [data-identity-portrait]').firstElementChild; return { x: t.style.getPropertyValue('--tilt-x'), y: t.style.getPropertyValue('--tilt-y'), transform: getComputedStyle(t).transform } })()`)
+      check('hero card stays flat while the gate is up (pointer sweep)', flat.x === '' && flat.y === '' && (flat.transform === 'none' || flat.transform === 'matrix(1, 0, 0, 1, 0, 0)' || /^matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)$/.test(flat.transform)), JSON.stringify(flat))
+    }
     await b.evaluate(recordStages)
     // Continuity: every animation frame shows identity text somewhere (gate line, reconstruction copy, or hero card line).
     g = await b.evaluate(`(async () => {
@@ -1363,6 +1383,20 @@ groups.set('gate-fixes', async () => {
     return { gate: true, seen, later }
   })()`)
   check('mid-page release keeps a partly visible hero visible', g.gate && g.seen.length > 0 && g.seen.every((x) => x.portrait === '1' && x.name === '1'), JSON.stringify(g))
+
+  // A fresh load of /#projects, then the gate shown over that position (Review Focus 1): it releases in place, no dock.
+  await open({ gate: false, hash: '#projects' })
+  await b.evaluate(`history.replaceState(null, '', location.pathname); sessionStorage.clear(); history.scrollRestoration = 'auto'`)
+  await reload({ gated: true })
+  await b.evaluate(recordStages)
+  g = await b.evaluate(`(async () => {
+    if (!${GATE}) return { gate: false };
+    const y0 = Math.round(scrollY);
+    ${gateButton('Dive into the net')}.click()
+    await ${untilGateGone}
+    return { gate: true, y0, y: Math.round(scrollY), stages: window.__stages.map((x) => x.stage).filter((x) => x === 'handoff' || x === 'landing' || x === 'release').join(','), card: ${railCard}, leftovers: ${leftovers}, focus: document.activeElement.id }
+  })()`)
+  check('deep link /#projects with the gate showing: releases in place, no dock, hero card whole', g.gate && g.y0 > 0 && g.y === g.y0 && g.stages === 'release' && g.card?.lines === 3 && g.card.inline.length === 0 && g.leftovers.length === 0 && g.focus === 'main', JSON.stringify(g))
 
   // A reload restored mid-page: the gate releases in place (it docks only from the top, v2 spec 5.1) and the hero card is left whole.
   await open({ gate: false })

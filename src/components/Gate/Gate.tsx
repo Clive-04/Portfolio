@@ -145,8 +145,8 @@ export function Gate() {
       dockPortrait: document.querySelector<HTMLElement>('[data-dock-target] [data-identity-portrait]'),
       nameFrom,
       nameTo: document.querySelector<HTMLElement>('[data-dock-target] [data-identity-name]'),
-      // Dock only at the top of the page and from 64rem; a deep link or restored scroll releases in place.
-      canDock: canDock(window.innerWidth, window.scrollY),
+      // Dock only at the top of the page and from 64rem (a media query, not a measured width, so the line holds at any zoom); a deep link or restored scroll releases in place.
+      canDock: canDock(!!window.matchMedia?.('(min-width: 64rem)').matches, window.scrollY),
       shard: shardRef.current && socket ? { el: shardRef.current, socket } : null,
       // Reduced motion, Windows High Contrast (an opaque sheet the particles can't show through), and a Dive
       // pressed while the gate is still booting (nothing has arrived to dissolve) get the plain fade.

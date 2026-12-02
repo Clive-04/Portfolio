@@ -36,12 +36,12 @@ export function planDive(reducedMotion: boolean, canDock: boolean, hasCanvas: bo
 export interface DiveOptions {
   /** The gate's photo. */
   portrait: HTMLImageElement
-  /** The rail card's portrait box (`[data-dock-target] [data-identity-portrait]`), or null if there is none. */
+  /** The hero card's portrait box (`[data-dock-target] [data-identity-portrait]`), or null if there is none. */
   dockPortrait: HTMLElement | null
-  /** The gate's name block and the rail card's (both `[data-identity-name]`). */
+  /** The gate's name block and the hero card's (both `[data-identity-name]`). */
   nameFrom: HTMLElement
   nameTo: HTMLElement | null
-  /** True where the rail card is the dock target (from 64rem); false releases in place. */
+  /** True where the hero card is the dock target (wide screen, page at the top); false releases in place. */
   canDock: boolean
   /** The 3D shard in the Dive button's port, and the side port on the card it goes into. Null skips the insertion. */
   shard: { el: Element; socket: HTMLElement } | null

@@ -25,6 +25,16 @@
   height: 280px;
 }
 
+/* Reserves two name lines, the role and the status, so a late font swap can't move the dive's name line. */
+.card[data-variant="hero"] .nameBlock {
+  min-height: 10rem;
+  align-content: start;
+}
+
+.card[data-variant="hero"] .status {
+  white-space: nowrap;
+}
+
 /*
  * The reader rail's card (shard reader spec SR11): the cyan hologram only, small
  * and centered on the same axis as the name below it. No port, no shard.

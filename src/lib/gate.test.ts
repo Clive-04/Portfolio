@@ -51,11 +51,10 @@ describe('gate session flag', () => {
 })
 
 describe('canDock', () => {
-  it('docks only at 64rem and wider, at the top of the page', () => {
-    assert.equal(canDock(1280, 0), true)
-    assert.equal(canDock(1024, 1), true)
-    assert.equal(canDock(1280, 400), false)
-    assert.equal(canDock(800, 0), false)
-    assert.equal(canDock(1023, 0), false)
+  it('docks only when the screen is wide (64rem and up) and the page is at the top', () => {
+    assert.equal(canDock(true, 0), true)
+    assert.equal(canDock(true, 1), true)
+    assert.equal(canDock(true, 400), false)
+    assert.equal(canDock(false, 0), false)
   })
 })

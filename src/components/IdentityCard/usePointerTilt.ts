@@ -23,7 +23,20 @@ export function usePointerTilt(ref: RefObject<HTMLElement | null>) {
     let lastMove = 0
     let frame = 0
 
+    // While the entry gate is up (or diving) the card stays flat, so the dive measures it true.
+    const gated = () => !!document.documentElement.dataset.gate
+    function flatten() {
+      current.rx = current.ry = target.rx = target.ry = 0
+      el!.style.removeProperty('--tilt-x')
+      el!.style.removeProperty('--tilt-y')
+    }
+
     function step(now: number) {
+      if (gated()) {
+        flatten()
+        frame = 0
+        return
+      }
       current.rx = dampen(current.rx, target.rx, 0.15)
       current.ry = dampen(current.ry, target.ry, 0.15)
       el!.style.setProperty('--tilt-x', `${current.rx.toFixed(2)}deg`)
@@ -33,6 +46,7 @@ export function usePointerTilt(ref: RefObject<HTMLElement | null>) {
     }
 
     function onMove(event: PointerEvent) {
+      if (gated()) return flatten()
       target = pointerTilt(event.clientX, event.clientY, el!.getBoundingClientRect(), max)
       lastMove = performance.now()
       if (!frame) frame = requestAnimationFrame(step)

@@ -35,7 +35,10 @@ export function markGateSeen(storage: StorageLike | null): void {
   writeValue(storage, GATE_KEY, '1')
 }
 
-/** The gate docks onto the hero card only at 64rem and wider, with the page at the top (v2 spec 5.1). */
-export function canDock(width: number, scrollY: number): boolean {
-  return width >= 1024 && scrollY <= 1
+/**
+ * The gate docks onto the hero card only on a wide screen (`wide`: the caller's `(min-width: 64rem)` media
+ * query, so the line holds at any zoom) with the page at the top (v2 spec 5.1).
+ */
+export function canDock(wide: boolean, scrollY: number): boolean {
+  return wide && scrollY <= 1
 }
