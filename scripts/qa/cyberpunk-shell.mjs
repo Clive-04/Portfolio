@@ -1757,14 +1757,20 @@ groups.set('scenes', async () => {
       px.fillStyle = '#000'; px.fillStyle = getComputedStyle(el).color; px.clearRect(0, 0, 1, 1); px.fillRect(0, 0, 1, 1)
       // Gradient-filled text (transparent color) has no single color to measure.
       if (px.getImageData(0, 0, 1, 1).data[3] === 0) continue
-      boxes.push({ x: q.left + scrollX, y: q.top + scrollY, w: q.width, h: q.height, rgb: [...px.getImageData(0, 0, 1, 1).data].slice(0, 3), text: n.textContent.trim().slice(0, 30) + ' <' + el.tagName.toLowerCase() + '.' + String(el.className).slice(0, 24) + '>' })
+      // Alpha as rendered: the color's own alpha times the opacity of the element and every ancestor up to the scene.
+      let alpha = px.getImageData(0, 0, 1, 1).data[3] / 255
+      for (let up = el; up && up !== scene; up = up.parentElement) alpha *= +getComputedStyle(up).opacity
+      if (alpha === 0) continue
+      boxes.push({ x: q.left + scrollX, y: q.top + scrollY, w: q.width, h: q.height, a: alpha, rgb: [...px.getImageData(0, 0, 1, 1).data].slice(0, 3), text: n.textContent.trim().slice(0, 30) + ' <' + el.tagName.toLowerCase() + '.' + String(el.className).slice(0, 24) + '>' })
     }
     const s = scene.getBoundingClientRect()
     return { boxes, rect: { x: s.left + scrollX, y: s.top + scrollY, width: s.width, height: s.height } }
   })()`
   const HIDE = `(() => { const st = document.createElement('style'); st.id = '__qaHide'; st.textContent = '[data-scene] > :not([data-scene-backdrop]) { visibility: hidden !important }'; document.head.append(st) })()`
-  for (const id of ['about', 'projects', 'skills', 'resume', 'certifications', 'contact']) {
+  // Photographs scene `id` with its content hidden and returns the worst contrast under its text. `inject` is HTML added to the scene first.
+  const contrastOf = async (id, inject = '') => {
     await open({ height: 800 })
+    if (inject) await b.evaluate(`document.querySelector('[data-scene="${id}"]').insertAdjacentHTML('beforeend', ${JSON.stringify(inject)})`)
     const { boxes, rect } = await b.evaluate(SAMPLE(id))
     await b.evaluate(HIDE)
     const shot = await b.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, scale: 1 } })
@@ -1780,8 +1786,10 @@ groups.set('scenes', async () => {
         const x = Math.max(0, Math.floor(bx.x - ${rect.x})), y = Math.max(0, Math.floor(bx.y - ${rect.y}))
         const w = Math.min(bmp.width - x, Math.ceil(bx.w)), h = Math.min(bmp.height - y, Math.ceil(bx.h))
         if (w < 1 || h < 1) continue
-        const d = cx.getImageData(x, y, w, h).data, lt = L(...bx.rgb)
+        const d = cx.getImageData(x, y, w, h).data
         for (let i = 0; i < d.length; i += 8) {
+          // The text color blended onto this background pixel: a * fg + (1 - a) * bg.
+          const lt = L(...bx.rgb.map((v, k) => bx.a * v + (1 - bx.a) * d[i + k]))
           const lb = L(d[i], d[i + 1], d[i + 2]), c = (Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05)
           if (c < min) min = c
           if (c < 4.5 && low.size < 6) low.add(bx.text + ' ' + c.toFixed(2))
@@ -1790,8 +1798,16 @@ groups.set('scenes', async () => {
       return { min: +min.toFixed(2), low: [...low], boxes: ${boxes.length} }
     })()`)
     await b.evaluate(`document.getElementById('__qaHide')?.remove()`)
+    return worst
+  }
+  for (const id of ['about', 'projects', 'skills', 'resume', 'certifications', 'contact']) {
+    const worst = await contrastOf(id)
     check(`scenes: ${id} text is at least 4.5:1 against its rendered backdrop`, worst.boxes > 0 && worst.min >= 4.5, JSON.stringify(worst))
   }
+  // The check must see translucent text as it renders: cold white at 30% over the photo is far below 4.5:1.
+  const caption = '<p data-qa-caption style="position:absolute;top:240px;left:40px;margin:0;color:rgb(232 241 242 / 0.3)">Translucent caption</p>'
+  const faint = await contrastOf('about', caption)
+  check('scenes: the contrast check catches a translucent caption', faint.min < 4.5 && faint.low.some((t) => t.startsWith('Translucent caption')), JSON.stringify(faint))
 
   // Pointer drift: at most 8 px for a fine pointer, none under reduced motion.
   await open()
