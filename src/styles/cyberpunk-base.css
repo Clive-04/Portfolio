@@ -69,7 +69,7 @@ html[data-design="classic"] a:not([class]):focus-visible {
   }
 }
 
-/* The reader rail sits beside the content, so section jumps need only a small margin (spec 5.3). */
+/* The node line floats over the right edge, so section jumps need only a small margin (v2 spec 5.1). */
 html[data-design="classic"] {
   --cp-strip-height: 3.5rem;
 }
@@ -78,7 +78,7 @@ html[data-design="classic"] [id] {
   scroll-margin-top: var(--space-4);
 }
 
-/* Below 56rem the strip is pinned on top (ReaderRail.module.css), so jumps clear its height; on short screens it scrolls away. */
+/* Below 56rem the top bar is pinned (NodeLine.module.css), so jumps clear its height; on short screens it scrolls away. */
 @media (max-width: 55.99rem) and (min-height: 30.01rem) {
   html[data-design="classic"] [id] {
     scroll-margin-top: calc(var(--cp-strip-height) + var(--space-4));

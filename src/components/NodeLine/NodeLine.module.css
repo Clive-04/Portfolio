@@ -1,0 +1,513 @@
+/*
+ * The node line and top bar (Cyberpunk only; shard reader v2 spec 5.1).
+ * From 56rem, when the screen is at least 30rem tall: a fixed line on the right edge with
+ * six nodes whose labels grow out on hover and focus, a progress fill, and the Résumé and
+ * Email actions docked under it. Below that (and at 200-400% zoom, which shrinks the viewport
+ * to that size) it is a top bar whose "Nodes" button drops the same panel down; it is
+ * sticky unless the screen is under 30rem tall (WCAG 1.4.10). Colors follow the shell's
+ * roles: red structure, yellow "you are here" and actions, cyan focus.
+ */
+
+:global(html[data-design="classic"]) .root {
+  position: static;
+  z-index: 10;
+  background: var(--cp-surface-page);
+}
+
+/* Same look and place as the Pixel header's skip link. */
+:global(html[data-design="classic"]) .skipLink {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 20;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+:global(html[data-design="classic"]) .skipLink:focus-visible {
+  transform: none;
+  color: var(--color-on-accent);
+}
+
+/* ---------- Top bar: the name and the Nodes button ---------- */
+
+:global(html[data-design="classic"]) .bar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--cp-strip-height);
+  padding-inline: var(--gutter);
+  border-bottom: 1px solid var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cp-text-primary);
+  font-family: var(--cp-font-display);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .toggle {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--cp-border-control);
+  border-radius: 0;
+  background: transparent;
+  color: var(--cp-text-primary);
+  font: inherit;
+  font-family: var(--cp-font-display);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+:global(html[data-design="classic"]) .toggle[aria-expanded="true"] {
+  border-color: var(--cp-action);
+}
+
+/* Dims the page behind the open menu (the bar and panel sit above it). */
+:global(html[data-design="classic"]) .scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: var(--cp-surface-overlay);
+}
+
+/* ---------- The panel: opens in the page flow on short screens, as a drop-down under the sticky bar ---------- */
+
+:global(html[data-design="classic"]) .panel {
+  position: relative;
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--cp-strip-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--gutter) var(--space-5);
+  border-top: 2px solid var(--cp-structure);
+  background: var(--cp-surface-panel);
+  box-shadow: var(--cp-shadow-hard);
+}
+
+:global(html[data-design="classic"]) .panel[data-open="true"] {
+  display: flex;
+}
+
+@media (max-width: 55.99rem) and (min-height: 30.01rem) {
+  :global(html[data-design="classic"]) .root {
+    position: sticky;
+    top: 0;
+  }
+
+  :global(html[data-design="classic"]) .panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+  }
+}
+
+:global(html[data-design="classic"]) .line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+:global(html[data-design="classic"]) .nav {
+  position: relative;
+}
+
+/* The track and fill belong to the right-edge line only. */
+:global(html[data-design="classic"]) .track,
+:global(html[data-design="classic"]) .fill {
+  display: none;
+}
+
+:global(html[data-design="classic"]) .nodes {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Top bar: a row per node, the diamond first, the label always shown. */
+:global(html[data-design="classic"]) .node {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 44px;
+  padding-right: var(--space-3);
+  border-left: 3px solid transparent;
+  color: var(--cp-text-primary);
+  text-decoration: none;
+}
+
+/* "You are here": a yellow edge on raised carbon (the red node code stays at 4.69:1 over it). */
+:global(html[data-design="classic"]) .node[aria-current="location"] {
+  border-left-color: var(--cp-action);
+  background: var(--cp-surface-raised);
+}
+
+:global(html[data-design="classic"]) .node[data-state="passed"] {
+  border-left-color: var(--cp-structure-dim);
+}
+
+:global(html[data-design="classic"]) .dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+:global(html[data-design="classic"]) .dot i {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--cp-border-control);
+  background: var(--cp-void);
+  transform: rotate(45deg);
+}
+
+:global(html[data-design="classic"]) .node[data-state="passed"] .dot i {
+  border-color: var(--cp-electric-cyan);
+  background: color-mix(in srgb, var(--cp-electric-cyan) 25%, transparent);
+}
+
+:global(html[data-design="classic"]) .node[aria-current="location"] .dot i {
+  border-color: var(--cp-action);
+  background: var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .label {
+  display: grid;
+  min-width: 0;
+}
+
+:global(html[data-design="classic"]) .code {
+  font-family: var(--cp-font-data);
+  font-size: 10px;
+  letter-spacing: var(--cp-tracking-telemetry);
+  color: var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .cyber {
+  font-family: var(--cp-font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+:global(html[data-design="classic"]) .plain {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--cp-text-muted);
+}
+
+/* ---------- Résumé and Email ---------- */
+
+:global(html[data-design="classic"]) .quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+:global(html[data-design="classic"]) .action {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--cp-border-control);
+  background: var(--cp-void);
+  color: var(--cp-text-primary);
+  font-family: var(--cp-font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+:global(html[data-design="classic"]) .mail {
+  border-color: var(--cp-action);
+  background: var(--cp-action);
+  color: var(--cp-on-action);
+}
+
+/* ---------- Sync readout: decorative telemetry; the nodes carry the meaning ---------- */
+
+:global(html[data-design="classic"]) .sync {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Off-white text so it reads at a glance; the red meter stays the structure line. */
+:global(html[data-design="classic"]) .readout {
+  margin: 0;
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .meter {
+  display: block;
+  height: 4px;
+  background: linear-gradient(var(--cp-structure), var(--cp-structure)) 0 0 / calc(var(--cp-progress, 0) * 100%) 100% no-repeat,
+    var(--cp-structure-dim);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .node:hover {
+    background: var(--cp-surface-raised);
+  }
+}
+
+/* ---------- From 56rem, tall enough: the right-edge line ---------- */
+
+@media (min-width: 56rem) and (min-height: 30.01rem) {
+  /* The banner takes no room; its parts are fixed to the edge. */
+  :global(html[data-design="classic"]) .bar,
+  :global(html[data-design="classic"]) .toggle,
+  :global(html[data-design="classic"]) .scrim {
+    display: none;
+  }
+
+  :global(html[data-design="classic"]) .panel,
+  :global(html[data-design="classic"]) .panel[data-open="true"] {
+    display: contents;
+  }
+
+  :global(html[data-design="classic"]) .line {
+    position: fixed;
+    top: 50%;
+    right: 20px;
+    z-index: 90;
+    align-items: flex-end;
+    gap: var(--space-3);
+    transform: translateY(-50%);
+  }
+
+  :global(html[data-design="classic"]) .controls {
+    position: fixed;
+    top: var(--space-3);
+    right: 20px;
+    z-index: 90;
+  }
+
+  :global(html[data-design="classic"]) .track,
+  :global(html[data-design="classic"]) .fill {
+    position: absolute;
+    top: 22px;
+    right: 21px;
+    display: block;
+    width: 2px;
+    pointer-events: none;
+  }
+
+  :global(html[data-design="classic"]) .track {
+    bottom: 22px;
+    background: var(--cp-border-control);
+  }
+
+  :global(html[data-design="classic"]) .fill {
+    height: calc((100% - 44px) * var(--cp-progress, 0));
+    background: var(--cp-action);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--cp-action) 45%, transparent);
+  }
+
+  :global(html[data-design="classic"]) .nodes {
+    position: relative;
+    gap: var(--space-2);
+  }
+
+  :global(html[data-design="classic"]) .node,
+  :global(html[data-design="classic"]) .node:hover,
+  :global(html[data-design="classic"]) .node[aria-current="location"] {
+    position: relative;
+    flex-direction: row;
+    justify-content: flex-end;
+    min-width: 44px;
+    padding-right: 0;
+    border-left: 0;
+    background: none;
+  }
+
+  :global(html[data-design="classic"]) .node:focus-visible {
+    outline-offset: -4px;
+  }
+
+  :global(html[data-design="classic"]) .dot i {
+    transition: transform var(--cp-duration-fast) var(--cp-ease-snap), background var(--cp-duration-fast), border-color var(--cp-duration-fast);
+  }
+
+  :global(html[data-design="classic"]) .node[aria-current="location"] .dot i {
+    transform: rotate(45deg) scale(1.35);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--cp-action) 55%, transparent);
+  }
+
+  /* The label grows out to the left on hover and focus; the current node keeps its short code. */
+  :global(html[data-design="classic"]) .label {
+    position: absolute;
+    right: 46px;
+    justify-items: end;
+    max-width: 0;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 0;
+    border-right: 2px solid var(--cp-action);
+    background: color-mix(in srgb, var(--cp-void) 94%, transparent);
+    transition: max-width 220ms var(--cp-ease-glide), opacity var(--cp-duration-fast), padding 220ms var(--cp-ease-glide);
+  }
+
+  :global(html[data-design="classic"]) .node:focus-visible .label {
+    max-width: 260px;
+    padding: 6px 12px;
+    opacity: 1;
+  }
+
+  :global(html[data-design="classic"]) .node:focus-visible .dot i {
+    border-color: var(--cp-action);
+  }
+
+  :global(html[data-design="classic"]) .node[aria-current="location"]:not(:focus-visible) .label {
+    max-width: 120px;
+    padding: 4px 10px;
+    opacity: 1;
+    border-right-color: transparent;
+    background: transparent;
+  }
+
+  :global(html[data-design="classic"]) .node[aria-current="location"]:not(:focus-visible) .label > :not(.code) {
+    display: none;
+  }
+
+  :global(html[data-design="classic"]) .node[aria-current="location"] .code {
+    color: var(--cp-action);
+  }
+
+  /* Résumé and Email: compact squares, the word beside them on hover and focus. */
+  :global(html[data-design="classic"]) .quick {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--cp-border-control);
+  }
+
+  :global(html[data-design="classic"]) .action {
+    position: relative;
+    flex: none;
+    width: 44px;
+    padding: 0;
+  }
+
+  :global(html[data-design="classic"]) .tip {
+    position: absolute;
+    right: 52px;
+    top: 50%;
+    padding: 6px 10px;
+    border: 1px solid var(--cp-border-control);
+    background: var(--cp-surface-panel);
+    color: var(--cp-text-primary);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-50%);
+    transition: opacity var(--cp-duration-fast);
+  }
+
+  :global(html[data-design="classic"]) .action:focus-visible .tip {
+    opacity: 1;
+  }
+
+  :global(html[data-design="classic"]) .sync {
+    justify-items: end;
+    width: 44px;
+  }
+
+  :global(html[data-design="classic"]) .readout {
+    font-size: 11px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  :global(html[data-design="classic"]) .meter {
+    width: 44px;
+  }
+}
+
+/* Fine pointers: the same grow-out on hover. */
+@media (min-width: 56rem) and (min-height: 30.01rem) and (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .node:hover .label {
+    max-width: 260px;
+    padding: 6px 12px;
+    opacity: 1;
+  }
+
+  :global(html[data-design="classic"]) .node:hover .dot i {
+    border-color: var(--cp-action);
+  }
+
+  :global(html[data-design="classic"]) .action:hover .tip {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .label,
+  :global(html[data-design="classic"]) .dot i,
+  :global(html[data-design="classic"]) .tip {
+    transition: none;
+  }
+}
+
+/* Windows High Contrast: system colors, the current node keeps a solid mark, no glow. */
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .node[aria-current="location"] {
+    border-left-color: Highlight;
+  }
+
+  :global(html[data-design="classic"]) .dot i,
+  :global(html[data-design="classic"]) .label,
+  :global(html[data-design="classic"]) .action {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  :global(html[data-design="classic"]) .node[aria-current="location"] .dot i {
+    background: Highlight;
+    border-color: Highlight;
+    box-shadow: none;
+  }
+
+  :global(html[data-design="classic"]) .track,
+  :global(html[data-design="classic"]) .fill {
+    background: CanvasText;
+    box-shadow: none;
+  }
+}

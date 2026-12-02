@@ -4,6 +4,7 @@ import { CertificationList } from '../components/CertificationList/Certification
 import { CommsConsole } from '../components/CommsConsole/CommsConsole'
 import { GigArchive } from '../components/GigArchive/GigArchive'
 import { IdentitySection } from '../components/IdentitySection/IdentitySection'
+import { NodeLine } from '../components/NodeLine/NodeLine'
 import { ReaderHero } from '../components/ReaderHero/ReaderHero'
 import { Section } from '../components/Section/Section'
 import { SectionScene } from '../components/SectionScene/SectionScene'
@@ -21,7 +22,7 @@ import styles from '../App.module.css'
 import { ResumeDownload } from './SharedParts'
 
 /**
- * The Cyberpunk design's page (stored as `classic`): full-width content, the reader hero
+ * The Cyberpunk design's page (stored as `classic`): the node line and top bar, full-width content, the reader hero
  * (with the hologram card the gate docks onto), then the sections both
  * designs shared, which the Shard Reader sections replace piece by piece,
  * without touching PixelPage. No tech marquee: the Skills section lists the
@@ -35,6 +36,7 @@ export function CyberpunkPage() {
 
   return (
     <>
+      <NodeLine />
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />
         <SectionScene id="about" eager>

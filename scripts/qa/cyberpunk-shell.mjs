@@ -1,5 +1,5 @@
 // Browser checks for the Cyberpunk shell (design stored as `classic`):
-// the reader rail and its phone strip, themed headings and chips, and that Pixel is untouched.
+// the node line and its top bar, themed headings and chips, and that Pixel is untouched.
 // Spec: docs/superpowers/specs/2026-11-27-cyberpunk-shell-design.md
 //
 //   npm run dev               (in one terminal)
@@ -91,8 +91,8 @@ async function reload(options = {}) {
 }
 
 // Shared helpers
-// The Shard Reader rail (spec 2026-11-29-cyberpunk-shard-reader-design.md, 5.3): the banner holds the
-// Sections nav, replacing the old header nav and the right-edge dot line; below 56rem it is a strip with a "Nodes" menu.
+// The node line and top bar (v2 spec 5.1): one `nav` labelled Sections inside the banner, the fixed right-edge line from 56rem
+// (tall enough), a top bar with a "Nodes" menu otherwise.
 const rail = `document.querySelector('header nav[aria-label="Sections"]')`
 const state = `(() => { const r = ${rail}; return r ? { current: r.querySelector('[aria-current]')?.dataset.node ?? null, states: [...r.querySelectorAll('a')].map((a) => a.dataset.state).join(',') } : null })()`
 const exposedNavs = `[...document.querySelectorAll('nav')].filter((n) => !n.closest('dialog') && getComputedStyle(n).display !== 'none').map((n) => n.getAttribute('aria-label'))`
@@ -244,63 +244,97 @@ groups.set('smoke', async () => {
   const landmarks = await b.evaluate(`({ headers: [...document.querySelectorAll('header')].filter((h) => !h.closest('article, aside, main, nav, section, dialog')).length, navs: document.querySelectorAll('nav[aria-label="Sections"]').length, h1: document.querySelectorAll('h1').length })`)
   check('reader: one banner, one Sections nav, one h1', landmarks.headers === 1 && landmarks.navs === 1 && landmarks.h1 === 1, JSON.stringify(landmarks))
   let navs = await b.evaluate(exposedNavs)
-  check('rail: one nav exposed per breakpoint (desktop)', navs.length === 1 && navs[0] === 'Sections', navs.join(', '))
+  check('nodes: one nav exposed (desktop)', navs.length === 1 && navs[0] === 'Sections', navs.join(', '))
 })
 
-groups.set('rail', async () => {
+groups.set('nodes', async () => {
   await open()
+  // The frame (v2 spec 5.1): one h1, one Sections nav, and no element that scrolls inside the frame.
+  const frame = await b.evaluate(`({
+    h1: document.querySelectorAll('h1').length,
+    navs: document.querySelectorAll('nav[aria-label="Sections"]').length,
+    scrollers: [...document.querySelectorAll('body *')].filter((el) => el.checkVisibility() && ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1).map((el) => el.tagName + (el.id ? '#' + el.id : '')),
+    docX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  })`)
+  check('nodes: one h1, one Sections nav, no element with a scrollbar', frame.h1 === 1 && frame.navs === 1 && frame.scrollers.length === 0 && frame.docX <= 0, JSON.stringify(frame))
   // The accessible name: the text without the decorative (aria-hidden) node code.
   const names = await b.evaluate(`[...${rail}.querySelectorAll('a')].map((a) => { const c = a.cloneNode(true); c.querySelectorAll('[aria-hidden]').forEach((x) => x.remove()); return c.textContent.replace(/\\s+/g, ' ').trim() })`)
   check(
-    'rail: six nodes with accessible names',
+    'nodes: six links with accessible names',
     JSON.stringify(names) ===
       JSON.stringify(['Identity shard (About)', 'Gig archive (Projects)', 'Cyberware loadout (Skills)', 'Personnel shard (Résumé)', 'Verified credentials (Certifications)', 'Secure comms (Contact)']),
     names.join(' | '),
   )
+  // On the right edge, centered, fixed: it stays put while the page scrolls, and it is not the old sidebar.
+  const place = () => b.evaluate(`(() => { const q = ${rail}.getBoundingClientRect(); q.line = ${rail}.closest('[data-node-line]').getBoundingClientRect(); return { right: Math.round(document.documentElement.getBoundingClientRect().right - q.right), mid: Math.round((l => l.top + l.height / 2)(q.line)), vh: innerHeight, pos: getComputedStyle(${rail}.closest('[data-node-line]')).position, toggle: getComputedStyle(${toggle}).display } })()`)
+  const here = await place()
+  check('nodes: a fixed line at the right edge, no menu button', here.pos === 'fixed' && here.right >= 0 && here.right <= 24 && Math.abs(here.mid - here.vh / 2) <= 40 && here.toggle === 'none', JSON.stringify(here))
   let s = await b.evaluate(state)
-  check('rail: no current node at the hero', s.current === null, JSON.stringify(s))
+  check('nodes: no current node at the hero', s.current === null, JSON.stringify(s))
   await scrollToId('skills')
   s = await b.evaluate(state)
-  check('rail: scroll marks passed/current/upcoming', s.states === 'passed,passed,current,upcoming,upcoming,upcoming', s.states)
+  check('nodes: scroll marks passed/current/upcoming', s.states === 'passed,passed,current,upcoming,upcoming,upcoming', s.states)
+  const fill = await b.evaluate(`(() => { const r = ${rail}.closest('[data-node-line]'), f = r.querySelector('[data-fill]'); return { progress: parseFloat(r.closest('header').style.getPropertyValue('--cp-progress')), fill: Math.round(f.getBoundingClientRect().height), sync: r.querySelector('[data-sync]')?.textContent } })()`)
+  check('nodes: the progress fill grows with --cp-progress and the sync readout moves', fill.progress > 0 && fill.progress < 1 && fill.fill > 0 && /^SYNC [1-9]\d?%$/.test(fill.sync ?? ''), JSON.stringify(fill))
+  await b.evaluate(`window.scrollTo({ top: 2000, behavior: 'instant' }); ${SETTLE}`)
+  const moved = await place()
+  check('nodes: the line stays in place after scrolling 2000 px', moved.right === here.right && moved.mid === here.mid, JSON.stringify(moved))
   await b.evaluate(`window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); ${SETTLE}`)
   await b.evaluate(`document.querySelector('footer a[href="#top"]').click(); new Promise((r) => { const t = Date.now(); (function wait() { if (scrollY < 2 || Date.now() - t > 4000) r(); else requestAnimationFrame(wait) })() }).then(() => ${SETTLE})`)
   s = await b.evaluate(state)
-  check('rail: Back to top clears the current node', s.current === null, JSON.stringify(s))
-  // Sticky, not fixed: it stays in view without covering content, so nothing above it may clip or scroll.
-  const stuck = await b.evaluate(`window.scrollTo({ top: 2000, behavior: 'instant' }); ${SETTLE}.then(() => { const q = document.querySelector('header').getBoundingClientRect(); return { y: Math.round(scrollY), top: Math.round(q.top), height: Math.round(q.height), vh: innerHeight, sync: document.querySelector('header [data-sync]')?.textContent } })`)
-  check('rail: stays at the top after scrolling 2000 px, full height, sync readout moves', stuck.y === 2000 && stuck.top === 0 && stuck.height === stuck.vh && /^SYNC [1-9]\d?%$/.test(stuck.sync ?? ''), JSON.stringify(stuck))
-  const guard = await b.evaluate(`(() => { const bad = []; for (let el = document.querySelector('header').parentElement; el; el = el.parentElement) { const s = getComputedStyle(el); for (const o of [s.overflowX, s.overflowY]) if (o !== 'visible' && o !== 'clip') bad.push(el.tagName + (el.id ? '#' + el.id : '') + ' ' + o) } return bad })()`)
-  check('rail: every ancestor has overflow visible or clip (sticky guard)', guard.length === 0, guard.join(', ') || 'all visible or clip')
-  // Keyboard: Tab from the Email action reaches the first node; five more reach the last.
-  await b.evaluate(`window.scrollTo({ top: 0, behavior: 'instant' }); document.querySelector('header a[href^="mailto:"]').focus()`)
-  const focusedNode = `${SETTLE}.then(() => { const a = document.activeElement; return { node: a.dataset?.node, ring: getComputedStyle(a).outlineStyle + ' ' + getComputedStyle(a).outlineColor } })`
+  check('nodes: Back to top clears the current node', s.current === null, JSON.stringify(s))
+  // Keyboard: from the skip link, Tab walks the six nodes; a focused node shows its label and a cyan ring.
+  const focusedNode = `${SETTLE}.then(() => { const a = document.activeElement, l = a.querySelector?.('[data-label]'); return { node: a.dataset?.node, ring: getComputedStyle(a).outlineStyle + ' ' + getComputedStyle(a).outlineColor, focusVisible: a.matches(':focus-visible'), labelOpacity: l ? getComputedStyle(l).opacity : null, labelWidth: l ? Math.round(l.getBoundingClientRect().width) : null } })`
+  await b.evaluate(`window.scrollTo({ top: 0, behavior: 'instant' }); document.querySelector('header a[class*=skipLink]').focus()`)
   await b.key('Tab', 9)
   const first = await b.evaluate(focusedNode)
   for (let i = 0; i < 5; i++) await b.key('Tab', 9)
   const last = await b.evaluate(focusedNode)
   check(
-    'rail: Tab from Email walks the six nodes with a cyan ring',
-    first.node === 'about' && last.node === 'contact' && [first, last].every((x) => x.ring === 'solid rgb(0, 240, 255)'),
+    'nodes: Tab walks the six nodes, a cyan ring, the label shows on :focus-visible',
+    first.node === 'about' && last.node === 'contact' && [first, last].every((x) => x.focusVisible && x.ring === 'solid rgb(0, 240, 255)' && x.labelOpacity === '1' && x.labelWidth > 80),
     JSON.stringify({ first, last }),
   )
-  // Breakpoints (spec 5.3): an 18rem rail from 64rem, a compact 13rem rail from 56rem; it never covers content.
-  for (const [width, rem] of [[1280, 18], [1024, 18], [900, 13]]) {
-    await open({ width, height: 800 })
-    const g = await b.evaluate(`(() => { const h = document.querySelector('header').getBoundingClientRect(), m = document.getElementById('main').getBoundingClientRect(); return { rail: Math.round(h.width), railRight: Math.round(h.right), mainLeft: Math.round(m.left), toggle: getComputedStyle(${toggle}).display } })()`)
-    check(`rail: a ${rem}rem column beside the content at ${width}px`, g.rail === rem * 16 && g.railRight <= g.mainLeft && g.toggle === 'none', JSON.stringify(g))
+  await b.evaluate(`document.activeElement.blur()`)
+  const idle = await b.evaluate(`(() => { const l = ${rail}.querySelector('[data-node="projects"] [data-label]'); return { opacity: getComputedStyle(l).opacity, width: Math.round(l.getBoundingClientRect().width) } })()`)
+  check('nodes: an idle node hides its label', idle.opacity === '0' && idle.width < 8, JSON.stringify(idle))
+  // Résumé and Email sit under the line, each at least 44 px, named by their visible words.
+  const quick = await b.evaluate(`(() => {
+    const n = ${rail}.getBoundingClientRect(), box = (a) => { const q = a.getBoundingClientRect(); return { top: Math.round(q.top), w: Math.round(q.width), h: Math.round(q.height) } }
+    const r = document.querySelector('header a[data-quick="resume"]'), e = document.querySelector('header a[data-quick="email"]')
+    const name = (a) => { const c = a.cloneNode(true); c.querySelectorAll('[aria-hidden]').forEach((x) => x.remove()); return c.textContent.replace(/\\s+/g, ' ').trim() }
+    return { navBottom: Math.round(n.bottom), resume: { ...box(r), name: name(r), href: r.getAttribute('href') }, email: { ...box(e), name: name(e), href: e.getAttribute('href') } }
+  })()`)
+  check(
+    'nodes: Résumé and Email sit under the line, each at least 44 px',
+    quick.resume.name === 'Résumé' && quick.email.name === 'Email' && quick.email.href.startsWith('mailto:') && [quick.resume, quick.email].every((x) => x.top >= quick.navBottom && x.w >= 44 && x.h >= 44),
+    JSON.stringify(quick),
+  )
+  const hint = await b.evaluate(`(async () => { const a = document.querySelector('header a[data-quick="email"]'); a.focus(); await ${SETTLE}; const t = a.querySelector('[data-label]'); return { focusVisible: a.matches(':focus-visible'), opacity: getComputedStyle(t).opacity } })()`)
+  check('nodes: a focused quick action shows its word', hint.opacity === '1', JSON.stringify(hint))
+  // Content keeps clear of the line at every width where it shows.
+  for (const [width, height] of [[1280, 800], [1024, 768], [900, 700]]) {
+    await open({ width, height })
+    const g = await b.evaluate(`(() => {
+      const left = ${rail}.closest('[data-node-line]').getBoundingClientRect().left
+      // Clipped by a scroller or an overflow-hidden ancestor that ends before the line: not on screen there.
+      const clipped = (el, edge) => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if ((s.overflowX !== 'visible') && p.getBoundingClientRect().right <= edge) return true } return false }
+      const over = [...document.querySelectorAll('#main :is(h1, h2, h3, p, li, a, button)')].filter((el) => el.checkVisibility() && !el.closest('[aria-hidden="true"]')).filter((el) => el.getBoundingClientRect().right > left - 4 && !clipped(el, left - 4)).map((el) => el.tagName + ':' + (el.textContent || '').trim().slice(0, 20))
+      return { left: Math.round(left), over: over.slice(0, 5), toggle: getComputedStyle(${toggle}).display, docX: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+    })()`)
+    check(`nodes: content clears the line at ${width}px`, g.over.length === 0 && g.toggle === 'none' && g.docX <= 0, JSON.stringify(g))
   }
-  // Wide touch screens (tablets in landscape, touch laptops) use the same rail; no menu is needed.
+  // Wide touch screens (tablets in landscape, touch laptops) use the same line; no menu is needed.
   await b.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
   await open({ width: 1024, height: 768 })
   const touch = await b.evaluate(`(() => {
     const a = ${rail}.querySelector('a[href="#projects"]'), q = a.getBoundingClientRect()
     return { navs: ${exposedNavs}, toggle: getComputedStyle(${toggle}).display, coarse: matchMedia('(pointer: coarse)').matches, clickable: a.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)) }
   })()`)
-  check('touch 1024px: the rail nodes are shown and clickable, no menu button', touch.coarse && touch.toggle === 'none' && touch.navs.length === 1 && touch.navs[0] === 'Sections' && touch.clickable, JSON.stringify(touch))
+  check('touch 1024px: the nodes are shown and clickable, no menu button', touch.coarse && touch.toggle === 'none' && touch.navs.length === 1 && touch.navs[0] === 'Sections' && touch.clickable, JSON.stringify(touch))
   await b.send('Emulation.setTouchEmulationEnabled', { enabled: false })
   // The footer is a dark panel too: its focus ring stays cyan, and its link is not yellow.
   await open()
-  await b.key('Tab', 9)
   const foot = await b.evaluate(`(() => { const a = document.querySelector('footer a[href="#top"]'); a.focus(); return ${SETTLE}.then(() => ({ visible: a.matches(':focus-visible'), outline: getComputedStyle(a).outlineColor, color: getComputedStyle(a).color })) })()`)
   check('footer: cyan focus ring, link not yellow', foot.visible && foot.outline === 'rgb(0, 240, 255)' && foot.color !== 'rgb(245, 233, 0)', JSON.stringify(foot))
   // ---------- Deep link and design switching ----------
@@ -352,10 +386,10 @@ groups.set('rail', async () => {
   check('reduced motion: smooth scrolling is off', scrollBehavior === 'auto', scrollBehavior)
   await b.media([{ name: 'forced-colors', value: 'active' }])
   await open()
-  await b.evaluate(`document.querySelector('header a[href^="mailto:"]').focus()`)
+  await b.evaluate(`document.querySelector('header a[class*=skipLink]').focus()`)
   await b.key('Tab', 9)
   const forced = await b.evaluate(`${SETTLE}.then(() => { const a = document.activeElement; return { node: a.dataset?.node, outline: getComputedStyle(a).outlineStyle } })`)
-  check('forced colors: rail node focus visible', forced.node === 'about' && forced.outline === 'solid', JSON.stringify(forced))
+  check('forced colors: node focus visible', forced.node === 'about' && forced.outline === 'solid', JSON.stringify(forced))
   await b.media([])
 })
 
@@ -378,10 +412,10 @@ groups.set('identity', async () => {
   check('identity: card side padding is 16px at 320px (14px left plus the 2px keyline)', pad.right === '16px' && pad.left === '14px', JSON.stringify(pad))
 })
 
-groups.set('strip', async () => {
+groups.set('topbar', async () => {
   await open({ width: 390, height: 844, mobile: true })
   navs = await b.evaluate(exposedNavs)
-  check('rail: one nav exposed per breakpoint (phone)', navs.length === 1 && navs[0] === 'Sections', navs.join(', '))
+  check('topbar: one nav exposed (phone)', navs.length === 1 && navs[0] === 'Sections', navs.join(', '))
   await scrollToId('skills')
   const phone = await b.evaluate(`(async () => {
     const btn = document.querySelector('header button[aria-expanded]')
@@ -420,7 +454,7 @@ groups.set('strip', async () => {
     check(`cyber 320px: no horizontal overflow (menu ${open320 ? 'open' : 'closed'})`, over <= 0, `${over}px`)
   }
 
-  // The strip (spec 5.3): the Nodes menu by keyboard, deep links clear the strip, no sideways scroll at 400% zoom.
+  // The top bar (v2 spec 5.1): the Nodes menu by keyboard, deep links clear the strip, no sideways scroll at 400% zoom.
   await open({ width: 390, height: 844, mobile: true })
   const menuState = `(() => { const btn = ${toggle}; return { name: btn.textContent.trim(), expanded: btn.getAttribute('aria-expanded'), shown: document.getElementById(btn.getAttribute('aria-controls')).checkVisibility(), focus: document.activeElement === btn, inMenu: document.getElementById(btn.getAttribute('aria-controls')).contains(document.activeElement), sticky: getComputedStyle(document.querySelector('header')).position } })()`
   await b.evaluate(`${toggle}.focus()`)
@@ -435,7 +469,7 @@ groups.set('strip', async () => {
   await b.waitFor(`(${menuState}).expanded === 'false' && !(${menuState}).shown`)
   const menuClosed = await b.evaluate(menuState)
   check(
-    'strip: the Nodes menu opens by keyboard, Esc closes it and returns focus',
+    'topbar: the Nodes menu opens by keyboard, Esc closes it and returns focus',
     menuBefore.name === 'Nodes' && menuBefore.sticky === 'sticky' && menuBefore.expanded === 'false' && !menuBefore.shown &&
       menuOpened.expanded === 'true' && menuOpened.shown && menuTab.inMenu &&
       menuClosed.expanded === 'false' && !menuClosed.shown && menuClosed.focus,
@@ -447,13 +481,13 @@ groups.set('strip', async () => {
   const syncSize = `(() => { const r = document.querySelector('header [data-sync]'); return { font: parseFloat(getComputedStyle(r).fontSize), bar: Math.round(r.nextElementSibling.getBoundingClientRect().height * 10) / 10 } })()`
   await open()
   const railSync = await b.evaluate(syncSize)
-  check('rail: the sync readout is readable (11 px text, 3 px bar)', railSync.font >= 11 && railSync.bar >= 3, JSON.stringify(railSync))
+  check('nodes: the sync readout is readable (11 px text, 3 px bar)', railSync.font >= 11 && railSync.bar >= 3, JSON.stringify(railSync))
   await open({ width: 390, height: 844, mobile: true })
   const scrimState = `(() => { const s = document.querySelector('header [data-scrim]'); return { scrim: !!s && s.checkVisibility(), expanded: ${toggle}.getAttribute('aria-expanded') } })()`
   await b.evaluate(`${toggle}.click(); ${until(toggle + ".getAttribute('aria-expanded') === 'true'")}.then(() => ${SETTLE})`)
   const openMenu = { ...(await b.evaluate(scrimState)), name: await b.evaluate(`${toggle}.textContent.trim()`), sync: await b.evaluate(syncSize) }
   check(
-    'strip: the open menu has a scrim, an open-state label, and a readable sync readout',
+    'topbar: the open menu has a scrim, an open-state label, and a readable sync readout',
     openMenu.scrim && openMenu.expanded === 'true' && openMenu.name === 'Close' && openMenu.sync.font >= 11 && openMenu.sync.bar >= 3,
     JSON.stringify(openMenu),
   )
@@ -468,7 +502,7 @@ groups.set('strip', async () => {
   await b.waitFor(`(${scrimState}).expanded === 'false' && !(${scrimState}).scrim`)
   const clickedOut = await b.evaluate(scrimState)
   check(
-    'strip: Tab past the last control and an outside click both close the menu',
+    'topbar: Tab past the last control and an outside click both close the menu',
     tabbedOut.expanded === 'false' && !tabbedOut.scrim && menuReopened.expanded === 'true' && clickedOut.expanded === 'false' && !clickedOut.scrim,
     JSON.stringify({ tabbedOut, menuReopened, clickedOut }),
   )
@@ -482,18 +516,25 @@ groups.set('strip', async () => {
     const a = document.activeElement, p = document.getElementById(${toggle}.getAttribute('aria-controls')), q = a.getBoundingClientRect(), r = p.getBoundingClientRect()
     return { node: a.dataset?.node, scrolls: p.scrollHeight > p.clientHeight && getComputedStyle(p).overflowY === 'auto', inside: q.top >= r.top && q.bottom <= r.bottom && q.top >= 0 && q.bottom <= innerHeight }
   })()`)
-  check('strip: at 390x360 the panel scrolls and the last node is reachable by keyboard', shortMenu.node === 'contact' && shortMenu.scrolls && shortMenu.inside, JSON.stringify(shortMenu))
+  check('topbar: at 390x360 the panel scrolls and the last node is reachable by keyboard', shortMenu.node === 'contact' && shortMenu.scrolls && shortMenu.inside, JSON.stringify(shortMenu))
   await open({ width: 390, height: 844, mobile: true, hash: '#projects' })
+  await settle() // a section still revealing sits a few px low; measure once its animations end
   const deepStrip = await b.evaluate(`(() => { const h = document.getElementById('projects-heading').getBoundingClientRect(), q = document.querySelector('header').getBoundingClientRect(); return { sectionTop: Math.round(document.getElementById('projects').getBoundingClientRect().top), headingTop: Math.round(h.top), stripTop: Math.round(q.top), stripBottom: Math.round(q.bottom) } })()`)
   // The section lands one small margin below the strip, so its heading (after the section's padding) is never under it.
-  check('strip: the #projects deep link puts its heading below the strip', deepStrip.stripTop === 0 && deepStrip.headingTop >= deepStrip.stripBottom && deepStrip.sectionTop >= deepStrip.stripBottom - 1 && deepStrip.sectionTop <= deepStrip.stripBottom + 40, JSON.stringify(deepStrip))
+  check('topbar: the #projects deep link puts its heading below the strip', deepStrip.stripTop === 0 && deepStrip.headingTop >= deepStrip.stripBottom && deepStrip.sectionTop >= deepStrip.stripBottom - 1 && deepStrip.sectionTop <= deepStrip.stripBottom + 40, JSON.stringify(deepStrip))
   await open({ width: 390, height: 460, mobile: true })
   const shortStrip = await b.evaluate(`getComputedStyle(document.querySelector('header')).position`)
-  check('strip: static below 30rem tall (WCAG 1.4.10)', shortStrip === 'static', shortStrip)
+  check('topbar: static below 30rem tall (WCAG 1.4.10)', shortStrip === 'static', shortStrip)
   for (const [width, height] of [[390, 844], [320, 200]]) {
     await open({ width, height })
     const over = await b.evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
     check(`no horizontal overflow at ${width}x${height}${height === 200 ? ' (1280x800 at 400% zoom)' : ''}`, over <= 0, `${over}px`)
+  }
+  // Under (max-height: 30rem) and at 400% zoom the node line gives way to the top bar (WCAG 1.4.10).
+  for (const [width, height, label] of [[1280, 400, '1280x400 (short)'], [320, 200, '320x200 (1280x800 at 400% zoom)']]) {
+    await open({ width, height })
+    const bar = await b.evaluate(`(() => ({ toggle: getComputedStyle(${toggle}).display, line: getComputedStyle(document.querySelector('[data-node-line]')).position, pos: getComputedStyle(document.querySelector('header')).position, name: ${toggle}.textContent.trim(), navs: ${exposedNavs} }))()`)
+    check(`topbar: ${label} uses the top bar, not the line`, bar.toggle !== 'none' && bar.line !== 'fixed' && bar.name === 'Nodes' && bar.pos === 'static' && bar.navs.length <= 1, JSON.stringify(bar))
   }
 })
 
@@ -706,7 +747,7 @@ groups.set('controls', async () => {
   // Text links: the underline thickens into a trace on hover and on focus alike, with no brackets.
   // A plain body link (a:not([class])) is added for the check, since today's copy has none on screen;
   // the footer's Back to top is the hooked link.
-  await b.evaluate(`(() => { const a = document.createElement('a'); a.href = '#contact'; a.textContent = 'qa text link'; a.dataset.qaLink = ''; document.querySelector('main p').append(' ', a) })()`)
+  await b.evaluate(`(() => { const a = document.createElement('a'); a.href = '#contact'; a.textContent = 'qa text link'; a.dataset.qaLink = ''; document.querySelector('#about p').append(' ', a) })()`)
   const LINKS = `[...document.querySelectorAll('[data-qa-link], [data-cp-acquire="link"]')].filter((el) => el.checkVisibility())`
   const linkCount = await b.evaluate(`${LINKS}.length`)
   const linkState = (i) => `(() => { const el = ${LINKS}[${i}], s = getComputedStyle(el), p = getComputedStyle(el, '::before'); return { line: s.textDecorationLine, thick: parseFloat(s.textDecorationThickness) || 0, color: s.textDecorationColor, before: p.content === 'none' || p.content === 'normal' || p.opacity === '0', focused: el.matches(':focus-visible'), name: el.textContent.trim().slice(0, 30) } })()`
@@ -1732,7 +1773,8 @@ groups.set('scenes', async () => {
     const boxes = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT)
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const el = n.parentElement
-      if (!n.textContent.trim() || el.closest('[data-scene-backdrop], dialog, script, style') || !el.checkVisibility()) continue
+      // Screen-reader-only copies (clipped to 1 px) are not on screen, so they have no contrast to measure.
+      if (!n.textContent.trim() || el.closest('[data-scene-backdrop], dialog, script, style, .visually-hidden') || !el.checkVisibility()) continue
       const range = document.createRange(); range.selectNodeContents(n)
       const q = range.getBoundingClientRect()
       if (q.width < 2 || q.height < 2) continue
