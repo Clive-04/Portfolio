@@ -28,6 +28,7 @@
 - **Fonts:** Chakra Petch (already self-hosted as "Chakra Petch UI") for hologram text, titles and labels.
 - **Assets:** original art only. The photos are the six approved `layout-v3` Unsplash photos, credited in `public/scenes/CREDITS.md`. No Cyberpunk 2077 or Edgerunners material.
 - **Copy:** US English. Match the existing UI copy casing.
+- **Content drives everything:** adding a project, skill or credential is only a new entry in `src/content` (plus its screenshot in `public/projects/`). No component hardcodes a count, a "GIG 04", a position table sized for 4, or a list of slugs. Shard numbers, traces, viewer pages, bus entries, tape ticks and wallet chips are all derived from the arrays (Clive, 2026-12-02).
 - **Section ids stay:** `#about`, `#projects`, `#skills`, `#resume`, `#certifications`, `#contact`.
 - **Git:** stage by path only. Never stage `.claude/`, `package*.json`, `reports/` or `research_notes/`. No stash, checkout --, reset or clean. Never push.
 - **QA:** while fixing, run only the affected `--only` groups. Run the full `qa:cyberpunk` once per task, before its final commit. The Pixel state fingerprint, `qa:companion` and `qa:csp` run at milestones (after Tasks 3, 7, 12) or when a file Pixel renders changes.
@@ -39,6 +40,7 @@
 3. **A bright photo region behind text:** every section's text measures ≥ 4.5:1 against its rendered backdrop. Test in Task 1.
 4. **Growth:** 10 projects, 40 skills and 20 credentials stay usable, through "+N more", filters and counters. Test fixtures only, never shipped content. Tests in Tasks 8 and 10.
 5. **Resize or rotate while the rack or viewer is open:** traces redraw, the emitter hand-off rect is re-measured, and no element is stranded off-screen. Tests in Tasks 5 and 7.
+6. **A new project with different data** (more projects, an optional field missing, a long title): it appears everywhere automatically and nothing breaks or overflows. Tests in Tasks 5, 6 and 8, plus the "how to add a project" check in Task 12.
 
 ---
 
@@ -172,6 +174,7 @@
     - shards are buttons, and ↑ and ↓ move between them
     - hover or focus lights that shard's trace and shows a ghost preview with `aria-hidden`
     - after a resize, the traces redraw to the new port positions (Review Focus 5)
+    - with a 7-project fixture: 7 shards numbered GIG 01–07, 7 traces, the rack and emitter fit without overflow at 1280 and 375 (Review Focus 6)
     - at 375 the emitter sits above the rack
 - [ ] **Step 2:** Implement from `content-archive-holo-v7.html` (the rack and page part only). Reuse `isOnScreen` from `src/lib/onScreen.ts`.
 - [ ] **Step 3:** Run `npm test`, `--only archive`. Expected: PASS.
@@ -204,6 +207,7 @@
     - ✕, Esc and the backdrop close it, and focus returns to the shard
     - front-panel body text is 19 px Chakra Petch at ≥ 4.5:1
     - Pixel's `CaseStudyDialog` is untouched (Pixel snapshot)
+    - with a 7-project fixture, the Projects control lists all 7 and Prev/Next wrap from 07 to 01; a project with no live link, no limitations or no screenshot still renders its pages (missing pages are skipped, never empty) (Review Focus 6)
 - [ ] **Step 2:** Implement the static layout and the paging; the motion comes in Task 7. Phone: the card stack. Reduced motion or forced colors: one flat panel.
 - [ ] **Step 3:** Run `npm test`, `--only viewer,archive`. Expected: PASS.
 - [ ] **Step 4:** Commit: `feat(cyberpunk): the layered hologram viewer`.
@@ -318,6 +322,7 @@
 - First check with Grep that each one has no remaining importer.
 
 - [ ] **Step 1: Cleanup.** Delete the unused code, then run `npm test`, lint, `tsc -b`, `build`, `test:dist`, the full `qa:cyberpunk`, the Pixel snapshot and fingerprint, `qa:companion` and `qa:csp`. Expected: all PASS, Pixel 0.
+- [ ] **Step 1b: Growth check.** Write `docs/adding-content.md`: how to add a project, skill or credential (the fields, the screenshot size and format, what appears where). Prove it by temporarily adding a fifth sample project in a test fixture: the rack, viewer, loadout bus and Pixel page all pick it up with no component edits. Never ship the sample.
 - [ ] **Step 2: Frames.** Capture each section at 1280, 900 and 390. The UI Designer reviews them, and Clive sees the findings.
 - [ ] **Step 3: Final review.** Run the whole-branch review with the most capable model. Show the findings to Clive and fix only what he approves.
 - [ ] **Step 4: Records.**
