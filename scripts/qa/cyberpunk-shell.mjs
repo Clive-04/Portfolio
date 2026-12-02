@@ -452,6 +452,7 @@ groups.set('identity', async () => {
   // The seven readouts: each is reached by Tab and shows its context line on focus.
   await open()
   await b.evaluate(`(() => { const f = document.querySelector('[data-dossier] figure'); f.scrollIntoView({ block: 'center', behavior: 'instant' }); f.tabIndex = -1; f.focus(); return ${SETTLE} })()`)
+  await b.evaluate(`${until("document.querySelector('[data-dossier]').dataset.phase === 'go'")}`)
   const order = []
   for (let i = 0; i < 8; i++) {
     await b.key('Tab', 9)
@@ -478,6 +479,8 @@ groups.set('identity', async () => {
   await open()
   const pre = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'), q = d.getBoundingClientRect(); return { phase: d.dataset.phase, textThere: d.textContent.includes(${JSON.stringify(profile.name)}) && ${JSON.stringify(stats.map((x) => String(x.value)))}.every((v) => d.textContent.includes(v)), name: getComputedStyle(d.querySelector('[data-vis="name"]').parentElement).opacity, top: q.top, height: q.height } })()`)
   check('identity: before it is in view the dossier waits (phase pre, pieces hidden) with its real text in the DOM', pre.phase === 'pre' && pre.name === '0' && pre.textThere, JSON.stringify(pre))
+  const seeded = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'); return { counts: [...d.querySelectorAll('[data-count]')].map((c) => c.textContent).join(), inert: [...d.querySelectorAll('[role="listitem"], button')].every((x) => x.inert) } })()`)
+  check('identity: while it waits the counts read 0 (no flash of the final number) and the readouts and button are inert', seeded.counts === '0,0,0' && seeded.inert, JSON.stringify(seeded))
   // 15% in view: no start. About half in view: starts.
   await b.evaluate(`window.scrollTo(0, scrollY + ${pre.top} - innerHeight + ${pre.height} * 0.15)`)
   await b.evaluate(`new Promise((r) => setTimeout(r, 400))`)
@@ -503,6 +506,12 @@ groups.set('identity', async () => {
     return { phase: d.dataset.phase, running: d.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length }
   })()`)
   check('identity: it runs once (scrolling away and back plays nothing)', again.phase === 'go' && again.running === 0, JSON.stringify(again))
+
+  // A short screen can never show 30% of the dossier: it starts once the section fills about 90% of the viewport.
+  await open({ width: 568, height: 320, mobile: true })
+  const shortPre = await b.evaluate(`document.querySelector('[data-dossier]').dataset.phase`)
+  const shortGo = await b.evaluate(`(async () => { const d = document.querySelector('[data-dossier]'); d.scrollIntoView({ block: 'start', behavior: 'instant' }); await ${until("d.dataset.phase === 'go'", 2000)}; await ${SETTLE}; const n = d.querySelector('[data-vis="name"]').parentElement; return { phase: d.dataset.phase, name: getComputedStyle(n).opacity, ratio: Math.round(innerHeight * 100 / d.getBoundingClientRect().height) } })()`)
+  check('identity: at 568x320 the dossier is blank until scrolled to, then plays and shows', shortPre === 'pre' && shortGo.phase === 'go' && shortGo.name === '1', JSON.stringify({ shortPre, shortGo }))
 
   // Reduced motion: the final state at once.
   await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])

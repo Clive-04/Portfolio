@@ -1,10 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { CYBER_PROFILE_TAG } from '../../content/cyberpunk'
 import { courseBadges, examCertifications, stats } from '../../content/derived'
+import { projects } from '../../content/projects'
 import type { Profile } from '../../content/types'
 import { countUp } from '../../lib/countUp'
 import { decodeFrame } from '../../lib/decode'
-import { useManilaTime } from '../../lib/useManilaTime'
+import { CLOCK_ZONE, useManilaTime } from '../../lib/useManilaTime'
 import styles from './IdentitySection.module.css'
 
 interface IdentitySectionProps {
@@ -23,18 +24,27 @@ const AT = { kicker: 120, name: 180, brackets: 380, id: 520, role: 560, readouts
 const COUNT_FROM = 820
 const dl = (ms: number) => ({ '--dl': `${ms}ms` }) as CSSProperties
 
-/** Scrambles `el` toward `text` over `ms`; settles on a timer even when frames are paused (a background tab). */
-function decodeInto(el: HTMLElement, text: string, ms: number) {
+/** Cancels a running arrival piece; every timer and frame it starts registers one. */
+type Stops = Array<() => void>
+
+/** Runs `fn` after `ms`; cleanup cancels it. */
+function later(stops: Stops, ms: number, fn: () => void) {
+  const id = window.setTimeout(fn, ms)
+  stops.push(() => window.clearTimeout(id))
+}
+
+/** Runs `frame(t)` each animation frame with t = elapsed / ms, until t reaches 1; `settle` runs on a timer too, so a background tab still lands. */
+function animate(stops: Stops, ms: number, frame: (t: number) => void, settle: () => void) {
   const start = performance.now()
+  let raf = 0
   const step = (now: number) => {
     const t = (now - start) / ms
-    el.textContent = decodeFrame(text, t)
-    if (t < 1) requestAnimationFrame(step)
+    frame(t)
+    if (t < 1) raf = requestAnimationFrame(step)
   }
-  requestAnimationFrame(step)
-  window.setTimeout(() => {
-    el.textContent = text
-  }, ms + 150)
+  raf = requestAnimationFrame(step)
+  stops.push(() => cancelAnimationFrame(raf))
+  later(stops, ms + 150, settle)
 }
 
 /**
@@ -46,49 +56,56 @@ function decodeInto(el: HTMLElement, text: string, ms: number) {
 export function IdentitySection({ profile }: IdentitySectionProps) {
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  /** True while the arrival waits: the readouts and the button are not focusable yet. */
+  const [pre, setPre] = useState(false)
   const fullId = useId()
   const time = useManilaTime()
   const photo = profile.hologram || profile.photo
-  const [projects, credentials, live] = stats
+  const [projectStat, credentials, live] = stats
 
-  // Hide the pieces before paint, then play the arrival once when 30% of the dossier is in view.
+  // Hide the pieces before paint (counts seeded at 0, so no number flashes its final value first), then
+  // play the arrival once. It starts at 30% in view, or sooner on a screen too short to ever show 30%.
   useLayoutEffect(() => {
     const el = root.current
     if (!el || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const counts = [...el.querySelectorAll<HTMLElement>('[data-count]')]
+    const nameEl = el.querySelector<HTMLElement>('[data-vis="name"]')!
+    const bioEls = [...el.querySelectorAll<HTMLElement>('[data-vis="bio"]')]
     el.dataset.phase = 'pre'
-    const timers: number[] = []
+    setPre(true)
+    counts.forEach((span) => (span.textContent = '0'))
+    const stops: Stops = []
+    const need = Math.min(0.3, (0.9 * window.innerHeight) / Math.max(1, el.getBoundingClientRect().height))
     const io = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return
+        if (!entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= need - 0.001)) return
         io.disconnect()
         el.dataset.phase = 'go'
-        decodeInto(el.querySelector<HTMLElement>('[data-vis="name"]')!, profile.name, 600)
-        el.querySelectorAll<HTMLElement>('[data-count]').forEach((span, i) => {
+        setPre(false)
+        animate(stops, 600, (t) => (nameEl.textContent = decodeFrame(profile.name, t)), () => (nameEl.textContent = profile.name))
+        counts.forEach((span, i) => {
           const to = Number(span.dataset.count)
-          timers.push(
-            window.setTimeout(() => {
-              const t0 = performance.now()
-              const frame = (now: number) => {
-                const t = (now - t0) / 320
-                span.textContent = String(countUp(to, t))
-                if (t < 1) requestAnimationFrame(frame)
-              }
-              requestAnimationFrame(frame)
-              timers.push(window.setTimeout(() => (span.textContent = String(to)), 470))
-            }, COUNT_FROM + i * 60),
+          later(stops, COUNT_FROM + i * 60, () =>
+            animate(stops, 320, (t) => (span.textContent = String(countUp(to, t))), () => (span.textContent = String(to))),
           )
         })
-        el.querySelectorAll<HTMLElement>('[data-vis="bio"]').forEach((span, i) => {
-          timers.push(window.setTimeout(() => decodeInto(span, BIO_LINES[i], 260), AT.bio + i * 150))
+        bioEls.forEach((span, i) => {
+          later(stops, AT.bio + i * 150, () =>
+            animate(stops, 260, (t) => (span.textContent = decodeFrame(BIO_LINES[i], t)), () => (span.textContent = BIO_LINES[i])),
+          )
         })
       },
-      { threshold: 0.3 },
+      { threshold: [Math.max(0.01, need - 0.001), need] },
     )
     io.observe(el)
     return () => {
       io.disconnect()
-      timers.forEach((id) => window.clearTimeout(id))
+      stops.forEach((stop) => stop())
       delete el.dataset.phase
+      setPre(false)
+      nameEl.textContent = profile.name
+      counts.forEach((span) => (span.textContent = span.dataset.count ?? ''))
+      bioEls.forEach((span, i) => (span.textContent = BIO_LINES[i]))
     }
   }, [profile.name])
 
@@ -103,7 +120,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
   }, [])
 
   const readout = (label: string, value: ReactNode, context: string, index: number, wide = false) => (
-    <div className={`${styles.ro} ${wide ? styles.wide : ''}`} role="listitem" tabIndex={0} data-seq="readout" style={dl(AT.readouts + index * 60)}>
+    <div className={`${styles.ro} ${wide ? styles.wide : ''}`} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + index * 60)}>
       <span className={styles.label}>{label}</span>
       {value}
       <span className={styles.context}>{context}</span>
@@ -147,18 +164,18 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         </p>
         <div className={styles.roleline} data-seq="" style={dl(AT.role)}>
           <p className={styles.role}>{profile.title}</p>
-          <span className={styles.avail}>Open to internships</span>
+          <span className={styles.avail}>{profile.status}</span>
         </div>
 
         <div className={styles.readouts} role="list">
-          {readout('Location', <span className={`${styles.value} ${styles.sm}`}>Manila</span>, 'Based in Manila · live local time next', 0)}
+          {readout('Location', <span className={`${styles.value} ${styles.sm}`}>{profile.location}</span>, `Based in ${profile.location} · live local time next`, 0)}
           {readout(
             'Local time',
             <span className={`${styles.value} ${styles.sm}`}>
               {time || ' '}
               <small>PHT</small>
             </span>,
-            'Asia/Manila · live',
+            `${CLOCK_ZONE} · live`,
             1,
           )}
           {readout(
@@ -168,21 +185,21 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
                 <li key={item}>{item}</li>
               ))}
             </ul>,
-            'Focus areas listed in my profile',
+            profile.lookingFor,
             2,
             true,
           )}
-          {readout(projects.label, counted(projects.value), 'Case studies in the Gig archive', 3)}
+          {readout(projectStat.label, counted(projectStat.value), projects.map((project) => project.title).join(' · '), 3)}
           {readout(
             credentials.label,
             counted(credentials.value),
             `${examCertifications.length} certifications · ${courseBadges.length} course badges`,
             4,
           )}
-          {readout(live.label, counted(live.value), 'Deployed and open to try', 5)}
+          {readout(live.label, counted(live.value), projects.filter((project) => project.links.live).map((project) => project.title).join(' · '), 5)}
           {readout(
             'Base',
-            <span className={`${styles.value} ${styles.sm}`}>FEU Tech</span>,
+            <span className={`${styles.value} ${styles.sm}`}>{profile.education.short ?? profile.education.school}</span>,
             `${profile.education.program} · ${profile.education.years}`,
             6,
           )}
@@ -200,7 +217,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         </ul>
 
         <div className={styles.more} data-seq="" style={dl(AT.more)}>
-          <button type="button" aria-expanded={open} aria-controls={fullId} onClick={() => setOpen((v) => !v)}>
+          <button type="button" inert={pre} aria-expanded={open} aria-controls={fullId} onClick={() => setOpen((v) => !v)}>
             {open ? 'Hide full profile' : 'Read full profile'}
           </button>
           <div id={fullId} className={`${styles.full} ${open ? styles.fullOpen : ''}`} inert={!open}>

@@ -109,13 +109,17 @@ export interface Profile {
    */
   hologram?: Screenshot
   title: string
+  /** Where I am based; shown on the About location tile and the Identity dossier. */
+  location: string
+  /** The availability tag shown beside the role (the visible text). */
+  status: string
   headline: string
   about: string[]
   /** One line for the highlighted "Looking for" tile. */
   lookingFor: string
   /** Short focus areas shown as tags. */
   focus: string[]
-  education: { school: string; program: string; years: string }
+  education: { school: string; /** Short form for tight readouts. */ short?: string; program: string; years: string }
   affiliations: string[]
   /** Split so the full address never appears as one string in the page source. */
   email?: { user: string; domain: string }

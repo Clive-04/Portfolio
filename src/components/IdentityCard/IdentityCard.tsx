@@ -120,7 +120,7 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
         </p>
         <p className={styles.status} data-identity-part="status">
           <span className={styles.statusDot} aria-hidden="true" />
-          Open to internships
+          {profile.status}
         </p>
         {children}
       </div>

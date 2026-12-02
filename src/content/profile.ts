@@ -12,6 +12,8 @@ export const profile: Profile = {
   },
   /** Shown above the headline. The internship ask lives in the status pill and the About tile. */
   title: 'Full-stack & front-end developer',
+  location: 'Manila',
+  status: 'Open to internships',
   headline: 'I turn requirements into working web applications, from responsive frontends to tested APIs.',
   about: [
     'I’m an IT student at FEU – Institute of Technology who builds web applications end to end: interfaces first, then the APIs and databases behind them.',
@@ -22,6 +24,7 @@ export const profile: Profile = {
   focus: ['React', 'TypeScript', 'FastAPI', 'Accessible UI'],
   education: {
     school: 'FEU – Institute of Technology',
+    short: 'FEU Tech',
     program: 'BS Information Technology – Web and Mobile Applications',
     years: '2023 – present',
   },

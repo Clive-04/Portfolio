@@ -54,7 +54,7 @@ export function AboutBento({ profile, stats }: AboutBentoProps) {
           <PixelIcon name="pin" className={styles.labelIcon} />
           Based in
         </p>
-        <p className={styles.big}>Manila</p>
+        <p className={styles.big}>{profile.location}</p>
         <p className={styles.muted}>
           Philippines · <span className={styles.time}>{time || '—'}</span> local time
         </p>
