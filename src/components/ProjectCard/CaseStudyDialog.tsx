@@ -1,5 +1,6 @@
 import { useEffect, useId, useImperativeHandle, useRef, type ReactNode, type Ref, type RefObject } from 'react'
 import type { Project } from '../../content/types'
+import { isOnScreen } from '../../lib/onScreen'
 import { quietDialogSounds } from '../../lib/useInterfaceSounds'
 import { Badge } from '../Badge/Badge'
 import { ButtonLink } from '../ButtonLink/ButtonLink'
@@ -30,12 +31,6 @@ function isVisibleIn(element: HTMLElement | null, container: HTMLElement) {
   const rect = element.getBoundingClientRect()
   const box = container.getBoundingClientRect()
   return rect.bottom > box.top && rect.top < box.bottom
-}
-
-function isOnScreen(element: HTMLElement | null) {
-  if (!element) return false
-  const rect = element.getBoundingClientRect()
-  return rect.bottom > 0 && rect.top < window.innerHeight
 }
 
 /** "https://github.com/Clive-04/CareerTrack" → "github.com/Clive-04/CareerTrack" */

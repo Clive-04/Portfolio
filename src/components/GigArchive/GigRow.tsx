@@ -1,6 +1,7 @@
 import { useRef, type RefObject } from 'react'
 import { cyberStatus } from '../../content/cyberpunk'
 import type { Project, ProjectStatus } from '../../content/types'
+import { isOnScreen } from '../../lib/onScreen'
 import { Badge, type BadgeTone } from '../Badge/Badge'
 import { ButtonLink } from '../ButtonLink/ButtonLink'
 import { Icon } from '../Icon/Icon'
@@ -15,13 +16,6 @@ const statusBadge: Record<ProjectStatus, { label: string; tone: BadgeTone }> = {
 
 /** Technologies shown on the row; the case study lists them all. */
 const VISIBLE_TAGS = 4
-
-/** True when the element is rendered and at least partly on screen. */
-function onScreen(element: Element | null | undefined) {
-  if (!element?.checkVisibility()) return false
-  const box = element.getBoundingClientRect()
-  return box.bottom > 0 && box.top < window.innerHeight && box.width > 0
-}
 
 interface GigRowProps {
   project: Project
@@ -74,7 +68,7 @@ export function GigRow({ project, index, total, previous, next, reading, viewpor
   // viewport, but only while the viewport shows this gig (plan Review Focus 3).
   function open() {
     const viewport = viewportRef.current
-    const source = onScreen(frameRef.current)
+    const source = isOnScreen(frameRef.current)
       ? frameRef.current
       : viewport?.dataset.projection === project.slug
         ? viewport.querySelector('img')

@@ -1491,23 +1491,53 @@ check('gigs: every status badge has a space on each side of its separator', badg
 
 await centerGig(2)
 // Review Focus 3: with gig 3 projected, opening gig 1 shows gig 1, and the morph never starts from gig 3's projection.
+// Names set inside the dialog (its own panel and cover) are the morph's far end, so only names outside it count.
 const focus3 = await b.evaluate(`(async () => {
   const names = []
-  const seen = new MutationObserver((list) => { for (const m of list) { const n = m.target.style.viewTransitionName; if (n) names.push({ name: n, inViewport: !!m.target.closest('[data-projection]'), row: m.target.closest('[data-gig]')?.dataset.gig ?? null }) } })
+  const seen = new MutationObserver((list) => { for (const m of list) { const n = m.target.style.viewTransitionName; if (n && !m.target.closest('dialog')) names.push({ name: n, inViewport: !!m.target.closest('[data-projection]'), row: m.target.closest('[data-gig]')?.dataset.gig ?? null }) } })
   seen.observe(document.body, { attributes: true, attributeFilter: ['style'], subtree: true })
+  const frameBottom = Math.round(${GIGS}[0].querySelector('img').closest('div').getBoundingClientRect().bottom)
   ;${GIGS}[0].querySelector('button[aria-haspopup="dialog"]').click()
   await new Promise((r) => setTimeout(r, 900))
   seen.disconnect()
   const d = [...document.querySelectorAll('dialog')].find((x) => x.open)
   const title = d ? document.getElementById(d.getAttribute('aria-labelledby')).textContent.trim() : null
   d?.close()
-  return { projected: ${VIEWPORT}.dataset.projection, title, names }
+  return { projected: ${VIEWPORT}.dataset.projection, frameBottom, title, names }
 })()`)
 check(
-  'review focus 3: with gig 3 projected, gig 1 opens gig 1 and the viewport is not its morph source',
-  focus3.projected === projects[2].slug && focus3.title === projects[0].title && !focus3.names.some((n) => n.inViewport || n.name.includes(projects[2].slug)),
+  'review focus 3: with gig 3 projected and gig 1\'s image off screen, gig 1 opens gig 1 with no image morph',
+  focus3.projected === projects[2].slug && focus3.frameBottom <= 0 && focus3.title === projects[0].title && focus3.names.some((n) => n.name === 'case-' + projects[0].slug) && !focus3.names.some((n) => n.inViewport || n.name.startsWith('case-cover-')),
   JSON.stringify(focus3),
 )
+// Browsers without Element.checkVisibility (Safari before 17.4) still open the case study.
+const noCheckVisibility = await b.evaluate(`(async () => {
+  delete Element.prototype.checkVisibility
+  ;${GIGS}[1].querySelector('button[aria-haspopup="dialog"]').click()
+  await new Promise((r) => setTimeout(r, 900))
+  const d = [...document.querySelectorAll('dialog')].find((x) => x.open)
+  const title = d ? document.getElementById(d.getAttribute('aria-labelledby')).textContent.trim() : null
+  d?.close()
+  return { supported: 'checkVisibility' in Element.prototype, title }
+})()`)
+check('gigs: a browser without checkVisibility still opens the case study', !noCheckVisibility.supported && noCheckVisibility.title === projects[1].title, JSON.stringify(noCheckVisibility))
+await open()
+// The reading row's "GIG nn" label stays readable (4.5:1) over the row's cyan wash, measured where the wash is strongest.
+await centerGig(1)
+const gigLabel = await b.evaluate(`(() => {
+  const row = document.querySelector('#projects [data-gig][data-reading]'), label = row?.querySelector('[aria-hidden="true"]')
+  if (!row || !label) return { error: 'no reading row' }
+  // rgb()/rgba() in 0–255, or color(srgb …) in 0–1 (what color-mix() computes to).
+  const rgba = (c) => { const n = c.match(/[\\d.]+/g).map(Number), k = c.startsWith('color(') ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1] }
+  const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3]))
+  const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  const cs = getComputedStyle(row), stop = (cs.backgroundImage.match(/rgba?\\([^)]*\\)/) ?? [])[0]
+  const bg = stop ? over(rgba(stop), rgba(cs.backgroundColor)) : rgba(cs.backgroundColor).slice(0, 3)
+  const fg = rgba(getComputedStyle(label).color)
+  const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x)
+  return { text: label.textContent.trim(), fg: getComputedStyle(label).color, bg: bg.map(Math.round), ratio: Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100 }
+})()`)
+check('gigs: the reading row\'s GIG label has at least 4.5:1 contrast over the wash', gigLabel.ratio >= 4.5 && /^GIG 02/.test(gigLabel.text), JSON.stringify(gigLabel))
 // The clicked row's own image is the morph source when it is on screen.
 await centerGig(2)
 const rowSource = await b.evaluate(`(async () => {
@@ -1569,8 +1599,8 @@ await b.media([{ name: 'forced-colors', value: 'active' }])
 await open()
 await centerGig(0)
 await centerGig(2, 120)
-const forcedSwap = await b.evaluate(`({ animations: ${swapAnimations}, layers: [...${VIEWPORT}.querySelectorAll('[data-projection-layer]')].map((l) => getComputedStyle(l).display), border: getComputedStyle(${VIEWPORT}).borderTopStyle })`)
-check('forced colors: no scan or chromatic layer on the viewport', forcedSwap.animations.length === 0 && forcedSwap.layers.every((d) => d === 'none') && forcedSwap.border === 'solid', JSON.stringify(forcedSwap))
+const forcedSwap = await b.evaluate(`({ animations: ${swapAnimations}, layers: [...${VIEWPORT}.querySelectorAll('[data-projection-layer]')].map((l) => getComputedStyle(l).display), border: getComputedStyle(${VIEWPORT}).borderTopColor, canvasText: (() => { const p = document.createElement('i'); p.style.color = 'CanvasText'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c })() })`)
+check('forced colors: no scan or chromatic layer on the viewport; its frame is CanvasText', forcedSwap.animations.length === 0 && forcedSwap.layers.every((d) => d === 'none') && forcedSwap.border === forcedSwap.canvasText, JSON.stringify(forcedSwap))
 await b.media([])
 
 // ---------- Entry gate: the pre-paint cover can never trap the page ----------

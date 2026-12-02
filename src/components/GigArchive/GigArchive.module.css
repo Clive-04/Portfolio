@@ -39,6 +39,11 @@
   border-left-color: var(--cp-data);
 }
 
+/* Over the wash, the red GIG label is lightened to keep 4.5:1. */
+:global(html[data-design="classic"]) .row[data-reading] .code {
+  color: color-mix(in srgb, var(--cp-structure) 60%, var(--cp-cold-white));
+}
+
 :global(html[data-design="classic"]) .row:has(.open:focus-visible) {
   border-color: var(--cp-data);
 }

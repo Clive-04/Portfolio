@@ -9,16 +9,17 @@ import styles from './GigArchive.module.css'
 /** The viewport exists only from 64rem (spec 5.3, 5.5), so narrower screens never download its image. */
 const WIDE = '(min-width: 64rem)'
 
+// Module-level, so React keeps one matchMedia subscription instead of resubscribing on every render.
+function subscribeWide(onChange: () => void) {
+  const list = window.matchMedia(WIDE)
+  list.addEventListener('change', onChange)
+  return () => list.removeEventListener('change', onChange)
+}
+
+const isWide = () => window.matchMedia(WIDE).matches
+
 function useWide() {
-  return useSyncExternalStore(
-    (onChange) => {
-      const list = window.matchMedia(WIDE)
-      list.addEventListener('change', onChange)
-      return () => list.removeEventListener('change', onChange)
-    },
-    () => window.matchMedia(WIDE).matches,
-    () => false,
-  )
+  return useSyncExternalStore(subscribeWide, isWide, () => false)
 }
 
 /**
