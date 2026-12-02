@@ -35,62 +35,6 @@
   white-space: nowrap;
 }
 
-/*
- * The reader rail's card (shard reader spec SR11): the cyan hologram only, small
- * and centered on the same axis as the name below it. No port, no shard.
- */
-.card[data-variant="rail"] {
-  gap: var(--space-3);
-}
-
-.card[data-variant="rail"] .portrait {
-  margin-inline: auto;
-}
-
-.card[data-variant="rail"] .photo {
-  height: 104px;
-}
-
-/* The brackets are inset 12px, so the name gets a little extra room under them. */
-.card[data-variant="rail"] .nameBlock {
-  margin-top: 4px;
-}
-
-/* Smaller brackets to match the smaller portrait: 12px arms, 14px when lit. */
-.card[data-variant="rail"] .frame {
-  background-size: 12px 1px, 1px 12px, 12px 1px, 1px 12px, 12px 1px, 1px 12px, 12px 1px, 1px 12px;
-}
-
-.card[data-variant="rail"] .frameLit {
-  background-size: 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px;
-}
-
-.card[data-variant="rail"] .role {
-  text-wrap: balance;
-}
-
-.nowrap {
-  white-space: nowrap;
-}
-
-/* The status pill stays one line, its dot beside the words. */
-.card[data-variant="rail"] .status {
-  white-space: nowrap;
-}
-
-/* The compact rail (56–64rem) is 13rem wide: the pill tightens to fit. */
-@media (max-width: 63.99rem) {
-  .card[data-variant="rail"] .photo {
-    height: 88px;
-  }
-
-  .card[data-variant="rail"] .status {
-    padding-inline: var(--space-2);
-    font-size: 11px;
-    letter-spacing: 0.04em;
-  }
-}
-
 /* Three layers so tilt (pointer) and swing (arrival) never fight over `transform`. */
 .portrait {
   position: relative;
@@ -496,45 +440,6 @@
   width: 8px;
   height: 8px;
   background: var(--cp-action);
-}
-
-/* The rail card's location and key numbers (outside the name block). */
-.facts {
-  display: grid;
-  gap: var(--space-2);
-  width: 100%;
-  font-family: var(--cp-font-data);
-  font-size: var(--text-xs);
-  letter-spacing: var(--cp-tracking-telemetry);
-  text-transform: uppercase;
-  color: var(--cp-text-muted);
-}
-
-.location {
-  margin: 0;
-}
-
-.time {
-  color: var(--cp-text-primary);
-}
-
-.stats {
-  display: grid;
-  margin: 0;
-  text-align: left;
-}
-
-.stats > div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding-block: var(--space-1);
-  border-top: 1px solid var(--cp-structure-dim);
-}
-
-.stats dd {
-  margin: 0;
-  color: var(--cp-text-primary);
 }
 
 /* ---------- Arrival (gate): swing in once and build the scanlines top-down ---------- */

@@ -289,11 +289,11 @@ html:not([data-design]) {
 }
 
 /*
- * Where the node line shows (56rem wide and 30rem tall or more), the page gutter
+ * Where the node line shows (56rem wide and 38rem tall or more), the page gutter
  * must clear it: 20px offset + 44px nodes + room for the focus ring, so nothing
  * fixed ever sits over content (v2 spec 5.1).
  */
-@media (min-width: 56rem) and (min-height: 30.01rem) {
+@media (min-width: 56rem) and (min-height: 38.01rem) {
   html[data-design="classic"] {
     --gutter: 4.5rem;
   }

@@ -316,8 +316,9 @@
 
 **Files:**
 - Delete the Cyberpunk-only code that is now unused:
-  - `ReaderRail`, `GigArchive`, `SyncRail`'s Cyberpunk branch
-  - `ProjectCard`'s Cyberpunk branch, `IdentityCard`'s rail variant
+  - `GigArchive`, `SyncRail`'s Cyberpunk branch
+  - `ProjectCard`'s Cyberpunk branch
+  - Already removed in Task 3: `ReaderRail` and `IdentityCard`'s rail variant
   - Shard's `gateHook`
 - First check with Grep that each one has no remaining importer.
 

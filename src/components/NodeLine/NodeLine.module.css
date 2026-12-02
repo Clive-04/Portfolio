@@ -1,6 +1,6 @@
 /*
  * The node line and top bar (Cyberpunk only; shard reader v2 spec 5.1).
- * From 56rem, when the screen is at least 30rem tall: a fixed line on the right edge with
+ * From 56rem, when the screen is at least 38rem tall (the line is about 465 px tall and must clear the display controls): a fixed line on the right edge with
  * six nodes whose labels grow out on hover and focus, a progress fill, and the Résumé and
  * Email actions docked under it. Below that (and at 200-400% zoom, which shrinks the viewport
  * to that size) it is a top bar whose "Nodes" button drops the same panel down; it is
@@ -109,7 +109,7 @@
   display: flex;
 }
 
-@media (max-width: 55.99rem) and (min-height: 30.01rem) {
+@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem) {
   :global(html[data-design="classic"]) .root {
     position: sticky;
     top: 0;
@@ -288,7 +288,7 @@
 
 /* ---------- From 56rem, tall enough: the right-edge line ---------- */
 
-@media (min-width: 56rem) and (min-height: 30.01rem) {
+@media (min-width: 56rem) and (min-height: 38.01rem) {
   /* The banner takes no room; its parts are fixed to the edge. */
   :global(html[data-design="classic"]) .bar,
   :global(html[data-design="classic"]) .toggle,
@@ -394,7 +394,7 @@
     border-color: var(--cp-action);
   }
 
-  :global(html[data-design="classic"]) .node[aria-current="location"]:not(:focus-visible) .label {
+  :global(html[data-design="classic"]) .node[aria-current="location"]:not(:focus-visible):not(:hover) .label {
     max-width: 120px;
     padding: 4px 10px;
     opacity: 1;
@@ -402,8 +402,14 @@
     background: transparent;
   }
 
-  :global(html[data-design="classic"]) .node[aria-current="location"]:not(:focus-visible) .label > :not(.code) {
-    display: none;
+  /* Hidden by clipping, never display:none, so the link keeps its accessible name. */
+  :global(html[data-design="classic"]) .node[aria-current="location"]:not(:focus-visible):not(:hover) .label > :not(.code) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   :global(html[data-design="classic"]) .node[aria-current="location"] .code {
@@ -447,7 +453,7 @@
 
   :global(html[data-design="classic"]) .sync {
     justify-items: end;
-    width: 44px;
+    width: max-content;
   }
 
   :global(html[data-design="classic"]) .readout {
@@ -462,7 +468,7 @@
 }
 
 /* Fine pointers: the same grow-out on hover. */
-@media (min-width: 56rem) and (min-height: 30.01rem) and (hover: hover) and (pointer: fine) {
+@media (min-width: 56rem) and (min-height: 38.01rem) and (hover: hover) and (pointer: fine) {
   :global(html[data-design="classic"]) .node:hover .label {
     max-width: 260px;
     padding: 6px 12px;

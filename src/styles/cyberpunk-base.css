@@ -78,8 +78,8 @@ html[data-design="classic"] [id] {
   scroll-margin-top: var(--space-4);
 }
 
-/* Below 56rem the top bar is pinned (NodeLine.module.css), so jumps clear its height; on short screens it scrolls away. */
-@media (max-width: 55.99rem) and (min-height: 30.01rem) {
+/* In the top bar (below 56rem, or under 38rem tall) it is pinned (NodeLine.module.css), so jumps clear its height; on short screens it scrolls away. */
+@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem) {
   html[data-design="classic"] [id] {
     scroll-margin-top: calc(var(--cp-strip-height) + var(--space-4));
   }

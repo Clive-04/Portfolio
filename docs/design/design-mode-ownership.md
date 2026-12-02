@@ -107,7 +107,7 @@ Built from `docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md`; the pla
 | Choreography math | `src/components/Gate/choreography.ts` | Side-port insertion path, the camera's zoom and pan (`cameraFor`), handoff deltas, text scale, opening radius, glyph scramble; pure and tested |
 | Text reconstruction | `src/components/IdentityCard/reconstruct.ts` | Scan-band reveal of the card's lines through `aria-hidden`, inert copies; the real text is never rewritten. Used on the gate's arrival and the rail card's landing |
 | Particle and tilt math | `src/lib/particles.ts`, `src/lib/tilt.ts` | Pure; tested |
-| Identity card | `src/components/IdentityCard/` | Used by the gate, the Cyberpunk hero (until the reader hero replaces it), and the reader rail (`variant="rail"`: the dock target, no tilt, location and stats outside the name block); Pixel keeps its own hero markup |
+| Identity card | `src/components/IdentityCard/` | Used by the gate and the Cyberpunk hero (`variant="hero"`, the gate's dock target); the rail variant was removed in v2 Task 3. Pixel keeps its own hero markup |
 | Hologram photo | `public/identity/clive-hologram.png`, `profile.hologram` | Pixel's `photo` and `og-image` are unchanged |
 | Gate opening | `Gate.module.css` (`.veil`, `@property --gate-aperture`, `.dialog[data-aperture]`) | The page is revealed through a hole that grows from the card; the View Transition rules were removed in the refinement |
 

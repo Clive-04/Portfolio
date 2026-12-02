@@ -1,7 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { stats } from '../../content/derived'
 import { profile } from '../../content/profile'
-import { useManilaTime } from '../../lib/useManilaTime'
 import { reconstruct } from './reconstruct'
 import { usePointerTilt } from './usePointerTilt'
 import styles from './IdentityCard.module.css'
@@ -9,10 +7,9 @@ import styles from './IdentityCard.module.css'
 interface IdentityCardProps {
   /**
    * `gate`: centered stack in the entry gate. `hero`: the Cyberpunk hero at the top of the page.
-   * `rail`: the Shard Reader rail's card, where the gate's dive lands (no tilt, no port: the hologram only).
    */
-  variant: 'gate' | 'hero' | 'rail'
-  /** The name: the page's h1 in the hero, plain text in the gate and the rail. */
+  variant: 'gate' | 'hero'
+  /** The name: the page's h1 in the hero, plain text in the gate. */
   name: ReactNode
   /** Id for the role line (the gate dialog's aria-describedby). */
   roleId?: string
@@ -66,8 +63,7 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
       data-dock-target={variant === 'hero' ? '' : undefined}
     >
       <div className={styles.portrait} data-identity-portrait>
-        {/* No ref in the rail, so the tilt hook never runs there. */}
-        <div ref={variant === 'rail' ? undefined : tiltRef} className={styles.tilt}>
+        <div ref={tiltRef} className={styles.tilt}>
           <div className={styles.swing}>
             <span className={styles.glow} data-holo="glow" aria-hidden="true" />
             <span className={styles.frame} data-holo="frame" aria-hidden="true" />
@@ -120,7 +116,7 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
       <div ref={nameRef} className={styles.nameBlock} data-identity-name>
         {name}
         <p id={roleId} className={styles.role} data-identity-part="role">
-          {variant === 'rail' ? keepHyphenated(profile.title) : profile.title}
+          {profile.title}
         </p>
         <p className={styles.status} data-identity-part="status">
           <span className={styles.statusDot} aria-hidden="true" />
@@ -128,41 +124,6 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
         </p>
         {children}
       </div>
-      {/* Outside the name block: the dive treats every child of it as a line. */}
-      {variant === 'rail' && <RailFacts />}
-    </div>
-  )
-}
-
-/** Keeps each hyphenated word on one line (the narrow rail would break "front-end" at its hyphen). */
-function keepHyphenated(text: string) {
-  return text.split(/(\S*-\S*)/).map((part, index) =>
-    index % 2 ? (
-      <span key={index} className={styles.nowrap}>
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  )
-}
-
-/** Location, local time, and the key numbers, under the rail card's name block. */
-function RailFacts() {
-  const time = useManilaTime()
-  return (
-    <div className={styles.facts} data-rail-facts>
-      <p className={styles.location}>
-        Manila · <span className={styles.time}>{time || '—'}</span> local time
-      </p>
-      <dl className={styles.stats}>
-        {stats.map((stat) => (
-          <div key={stat.label}>
-            <dt>{stat.label}</dt>
-            <dd>{stat.value}</dd>
-          </div>
-        ))}
-      </dl>
     </div>
   )
 }
