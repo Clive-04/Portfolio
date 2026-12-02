@@ -44,12 +44,21 @@
   background: repeating-linear-gradient(to bottom, rgb(5 6 8 / 0.28) 0 1px, transparent 1px 3px);
 }
 
-/* The dark layer that keeps text at 4.5:1 or better; opacity per section from content/scenes.ts. */
+/*
+ * The dark layer that keeps text at 4.5:1 or better. Strong where the text sits (the header
+ * at the top, or the hero's column at the left) and lighter beyond, so more of the photo shows;
+ * both opacities per section from content/scenes.ts.
+ */
 :global(html[data-design="classic"]) .scrim {
   position: absolute;
   inset: 0;
-  background: var(--cp-void);
-  opacity: var(--scene-scrim, 0.8);
+  --scene-dark: rgb(5 6 8 / var(--scene-scrim, 0.88));
+  --scene-clear: rgb(5 6 8 / var(--scene-light, 0.55));
+  background: linear-gradient(to bottom, var(--scene-dark) 0, var(--scene-dark) 22rem, var(--scene-clear) 48rem);
+}
+
+:global(html[data-design="classic"]) .backdrop[data-side="left"] .scrim {
+  background: linear-gradient(to right, var(--scene-dark) 0, var(--scene-dark) 40%, var(--scene-clear) 75%);
 }
 
 @media (prefers-reduced-motion: reduce) {

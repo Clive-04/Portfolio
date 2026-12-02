@@ -18,6 +18,8 @@ describe('Section scenes', () => {
       assert.equal(scene.alt, '')
       assert.ok(scene.credit.photographer && scene.credit.url.startsWith('https://unsplash.com/'), `${id}: credit`)
       assert.ok(scene.scrim > 0 && scene.scrim < 1, `${id}: scrim`)
+      assert.ok(scene.light > 0 && scene.light < scene.scrim && scene.scrim < 1, `${id}: the scrim is strongest where the text sits and lighter elsewhere`)
+      assert.ok(scene.side === 'top' || scene.side === 'left', `${id}: side`)
     }
   })
 })

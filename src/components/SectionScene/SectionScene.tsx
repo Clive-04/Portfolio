@@ -73,7 +73,7 @@ export function SectionScene({ id, eager = false, children }: SectionSceneProps)
 
   return (
     <div ref={root} className={styles.scene} data-scene={id}>
-      <div className={styles.backdrop} aria-hidden="true" data-scene-backdrop style={{ '--scene-scrim': scene.scrim } as CSSProperties}>
+      <div className={styles.backdrop} aria-hidden="true" data-scene-backdrop data-side={scene.side} style={{ '--scene-scrim': scene.scrim, '--scene-light': scene.light } as CSSProperties}>
         <img
           ref={photo}
           className={styles.photo}
