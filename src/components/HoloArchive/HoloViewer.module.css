@@ -125,9 +125,43 @@
   outline-offset: 2px;
 }
 
+/* Hover and focus: the hologram's cyan edge glow brightens and the control lifts a little. */
+:global(html[data-design="classic"]) .hb,
+:global(html[data-design="classic"]) .ix,
+:global(html[data-design="classic"]) .pj {
+  transition:
+    border-color 160ms var(--cp-ease-snap),
+    box-shadow 160ms var(--cp-ease-snap),
+    filter 160ms var(--cp-ease-snap),
+    transform 160ms var(--cp-ease-snap);
+}
+
+:global(html[data-design="classic"]) .hb:focus-visible,
+:global(html[data-design="classic"]) .ix:focus-visible,
+:global(html[data-design="classic"]) .pj:focus-visible {
+  border-color: var(--cp-data);
+  box-shadow: 0 0 0 1px rgb(0 240 255 / 0.35), 0 0 14px rgb(0 240 255 / 0.45);
+}
+
 @media (hover: hover) and (pointer: fine) {
-  :global(html[data-design="classic"]) .hb:hover {
+  :global(html[data-design="classic"]) .hb:hover,
+  :global(html[data-design="classic"]) .ix:hover,
+  :global(html[data-design="classic"]) .pj:hover {
+    border-color: var(--cp-data);
+    box-shadow: 0 0 0 1px rgb(0 240 255 / 0.35), 0 0 14px rgb(0 240 255 / 0.45);
+    filter: brightness(1.2);
+    transform: translateY(-1px);
+  }
+
+  /* The current panel keeps its yellow fill; the glow says it is under the pointer. */
+  :global(html[data-design="classic"]) .ix[aria-current="step"]:hover {
     border-color: var(--cp-action);
+    box-shadow: 0 0 0 1px rgb(255 214 0 / 0.4), 0 0 14px rgb(0 240 255 / 0.45);
+  }
+
+  :global(html[data-design="classic"]) .links a:hover {
+    box-shadow: 0 0 14px rgb(0 240 255 / 0.45);
+    filter: brightness(1.15);
   }
 }
 
@@ -566,10 +600,6 @@
     font-size: 0.95rem;
   }
 
-  :global(html[data-design="classic"]) .lbl {
-    display: none;
-  }
-
   :global(html[data-design="classic"]) .hudBottom {
     grid-template-columns: 1fr;
     justify-items: center;
@@ -670,7 +700,33 @@
   }
 }
 
+/* Reduced motion: hover and focus change color only. */
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .hb,
+  :global(html[data-design="classic"]) .ix,
+  :global(html[data-design="classic"]) .pj {
+    transition: none;
+  }
+
+  :global(html[data-design="classic"]) .hb:is(:hover, :focus-visible),
+  :global(html[data-design="classic"]) .ix:is(:hover, :focus-visible),
+  :global(html[data-design="classic"]) .pj:is(:hover, :focus-visible),
+  :global(html[data-design="classic"]) .links a:hover {
+    box-shadow: none;
+    filter: none;
+    transform: none;
+  }
+}
+
 @media (forced-colors: active) {
+  :global(html[data-design="classic"]) .hb:is(:hover, :focus-visible),
+  :global(html[data-design="classic"]) .ix:is(:hover, :focus-visible),
+  :global(html[data-design="classic"]) .pj:is(:hover, :focus-visible) {
+    border-color: Highlight;
+    box-shadow: none;
+    filter: none;
+  }
+
   :global(html[data-design="classic"]) .viewer::backdrop {
     background: Canvas;
     backdrop-filter: none;

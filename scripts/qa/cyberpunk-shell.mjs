@@ -2107,6 +2107,50 @@ groups.set('viewer', async () => {
   check('viewer motion (forced colors): no frame, emitter or cone layers, and a plain veil', plain.frames === 0 && plain.emitter === 0 && plain.cone === 0 && plain.veil === 'none', JSON.stringify(plain))
   await b.media([])
 
+  // ---------- Viewer controls: icon-only top bar, hover glow, the Projects drawer reveal (Task 7, Clive) ----------
+  await open()
+  await openShard(0)
+  const bar = await b.evaluate(`['Previous project', 'Projects', 'Next project', 'Close'].map((name) => { const x = [...${VIEWER}.querySelectorAll('button')].find((y) => y.getAttribute('aria-label') === name), r = x.getBoundingClientRect(); return { name: x.getAttribute('aria-label'), letters: /[a-z]/i.test(x.textContent), w: Math.round(r.width), h: Math.round(r.height) } })`)
+  check('viewer controls: the top bar is icons only, each named (Previous project, Projects, Next project, Close), 44 px or more', bar.every((x) => !x.letters && x.w >= 44 && x.h >= 44) && bar.map((x) => x.name).join() === 'Previous project,Projects,Next project,Close', JSON.stringify(bar))
+  const hoverStyle = async (selector) => {
+    const read = `(() => { const cs = getComputedStyle(${selector}); return cs.borderColor + '|' + cs.boxShadow + '|' + cs.filter })()`
+    const before = await b.evaluate(read)
+    const r = await b.evaluate(`(() => { const r = ${selector}.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
+    await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: r.x, y: r.y })
+    await b.evaluate('new Promise((r) => setTimeout(r, 250))')
+    const after = await b.evaluate(read)
+    await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
+    return { before, after }
+  }
+  const hb = await hoverStyle(vButton('Next project'))
+  const ix = await hoverStyle(`${VIEWER}.querySelectorAll('[aria-label="Panels"] button')[2]`)
+  check('viewer controls: hovering a top-bar button or an index button lights its edge (border, glow or brightness change)', hb.before !== hb.after && ix.before !== ix.after, JSON.stringify({ hb, ix }))
+  const DRAWER = `document.getElementById('holo-viewer-projects')`
+  const drawerFx = `document.getAnimations().filter((a) => ${DRAWER}.contains(a.effect?.target) && a.effect.getComputedTiming().duration > 1)`
+  // Real clicks: Chrome sends Esc as a cancel event only after a user activation; without one it closes the dialog itself.
+  const realClick = async (selector) => {
+    const r = await b.evaluate(`(() => { const r = ${selector}.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
+    await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: r.x, y: r.y, button: 'left', clickCount: 1 })
+    await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: r.x, y: r.y, button: 'left', clickCount: 1 })
+  }
+  await realClick(vButton('Projects'))
+  const reveal = await b.evaluate(`(async () => { const fx = ${drawerFx}; const n = fx.length, finite = fx.every((a) => Number.isFinite(a.effect.getComputedTiming().endTime)), longest = Math.max(0, ...fx.map((a) => a.effect.getComputedTiming().endTime)); await ${SETTLE}; return { n, finite, longest, focus: document.activeElement?.getAttribute('aria-current') } })()`)
+  check('viewer controls: the Projects drawer opens with a short finite reveal (320 ms or less) and focus on the current gig', reveal.n > 0 && reveal.finite && reveal.longest <= 320 && reveal.focus === 'true', JSON.stringify(reveal))
+  // A fresh page: Chrome lets each dialog session cancel Esc only so often, so this Esc is the session's first.
+  await open()
+  await openShard(0)
+  await realClick(vButton('Projects'))
+  await b.evaluate('new Promise((r) => setTimeout(r, 80))')
+  await b.key('Escape', 27)
+  const midEsc = await b.evaluate(`(async () => { await new Promise((r) => setTimeout(r, 400)); return { hidden: ${DRAWER}.hidden, open: ${VIEWER}.open, onControl: document.activeElement === ${vButton('Projects')}, fx: ${drawerFx}.length } })()`)
+  check('viewer controls: Esc during the drawer reveal leaves it closed, the viewer open, and focus on Projects', midEsc.hidden && midEsc.open && midEsc.onControl && midEsc.fx === 0, JSON.stringify(midEsc))
+  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  await open()
+  await openShard(0)
+  const flatDrawer = await b.evaluate(`(async () => { ${vButton('Projects')}.click(); await Promise.resolve(); return { shown: !${DRAWER}.hidden, n: ${drawerFx}.length } })()`)
+  check('viewer controls (reduced motion): the drawer opens at once, with no animation', flatDrawer.shown && flatDrawer.n === 0, JSON.stringify(flatDrawer))
+  await b.media([])
+
   // Review Focus 6: seven projects (the real four plus three copies, each missing one optional field).
   const source = await (await fetch(`${ORIGIN}/src/content/projects.ts`)).text()
   const extended = source + `\n;(() => { const [a, b, c] = projects; projects.push(

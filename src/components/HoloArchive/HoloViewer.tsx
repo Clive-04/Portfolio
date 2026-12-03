@@ -82,6 +82,8 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   const [view, setView] = useState({ slug, front: 0 })
   const front = view.slug === slug ? Math.min(view.front, pages.length - 1) : 0
   const [drawer, setDrawer] = useState(false)
+  const drawerFxRef = useRef<{ anims: Animation[]; closing: boolean }>({ anims: [], closing: false })
+  const drawerOpeningRef = useRef(false)
   const [announce, setAnnounce] = useState('')
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches)
@@ -423,10 +425,54 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     onSwitch(target.slug)
   }
 
-  function toggleDrawer(show: boolean) {
-    setDrawer(show)
-    if (show) requestAnimationFrame(() => drawerRef.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus())
+  // ---------- The Projects drawer: a short scan-down reveal; the close plays it back up ----------
+
+  function stopDrawerFx() {
+    drawerFxRef.current.anims.forEach((anim) => anim.cancel())
+    drawerFxRef.current = { anims: [], closing: false }
   }
+
+  function openDrawer() {
+    stopDrawerFx()
+    drawerOpeningRef.current = true
+    setDrawer(true)
+  }
+
+  /** A second close while one plays (Esc again) shuts it at once. */
+  function closeDrawer() {
+    const el = drawerRef.current
+    if (drawerFxRef.current.closing || !el || still()) {
+      setDrawer(false)
+      return
+    }
+    stopDrawerFx()
+    const anim = el.animate([{ clipPath: 'inset(0 0 0 0)', opacity: 1 }, { clipPath: 'inset(0 0 100% 0)', opacity: 0.4 }], { duration: 220, easing: EASE.in, fill: 'forwards' })
+    drawerFxRef.current = { anims: [anim], closing: true }
+    anim.finished.then(() => {
+      if (drawerFxRef.current.anims[0] === anim) setDrawer(false)
+    }, () => {})
+  }
+
+  // Focus goes to the current gig as the drawer opens; the reveal plays before the first paint.
+  useLayoutEffect(() => {
+    const el = drawerRef.current
+    if (!drawer) {
+      stopDrawerFx()
+      return
+    }
+    if (!drawerOpeningRef.current || !el) return
+    drawerOpeningRef.current = false
+    el.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus()
+    if (still()) return
+    const items = [...el.children]
+    drawerFxRef.current.anims = [
+      el.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 280, easing: EASE.out }),
+      ...items.map((item, i) =>
+        item.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.45, offset: 0.6 }, { opacity: 1 }], { duration: 180, delay: Math.round((i / items.length) * 100), fill: 'backwards' }),
+      ),
+    ]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawer])
 
   function onKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
     if (drawer || event.altKey || event.ctrlKey || event.metaKey) return
@@ -476,8 +522,8 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
       onCancel={(event) => {
         event.preventDefault()
         if (drawer) {
-          setDrawer(false)
           projectsRef.current?.focus()
+          closeDrawer()
         } else close()
       }}
     >
@@ -487,21 +533,23 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
         <h2 ref={titleRef} id="holo-viewer-title" className={styles.title} tabIndex={-1}>
           <small>{gig(at)}</small> {project.title}
         </h2>
-        <button type="button" className={styles.hb} aria-label="Previous project" onClick={() => switchTo(at - 1)}>
-          ◂ <span className={styles.lbl}>Project</span>
+        <button type="button" className={styles.hb} aria-label="Previous project" title="Previous project" onClick={() => switchTo(at - 1)}>
+          ◂
         </button>
         <button
           ref={projectsRef}
           type="button"
           className={styles.hb}
+          aria-label="Projects"
+          title="Projects"
           aria-expanded={drawer}
           aria-controls="holo-viewer-projects"
-          onClick={() => toggleDrawer(!drawer)}
+          onClick={() => (drawer && !drawerFxRef.current.closing ? closeDrawer() : openDrawer())}
         >
-          ☰ <span className={styles.lbl}>Projects</span>
+          ☰
         </button>
-        <button type="button" className={styles.hb} aria-label="Next project" onClick={() => switchTo(at + 1)}>
-          <span className={styles.lbl}>Project</span> ▸
+        <button type="button" className={styles.hb} aria-label="Next project" title="Next project" onClick={() => switchTo(at + 1)}>
+          ▸
         </button>
         <button type="button" className={styles.hb} aria-label="Close" onClick={close}>
           ✕
