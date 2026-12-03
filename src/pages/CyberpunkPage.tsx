@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
+import { DataTape } from '../components/DataTape/DataTape'
 import { CommsConsole } from '../components/CommsConsole/CommsConsole'
 import { HoloViewer } from '../components/HoloArchive/HoloViewer'
 import { ShardRack } from '../components/HoloArchive/ShardRack'
@@ -88,19 +89,8 @@ export function CyberpunkPage() {
 
         <SectionScene id="resume">
           <Section id="resume" index="04" title="Résumé">
-            <div className={styles.resume}>
-              <div className={styles.resumeBlock} data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '0ms' } as CSSProperties}>
-                <h3 className={styles.resumeLabel}>Education</h3>
-                <p className={styles.resumeStrong}>{profile.education.school}</p>
-                <p>{profile.education.program}</p>
-                <p className={styles.muted}>{profile.education.years}</p>
-              </div>
-              <div className={styles.resumeBlock} data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '100ms' } as CSSProperties}>
-                <h3 className={styles.resumeLabel}>Organization</h3>
-                {profile.affiliations.map((item) => (
-                  <p key={item}>{item}</p>
-                ))}
-              </div>
+            <div data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '0ms' } as CSSProperties}>
+              <DataTape />
             </div>
             <ResumeDownload />
           </Section>

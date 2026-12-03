@@ -2590,6 +2590,57 @@ groups.set('loadout', async () => {
   }
 })
 
+// ---------- Personnel data tape (shard reader v2 spec V8) ----------
+const TAPE = `document.querySelector('[data-tape]')`
+const tapeNow = `(() => { const t = ${TAPE}, r = t.querySelector('input[type=range]'), h = t.querySelector('[data-tape-head]'); const hb = h.getBoundingClientRect(); return { value: r.value, text: r.getAttribute('aria-valuetext'), head: hb.left + hb.width / 2, trans: getComputedStyle(h).transitionDuration, current: [...t.querySelectorAll('[data-tape-mark]')].findIndex((m) => m.getAttribute('aria-current') === 'true'), read: t.querySelector('[data-tape-read]').textContent } })()`
+const markCenter = (i) => `(() => { const r = ${TAPE}.querySelectorAll('[data-tape-mark]')[${i}].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`
+
+groups.set('tape', async () => {
+  await open({ hash: '#resume' })
+  const shape = await b.evaluate(`(() => { const t = ${TAPE}, marks = [...t.querySelectorAll('[data-tape-mark]')], ticks = [...t.querySelectorAll('[data-tape-tick]')]; return { marks: marks.map((m) => m.getAttribute('aria-label')), ticks: ticks.map((a) => a.getAttribute('href')), tickLabels: ticks.map((a) => a.getAttribute('aria-label')), min: t.querySelector('input[type=range]').max } })()`)
+  check('tape: marks come from content (education, organization, now), the slider spans them', shape.marks.length >= 3 && Number(shape.min) === shape.marks.length - 1 && /FEU/.test(shape.marks[0]) && /^Now:/.test(shape.marks.at(-1)), JSON.stringify(shape.marks))
+  check('tape: every credential tick links to #certifications and names its date and credential', shape.ticks.length > 0 && shape.ticks.every((h) => h === '#certifications') && shape.tickLabels.every((l) => /\d{4}: .+See it in Certifications/.test(l)), JSON.stringify(shape.ticks))
+  const first = await b.evaluate(tapeNow)
+  check('tape: the slider has an aria-valuetext naming the entry', /FEU/.test(first.text) && first.value === '0' && first.current === 0, JSON.stringify(first))
+
+  // Arrow keys on the slider move the playhead.
+  await b.evaluate(`${TAPE}.querySelector('input[type=range]').focus()`)
+  await b.key('Shift', 16)
+  await b.key('ArrowRight', 39)
+  await b.evaluate(SETTLE)
+  const right = await b.evaluate(tapeNow)
+  check('tape: ArrowRight moves the playhead to the next entry and updates the value text', right.value === '1' && right.current === 1 && right.head > first.head && right.text !== first.text, JSON.stringify(right))
+
+  // A real click on a mark moves the playhead onto it.
+  const last = await b.evaluate(`${TAPE}.querySelectorAll('[data-tape-mark]').length - 1`)
+  const at = await b.evaluate(markCenter(last))
+  await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'left', clickCount: 1 })
+  await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'left', clickCount: 1 })
+  await b.evaluate(SETTLE)
+  const clicked = await b.evaluate(tapeNow)
+  check('tape: clicking a mark moves the playhead onto it and the slider follows', clicked.current === last && Number(clicked.value) === last && Math.abs(clicked.head - at.x) < 3 && /^Now: /.test(clicked.text), JSON.stringify({ clicked, at }))
+
+  // A tick click jumps to Certifications.
+  await b.evaluate(`${TAPE}.querySelector('[data-tape-tick]').click()`)
+  await b.waitFor(`location.hash === '#certifications'`, 3000)
+  check('tape: a tick click goes to #certifications', await b.evaluate(`location.hash === '#certifications'`))
+
+  // Reduced motion: the playhead lands on the entry at once.
+  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  await open({ hash: '#resume' })
+  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  const mid = await b.evaluate(markCenter(1))
+  await b.evaluate(`${TAPE}.querySelectorAll('[data-tape-mark]')[1].click()`)
+  const jumped = await b.evaluate(`new Promise((r) => requestAnimationFrame(() => r(${tapeNow})))`)
+  check('tape: under reduced motion the playhead jumps straight to the entry (no transition)', parseFloat(jumped.trans) < 0.001 && jumped.current === 1 && Math.abs(jumped.head - mid.x) < 3, JSON.stringify({ jumped, mid }))
+
+  // Phones: every tap target is 44 px or more, nothing overflows the page.
+  await b.media([])
+  await open({ width: 375, height: 800, mobile: true, hash: '#resume' })
+  const phone = await b.evaluate(`(() => { const t = ${TAPE}, items = [...t.querySelectorAll('[data-tape-mark], [data-tape-tick]')].map((e) => e.getBoundingClientRect()); const r = t.querySelector('input[type=range]').getBoundingClientRect(); return { small: items.filter((x) => x.width < 43.5 || x.height < 43.5).length, n: items.length, range: r.height, over: document.documentElement.scrollWidth - document.documentElement.clientWidth } })()`)
+  check('tape (375): marks, ticks and slider are 44 px or more, and the page does not overflow', phone.small === 0 && phone.n > 3 && phone.range >= 44 && phone.over <= 0, JSON.stringify(phone))
+})
+
 // ---------- Run ----------
 const order = ['smoke', ...[...groups.keys()].filter((k) => k !== 'smoke' && (!only || only.includes(k)))]
 const unknown = (only ?? []).filter((k) => !groups.has(k))

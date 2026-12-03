@@ -1,0 +1,41 @@
+/** Personnel data tape entries (shard reader v2 spec V8). Run with `npm test`. */
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { certifications } from '../content/certifications.ts'
+import { profile } from '../content/profile.ts'
+import type { Certification } from '../content/types.ts'
+import { tapeEntries } from './tape.ts'
+
+const cert = (name: string, issued?: string, published = true): Certification => ({
+  name, issuer: 'X', issuerMark: 'X', kind: 'certification', issued, skills: [], published,
+})
+
+describe('tapeEntries', () => {
+  const entries = tapeEntries(profile, certifications)
+
+  it('sorts by date and puts "now" last', () => {
+    const dated = entries.filter((e) => e.kind !== 'now')
+    assert.deepEqual(dated.map((e) => e.date), [...dated.map((e) => e.date)].sort())
+    assert.equal(entries.at(-1)?.kind, 'now')
+    assert.equal(entries.filter((e) => e.kind === 'now').length, 1)
+  })
+
+  it('starts with education and holds the organization', () => {
+    assert.equal(entries[0].kind, 'education')
+    assert.equal(entries[0].label, profile.education.school)
+    assert.ok(entries.some((e) => e.kind === 'org' && profile.affiliations[0].startsWith(e.label)))
+  })
+
+  it('makes one tick per dated, published credential, each linking to #certifications', () => {
+    const ticks = entries.filter((e) => e.kind === 'cert-tick')
+    const expected = certifications.filter((c) => c.published !== false && c.issued)
+    assert.equal(ticks.length, expected.length)
+    assert.ok(ticks.length > 0 && ticks.every((t) => t.href === '#certifications'))
+    assert.ok(entries.filter((e) => e.kind !== 'cert-tick').every((e) => e.href === undefined))
+  })
+
+  it('skips unpublished and undated credentials', () => {
+    const out = tapeEntries(profile, [cert('A', '2025-01-01'), cert('B', undefined), cert('C', '2025-02-01', false)])
+    assert.deepEqual(out.filter((e) => e.kind === 'cert-tick').map((e) => e.label), ['A'])
+  })
+})
