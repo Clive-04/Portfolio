@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
 import { CommsConsole } from '../components/CommsConsole/CommsConsole'
-import { GigArchive } from '../components/GigArchive/GigArchive'
+import { ShardRack } from '../components/HoloArchive/ShardRack'
 import { IdentitySection } from '../components/IdentitySection/IdentitySection'
 import { NodeLine } from '../components/NodeLine/NodeLine'
 import { ReaderHero } from '../components/ReaderHero/ReaderHero'
@@ -55,7 +55,8 @@ export function CyberpunkPage() {
             title="Selected projects"
             intro="What I built, who I built it with, and how it was tested. Open any case study for the full story."
           >
-            <GigArchive />
+            {/* The full-screen viewer is Task 6 and 7; until then a picked shard only sends its packet. */}
+            <ShardRack onOpen={() => {}} />
           </Section>
         </SectionScene>
 

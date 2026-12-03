@@ -1,0 +1,170 @@
+import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { cyberStatus } from '../../content/cyberpunk'
+import { projects } from '../../content/projects'
+import { routeConduits } from '../../lib/conduits'
+import { PageEmitter, type PageEmitterHandle } from './PageEmitter'
+import styles from './HoloArchive.module.css'
+
+/** Below this the emitter sits above the rack and the traces give way to one short line. */
+const PHONE = '(max-width: 760px)'
+const STILL = '(prefers-reduced-motion: reduce), (forced-colors: active)'
+
+const plainStatus = { completed: 'Completed', 'in-progress': 'In progress', planned: 'Planned' } as const
+
+interface ShardRackProps {
+  /** A shard was picked (Enter, Space or click). `from` is its button, where focus returns on close. */
+  onOpen: (slug: string, from: HTMLElement) => void
+}
+
+/**
+ * The Gig archive's closed state (shard reader spec V6a, V6f): one holo shard per
+ * project, wired by circuit traces to the page emitter. Hover or focus lights a
+ * shard's trace and flickers a ghost preview; Enter or click sends a packet down
+ * the trace and opens the shard. Shards, numbers and traces all come from the
+ * project list, so nothing is sized for a particular count.
+ */
+export function ShardRack({ onOpen }: ShardRackProps) {
+  const bayRef = useRef<HTMLDivElement>(null)
+  const emitterRef = useRef<PageEmitterHandle>(null)
+  const tracesRef = useRef<SVGSVGElement>(null)
+  const shardRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const portRefs = useRef<(HTMLElement | null)[]>([])
+  const [paths, setPaths] = useState<string[]>([])
+  const [box, setBox] = useState({ width: 0, height: 0 })
+  const [hovered, setHovered] = useState(-1)
+  const [focused, setFocused] = useState(-1)
+  const primed = hovered >= 0 ? hovered : focused
+
+  const draw = useCallback(() => {
+    const bay = bayRef.current
+    const emitter = emitterRef.current
+    if (!bay || !emitter) return
+    if (window.matchMedia(PHONE).matches) {
+      setPaths((old) => (old.length ? [] : old))
+      return
+    }
+    const bounds = bay.getBoundingClientRect()
+    const core = emitter.getRect()
+    const ports = portRefs.current.slice(0, projects.length).map((port) => {
+      const r = port?.getBoundingClientRect() ?? new DOMRect()
+      return { x: r.left + r.width / 2 - bounds.left, y: r.top + r.height / 2 - bounds.top }
+    })
+    const next = routeConduits(ports, { x: core.left + core.width / 2 - bounds.left, y: core.top + core.height / 2 - bounds.top })
+    setBox({ width: Math.round(bounds.width), height: Math.round(bounds.height) })
+    setPaths((old) => (old.join('|') === next.join('|') ? old : next))
+  }, [])
+
+  useLayoutEffect(() => {
+    const bay = bayRef.current
+    if (!bay) return
+    // Observing fires once straight away, which is the first draw.
+    const observer = new ResizeObserver(draw)
+    observer.observe(bay)
+    window.addEventListener('resize', draw)
+    void document.fonts?.ready.then(draw)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', draw)
+    }
+  }, [draw])
+
+  function move(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const last = projects.length - 1
+    const target =
+      event.key === 'ArrowDown' ? (index === last ? 0 : index + 1)
+      : event.key === 'ArrowUp' ? (index === 0 ? last : index - 1)
+      : event.key === 'Home' ? 0
+      : event.key === 'End' ? last
+      : -1
+    if (target < 0) return
+    event.preventDefault()
+    shardRefs.current[target]?.focus()
+  }
+
+  function pick(index: number) {
+    const button = shardRefs.current[index]
+    if (!button) return
+    const still = window.matchMedia(STILL).matches
+    const packet = tracesRef.current?.querySelector<SVGPathElement>(`[data-packet="${index}"]`)
+    if (packet && !still) {
+      packet.animate(
+        [
+          { strokeDashoffset: 0.14, opacity: 1 },
+          { strokeDashoffset: -1, opacity: 1 },
+        ],
+        { duration: 300, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' },
+      )
+    }
+    emitterRef.current?.flare(still)
+    onOpen(projects[index].slug, button)
+  }
+
+  return (
+    <div ref={bayRef} className={styles.bay} data-rack>
+      <ol className={styles.rack} role="list" aria-label="Gig shards">
+        {projects.map((project, index) => {
+          const number = String(index + 1).padStart(2, '0')
+          return (
+            <li key={project.slug}>
+              <button
+                ref={(node) => {
+                  shardRefs.current[index] = node
+                }}
+                type="button"
+                className={styles.shard}
+                data-shard={project.slug}
+                data-lit={primed === index ? '' : undefined}
+                aria-haspopup="dialog"
+                onClick={() => pick(index)}
+                onKeyDown={(event) => move(event, index)}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === 'mouse') setHovered(index)
+                }}
+                onPointerLeave={() => setHovered(-1)}
+                onFocus={() => setFocused(index)}
+                onBlur={() => setFocused(-1)}
+              >
+                <span className={styles.ticks} aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span className={styles.id}>GIG {number}</span>
+                <span className={styles.title}>{project.title}</span>
+                <span className={styles.tag} data-status={project.status}>
+                  <span data-cyber-status>{cyberStatus[project.status]}</span>
+                  {' · '}
+                  {plainStatus[project.status]}
+                </span>
+                <span
+                  ref={(node) => {
+                    portRefs.current[index] = node
+                  }}
+                  className={styles.port}
+                  aria-hidden="true"
+                />
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+      <PageEmitter ref={emitterRef} primed={primed >= 0 ? { project: projects[primed], index: primed } : undefined} />
+      <svg
+        ref={tracesRef}
+        className={styles.traces}
+        viewBox={`0 0 ${box.width} ${box.height}`}
+        aria-hidden="true"
+        focusable="false"
+        data-traces
+      >
+        {paths.map((d, index) => (
+          <g key={projects[index].slug}>
+            <path className={styles.trace} data-lit={primed === index ? '' : undefined} d={d} />
+            <path className={styles.packet} data-packet={index} d={d} pathLength={1} />
+          </g>
+        ))}
+      </svg>
+    </div>
+  )
+}

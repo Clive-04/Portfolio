@@ -225,17 +225,6 @@ const railCard = `(() => {
 const untilGateGone = `new Promise((r) => { const t = performance.now(); (function poll() { if (!${GATE} || performance.now() - t > 10000) r(); else setTimeout(poll, 30) })() }).then(async () => { await ${SETTLE}; const t = performance.now(); while (${leftovers}.length && performance.now() - t < 1500) await new Promise((r) => setTimeout(r, 30)) })`
 const waitGateGone = untilGateGone
 
-// ---------- Gig archive and projection viewport (SR4, spec 5.4–5.5; Review Focus 3): Task 10 ----------
-const GIGS = `[...document.querySelectorAll('#projects [data-gig]')]`
-const VIEWPORT = `document.querySelector('#projects [data-projection]')`
-const viewportState = `(() => { const v = ${VIEWPORT}; if (!v) return null; const imgs = v.querySelectorAll('img'); return { hidden: v.getAttribute('aria-hidden'), imgs: imgs.length, alt: imgs[0]?.getAttribute('alt'), src: imgs[0]?.getAttribute('src'), slug: v.dataset.projection, loaded: !!imgs[0]?.complete && imgs[0].naturalWidth > 0 } })()`
-/** Centers gig row i, so it crosses the reading band (45–50% of the viewport). */
-// Without `wait`, waits until row i is the reading row and the viewport shows it, loaded and still; a `wait` in ms is a timed pause (mid-swap frames).
-const gigReady = (i) => until(`(() => { const v = ${VIEWPORT}, row = ${GIGS}[${i}]; return row.hasAttribute('data-reading') && (!v || (v.dataset.projection === row.dataset.gig && v.getAnimations({ subtree: true }).every((a) => a.playState !== 'running') && v.querySelector('img')?.complete)) })()`, 4000)
-const centerGig = (i, wait) => b.evaluate(`(async () => { ${GIGS}[${i}].scrollIntoView({ block: 'center', behavior: 'instant' }); await ${wait === undefined ? `${gigReady(i)}.then(() => ${SETTLE})` : `new Promise((r) => setTimeout(r, ${wait}))`}; return ${viewportState} })()`)
-const swapAnimations = `${VIEWPORT}.getAnimations({ subtree: true }).map((a) => ({ name: a.animationName, ms: a.effect.getTiming().duration, state: a.playState }))`
-const shotOf = (i) => projects[i].screenshots[0].src
-
 // ---------- Groups ----------
 // Each group opens its own page (fresh load, viewport, design); `smoke` always runs first.
 
@@ -1685,176 +1674,122 @@ groups.set('comms', async () => {
   check('comms: every row is one link across the whole row, at least 44px tall, hit at its far right', rowHits.length === 4 && rowHits.every((x) => x.fullWidth && x.height >= 44 && x.hit), JSON.stringify(rowHits))
 })
 
+// ---------- Gig archive: the shard rack, page emitter and conduits (v2 spec V6a, V6f): Task 5 ----------
+const RACK = `[...document.querySelectorAll('#projects [data-shard]')]`
+const TRACE_PATHS = `[...document.querySelectorAll('#projects [data-traces] path:not([data-packet])')]`
+/** Per shard: where its port sits (bay coordinates) beside where its trace starts, and where the last trace ends beside the emitter. */
+const traceGeometry = `(() => {
+  const bay = document.querySelector('#projects [data-rack]').getBoundingClientRect()
+  const core = document.querySelector('#projects [data-emitter-core]').getBoundingClientRect()
+  const ends = ${TRACE_PATHS}.map((p) => { const t = p.getAttribute('d').trim().split(/\\s+/); return { sx: +t[1], sy: +t[2], ex: +t.at(-2), ey: +t.at(-1) } })
+  const ports = ${RACK}.map((s) => { const r = s.querySelector('[aria-hidden="true"]:last-child').getBoundingClientRect(); return { x: r.left + r.width / 2 - bay.left, y: r.top + r.height / 2 - bay.top } })
+  const emitter = { x: core.left + core.width / 2 - bay.left, y: core.top + core.height / 2 - bay.top }
+  return { count: ends.length, ports: ports.length, startOff: Math.max(0, ...ends.map((e, i) => Math.hypot(e.sx - ports[i].x, e.sy - ports[i].y))), endOff: Math.max(0, ...ends.map((e) => Math.hypot(e.ex - emitter.x, e.ey - emitter.y))), paths: ${TRACE_PATHS}.map((p) => p.getAttribute('d')).join('|') }
+})()`
+const FIT = `(() => ({ page: document.documentElement.scrollWidth - innerWidth, bay: (() => { const e = document.querySelector('#projects [data-rack]'); return e.scrollWidth - e.clientWidth })(), overflowing: [...document.querySelectorAll('#projects *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1) && !el.closest('svg') && getComputedStyle(el).position !== 'absolute' }).length }))()`
+const hoverAt = async (selector) => {
+  // The page may still be gliding from an earlier focus scroll: let it land before aiming.
+  await b.evaluate(`document.querySelector('${selector}').scrollIntoView({ block: 'center', behavior: 'instant' })`)
+  await b.evaluate(STILL)
+  const r = await b.evaluate(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
+  await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: r.x, y: r.y, pointerType: 'mouse' })
+}
+
 groups.set('archive', async () => {
   await open()
-  // Every row opens its own case study (spec 6: "every gig row opens its dialog").
-  const opened = await b.evaluate(`(async () => {
-    const out = []
-    for (const row of ${GIGS}) {
-      row.querySelector('button[aria-haspopup="dialog"]').click()
-      await ${until("[...document.querySelectorAll('dialog')].some((x) => x.open)")}
-      await ${SETTLE}
-      const d = [...document.querySelectorAll('dialog')].find((x) => x.open)
-      out.push({ row: row.querySelector('h3').textContent.trim(), dialog: d ? document.getElementById(d.getAttribute('aria-labelledby')).textContent.trim() : null })
-      d?.close()
-      await ${SETTLE}
-    }
-    return out
-  })()`)
-  check(
-    'gigs: every row opens its own case study',
-    opened.length === projects.length && opened.every((x, i) => x.row === projects[i].title && x.dialog === projects[i].title),
-    JSON.stringify(opened),
-  )
+  // V6a: the closed rack is shown at load, and nothing opens or previews by itself.
+  const start = await b.evaluate(`(() => ({
+    shards: ${RACK}.length, tags: [...new Set(${RACK}.map((s) => s.tagName))].join(), dialogs: [...document.querySelectorAll('dialog')].filter((d) => d.open).length,
+    lit: document.querySelectorAll('#projects [data-lit]').length, previewImgs: document.querySelectorAll('#projects [data-preview] img').length,
+    names: ${RACK}.map((s) => s.innerText.replace(/\\s+/g, ' ').trim()),
+  }))()`)
+  check('archive: the closed rack shows every project as a button, with nothing open, lit or previewed', start.shards === projects.length && start.tags === 'BUTTON' && start.dialogs === 0 && start.lit === 0 && start.previewImgs === 0, JSON.stringify(start))
+  check('archive: each shard shows GIG nn, its title, and the themed + plain status (visible label in its name)', start.names.every((n, i) => n.startsWith(`GIG ${String(i + 1).padStart(2, '0')} `) && n.toLowerCase().includes(projects[i].title.toLowerCase()) && / · (completed|in progress|planned)$/i.test(n)), JSON.stringify(start.names))
+  const geometry = await b.evaluate(traceGeometry)
+  check('archive: one trace per shard, each starting at its port and ending at the emitter', geometry.count === projects.length && geometry.ports === projects.length && geometry.startOff < 1.5 && geometry.endOff < 1.5, JSON.stringify(geometry))
 
-  // The viewport: decorative, one image, and it follows the row being read.
-  await open()
-  let vp = await centerGig(0)
-  check('viewport: aria-hidden, one image with an empty alt, showing the first gig', vp?.hidden === 'true' && vp.imgs === 1 && vp.alt === '' && vp.src?.startsWith(shotOf(0)) && vp.loaded, JSON.stringify(vp))
-  vp = await centerGig(2, 120)
-  const swapping = await b.evaluate(swapAnimations)
-  // Mid-swap: the chromatic ghosts stay faint (fringing, not a wash) and the bar reads ACQUIRING….
-  const midSwap = await b.evaluate(`(() => {
-    const v = ${VIEWPORT}, shown = (el) => !!el && getComputedStyle(el).visibility === 'visible'
-    const ghosts = [...v.querySelectorAll('[data-projection-layer]')].filter((l) => getComputedStyle(l).mixBlendMode !== 'normal')
-    const peak = Math.max(0, ...ghosts.flatMap((g) => g.getAnimations().flatMap((a) => a.effect.getKeyframes().map((k) => Number(k.opacity ?? 0)))), ...ghosts.map((g) => Number(getComputedStyle(g).opacity)))
-    return { ghosts: ghosts.length, peak, blend: ghosts.map((g) => getComputedStyle(g).mixBlendMode), acquiring: shown([...v.querySelectorAll('span')].find((x) => x.textContent === 'ACQUIRING…')), locked: shown([...v.querySelectorAll('span')].find((x) => x.textContent === 'FEED LOCKED')) }
-  })()`)
-  await b.waitFor(`${VIEWPORT}.dataset.projection === '${projects[2].slug}' && ${swapAnimations}.every((a) => a.state !== 'running') && ${VIEWPORT}.querySelector('img').complete`)
-  const swapped = await b.evaluate(viewportState)
-  check('viewport: scrolling to the third gig swaps its image', swapped?.src?.startsWith(shotOf(2)) && swapped.slug === projects[2].slug, JSON.stringify(swapped))
-  check(
-    'viewport: the swap is one scan and a 200 ms chromatic resolve',
-    swapping.some((a) => a.name.includes('cp-projection-scan')) && swapping.some((a) => a.name.includes('cp-projection-chroma') && a.ms === 200),
-    JSON.stringify(swapping),
-  )
-  check('viewport: the swap ends (nothing perpetual)', (await b.evaluate(swapAnimations)).every((a) => a.state !== 'running'), 'no animation running')
-  check('viewport: mid-swap the chromatic ghosts peak at 0.6 opacity or less, and never screen-blend', midSwap.ghosts === 2 && midSwap.peak > 0 && midSwap.peak <= 0.6 && !midSwap.blend.includes('screen'), JSON.stringify(midSwap))
-  const lockAfter = await b.evaluate(`[...${VIEWPORT}.querySelectorAll('span')].filter((x) => x.childElementCount === 0 && getComputedStyle(x).visibility === 'visible').map((x) => x.textContent).filter((t) => /ACQUIRING|FEED LOCKED/.test(t))`)
-  check('viewport: the bar reads ACQUIRING… during the swap, then FEED LOCKED', midSwap.acquiring && !midSwap.locked && JSON.stringify(lockAfter) === '["FEED LOCKED"]', JSON.stringify({ midSwap, lockAfter }))
-  // Ledger rows (64rem and up): compact enough that two or more sit fully on an 1280×800 screen.
-  const ledger = await b.evaluate(`(async () => {
-    ${GIGS}[1].scrollIntoView({ block: 'center', behavior: 'instant' }); await ${SETTLE}
-    const rows = ${GIGS}.map((g) => g.getBoundingClientRect())
-    return { heights: rows.map((q) => Math.round(q.height)), full: rows.filter((q) => q.top >= 0 && q.bottom <= innerHeight).length }
-  })()`)
-  check('gigs: at 1280×800 at least two ledger rows are fully on screen', ledger.full >= 2, JSON.stringify(ledger))
-  // The status badge keeps a visible space around its separator ("CONTRACT CLOSED · COMPLETED").
-  const badges = await b.evaluate(`${GIGS}.map((g) => g.querySelector('[data-cyber-status]').parentElement.textContent)`)
-  check('gigs: every status badge has a space on each side of its separator', badges.length === projects.length && badges.every((t) => /\S\s·\s\S/.test(t)), JSON.stringify(badges))
+  // ↑ and ↓ move between shards (wrapping); Home and End jump.
+  await b.evaluate(`(() => { document.activeElement?.blur(); ${RACK}[0].focus() })()`)
+  await b.key('Shift', 16)
+  const at = () => b.evaluate(`${RACK}.indexOf(document.activeElement)`)
+  await b.key('ArrowDown', 40)
+  const down = await at()
+  await b.key('ArrowUp', 38)
+  const up = await at()
+  await b.key('ArrowUp', 38)
+  const wrapUp = await at()
+  await b.key('ArrowDown', 40)
+  const wrapDown = await at()
+  await b.key('End', 35)
+  const end = await at()
+  await b.key('Home', 36)
+  const home = await at()
+  check('archive: ↓ and ↑ move between shards and wrap; End and Home jump', down === 1 && up === 0 && wrapUp === projects.length - 1 && wrapDown === 0 && end === projects.length - 1 && home === 0, JSON.stringify({ down, up, wrapUp, wrapDown, end, home }))
 
-  await centerGig(2)
-  // Review Focus 3: with gig 3 projected, opening gig 1 shows gig 1, and the morph never starts from gig 3's projection.
-  // Names set inside the dialog (its own panel and cover) are the morph's far end, so only names outside it count.
-  const focus3 = await b.evaluate(`(async () => {
-    const names = []
-    const seen = new MutationObserver((list) => { for (const m of list) { const n = m.target.style.viewTransitionName; if (n && !m.target.closest('dialog')) names.push({ name: n, inViewport: !!m.target.closest('[data-projection]'), row: m.target.closest('[data-gig]')?.dataset.gig ?? null }) } })
-    seen.observe(document.body, { attributes: true, attributeFilter: ['style'], subtree: true })
-    const frameBottom = Math.round(${GIGS}[0].querySelector('img').closest('div').getBoundingClientRect().bottom)
-    ;${GIGS}[0].querySelector('button[aria-haspopup="dialog"]').click()
-    await ${until("[...document.querySelectorAll('dialog')].some((x) => x.open)")}
-    await ${SETTLE}
-    seen.disconnect()
-    const d = [...document.querySelectorAll('dialog')].find((x) => x.open)
-    const title = d ? document.getElementById(d.getAttribute('aria-labelledby')).textContent.trim() : null
-    d?.close()
-    return { projected: ${VIEWPORT}.dataset.projection, frameBottom, title, names }
+  // Focus lights that shard's trace and shows a ghost preview, hidden from assistive technology.
+  await b.evaluate(`${RACK}[2].focus()`)
+  const focus = await b.evaluate(`(async () => {
+    await new Promise((r) => setTimeout(r, 120))
+    const lit = ${TRACE_PATHS}.map((p, i) => p.hasAttribute('data-lit') ? i : -1).filter((i) => i >= 0)
+    const img = document.querySelector('#projects [data-preview] img'), box = document.querySelector('#projects [data-preview]')
+    return { lit, shardLit: ${RACK}.map((s, i) => s.hasAttribute('data-lit') ? i : -1).filter((i) => i >= 0), hidden: !!img?.closest('[aria-hidden="true"]') && box.getAttribute('aria-hidden') === 'true', alt: img?.getAttribute('alt'), src: img?.getAttribute('src'), label: box.textContent.trim() }
   })()`)
-  check(
-    'review focus 3: with gig 3 projected and gig 1\'s image off screen, gig 1 opens gig 1 with no image morph',
-    focus3.projected === projects[2].slug && focus3.frameBottom <= 0 && focus3.title === projects[0].title && focus3.names.some((n) => n.name === 'case-' + projects[0].slug) && !focus3.names.some((n) => n.inViewport || n.name.startsWith('case-cover-')),
-    JSON.stringify(focus3),
-  )
-  // Browsers without Element.checkVisibility (Safari before 17.4) still open the case study.
-  const noCheckVisibility = await b.evaluate(`(async () => {
-    delete Element.prototype.checkVisibility
-    ;${GIGS}[1].querySelector('button[aria-haspopup="dialog"]').click()
-    await ${until("[...document.querySelectorAll('dialog')].some((x) => x.open)")}
-    await ${SETTLE}
-    const d = [...document.querySelectorAll('dialog')].find((x) => x.open)
-    const title = d ? document.getElementById(d.getAttribute('aria-labelledby')).textContent.trim() : null
-    d?.close()
-    return { supported: 'checkVisibility' in Element.prototype, title }
+  check('archive: focusing a shard lights its trace and shows an aria-hidden ghost preview of its screenshot', JSON.stringify(focus.lit) === '[2]' && JSON.stringify(focus.shardLit) === '[2]' && focus.hidden && focus.alt === '' && focus.src === projects[2].screenshots[0].src && focus.label.includes('GIG 03'), JSON.stringify(focus))
+  // Hover (a mouse) does the same, and moves with the pointer.
+  await b.evaluate(`document.activeElement.blur()`)
+  await hoverAt(`#projects [data-shard="${projects[1].slug}"]`)
+  const hover = await b.evaluate(`(async () => {
+    await new Promise((r) => setTimeout(r, 120))
+    return { lit: ${TRACE_PATHS}.map((p, i) => p.hasAttribute('data-lit') ? i : -1).filter((i) => i >= 0), src: document.querySelector('#projects [data-preview] img')?.getAttribute('src') }
   })()`)
-  check('gigs: a browser without checkVisibility still opens the case study', !noCheckVisibility.supported && noCheckVisibility.title === projects[1].title, JSON.stringify(noCheckVisibility))
-  await open()
-  // The reading row's "GIG nn" label stays readable (4.5:1) over the row's cyan wash, measured where the wash is strongest.
-  await centerGig(1)
-  const gigLabel = await b.evaluate(`(() => {
-    const row = document.querySelector('#projects [data-gig][data-reading]'), label = row?.querySelector('[aria-hidden="true"]')
-    if (!row || !label) return { error: 'no reading row' }
-    // rgb()/rgba() in 0–255, or color(srgb …) in 0–1 (what color-mix() computes to).
-    const rgba = (c) => { const n = c.match(/[\\d.]+/g).map(Number), k = c.startsWith('color(') ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1] }
-    const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3]))
-    const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
-    const cs = getComputedStyle(row), stop = (cs.backgroundImage.match(/rgba?\\([^)]*\\)/) ?? [])[0]
-    const bg = stop ? over(rgba(stop), rgba(cs.backgroundColor)) : rgba(cs.backgroundColor).slice(0, 3)
-    const fg = rgba(getComputedStyle(label).color)
-    const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x)
-    return { text: label.textContent.trim(), fg: getComputedStyle(label).color, bg: bg.map(Math.round), ratio: Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100 }
-  })()`)
-  check('gigs: the reading row\'s GIG label has at least 4.5:1 contrast over the wash', gigLabel.ratio >= 4.5 && /^GIG 02/.test(gigLabel.text), JSON.stringify(gigLabel))
-  // The clicked row's own image is the morph source when it is on screen.
-  await centerGig(2)
-  const rowSource = await b.evaluate(`(async () => {
-    const names = []
-    const seen = new MutationObserver((list) => { for (const m of list) { const n = m.target.style.viewTransitionName; if (n) names.push({ name: n, img: m.target.tagName === 'IMG' || !!m.target.querySelector('img'), row: m.target.closest('[data-gig]')?.dataset.gig ?? null }) } })
-    seen.observe(document.body, { attributes: true, attributeFilter: ['style'], subtree: true })
-    ;${GIGS}[2].querySelector('button[aria-haspopup="dialog"]').click()
-    await ${until("[...document.querySelectorAll('dialog')].some((x) => x.open)")}
-    await ${SETTLE}
-    seen.disconnect()
-    ;[...document.querySelectorAll('dialog')].find((x) => x.open)?.close()
-    return names
-  })()`)
-  check('gigs: an on-screen row morphs from its own image', rowSource.some((n) => n.name === 'case-cover-' + projects[2].slug && n.row === projects[2].slug && n.img), JSON.stringify(rowSource))
-})
+  check('archive: hovering a shard lights its trace and previews it', JSON.stringify(hover.lit) === '[1]' && hover.src === projects[1].screenshots[0].src, JSON.stringify(hover))
 
-groups.set('projection', async () => {
-  const projectionProbe = await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
-    const probe = (window.__projection = { viewports: 0, loaders: [] })
-    const desc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')
-    Object.defineProperty(HTMLImageElement.prototype, 'src', { ...desc, set(value) { if (!this.isConnected && String(value).includes('/projects/')) probe.loaders.push(String(value)); desc.set.call(this, value) } })
-    new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches('[data-projection]') || n.querySelector('[data-projection]'))) probe.viewports++ }).observe(document, { childList: true, subtree: true })
-  })()` })
-  let shotRequests = []
+  // Review Focus 5: after a resize the traces redraw to the new port positions.
+  await open({ width: 1280, height: 800 })
+  const before = await b.evaluate(traceGeometry)
+  await b.size(1000, 800, false)
+  await b.waitFor(`(() => { const e = document.querySelector('#projects [data-rack]'); return !!e && Math.round(e.getBoundingClientRect().width) < 1000 })()`)
+  await b.evaluate(SETTLE)
+  const after = await b.evaluate(traceGeometry)
+  check('archive: after a resize the traces redraw to the new port and emitter positions', before.paths !== after.paths && after.count === projects.length && after.startOff < 1.5 && after.endOff < 1.5, JSON.stringify({ before: before.paths, after }))
+
+  // Fits at both widths, and the emitter sits above the rack on a phone.
+  await open({ width: 1280, height: 800 })
+  const fit1280 = await b.evaluate(FIT)
+  await open({ width: 375, height: 800, mobile: true })
+  const phone = await b.evaluate(`(() => {
+    const dock = document.querySelector('#projects [data-emitter]').getBoundingClientRect(), first = ${RACK}[0].getBoundingClientRect()
+    return { ...${FIT}, dockBottom: Math.round(dock.bottom), firstTop: Math.round(first.top), traces: ${TRACE_PATHS}.length }
+  })()`)
+  check('archive: fits at 1280 and 375 with no overflow', fit1280.page <= 0 && fit1280.bay <= 0 && fit1280.overflowing === 0 && phone.page <= 0 && phone.bay <= 0 && phone.overflowing === 0, JSON.stringify({ fit1280, phone }))
+  check('archive: at 375 the emitter sits above the rack and the side traces are dropped', phone.dockBottom <= phone.firstTop + 1 && phone.traces === 0, JSON.stringify(phone))
+
+  // Review Focus 6: nothing is sized for 4. A 7-project list (the real four plus three copies) serves from the dev server.
+  const source = await (await fetch(`${ORIGIN}/src/content/projects.ts`)).text()
+  const extended = source + `\n;(() => { const base = projects.slice(0, 3); base.forEach((p, i) => projects.push({ ...p, slug: p.slug + '-copy', title: p.title + ' Copy ' + (i + 1) })) })()\n`
+  let fixture = true
   b.onEvent((m) => {
-    if (m.method === 'Network.requestWillBeSent' && projects.some((p) => p.screenshots[0] && m.params.request.url.endsWith(p.screenshots[0].src))) shotRequests.push(m.params.request.url.split('/').pop())
+    if (m.method !== 'Fetch.requestPaused' || !fixture) return
+    const { requestId, request } = m.params
+    if (/\/src\/content\/projects\.ts/.test(request.url)) b.send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }, { name: 'Cache-Control', value: 'no-store' }], body: Buffer.from(extended).toString('base64') })
+    else b.send('Fetch.continueRequest', { requestId })
   })
   await b.send('Network.enable')
   await b.send('Network.setCacheDisabled', { cacheDisabled: true })
-  for (const [width, mobile] of [[1280, false], [900, false], [390, true]]) {
+  await b.send('Fetch.enable', { patterns: [{ urlPattern: '*/src/content/projects.ts*', requestStage: 'Request' }] })
+  const fixtureAt = async (width, mobile) => {
     await open({ width, height: 800, mobile })
-    shotRequests = []
-    await reload()
-    const shown = await b.evaluate(`(async () => {
-      for (const row of ${GIGS}) { row.scrollIntoView({ block: 'center', behavior: 'instant' }); await ${until("row.querySelector('img')?.complete && (!document.querySelector('#projects [data-projection]') || document.querySelector('#projects [data-projection]').dataset.projection === row.dataset.gig)")} }
-      return { probe: window.__projection ?? null, rowImages: ${GIGS}.filter((g) => g.querySelector('img')?.complete).length }
-    })()`)
-    const requested = [...new Set(shotRequests)].length
-    if (width === 1280) check('viewport: rendered at 1280, and the probe sees it and its decode loader (control)', shown.probe?.viewports > 0 && shown.probe.loaders.length > 0 && requested === projects.length, JSON.stringify({ ...shown, requested }))
-    else check(`viewport: none at ${width}, and nothing fetches its image (the rows still load theirs)`, shown.probe?.viewports === 0 && shown.probe.loaders.length === 0 && shown.rowImages === projects.length && requested === projects.length, JSON.stringify({ ...shown, requested }))
+    await b.evaluate(SETTLE)
+    return b.evaluate(`(() => ({ ...${traceGeometry}, ids: ${RACK}.map((s) => s.querySelector('span:nth-of-type(2)')?.textContent ?? s.innerText.match(/GIG \\d+/)?.[0]), fit: ${FIT} }))()`)
   }
-  await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: projectionProbe.identifier })
+  const wide7 = await fixtureAt(1280, false)
+  const ids = Array.from({ length: 7 }, (_, i) => `GIG 0${i + 1}`)
+  check('archive (7 projects): shards numbered GIG 01–07, seven traces, rack and emitter fit at 1280', JSON.stringify(wide7.ids) === JSON.stringify(ids) && wide7.count === 7 && wide7.startOff < 1.5 && wide7.endOff < 1.5 && wide7.fit.page <= 0 && wide7.fit.bay <= 0 && wide7.fit.overflowing === 0, JSON.stringify(wide7))
+  const phone7 = await fixtureAt(375, true)
+  check('archive (7 projects): seven shards fit at 375', JSON.stringify(phone7.ids) === JSON.stringify(ids) && phone7.fit.page <= 0 && phone7.fit.bay <= 0 && phone7.fit.overflowing === 0, JSON.stringify(phone7))
+  fixture = false
+  await b.send('Fetch.disable')
   await b.send('Network.setCacheDisabled', { cacheDisabled: false })
-  await b.send('Network.disable')
-
-  // Reduced motion: the swap is instant (no scan, no chromatic layer, no animation).
-  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
-  await open()
-  await centerGig(0)
-  await centerGig(2, 120)
-  const reducedSwap = { now: await b.evaluate(viewportState), animations: await b.evaluate(swapAnimations), layers: await b.evaluate(`[...${VIEWPORT}.querySelectorAll('[data-projection-layer]')].map((l) => getComputedStyle(l).display)`) }
-  check('reduced motion: the viewport swaps instantly', reducedSwap.now?.src?.startsWith(shotOf(2)) && reducedSwap.animations.length === 0 && reducedSwap.layers.every((d) => d === 'none'), JSON.stringify(reducedSwap))
-
-  // Forced colors: no scan or chromatic layer; the frame is a CanvasText border.
-  await b.media([{ name: 'forced-colors', value: 'active' }])
-  await open()
-  await centerGig(0)
-  await centerGig(2, 120)
-  const forcedSwap = await b.evaluate(`({ animations: ${swapAnimations}, layers: [...${VIEWPORT}.querySelectorAll('[data-projection-layer]')].map((l) => getComputedStyle(l).display), border: getComputedStyle(${VIEWPORT}).borderTopColor, canvasText: (() => { const p = document.createElement('i'); p.style.color = 'CanvasText'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c })() })`)
-  check('forced colors: no scan or chromatic layer on the viewport; its frame is CanvasText', forcedSwap.animations.length === 0 && forcedSwap.layers.every((d) => d === 'none') && forcedSwap.border === forcedSwap.canvasText, JSON.stringify(forcedSwap))
-  await b.media([])
 })
 
 groups.set('cover', async () => {
