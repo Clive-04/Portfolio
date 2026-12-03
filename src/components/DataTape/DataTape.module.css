@@ -38,6 +38,7 @@
 
 :global(html[data-design="classic"]) .strip {
   position: relative;
+  container-type: inline-size;
   height: 6.5rem;
   min-width: calc(var(--slots) * 44px);
   background: linear-gradient(180deg, #0a0d10, #141a1f 50%, #0a0d10);
@@ -107,13 +108,18 @@
   position: absolute;
   top: 0;
   bottom: 0;
+  left: 0;
   width: 2px;
   margin-left: -1px;
   background: var(--cp-action);
   box-shadow: 0 0 12px var(--cp-action);
   pointer-events: none;
-  transition: left 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* Transform only (GPU): the strip is the size container, so 100cqw is its width. */
+  transform: translateX(calc(var(--head) * 100cqw));
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
+/* Held drag: the playhead is 1:1 with the pointer. */
+:global(html[data-design="classic"]) .head[data-dragging] { transition: none; }
 :global(html[data-design="classic"]) .head::before {
   content: "";
   position: absolute;
@@ -206,12 +212,3 @@
   font-size: 0.8125rem;
 }
 
-/* The readout fades in as the playhead lands (the dl is re-keyed on each move). */
-@keyframes tapeRead {
-  from { opacity: 0.2; }
-  to { opacity: 1; }
-}
-:global(html[data-design="classic"]) .read { animation: tapeRead 240ms var(--cp-ease-glide) both; }
-@media (prefers-reduced-motion: reduce) {
-  :global(html[data-design="classic"]) .read { animation: none; }
-}

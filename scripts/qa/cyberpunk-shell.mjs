@@ -2625,6 +2625,23 @@ groups.set('tape', async () => {
   check('tape: the compact list is at least 13 px and lists no credentials', await b.evaluate(`(() => { const u = document.querySelector('[data-tape-summary]'); return parseFloat(getComputedStyle(u).fontSize) >= 13 && u.children.length === document.querySelectorAll('[data-tape-mark]').length })()`))
   check('tape: after a mark click the playhead glides (transition above 0)', clicked.trans !== '0s' && parseFloat(clicked.trans) >= 0.2 && parseFloat(clicked.trans) <= 0.32, clicked.trans)
 
+  // Dragging follows the pointer continuously (many small steps), and the playhead moves by transform, not left.
+  await open({ hash: '#resume' })
+  const rr = await b.evaluate(`(() => { const r = ${TAPE}.querySelector('input[type=range]').getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width } })()`)
+  await b.evaluate(`window.__xs = []; window.__remount = 0; window.__dl = ${TAPE}.querySelector('[data-tape-read]'); (function f() { window.__xs.push(+${TAPE}.querySelector('[data-tape-head]').getBoundingClientRect().left.toFixed(1)); if (${TAPE}.querySelector('[data-tape-read]') !== window.__dl) window.__remount++; window.__raf = requestAnimationFrame(f) })()`)
+  await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: rr.x + 10, y: rr.y, button: 'left', clickCount: 1 })
+  for (let i = 0; i <= 30; i++) { await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rr.x + 10 + ((rr.w - 20) * i) / 30, y: rr.y, button: 'left' }); await sleep(16) }
+  const distinct = await b.evaluate(`new Set(window.__xs).size`)
+  // Hold the pointer between entries, past any glide: a continuous scrub rests between the marks, not on one.
+  await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rr.x + 10 + (rr.w - 20) * 0.7, y: rr.y, button: 'left' })
+  await sleep(450)
+  const rest = await b.evaluate(`(() => { const hb = ${TAPE}.querySelector('[data-tape-head]').getBoundingClientRect(), c = hb.left + hb.width / 2; return Math.min(...[...${TAPE}.querySelectorAll('[data-tape-mark]')].map((m) => { const r = m.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - c) })) })()`)
+  await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: rr.x + rr.w - 10, y: rr.y, button: 'left', clickCount: 1 })
+  await sleep(450)
+  const drag = await b.evaluate(`(() => { cancelAnimationFrame(window.__raf); const h = ${TAPE}.querySelector('[data-tape-head]'), marks = [...${TAPE}.querySelectorAll('[data-tape-mark]')], hb = h.getBoundingClientRect(), v = Number(${TAPE}.querySelector('input[type=range]').value), last = marks[Math.round(v)].getBoundingClientRect(); return { remount: window.__remount, prop: getComputedStyle(h).transitionProperty, snapped: Math.abs(hb.left + hb.width / 2 - (last.left + last.width / 2)) < 3, value: ${TAPE}.querySelector('input[type=range]').value } })()`)
+  check('tape: dragging moves the playhead in many small steps, not only at slot boundaries', distinct >= 12 && rest > 8, 'distinct x: ' + distinct + ', rest gap to nearest mark: ' + rest)
+  check('tape: after release the playhead snaps onto the nearest entry and the slider holds a whole value', drag.snapped && Number.isInteger(Number(drag.value)), JSON.stringify(drag))
+  check('tape: the playhead animates transform (not left) and the readout is not remounted while scrubbing', drag.prop === 'transform' && drag.remount === 0, JSON.stringify(drag))
   // A tick click jumps to Certifications.
   await b.evaluate(`${TAPE}.querySelector('[data-tape-tick]').click()`)
   await b.waitFor(`location.hash === '#certifications'`, 3000)
