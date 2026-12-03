@@ -1,0 +1,472 @@
+/*
+ * Cyberpunk Loadout: implant chip die + project bus + readout (spec V7, SR5, SR10).
+ * Cyberpunk only, so every selector is scoped to html[data-design="classic"].
+ * Mockups: content-loadout.html (Concept A) and content-loadout-scale.html.
+ */
+
+:global(html[data-design="classic"]) .loadout {
+  display: grid;
+  grid-template-columns: minmax(0, 21rem) 12.5rem minmax(0, 1fr);
+  gap: 0;
+  align-items: start;
+}
+
+/* ---------- Implant die ---------- */
+
+:global(html[data-design="classic"]) .dieCol {
+  position: relative;
+}
+
+:global(html[data-design="classic"]) .dieLabel {
+  margin: 0 0 0.5rem;
+  font: 600 0.72rem var(--cp-font-data);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .die {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+  padding: 0.625rem;
+  background: repeating-linear-gradient(0deg, #0d1114 0 3px, #10161a 3px 4px);
+  border: 2px solid var(--cp-border-strong);
+  box-shadow: 0 0 0 6px #07090b, 0 0 0 7px var(--cp-border-subtle);
+}
+
+:global(html[data-design="classic"]) .sector {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  gap: 0.125rem;
+  min-height: 6.25rem;
+  padding: 0.5rem 0.45rem;
+  text-align: center;
+  color: var(--cp-text-primary);
+  background: #0b0f12;
+  border: 1px solid var(--cp-border-strong);
+  cursor: pointer;
+  transition: background var(--cp-duration-fast), border-color var(--cp-duration-fast);
+}
+
+:global(html[data-design="classic"]) .sectorCode {
+  font: 700 1.15rem / 1.1 var(--cp-font-display);
+  letter-spacing: 0.08em;
+}
+
+:global(html[data-design="classic"]) .sectorName {
+  font: 600 0.72rem / 1.2 var(--cp-font-display);
+  letter-spacing: 0.04em;
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .sectorPlain {
+  font: 500 0.68rem / 1.2 var(--cp-font-body);
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .sectorCount {
+  margin-top: 0.125rem;
+  font: 600 0.68rem var(--cp-font-data);
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .sectorHit {
+  min-height: 1em;
+  font: 700 0.72rem var(--cp-font-data);
+  color: var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .sector[aria-pressed="true"] {
+  background: rgb(0 240 255 / 0.14);
+  border-color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .sector[data-lit="true"] {
+  border-color: var(--cp-action);
+}
+
+/* ---------- Project bus ---------- */
+
+:global(html[data-design="classic"]) .bus {
+  position: relative;
+  min-width: 0;
+  padding: 1.65rem 0 0 1.625rem;
+}
+
+:global(html[data-design="classic"]) .bus::before {
+  content: "";
+  position: absolute;
+  top: 1.65rem;
+  bottom: 0;
+  left: 0.625rem;
+  width: 3px;
+  background: var(--cp-border-strong);
+  transition: background var(--cp-duration-fast), box-shadow var(--cp-duration-fast);
+}
+
+:global(html[data-design="classic"]) .bus[data-bus-on="true"]::before {
+  background: var(--cp-data);
+  box-shadow: 0 0 8px rgb(0 240 255 / 0.5);
+}
+
+:global(html[data-design="classic"]) .busHead {
+  margin: 0 0 0.375rem;
+  font: 600 0.72rem var(--cp-font-data);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .busFilter {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.625rem;
+  font: 500 0.8125rem var(--cp-font-data);
+  color: var(--cp-text-primary);
+  background: #0a0d10;
+  border: 1px solid var(--cp-border-control);
+}
+
+:global(html[data-design="classic"]) .busFilter::placeholder {
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .pins {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .pin {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.6rem;
+  overflow: hidden;
+  font: 600 0.78rem var(--cp-font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cp-text-primary);
+  background: #0b0f12;
+  border: 1px solid var(--cp-border-strong);
+  cursor: pointer;
+  transition: border-color var(--cp-duration-fast), color var(--cp-duration-fast), background var(--cp-duration-fast);
+}
+
+:global(html[data-design="classic"]) .pin::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -1.15rem;
+  width: 1rem;
+  height: 2px;
+  background: var(--cp-border-strong);
+  transition: background var(--cp-duration-fast);
+}
+
+:global(html[data-design="classic"]) .pin[data-lit="true"] {
+  color: var(--cp-data);
+  border-color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .pin[data-lit="true"]::before {
+  background: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .pin[aria-pressed="true"] {
+  background: rgb(0 240 255 / 0.14);
+  border-color: var(--cp-data);
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .moreItem {
+  grid-column: 1 / -1;
+}
+
+:global(html[data-design="classic"]) .more {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-block;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.25rem;
+  font: 600 0.76rem var(--cp-font-data);
+  color: var(--cp-action);
+  cursor: pointer;
+}
+
+:global(html[data-design="classic"]) .empty {
+  margin: 0.5rem 0 0;
+  font: 500 0.8125rem var(--cp-font-data);
+  color: var(--cp-text-muted);
+}
+
+/* ---------- Readout panel ---------- */
+
+:global(html[data-design="classic"]) .readout {
+  min-width: 0;
+  margin-left: 1.5rem;
+  padding: 1.125rem 1.25rem;
+  background: rgb(12 15 18 / 0.95);
+  border: 1px solid var(--cp-border-strong);
+  clip-path: var(--cp-clip-corner);
+}
+
+:global(html[data-design="classic"]) .kicker {
+  margin: 0;
+  font: 600 0.72rem var(--cp-font-data);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .heading {
+  margin: 0.25rem 0 0.25rem;
+  font: 700 1.35rem / 1.15 var(--cp-font-display);
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .headingPlain {
+  margin-left: 0.35rem;
+  font: 500 0.9rem var(--cp-font-body);
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .blurb {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .skills {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .skillBtn {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem auto;
+  gap: 0.625rem;
+  align-items: center;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.65rem;
+  color: var(--cp-text-primary);
+  background: #0b0f12;
+  border: 1px solid var(--cp-border-subtle);
+  cursor: pointer;
+  transition: border-color var(--cp-duration-fast), background var(--cp-duration-fast);
+}
+
+:global(html[data-design="classic"]) .skillBtn[aria-pressed="true"] {
+  border-color: var(--cp-action);
+  background: rgb(245 233 0 / 0.08);
+}
+
+:global(html[data-design="classic"]) .skillName {
+  font: 500 0.9rem var(--cp-font-body);
+  overflow-wrap: anywhere;
+}
+
+:global(html[data-design="classic"]) .aiTag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.3rem;
+  font: 600 0.65rem var(--cp-font-data);
+  color: var(--cp-action);
+  border: 1px solid var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .meter {
+  position: relative;
+  height: 6px;
+  background: #1a2127;
+}
+
+:global(html[data-design="classic"]) .meterFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .skillRatio {
+  font: 500 0.75rem var(--cp-font-data);
+  font-variant-numeric: tabular-nums;
+  color: var(--cp-text-muted);
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .summary {
+  margin: 0.65rem 0 0;
+  min-height: 1.2em;
+  font: 500 0.8rem var(--cp-font-data);
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .projectLinks {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .projectRow {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: baseline;
+  font-size: 0.92rem;
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .rowCode {
+  font: 700 0.78rem var(--cp-font-data);
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .rowSector {
+  font-weight: 600;
+}
+
+:global(html[data-design="classic"]) .rowPlain {
+  color: var(--cp-text-muted);
+}
+
+/* ---------- Focus and hover ---------- */
+
+:global(html[data-design="classic"]) .sector:focus-visible,
+:global(html[data-design="classic"]) .pin:focus-visible,
+:global(html[data-design="classic"]) .more:focus-visible,
+:global(html[data-design="classic"]) .skillBtn:focus-visible,
+:global(html[data-design="classic"]) .busFilter:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .sector:hover {
+    border-color: var(--cp-data);
+  }
+  :global(html[data-design="classic"]) .pin:hover {
+    border-color: var(--cp-data);
+  }
+  :global(html[data-design="classic"]) .skillBtn:hover {
+    border-color: var(--cp-border-control);
+  }
+  :global(html[data-design="classic"]) .more:hover {
+    color: var(--cp-action-hover);
+  }
+}
+
+/* ---------- Responsive (tablet under 64rem, stacked under 56rem, phone under 45rem) ---------- */
+
+@media (max-width: 64rem) {
+  :global(html[data-design="classic"]) .loadout {
+    grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+  }
+  :global(html[data-design="classic"]) .readout {
+    grid-column: 1 / -1;
+    margin: 1rem 0 0;
+  }
+}
+
+@media (max-width: 56rem) {
+  :global(html[data-design="classic"]) .loadout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :global(html[data-design="classic"]) .dieCol {
+    max-width: 24rem;
+    width: 100%;
+    margin: 0 auto;
+  }
+  :global(html[data-design="classic"]) .bus {
+    padding: 1rem 0 0;
+  }
+  :global(html[data-design="classic"]) .bus::before {
+    top: 0.375rem;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: 3px;
+  }
+  :global(html[data-design="classic"]) .pins {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :global(html[data-design="classic"]) .pin::before {
+    display: none;
+  }
+  :global(html[data-design="classic"]) .readout {
+    margin: 1rem 0 0;
+  }
+}
+
+@media (max-width: 45rem) {
+  :global(html[data-design="classic"]) .skillBtn {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  :global(html[data-design="classic"]) .meter {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+
+/* ---------- Reduced motion and forced colors ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .sector,
+  :global(html[data-design="classic"]) .bus::before,
+  :global(html[data-design="classic"]) .pin,
+  :global(html[data-design="classic"]) .pin::before,
+  :global(html[data-design="classic"]) .skillBtn {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .die {
+    background: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+  :global(html[data-design="classic"]) .sector,
+  :global(html[data-design="classic"]) .pin,
+  :global(html[data-design="classic"]) .skillBtn {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+  }
+  :global(html[data-design="classic"]) .sector[aria-pressed="true"],
+  :global(html[data-design="classic"]) .sector[data-lit="true"],
+  :global(html[data-design="classic"]) .pin[aria-pressed="true"],
+  :global(html[data-design="classic"]) .pin[data-lit="true"],
+  :global(html[data-design="classic"]) .skillBtn[aria-pressed="true"] {
+    border-color: Highlight;
+  }
+  :global(html[data-design="classic"]) .bus::before,
+  :global(html[data-design="classic"]) .pin::before,
+  :global(html[data-design="classic"]) .meter {
+    display: none;
+  }
+  :global(html[data-design="classic"]) .readout {
+    background: Canvas;
+    border-color: CanvasText;
+    clip-path: none;
+  }
+}

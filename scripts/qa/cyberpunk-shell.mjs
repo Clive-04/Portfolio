@@ -2326,6 +2326,217 @@ groups.set('scenes', async () => {
   await b.media([])
 })
 
+// ---------- Loadout implant chip with project bus (shard reader v2 spec V7; Task 8) ----------
+groups.set('loadout', async () => {
+  await open()
+  await scrollToId('skills')
+
+  const initial = await b.evaluate(`(() => {
+    const root = document.querySelector('#skills [data-loadout]')
+    if (!root) return null
+    const sectors = [...root.querySelectorAll('[data-loadout-die] [data-sector]')].map((b) => ({
+      code: b.dataset.sector,
+      text: b.textContent.replace(/\\s+/g, ' ').trim(),
+      pressed: b.getAttribute('aria-pressed'),
+    }))
+    const pins = [...root.querySelectorAll('[data-loadout-pins] [data-pin]')].map((b) => ({
+      slug: b.dataset.pin,
+      lit: b.dataset.lit === 'true',
+    }))
+    return { sectors, pins }
+  })()`)
+  const expectedSectors = [
+    'Optical interface',
+    'Neural architecture',
+    'Memory core',
+    'Diagnostics suite',
+    'Visual cortex',
+    'Utility implants',
+  ]
+  check(
+    'loadout: six SR10 sectors in order with plain labels and skill counts',
+    !!initial &&
+      initial.sectors.length === 6 &&
+      expectedSectors.every((name, i) => initial.sectors[i].text.includes(name) && /\d+\s+skills?/.test(initial.sectors[i].text)),
+    JSON.stringify(initial?.sectors),
+  )
+
+  // Selecting a sector lights its wired projects and puts one concise summary in the live region.
+  const afterSector = await b.evaluate(`(async () => {
+    const root = document.querySelector('#skills [data-loadout]')
+    if (!root) return null
+    root.querySelector('[data-sector="DB"]').click()
+    await ${SETTLE}
+    return {
+      lit: [...root.querySelectorAll('[data-pin][data-lit="true"]')].map((b) => b.dataset.pin),
+      announce: root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? '',
+    }
+  })()`)
+  check(
+    'loadout: selecting a sector lights wired projects and announces a concise summary',
+    !!afterSector &&
+      JSON.stringify(afterSector.lit) === JSON.stringify(['careertrack', 'pasa-buy']) &&
+      afterSector.announce.includes('Memory core') &&
+      afterSector.announce.length < 140,
+    JSON.stringify(afterSector),
+  )
+
+  // Selecting a skill narrows the lit pins and updates the live region.
+  const afterSkill = await b.evaluate(`(async () => {
+    const root = document.querySelector('#skills [data-loadout]')
+    if (!root) return null
+    root.querySelector('[data-sector="FE"]').click()
+    await ${SETTLE}
+    root.querySelector('[data-skill="React"]')?.click()
+    await ${SETTLE}
+    return {
+      lit: [...root.querySelectorAll('[data-pin][data-lit="true"]')].map((b) => b.dataset.pin),
+      announce: root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? '',
+    }
+  })()`)
+  check(
+    'loadout: selecting a skill lights its projects and announces a concise summary',
+    !!afterSkill &&
+      JSON.stringify(afterSkill.lit) === JSON.stringify(['careertrack']) &&
+      afterSkill.announce.includes('React') &&
+      afterSkill.announce.includes('CareerTrack'),
+    JSON.stringify(afterSkill),
+  )
+
+  // Selecting a project lights wired sectors both ways and updates the live region.
+  const afterProject = await b.evaluate(`(async () => {
+    const root = document.querySelector('#skills [data-loadout]')
+    if (!root) return null
+    root.querySelector('[data-pin="pedalya"]')?.click()
+    await ${SETTLE}
+    return {
+      litSectors: [...root.querySelectorAll('[data-sector][data-lit="true"]')].map((b) => b.dataset.sector),
+      announce: root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? '',
+    }
+  })()`)
+  check(
+    'loadout: selecting a project lights wired sectors and announces a concise summary',
+    !!afterProject &&
+      JSON.stringify(afterProject.litSectors) === JSON.stringify(['FE', 'QA', 'UX', 'AI']) &&
+      afterProject.announce.includes('Pedalya') &&
+      afterProject.announce.includes('4 sectors'),
+    JSON.stringify(afterProject),
+  )
+
+  // Keyboard navigation: arrow keys move between sectors on the die.
+  await b.evaluate(`document.querySelector('#skills [data-sector="FE"]')?.focus()`)
+  await b.key('ArrowRight', 39)
+  const kbd = await b.evaluate(`document.activeElement?.dataset?.sector ?? null`)
+  check('loadout: arrow keys move focus across sectors on the die', kbd === 'BE', String(kbd))
+
+  // Forced colors: bus decorative lines and meters are hidden; controls use plain borders.
+  await b.media([{ name: 'forced-colors', value: 'active' }])
+  await open()
+  await scrollToId('skills')
+  const forced = await b.evaluate(`(() => {
+    const root = document.querySelector('#skills [data-loadout]')
+    if (!root) return null
+    const bus = root.querySelector('[data-loadout-bus]')
+    const meter = root.querySelector('[data-loadout-skills] button span:nth-of-type(2)')
+    return {
+      busLine: getComputedStyle(bus, '::before').display,
+      meter: meter ? getComputedStyle(meter).display : null,
+    }
+  })()`)
+  check('loadout: forced colors hides decorative bus line and meters', !!forced && forced.busLine === 'none' && forced.meter === 'none', JSON.stringify(forced))
+  await b.media([])
+
+  // Review Focus 4: 10 projects and 40 skills via dev-server fixture (never shipped content).
+  const projSrc = await (await fetch(`${ORIGIN}/src/content/projects.ts`)).text()
+  const skillSrc = await (await fetch(`${ORIGIN}/src/content/skills.ts`)).text()
+  const proj10 =
+    projSrc +
+    `\n;(() => { for (let n = 5; n <= 10; n++) projects.push({ ...projects[0], slug: 'sample-' + n, title: 'Sample Project ' + String(n).padStart(2, '0') }) })()\n`
+  const skill40 =
+    skillSrc +
+    `\n;(() => {
+      const extras = ['Sample UI', 'Sample Gateway', 'Sample Cache', 'Sample Contract', 'Sample Vector']
+      extras.forEach((name, i) => skillGroups[i].skills.push({ name, projects: ['sample-' + (i + 5), 'sample-10'] }))
+    })()\n`
+  const stopFixture = b.onEvent((m) => {
+    if (m.method !== 'Fetch.requestPaused') return
+    const { requestId, request } = m.params
+    if (/\/src\/content\/projects\.ts/.test(request.url)) {
+      b.send('Fetch.fulfillRequest', {
+        requestId,
+        responseCode: 200,
+        responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }, { name: 'Cache-Control', value: 'no-store' }],
+        body: Buffer.from(proj10).toString('base64'),
+      })
+    } else if (/\/src\/content\/skills\.ts/.test(request.url)) {
+      b.send('Fetch.fulfillRequest', {
+        requestId,
+        responseCode: 200,
+        responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }, { name: 'Cache-Control', value: 'no-store' }],
+        body: Buffer.from(skill40).toString('base64'),
+      })
+    } else {
+      b.send('Fetch.continueRequest', { requestId })
+    }
+  })
+  await b.send('Network.enable')
+  await b.send('Network.setCacheDisabled', { cacheDisabled: true })
+  await b.send('Fetch.enable', {
+    patterns: [
+      { urlPattern: '*/src/content/projects.ts*', requestStage: 'Request' },
+      { urlPattern: '*/src/content/skills.ts*', requestStage: 'Request' },
+    ],
+  })
+
+  await open({ width: 1280, height: 800 })
+  await scrollToId('skills')
+  const wide10 = await b.evaluate(`(async () => {
+    const root = document.querySelector('#skills [data-loadout]')
+    if (!root) return null
+    const beforePins = root.querySelectorAll('[data-pin]').length
+    const moreText = root.querySelector('[data-bus-more]')?.textContent.trim() ?? ''
+    const totalSkills = [...root.querySelectorAll('[data-sector]')].reduce((sum, b) => sum + parseInt(b.textContent.match(/(\\d+)\\s+skills?/)?.[1] ?? '0', 10), 0)
+    root.querySelector('[data-bus-more]')?.click()
+    await ${SETTLE}
+    const afterPins = root.querySelectorAll('[data-pin]').length
+    const collapseText = root.querySelector('[data-bus-more]')?.textContent.trim() ?? ''
+    const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth
+    return { beforePins, moreText, afterPins, collapseText, totalSkills, overflow }
+  })()`)
+  check(
+    'loadout (10 projects, 40 skills, 1280): bus shows 8 then "+2 more projects", expands to 10, counts sum to 40, no overflow',
+    !!wide10 &&
+      wide10.beforePins === 8 &&
+      wide10.moreText === '+2 more projects' &&
+      wide10.afterPins === 10 &&
+      wide10.collapseText === 'Show fewer' &&
+      wide10.totalSkills === 40 &&
+      wide10.overflow <= 0,
+    JSON.stringify(wide10),
+  )
+
+  await open({ width: 375, height: 800, mobile: true })
+  await scrollToId('skills')
+  const phone10 = await b.evaluate(`(() => {
+    const root = document.querySelector('#skills [data-loadout]')
+    if (!root) return null
+    const beforePins = root.querySelectorAll('[data-pin]').length
+    const moreText = root.querySelector('[data-bus-more]')?.textContent.trim() ?? ''
+    const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth
+    return { beforePins, moreText, overflow }
+  })()`)
+  check(
+    'loadout (10 projects, 40 skills, 375): bus shows 6 then "+4 more projects", no overflow',
+    !!phone10 && phone10.beforePins === 6 && phone10.moreText === '+4 more projects' && phone10.overflow <= 0,
+    JSON.stringify(phone10),
+  )
+
+  stopFixture()
+  await b.send('Fetch.disable')
+  await b.send('Network.setCacheDisabled', { cacheDisabled: false })
+  await b.send('Network.disable')
+})
+
 // ---------- Run ----------
 const order = ['smoke', ...[...groups.keys()].filter((k) => k !== 'smoke' && (!only || only.includes(k)))]
 const unknown = (only ?? []).filter((k) => !groups.has(k))

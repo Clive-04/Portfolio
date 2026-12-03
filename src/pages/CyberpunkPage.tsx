@@ -5,16 +5,17 @@ import { CommsConsole } from '../components/CommsConsole/CommsConsole'
 import { HoloViewer } from '../components/HoloArchive/HoloViewer'
 import { ShardRack } from '../components/HoloArchive/ShardRack'
 import { IdentitySection } from '../components/IdentitySection/IdentitySection'
+import { Loadout } from '../components/Loadout/Loadout'
 import { NodeLine } from '../components/NodeLine/NodeLine'
 import { ReaderHero } from '../components/ReaderHero/ReaderHero'
 import { Section } from '../components/Section/Section'
 import { SectionScene } from '../components/SectionScene/SectionScene'
 import { SiteFooter } from '../components/SiteFooter/SiteFooter'
-import { SkillsMatrix } from '../components/SkillsMatrix/SkillsMatrix'
 import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
 import { credlyProfile } from '../content/certifications'
 import { courseBadges, examCertifications } from '../content/derived'
 import { profile } from '../content/profile'
+import { projects } from '../content/projects'
 import { skillGroups } from '../content/skills'
 import { useInterfaceSounds } from '../lib/useInterfaceSounds'
 import { useReveal } from '../lib/useReveal'
@@ -81,7 +82,7 @@ export function CyberpunkPage() {
             title="Skills"
             intro="Pick a category to see each skill and the projects that show it."
           >
-            <SkillsMatrix groups={skillGroups} />
+            <Loadout groups={skillGroups} projects={projects} />
           </Section>
         </SectionScene>
 
