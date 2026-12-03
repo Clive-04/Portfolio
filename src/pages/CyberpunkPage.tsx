@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
-import { CertificationList } from '../components/CertificationList/CertificationList'
+import { BadgeWallet } from '../components/BadgeWallet/BadgeWallet'
 import { DataTape } from '../components/DataTape/DataTape'
 import { CommsConsole } from '../components/CommsConsole/CommsConsole'
 import { HoloViewer } from '../components/HoloArchive/HoloViewer'
@@ -14,7 +14,7 @@ import { SectionScene } from '../components/SectionScene/SectionScene'
 import { SiteFooter } from '../components/SiteFooter/SiteFooter'
 import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
 import { credlyProfile } from '../content/certifications'
-import { courseBadges, examCertifications } from '../content/derived'
+import { published } from '../content/derived'
 import { profile } from '../content/profile'
 import { projects } from '../content/projects'
 import { skillGroups } from '../content/skills'
@@ -104,33 +104,17 @@ export function CyberpunkPage() {
             title="Certifications"
             intro="Every entry links to a public page where anyone can verify it."
           >
-            {/* Summary strip: the counts at a glance, plus the full Credly profile. */}
+            {/* Counts live on the wallet's filter; the full Credly profile stays one click away. */}
             <div className={styles.certSummary} data-reveal>
-              <dl className={styles.certStats}>
-                <div>
-                  <dt>Certifications</dt>
-                  <dd>{examCertifications.length}</dd>
-                </div>
-                <div>
-                  <dt>Course badges</dt>
-                  <dd>{courseBadges.length}</dd>
-                </div>
-              </dl>
               <ButtonLink href={credlyProfile} variant="secondary" size="sm" external>
                 View all on Credly
               </ButtonLink>
             </div>
 
-            <h3 className={`${styles.subheading} ${styles.spaced}`}>Exam-based certifications</h3>
-            <CertificationList items={examCertifications} />
-
-            <div className={`${styles.certGroupHead} ${styles.spaced}`}>
-              <h3 className={styles.subheading}>Cisco Networking Academy course badges</h3>
-              <p className={styles.note}>
-                Verified badges for completing each course. These are course completions, not Cisco exam certifications.
-              </p>
+            <div className={styles.spaced} data-reveal>
+              <BadgeWallet items={published} />
             </div>
-            <CertificationList items={courseBadges} variant="compact" />
+            <p className={`${styles.note} ${styles.spaced}`}>Course badges are course completions, not exam certifications.</p>
           </Section>
         </SectionScene>
 

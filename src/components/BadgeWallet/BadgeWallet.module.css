@@ -1,0 +1,362 @@
+/*
+ * Holo badge wallet (shard reader v2 spec V9). Cyberpunk only, so every selector is scoped to
+ * html[data-design="classic"]. Nothing moves on its own: the fan and the flip animate transform and
+ * opacity only, in response to the reader. Reduced motion drops the 3D and swaps the faces.
+ */
+
+:global(html[data-design="classic"]) .wallet {
+  display: grid;
+  gap: 1rem;
+  max-width: 1080px;
+}
+
+:global(html[data-design="classic"]) .bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+}
+:global(html[data-design="classic"]) .grow { flex: 1; }
+:global(html[data-design="classic"]) .filters { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+:global(html[data-design="classic"]) .filter {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.8rem;
+  font: 600 0.72rem var(--cp-font-data);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cp-text-primary);
+  border: 1px solid var(--cp-border-control);
+  background: rgb(5 6 8 / 0.85);
+}
+:global(html[data-design="classic"]) .filter[aria-pressed="true"] { border-color: var(--cp-data); color: var(--cp-data); }
+:global(html[data-design="classic"]) .filter:focus-visible,
+:global(html[data-design="classic"]) .btn:focus-visible,
+:global(html[data-design="classic"]) .tick:focus-visible,
+:global(html[data-design="classic"]) .flipbtn:focus-visible {
+  outline: 3px solid var(--cp-data);
+  outline-offset: 2px;
+}
+
+:global(html[data-design="classic"]) .count {
+  margin: 0;
+  font: 700 1rem var(--cp-font-data);
+  letter-spacing: 0.1em;
+}
+:global(html[data-design="classic"]) .count small { color: var(--cp-text-muted); font-weight: 500; font-size: 0.85em; letter-spacing: 0.04em; }
+
+/* The fan. Side chips sit behind and turn away; only the current chip is reachable. */
+:global(html[data-design="classic"]) .fan {
+  position: relative;
+  height: 450px;
+  perspective: 1400px;
+  overflow-x: clip;
+  outline: none;
+}
+:global(html[data-design="classic"]) .fan:focus-visible { outline: 3px solid var(--cp-data); outline-offset: 6px; }
+
+/* Corner ticks */
+:global(html[data-design="classic"]) .fan::before,
+:global(html[data-design="classic"]) .fan::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border: 2px solid var(--cp-data);
+}
+:global(html[data-design="classic"]) .fan::before { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+:global(html[data-design="classic"]) .fan::after { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+
+:global(html[data-design="classic"]) .card {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: 300px;
+  height: 420px;
+  margin-left: -150px;
+  transform-style: preserve-3d;
+  transform: translateX(calc(var(--d) * 62%)) translateZ(calc(var(--a) * -120px)) rotateY(calc(var(--d) * -16deg));
+  opacity: calc(1 - var(--a) * 0.3);
+  transition: transform 320ms var(--cp-ease-glide), opacity 240ms var(--cp-ease-glide);
+  will-change: transform;
+}
+:global(html[data-design="classic"]) .card[data-a="3"] { opacity: 0; pointer-events: none; }
+:global(html[data-design="classic"]) .card[aria-hidden="true"] { cursor: pointer; }
+
+:global(html[data-design="classic"]) .inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 350ms var(--cp-ease-glide);
+}
+:global(html[data-design="classic"]) .card[data-flipped] .inner { transform: rotateY(180deg); }
+
+:global(html[data-design="classic"]) .face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 1px solid var(--cp-data-dim);
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+  padding: 1.1rem;
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  overflow: hidden;
+}
+:global(html[data-design="classic"]) .front { background-color: #0a0f12; background-image: linear-gradient(160deg, #0c1418 0%, #0a0f12 55%, #121018 100%); }
+
+/* Holo foil: a static gradient; its highlight follows a mouse pointer only. */
+:global(html[data-design="classic"]) .front::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  background: linear-gradient(115deg, transparent 30%, rgb(0 240 255 / 0.18) calc(var(--hx, 50%) - 8%), rgb(245 233 0 / 0.14) var(--hx, 50%), rgb(255 48 79 / 0.14) calc(var(--hx, 50%) + 8%), transparent 70%);
+}
+:global(html[data-design="classic"]) .front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(232 241 242 / 0.03) 0 1px, transparent 1px 3px);
+}
+:global(html[data-design="classic"]) .back {
+  background: #0a0e11;
+  transform: rotateY(180deg);
+  /* Hidden until its chip is flipped (after the turn passes the edge), so it is never a stray control. */
+  visibility: hidden;
+  transition: visibility 0s linear 175ms;
+}
+:global(html[data-design="classic"]) .card[data-flipped] .back { visibility: visible; transition-delay: 0s; }
+
+:global(html[data-design="classic"]) .chiptop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 600 0.62rem var(--cp-font-data);
+  letter-spacing: 0.16em;
+  color: var(--cp-text-muted);
+  text-transform: uppercase;
+}
+:global(html[data-design="classic"]) .pads {
+  width: 40px;
+  height: 30px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #d8cc00, #8a8200);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 3px;
+}
+:global(html[data-design="classic"]) .pads i { background: rgb(0 0 0 / 0.25); border-radius: 1px; }
+
+:global(html[data-design="classic"]) .mark {
+  width: 72px;
+  height: 72px;
+  margin: 6px 0 2px;
+  display: grid;
+  place-items: center;
+  font: 700 1rem var(--cp-font-display);
+  letter-spacing: 0.06em;
+  color: var(--cp-text-inverse);
+  background: var(--cp-data);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+:global(html[data-design="classic"]) .badge .mark { background: var(--cp-text-muted); }
+
+:global(html[data-design="classic"]) .title {
+  margin: 0;
+  font: 700 1.15rem/1.2 var(--cp-font-display);
+  letter-spacing: 0.02em;
+}
+:global(html[data-design="classic"]) .title.small { font-size: 1rem; }
+:global(html[data-design="classic"]) .meta { font: 500 0.78rem var(--cp-font-data); color: var(--cp-text-muted); }
+:global(html[data-design="classic"]) .mono { font-family: var(--cp-font-data); }
+:global(html[data-design="classic"]) .kind {
+  justify-self: start;
+  font: 600 0.66rem var(--cp-font-data);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1px solid var(--cp-data);
+  color: var(--cp-data);
+  padding: 2px 6px;
+}
+:global(html[data-design="classic"]) .badge .kind { border-color: var(--cp-border-control); color: var(--cp-text-muted); }
+
+:global(html[data-design="classic"]) .flipbtn {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  position: absolute;
+  left: 1.1rem;
+  right: 1.1rem;
+  bottom: 1rem;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font: 700 0.74rem var(--cp-font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cp-text-primary);
+  border: 1px solid var(--cp-border-control);
+  background: rgb(5 6 8 / 0.7);
+}
+:global(html[data-design="classic"]) .back .flipbtn { position: static; margin-top: auto; }
+
+:global(html[data-design="classic"]) .back { grid-template-rows: auto auto auto auto 1fr auto; }
+:global(html[data-design="classic"]) .dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.75rem;
+  font-size: 0.84rem;
+}
+:global(html[data-design="classic"]) .dl dt {
+  font: 600 0.62rem var(--cp-font-data);
+  letter-spacing: 0.14em;
+  color: var(--cp-text-muted);
+  text-transform: uppercase;
+  padding-top: 3px;
+}
+:global(html[data-design="classic"]) .dl dd { margin: 0; }
+:global(html[data-design="classic"]) .skill {
+  display: inline-block;
+  font: 500 0.7rem var(--cp-font-data);
+  border: 1px solid var(--cp-data-dim);
+  padding: 2px 7px;
+  margin: 0 4px 4px 0;
+}
+
+:global(html[data-design="classic"]) .verify,
+:global(html[data-design="classic"]) .nolink {
+  justify-self: start;
+  align-self: end;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 1rem;
+  font: 700 0.8rem var(--cp-font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  clip-path: var(--cp-clip-corner);
+}
+:global(html[data-design="classic"]) .verify { background: var(--cp-action); color: var(--cp-on-action); border: 1px solid var(--cp-action); }
+:global(html[data-design="classic"]) .verify:focus-visible { outline: 3px solid var(--cp-data); outline-offset: 2px; }
+:global(html[data-design="classic"]) .nolink { color: var(--cp-text-muted); font-size: 0.74rem; padding: 0; }
+
+:global(html[data-design="classic"]) .nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: center;
+}
+:global(html[data-design="classic"]) .btn {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 1rem;
+  font: 700 0.8rem var(--cp-font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cp-text-primary);
+  border: 1px solid var(--cp-border-control);
+  background: var(--cp-void);
+  clip-path: var(--cp-clip-corner);
+}
+:global(html[data-design="classic"]) .primary { background: var(--cp-action); color: var(--cp-on-action); border-color: var(--cp-action); }
+
+:global(html[data-design="classic"]) .strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-content: center;
+  max-width: 760px;
+  margin: 0 auto;
+}
+:global(html[data-design="classic"]) .tick {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+}
+:global(html[data-design="classic"]) .tick i {
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border: 2px solid var(--cp-border-control);
+}
+:global(html[data-design="classic"]) .tickBadge i { border-color: #4a565f; }
+:global(html[data-design="classic"]) .tick[aria-current="true"] i { background: var(--cp-action); border-color: var(--cp-action); }
+
+:global(html[data-design="classic"]) .help {
+  margin: 0;
+  font: 500 0.76rem var(--cp-font-data);
+  color: var(--cp-text-muted);
+  text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .filter:hover,
+  :global(html[data-design="classic"]) .btn:hover,
+  :global(html[data-design="classic"]) .flipbtn:hover { border-color: var(--cp-action); }
+  :global(html[data-design="classic"]) .verify:hover { background: var(--cp-action-hover); }
+  :global(html[data-design="classic"]) .tick:hover i { border-color: var(--cp-action); }
+}
+
+@media (max-width: 40rem) {
+  :global(html[data-design="classic"]) .fan { height: 470px; }
+  :global(html[data-design="classic"]) .card { width: 262px; margin-left: -131px; height: 440px; }
+  :global(html[data-design="classic"]) .card {
+    transform: translateX(calc(var(--d) * 78%)) translateZ(calc(var(--a) * -160px)) rotateY(calc(var(--d) * -20deg));
+  }
+  :global(html[data-design="classic"]) .card[data-a="2"] { opacity: 0; pointer-events: none; }
+  :global(html[data-design="classic"]) .tick { width: 44px; height: 44px; }
+}
+
+/* Reduced motion: no 3D, and the faces and chips swap instantly. */
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .fan { perspective: none; }
+  :global(html[data-design="classic"]) .card,
+  :global(html[data-design="classic"]) .inner { transition: none; will-change: auto; transform-style: flat; }
+  :global(html[data-design="classic"]) .card {
+    transform: translateX(calc(var(--d) * 62%)) scale(calc(1 - var(--a) * 0.1));
+  }
+  :global(html[data-design="classic"]) .card[data-flipped] .inner,
+  :global(html[data-design="classic"]) .inner { transform: none; }
+  :global(html[data-design="classic"]) .face { backface-visibility: visible; -webkit-backface-visibility: visible; }
+  :global(html[data-design="classic"]) .back { transform: none; display: none; }
+  :global(html[data-design="classic"]) .card[data-flipped] .back { display: grid; }
+  :global(html[data-design="classic"]) .card[data-flipped] .front { display: none; }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 40rem) {
+  :global(html[data-design="classic"]) .card { transform: translateX(calc(var(--d) * 78%)) scale(calc(1 - var(--a) * 0.1)); }
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .front::before,
+  :global(html[data-design="classic"]) .front::after { display: none; }
+  :global(html[data-design="classic"]) .face { border: 1px solid CanvasText; }
+  :global(html[data-design="classic"]) .fan::before,
+  :global(html[data-design="classic"]) .fan::after { border-color: CanvasText; }
+  :global(html[data-design="classic"]) .verify { border: 1px solid CanvasText; background: ButtonFace; color: LinkText; }
+  :global(html[data-design="classic"]) .tick[aria-current="true"] i { background: Highlight; border-color: Highlight; }
+}
