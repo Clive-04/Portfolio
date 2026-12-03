@@ -20,7 +20,6 @@ export function ProjectBus({ skill, projects, limit, showAll, onToggleShowAll }:
   const moreRef = useRef<HTMLButtonElement | null>(null)
   const shown = showAll ? projects : projects.slice(0, limit)
   const remaining = projects.length - shown.length
-  const canCollapse = showAll && projects.length > limit
 
   return (
     <div className={styles.proofArea} data-loadout-bus>
@@ -29,7 +28,7 @@ export function ProjectBus({ skill, projects, limit, showAll, onToggleShowAll }:
       </p>
 
       {shown.length > 0 ? (
-        <ul className={styles.proofList} data-loadout-pins>
+        <ul className={styles.proofList} data-loadout-pins aria-label={`Projects that use ${skill.name}`}>
           {shown.map((project, index) => {
             const assisted = skill.assisted?.includes(project.slug) ?? false
             return (
@@ -59,33 +58,19 @@ export function ProjectBus({ skill, projects, limit, showAll, onToggleShowAll }:
         <p className={styles.empty}>Not linked to a listed project yet.</p>
       )}
 
-      {remaining > 0 ? (
+      {projects.length > limit ? (
         <button
           ref={moreRef}
           type="button"
           className={styles.more}
-          aria-expanded="false"
+          aria-expanded={showAll}
           data-bus-more
           onClick={() => {
             onToggleShowAll()
             requestAnimationFrame(() => moreRef.current?.focus())
           }}
         >
-          +{remaining} more {remaining === 1 ? 'project' : 'projects'}
-        </button>
-      ) : canCollapse ? (
-        <button
-          ref={moreRef}
-          type="button"
-          className={styles.more}
-          aria-expanded="true"
-          data-bus-more
-          onClick={() => {
-            onToggleShowAll()
-            requestAnimationFrame(() => moreRef.current?.focus())
-          }}
-        >
-          Show fewer
+          {showAll ? 'Show fewer' : `+${remaining} more ${remaining === 1 ? 'project' : 'projects'}`}
         </button>
       ) : null}
     </div>

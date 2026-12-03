@@ -2402,6 +2402,58 @@ groups.set('loadout', async () => {
   const kbd = await b.evaluate(`document.activeElement?.dataset?.sector ?? null`)
   check('loadout: arrow keys move focus across categories on the core', kbd === 'BE', String(kbd))
 
+  // Polish round: chip counts, top-count default, core center, keyboard focus handoff.
+  const polish = await b.evaluate(`(async () => {
+    const root = document.querySelector('#skills [data-loadout]')
+    if (!root) return null
+    const out = []
+    for (const code of ['FE', 'BE', 'DB', 'QA', 'UX', 'AI']) {
+      root.querySelector('[data-sector="' + code + '"]').click()
+      await ${SETTLE}
+      const chips = [...root.querySelectorAll('[data-skill]')]
+      const counts = chips.map((c) => Number((c.getAttribute('aria-label').match(/, (\\d+) project/) || [])[1]))
+      const labelsOk = chips.every((c, i) => c.getAttribute('aria-label') === c.dataset.skill + ', ' + counts[i] + (counts[i] === 1 ? ' project' : ' projects') && c.textContent.replace(/\\s+/g, ' ').trim() === c.dataset.skill + ' · ' + counts[i] && c.querySelector('[aria-hidden="true"]'))
+      const sorted = counts.every((n, i) => i === 0 || counts[i - 1] >= n)
+      const topDefault = chips[0].getAttribute('aria-pressed') === 'true' && chips.filter((c) => c.getAttribute('aria-pressed') === 'true').length === 1
+      const centerTexts = [...root.querySelectorAll('[data-loadout-die] svg text')].map((t) => t.textContent)
+      out.push({ code, labelsOk, sorted, topDefault, centerTexts })
+    }
+    return out
+  })()`)
+  check(
+    'loadout: every chip shows "name · count" (aria-hidden count, clear name), sorted by count, top-count skill selected by default',
+    !!polish && polish.length === 6 && polish.every((p) => p.labelsOk && p.sorted && p.topDefault),
+    JSON.stringify(polish),
+  )
+  check(
+    'loadout: core center shows the linked-project total on two short lines, no "…"',
+    !!polish && polish.every((p) => p.centerTexts.length === 2 && /^\d+$/.test(p.centerTexts[0]) && /^PROJECTS?$/.test(p.centerTexts[1]) && !p.centerTexts.join('').includes('…')),
+    JSON.stringify(polish?.map((p) => p.centerTexts)),
+  )
+  await b.evaluate(`document.querySelector('#skills [data-sector="BE"]')?.focus()`)
+  await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' })
+  await b.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 })
+  await new Promise((r) => setTimeout(r, 300))
+  const focusAfter = await b.evaluate(`(() => { const a = document.activeElement; return { skill: a?.dataset?.skill ?? null, first: document.querySelector('#skills [data-skill]')?.dataset.skill ?? null } })()`)
+  check('loadout: selecting a category with the keyboard moves focus to the first chip', !!focusAfter.skill && focusAfter.skill === focusAfter.first, JSON.stringify(focusAfter))
+
+  // Phone: 44px tap targets at 390px, no themed slot tag.
+  await open({ width: 390, height: 800, mobile: true })
+  await scrollToId('skills')
+  const phoneTargets = await b.evaluate(`(() => {
+    const root = document.querySelector('#skills [data-loadout]')
+    const h = (sel) => [...root.querySelectorAll(sel)].map((e) => Math.round(e.getBoundingClientRect().height * 10) / 10)
+    const tag = root.querySelector('[data-loadout-readout] > div > div:first-of-type span:last-child')
+    return { orbs: h('[data-sector]'), chips: h('[data-skill]'), tagDisplay: tag ? getComputedStyle(tag).display : 'none' }
+  })()`)
+  check(
+    'loadout (390): category buttons and chips are at least 44px tall',
+    !!phoneTargets && phoneTargets.orbs.length === 6 && phoneTargets.orbs.every((n) => n >= 44) && phoneTargets.chips.length > 0 && phoneTargets.chips.every((n) => n >= 44),
+    JSON.stringify(phoneTargets),
+  )
+  await open()
+  await scrollToId('skills')
+
   // Forced colors: decorative SVG core is hidden.
   await b.media([{ name: 'forced-colors', value: 'active' }])
   await open()
@@ -2465,12 +2517,15 @@ groups.set('loadout', async () => {
       if (!root) return null
       const beforePins = root.querySelectorAll('[data-pin]').length
       const moreText = root.querySelector('[data-bus-more]')?.textContent.trim() ?? ''
+      const expandedOff = root.querySelector('[data-bus-more]')?.getAttribute('aria-expanded')
       root.querySelector('[data-bus-more]')?.click()
       await ${SETTLE}
       const afterPins = root.querySelectorAll('[data-pin]').length
+      const expandedOn = root.querySelector('[data-bus-more]')?.getAttribute('aria-expanded')
+      const announced = root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? ''
       const collapseText = root.querySelector('[data-bus-more]')?.textContent.trim() ?? ''
       const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth
-      return { beforePins, moreText, afterPins, collapseText, overflow }
+      return { beforePins, moreText, afterPins, collapseText, overflow, expandedOff, expandedOn, announced }
     })()`)
     check(
       'loadout (10 projects, 40 skills, 1280): proof list caps at 4 then "+6 more projects", expands to 10, no overflow',
@@ -2479,6 +2534,9 @@ groups.set('loadout', async () => {
         wide10.moreText === '+6 more projects' &&
         wide10.afterPins === 10 &&
         wide10.collapseText === 'Show fewer' &&
+        wide10.expandedOff === 'false' &&
+        wide10.expandedOn === 'true' &&
+        /^Showing all 10 projects/.test(wide10.announced) &&
         wide10.overflow <= 0,
       JSON.stringify(wide10),
     )

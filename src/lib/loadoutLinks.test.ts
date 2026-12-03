@@ -105,4 +105,29 @@ describe('loadoutLinks', () => {
     assert.deepEqual(mobile.projectSlugs, ['sample-5', 'sample-10'])
     assert.equal(sectorsForProject(sectors, 'sample-10').length, 1)
   })
+
+  it('sorts each sector by linked-project count (descending, source order on ties)', () => {
+    for (const sector of loadoutLinks(skillGroups, projects)) {
+      const counts = sector.skills.map((k) => projectsForSkill(k, projects).length)
+      assert.deepEqual(counts, [...counts].sort((a, b) => b - a), sector.sector)
+    }
+    const groups: SkillGroup[] = [
+      {
+        title: 'Frontend',
+        blurb: 'UI.',
+        skills: [
+          { name: 'A', projects: ['pedalya'] },
+          { name: 'B', projects: ['pedalya', 'careertrack', 'ghost-project'] },
+          { name: 'C', projects: ['pedalya'] },
+          { name: 'D', projects: [] },
+        ],
+      },
+    ]
+    const [only] = loadoutLinks(groups, projects)
+    // B has 2 real projects (the unknown slug is ignored); A and C tie and keep source order.
+    assert.deepEqual(
+      only.skills.map((k) => k.name),
+      ['B', 'A', 'C', 'D'],
+    )
+  })
 })

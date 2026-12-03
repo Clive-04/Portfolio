@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react'
+import { useId, useRef, type KeyboardEvent } from 'react'
 import type { LoadoutSector } from '../../lib/loadoutLinks'
 import styles from './Loadout.module.css'
 
@@ -8,7 +8,8 @@ interface ImplantChipProps {
   selectedIndex: number
   /** Monotonic counter incremented on selection changes to trigger one-shot lock pulse. */
   pulseKey: number
-  onSelect: (index: number) => void
+  /** `viaKeyboard` is true when the click came from Enter or Space. */
+  onSelect: (index: number, viaKeyboard: boolean) => void
 }
 
 const CX = 210
@@ -23,6 +24,7 @@ const RADIUS = 152
 export function ImplantChip({ sectors, selectedIndex, pulseKey, onSelect }: ImplantChipProps) {
   const btnRefs = useRef<(HTMLButtonElement | null)[]>([])
   const count = Math.max(1, sectors.length)
+  const hintId = useId()
 
   const points = sectors.map((_, i) => {
     const angleDeg = -90 + (i * 360) / count
@@ -75,15 +77,18 @@ export function ImplantChip({ sectors, selectedIndex, pulseKey, onSelect }: Impl
           {pulseKey > 0 ? <circle key={pulseKey} cx={CX} cy={CY} r="58" className={styles.lockPulse} /> : null}
 
           <circle cx={CX} cy={CY} r="58" className={styles.ringInner} />
-          <text x={CX} y={CY - 3} className={styles.centerTop}>
-            {active ? (active.plain.length > 13 ? `${active.plain.slice(0, 12)}…` : active.plain) : ''}
+          <text x={CX} y={CY + 6} className={styles.centerTop}>
+            {active ? active.projectSlugs.length : ''}
           </text>
-          <text x={CX} y={CY + 14} className={styles.centerSub}>
-            {active ? `${active.skills.length} ${active.skills.length === 1 ? 'SKILL' : 'SKILLS'}` : ''}
+          <text x={CX} y={CY + 26} className={styles.centerSub}>
+            {active ? (active.projectSlugs.length === 1 ? 'PROJECT' : 'PROJECTS') : ''}
           </text>
         </svg>
 
-        <div className={styles.orbLayer} role="group" aria-label="Skill categories">
+        <p id={hintId} className="visually-hidden">
+          Choosing a category shows its skills and the projects they were used in.
+        </p>
+        <div className={styles.orbLayer} role="group" aria-label="Skill categories" aria-describedby={hintId}>
           {sectors.map((item, index) => {
             const pt = points[index]
             const left = `${((pt.x / 420) * 100).toFixed(1)}%`
@@ -100,7 +105,7 @@ export function ImplantChip({ sectors, selectedIndex, pulseKey, onSelect }: Impl
                 style={{ left, top }}
                 aria-pressed={pressed}
                 data-sector={item.code}
-                onClick={() => onSelect(index)}
+                onClick={(event) => onSelect(index, event.detail === 0)}
                 onKeyDown={(event) => onKeyDown(index, event)}
               >
                 {item.plain}

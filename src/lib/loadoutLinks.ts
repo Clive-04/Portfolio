@@ -47,7 +47,8 @@ function fallbackCode(title: string): string {
 
 /**
  * Maps skill groups and projects into SR10-ordered implant sectors with their
- * wired project slugs. Pure and content-driven: no hardcoded counts.
+ * wired project slugs. Skills inside each sector are ordered by linked-project
+ * count (stable), so the first chip is the best-evidenced one. Pure and content-driven.
  */
 export function loadoutLinks(groups: SkillGroup[], projects: Project[]): LoadoutSector[] {
   const projectOrder = projects.map((p) => p.slug)
@@ -64,7 +65,9 @@ export function loadoutLinks(groups: SkillGroup[], projects: Project[]): Loadout
           plain: group.title,
           code: meta ? meta.code : fallbackCode(group.title),
           blurb: group.blurb,
-          skills: group.skills,
+          skills: [...group.skills].sort(
+            (a, b) => projectsForSkill(b, projects).length - projectsForSkill(a, projects).length,
+          ),
           projectSlugs,
         },
       }

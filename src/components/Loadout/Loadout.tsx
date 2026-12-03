@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Project, SkillGroup } from '../../content/types'
 import { loadoutLinks, projectsForSkill } from '../../lib/loadoutLinks'
 import { ImplantChip } from './ImplantChip'
@@ -48,7 +48,8 @@ export function Loadout({ groups, projects }: LoadoutProps) {
   const [showAllProjects, setShowAllProjects] = useState(false)
   const [pulseKey, setPulseKey] = useState(0)
   const [announcement, setAnnouncement] = useState('')
-  const chipRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const chipsRef = useRef<HTMLUListElement | null>(null)
+  const focusChipsRef = useRef(false)
 
   const safeSectorIndex = Math.min(sectorIndex, Math.max(0, sectors.length - 1))
   const activeSector = sectors[safeSectorIndex] ?? null
@@ -62,9 +63,17 @@ export function Loadout({ groups, projects }: LoadoutProps) {
       .filter((p): p is Project => p !== undefined)
   }, [activeSkill, projects, projectBySlug])
 
-  function selectSector(index: number) {
+  // After a keyboard-selected category, move focus to its first chip (the new Tab stop).
+  useEffect(() => {
+    if (!focusChipsRef.current) return
+    focusChipsRef.current = false
+    chipsRef.current?.querySelector('button')?.focus()
+  }, [pulseKey])
+
+  function selectSector(index: number, viaKeyboard = false) {
     const sec = sectors[index]
     if (!sec) return
+    focusChipsRef.current = viaKeyboard
     setSectorIndex(index)
     setSkillIndex(0)
     setShowAllProjects(false)
@@ -85,23 +94,17 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     setPulseKey((k) => k + 1)
     setAnnouncement(
       names.length
-        ? `${skill.name}: used in ${names.length} ${names.length === 1 ? 'project' : 'projects'} — ${names.join(', ')}.`
+        ? `${skill.name}: used in ${names.length} ${names.length === 1 ? 'project' : 'projects'}: ${names.join(', ')}.`
         : `${skill.name}: not linked to a listed project yet.`,
     )
   }
 
-  function onChipKeyDown(index: number, event: KeyboardEvent<HTMLButtonElement>) {
-    if (!activeSector) return
-    const count = activeSector.skills.length
-    if (count === 0) return
-    let next: number | null = null
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % count
-    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + count) % count
-    else if (event.key === 'Home') next = 0
-    else if (event.key === 'End') next = count - 1
-    if (next === null) return
-    event.preventDefault()
-    chipRefs.current[next]?.focus()
+  function toggleShowAll() {
+    const next = !showAllProjects
+    setShowAllProjects(next)
+    setAnnouncement(
+      next ? `Showing all ${linkedProjects.length} projects.` : `Showing the first ${proofLimit} projects.`,
+    )
   }
 
   return (
@@ -139,23 +142,25 @@ export function Loadout({ groups, projects }: LoadoutProps) {
 
             <div className={styles.chipsWrap}>
               <p className={styles.chipsLabel}>Pick a skill to see where I used it</p>
-              <ul className={styles.chips} role="group" aria-label={`${activeSector.plain} skills`} data-loadout-skills>
+              <ul ref={chipsRef} className={styles.chips} role="group" aria-label={`${activeSector.plain} skills`} data-loadout-skills>
                 {activeSector.skills.map((skill, index) => {
                   const pressed = index === safeSkillIndex
+                  const count = projectsForSkill(skill, projects).length
                   return (
                     <li key={skill.name}>
                       <button
-                        ref={(el) => {
-                          chipRefs.current[index] = el
-                        }}
                         type="button"
                         className={styles.chip}
                         aria-pressed={pressed}
                         data-skill={skill.name}
                         onClick={() => selectSkill(index)}
-                        onKeyDown={(event) => onChipKeyDown(index, event)}
+                        aria-label={`${skill.name}, ${count} ${count === 1 ? 'project' : 'projects'}`}
                       >
                         {skill.name}
+                        <span className={styles.chipCount} aria-hidden="true">
+                          {' · '}
+                          {count}
+                        </span>
                       </button>
                     </li>
                   )
@@ -169,7 +174,7 @@ export function Loadout({ groups, projects }: LoadoutProps) {
                 projects={linkedProjects}
                 limit={proofLimit}
                 showAll={showAllProjects}
-                onToggleShowAll={() => setShowAllProjects((v) => !v)}
+                onToggleShowAll={toggleShowAll}
               />
             ) : null}
           </div>

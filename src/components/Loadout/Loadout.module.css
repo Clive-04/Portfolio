@@ -92,15 +92,13 @@
 }
 
 :global(html[data-design="classic"]) .centerTop {
-  font: 700 12px var(--cp-font-display);
+  font: 700 34px var(--cp-font-display);
   fill: var(--cp-text-primary);
   text-anchor: middle;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 :global(html[data-design="classic"]) .centerSub {
-  font: 600 9.5px var(--cp-font-data);
+  font: 600 13px var(--cp-font-data);
   fill: var(--cp-data);
   text-anchor: middle;
   letter-spacing: 0.14em;
@@ -222,10 +220,10 @@
 }
 
 :global(html[data-design="classic"]) .slotTag {
-  font: 600 0.7rem var(--cp-font-data);
+  font: 600 0.82rem var(--cp-font-data);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--cp-structure);
+  color: var(--cp-text-muted);
   white-space: nowrap;
 }
 
@@ -237,7 +235,7 @@
 
 :global(html[data-design="classic"]) .chipsLabel {
   margin: 0 0 0.6rem;
-  font: 600 0.74rem var(--cp-font-data);
+  font: 600 0.82rem var(--cp-font-data);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cp-text-muted);
@@ -273,6 +271,12 @@
   background: var(--cp-action);
   border-color: var(--cp-action);
   box-shadow: 0 0 16px rgb(245 233 0 / 0.35);
+}
+
+:global(html[data-design="classic"]) .chipCount {
+  margin-left: 0.4ch;
+  font-family: var(--cp-font-data);
+  opacity: 0.85;
 }
 
 /* ---------- Real project proof cards ---------- */
@@ -335,13 +339,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  font: 500 0.76rem var(--cp-font-data);
+  font: 500 0.82rem var(--cp-font-data);
   color: var(--cp-text-muted);
 }
 
 :global(html[data-design="classic"]) .aiTag {
   padding: 0.05rem 0.38rem;
-  font: 700 0.64rem var(--cp-font-data);
+  font: 700 0.82rem var(--cp-font-data);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cp-action);
@@ -363,7 +367,7 @@
   margin-top: 0.65rem;
   min-height: 2.25rem;
   padding: 0.3rem 0.4rem;
-  font: 700 0.78rem var(--cp-font-data);
+  font: 700 0.82rem var(--cp-font-data);
   color: var(--cp-action);
   cursor: pointer;
 }
@@ -406,6 +410,17 @@
   }
 }
 
+/* Phone: 44px touch targets; the themed slot tag is decoration, so it goes. */
+@media (max-width: 45rem) {
+  :global(html[data-design="classic"]) .chip,
+  :global(html[data-design="classic"]) .more {
+    min-height: 2.75rem;
+  }
+  :global(html[data-design="classic"]) .slotTag {
+    display: none;
+  }
+}
+
 @media (max-width: 34rem) {
   :global(html[data-design="classic"]) .coreStage {
     aspect-ratio: auto;
@@ -423,6 +438,10 @@
   :global(html[data-design="classic"]) .orb {
     position: static;
     transform: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
     min-width: 0;
     width: 100%;
     white-space: normal;
