@@ -1,6 +1,6 @@
 /*
  * Cyberpunk's Secure comms (shard reader spec V10): a terminal handshake. Cyberpunk only.
- * Motion is a one-shot reveal of each log line (opacity and transform), so nothing moves unprompted.
+ * Motion is a one-shot reveal (typed log lines, then Open and Copy fade in), so nothing moves unprompted.
  */
 
 :global(html[data-design="classic"]) .term {
@@ -54,14 +54,14 @@
   align-items: center;
   min-height: 44px;
   padding: 0 var(--space-4);
-  border: 1px solid var(--cp-border-control);
+  border: 1px solid transparent; /* the frame is drawn by the control layer (cyberpunk-interactions.css) */
   background: var(--cp-void);
   color: var(--cp-text-primary);
   font: 600 var(--text-sm) var(--cp-font-data);
   white-space: pre;
 }
 :global(html[data-design="classic"]) .cmd > span { color: var(--cp-action); }
-:global(html[data-design="classic"]) .cmd[aria-pressed="true"] { border-color: var(--cp-action); color: var(--cp-action); }
+:global(html[data-design="classic"]) .cmd[aria-current="true"] { color: var(--cp-action); box-shadow: inset 0 -2px var(--cp-action); }
 
 :global(html[data-design="classic"]) .log {
   display: grid;
@@ -73,8 +73,14 @@
 
 :global(html[data-design="classic"]) .ln {
   display: block;
+  justify-self: start;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+/* A typed line is exactly as wide as its text (monospace), so each clip-path step reveals one character. */
+:global(html[data-design="classic"]) .type {
+  width: fit-content;
+  max-width: 100%;
 }
 :global(html[data-design="classic"]) .dim { color: var(--cp-text-muted); }
 :global(html[data-design="classic"]) .ok { color: var(--cp-data); }
@@ -96,14 +102,14 @@
   align-items: center;
   min-height: 44px;
   padding: 0 var(--space-4);
-  border: 1px solid var(--cp-border-control);
+  border: 1px solid transparent; /* the frame is drawn by the control layer */
   background: var(--cp-void);
   color: var(--cp-text-primary);
   font: 700 var(--text-xs) var(--cp-font-display);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-:global(html[data-design="classic"]) .primary { background: var(--cp-action); border-color: var(--cp-action); color: var(--cp-on-action); }
+:global(html[data-design="classic"]) .primary { background: var(--cp-action); color: var(--cp-on-action); --cp-control-frame: transparent; }
 
 :global(html[data-design="classic"]) .cmd:focus-visible,
 :global(html[data-design="classic"]) .btn:focus-visible {
@@ -124,9 +130,10 @@
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
 }
+/* Open and Copy stay hidden (and out of the tab order) until their fade-in starts; visibility flips as the animation begins. */
 @keyframes settle {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translateY(4px); visibility: hidden; }
+  to { opacity: 1; transform: none; visibility: visible; }
 }
 :global(html[data-design="classic"]) .play .type {
   animation: type var(--t) steps(var(--n), end) var(--d) both;
@@ -145,4 +152,9 @@
   :global(html[data-design="classic"]) .btn { border-color: CanvasText; }
   :global(html[data-design="classic"]) .term::before,
   :global(html[data-design="classic"]) .term::after { display: none; }
+}
+
+/* On a phone the address drops a size, so it stays on one line and the typing steps stay one character each. */
+@media (max-width: 30rem) {
+  :global(html[data-design="classic"]) .addr { font-size: var(--text-base); }
 }

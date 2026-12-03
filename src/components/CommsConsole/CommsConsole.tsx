@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { email } from '../../content/derived'
 import { profile } from '../../content/profile'
 import { cpHooks } from '../../lib/cpHooks'
@@ -39,35 +39,48 @@ function channels(): Channel[] {
 /**
  * Cyberpunk's Secure comms (shard reader spec V10): a terminal. Running a channel prints a short
  * handshake, then the real address with Open and Copy. Email is open from the start, so the real
- * address and links are in the DOM before anything runs; the handshake is a one-shot CSS reveal
- * (opacity and transform), so the text is there from the first frame and reduced motion prints at once.
+ * address and links are in the DOM before anything runs. The handshake is a one-shot CSS reveal:
+ * each line types out through a stepped clip-path, then Open and Copy fade in. The text is in the DOM
+ * from the first frame, and reduced motion prints it at once.
  */
 export function CommsConsole() {
   const { design } = usePreferences()
   const list = channels()
   const [shown, setShown] = useState({ id: list[0]?.id, run: 0 })
   const [status, setStatus] = useState('')
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
   const channel = list.find((c) => c.id === shown.id)
   if (!channel) return null
 
+  /** Clear, then set on the next tick, so a repeat message is announced again; it fades out after about 3 s. */
+  const say = (text: string) => {
+    clearTimeout(timer.current)
+    setStatus('')
+    timer.current = setTimeout(() => {
+      setStatus(text)
+      timer.current = setTimeout(() => setStatus(''), 3000)
+    }, 60)
+  }
+
   const run = (c: Channel) => {
     setShown((s) => ({ id: c.id, run: s.run + 1 }))
-    setStatus(`${c.label} channel open.`)
+    say(`${c.label} channel open.`)
   }
 
   const copy = async (c: Channel) => {
     if (!c.copy) return
     try {
       await navigator.clipboard.writeText(c.copy)
-      setStatus(`Copied ${c.copy} to the clipboard.`)
+      say(`Copied ${c.copy} to the clipboard.`)
     } catch {
-      setStatus(`Copy blocked here. Select it instead: ${c.copy}`)
+      say(`Copy blocked here. Select it instead: ${c.copy}`)
     }
   }
 
   const code = `CH-${String(list.indexOf(channel) + 1).padStart(2, '0')}`
 
-  // Typing: each line types out in one-character steps after the line before it (about 1 s in all), then the buttons settle in.
+  // Each line is as wide as its text, so a stepped clip-path reveals one character per step; the next line starts when it ends.
   const texts = [`> ${channel.command}`, `  SYN → ${code} … ACK`, `  channel open: ${channel.label}`, channel.addr]
   let at = 0
   const typed = texts.map((text) => {
@@ -82,11 +95,11 @@ export function CommsConsole() {
     <div className={styles.term} data-term data-reveal>
       <div className={styles.bar} aria-hidden="true">
         <span>comms ~ channels</span>
-        <span>{list.length} open</span>
+        <span>{list.length} channels</span>
       </div>
       <div className={styles.cmds} role="group" aria-label="Channels">
         {list.map((c) => (
-          <button key={c.id} type="button" className={styles.cmd} aria-pressed={c.id === channel.id} data-term-cmd={c.id} onClick={() => run(c)} {...cpHooks(design, 'control')}>
+          <button key={c.id} type="button" className={styles.cmd} aria-current={c.id === channel.id ? 'true' : undefined} data-term-cmd={c.id} onClick={() => run(c)} {...cpHooks(design, 'control')}>
             <span aria-hidden="true">&gt; </span>
             {c.label}
           </button>
@@ -112,13 +125,13 @@ export function CommsConsole() {
             data-term-open
             {...(channel.external && { target: '_blank', rel: 'noopener noreferrer' })}
             {...(channel.download && { download: true })}
-            {...cpHooks(design, 'button')}
+            {...cpHooks(design, 'control')}
           >
             {channel.open}
             {channel.external && <span className="visually-hidden"> (opens in a new tab)</span>}
           </a>
           {channel.copy && (
-            <button type="button" className={styles.btn} data-term-copy onClick={() => copy(channel)} {...cpHooks(design, 'button')}>
+            <button type="button" className={styles.btn} data-term-copy onClick={() => copy(channel)} {...cpHooks(design, 'control')}>
               Copy<span className="visually-hidden"> {channel.label} address</span>
             </button>
           )}
