@@ -1,0 +1,536 @@
+/*
+ * The layered hologram viewer (shard reader spec V6c, V6e, V6h): a full-screen modal with a flat
+ * HUD above and below a CSS 3D stage of floating panels. Static layout and paging only; the
+ * open, close and switch motion is added separately. Cyberpunk only, so no Pixel rules here.
+ * Mockup: content-archive-holo-v7.html (viewer).
+ */
+
+:global(html[data-design="classic"]) .viewer {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cp-text-primary);
+  overflow: hidden;
+}
+
+:global(html[data-design="classic"]) .viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+:global(html[data-design="classic"]) .viewer::backdrop {
+  background: rgb(3 5 7 / 0.52);
+  backdrop-filter: blur(8px) saturate(0.75);
+}
+
+/* ---------- The flat HUD ---------- */
+
+:global(html[data-design="classic"]) .hudTop,
+:global(html[data-design="classic"]) .hudBottom {
+  position: relative;
+  z-index: 10;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.875rem;
+  background: linear-gradient(180deg, rgb(4 7 9 / 0.92), rgb(4 7 9 / 0.78));
+}
+
+:global(html[data-design="classic"]) .hudTop {
+  border-bottom: 1px solid rgb(0 240 255 / 0.28);
+}
+
+:global(html[data-design="classic"]) .hudBottom {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  border-top: 1px solid rgb(0 240 255 / 0.28);
+}
+
+:global(html[data-design="classic"]) .title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: 700 1.15rem var(--cp-font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:global(html[data-design="classic"]) .title small {
+  margin-right: 0.625rem;
+  color: var(--cp-structure);
+  font: 600 0.8125rem var(--cp-font-data);
+  letter-spacing: 0.14em;
+}
+
+:global(html[data-design="classic"]) .title:focus-visible {
+  outline: 1px dashed rgb(0 240 255 / 0.6);
+  outline-offset: 4px;
+}
+
+:global(html[data-design="classic"]) .hb,
+:global(html[data-design="classic"]) .ix,
+:global(html[data-design="classic"]) .pj {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+:global(html[data-design="classic"]) .hb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--cp-border-control);
+  background: #070a0d;
+  color: var(--cp-text-primary);
+  font: 700 0.8rem var(--cp-font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+:global(html[data-design="classic"]) .hb[aria-expanded="true"] {
+  border-color: var(--cp-data);
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .hb:focus-visible,
+:global(html[data-design="classic"]) .ix:focus-visible,
+:global(html[data-design="classic"]) .pj:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .hb:hover {
+    border-color: var(--cp-action);
+  }
+}
+
+:global(html[data-design="classic"]) .readout {
+  color: var(--cp-text-muted);
+  font: 600 0.75rem var(--cp-font-data);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .readout b {
+  color: var(--cp-data);
+  font-weight: 600;
+}
+
+:global(html[data-design="classic"]) .nav,
+:global(html[data-design="classic"]) .index {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:global(html[data-design="classic"]) .index {
+  gap: 0.3125rem;
+}
+
+:global(html[data-design="classic"]) .ix {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--cp-border-control);
+  color: var(--cp-text-muted);
+  font: 600 0.8125rem var(--cp-font-data);
+}
+
+:global(html[data-design="classic"]) .ix[aria-current="step"] {
+  border-color: var(--cp-action);
+  background: var(--cp-action);
+  color: var(--cp-on-action);
+}
+
+/* The Projects list: every project, under the top HUD. */
+:global(html[data-design="classic"]) .drawer {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid rgb(0 240 255 / 0.4);
+  background: rgb(4 7 9 / 0.97);
+}
+
+:global(html[data-design="classic"]) .drawer[hidden] {
+  display: none;
+}
+
+:global(html[data-design="classic"]) .pj {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--cp-border-strong);
+  background: #0a0e11;
+}
+
+:global(html[data-design="classic"]) .pj small {
+  flex: none;
+  color: var(--cp-structure);
+  font: 600 0.7rem var(--cp-font-data);
+  letter-spacing: 0.12em;
+}
+
+:global(html[data-design="classic"]) .pj b {
+  overflow: hidden;
+  font: 700 0.95rem var(--cp-font-display);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:global(html[data-design="classic"]) .pj[aria-current="true"] {
+  border-color: var(--cp-data);
+  background: #0c1a1f;
+}
+
+/* ---------- The 3D stage ---------- */
+
+:global(html[data-design="classic"]) .stage {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  perspective-origin: 50% 42%;
+  touch-action: pan-y;
+  container-type: size;
+}
+
+:global(html[data-design="classic"]) .scene {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  /* It sits in front of the deeper panels in 3D, so it must let their clicks through. */
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .panel {
+  position: absolute;
+  inset: 0;
+  width: min(980px, max(560px, 56cqw));
+  height: min(640px, 70cqh);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgb(0 240 255 / 0.5);
+  background: rgb(5 9 12 / 0.95);
+  box-shadow: 0 0 18px rgb(0 240 255 / 0.16), inset 0 -34px 40px -34px rgb(0 240 255 / 0.35);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+:global(html[data-design="classic"]) .panel[data-page="img"] {
+  width: min(58cqw, calc((72cqh - 46px) * 2.0833));
+  height: fit-content;
+  background: #020405;
+}
+
+:global(html[data-design="classic"]) .panel[data-front] {
+  border-color: rgb(0 240 255 / 0.9);
+  background: rgb(5 9 12 / 0.97);
+  box-shadow: -2px 0 0 rgb(255 48 79 / 0.45), 2px 0 0 rgb(0 240 255 / 0.55), 0 0 36px rgb(0 240 255 / 0.3), 0 40px 90px -30px #000;
+  cursor: auto;
+}
+
+/* A side panel's content is inert, so it takes no clicks: this layer catches them for the panel. */
+:global(html[data-design="classic"]) .panel:not([data-front])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .panel:not([data-front]):hover {
+    border-color: rgb(0 240 255 / 0.95);
+  }
+}
+
+:global(html[data-design="classic"]) .panelInner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:global(html[data-design="classic"]) .panelHead {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.875rem 1.875rem 0;
+}
+
+:global(html[data-design="classic"]) .panel[data-page="img"] .panelHead {
+  padding: 0.625rem 1rem 0.5rem;
+}
+
+:global(html[data-design="classic"]) .panelHead b {
+  color: var(--cp-data);
+  font: 700 1.6rem/1 var(--cp-font-display);
+}
+
+:global(html[data-design="classic"]) .panelHead h3 {
+  margin: 0;
+  color: var(--cp-structure);
+  font: 600 0.875rem var(--cp-font-data);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+:global(html[data-design="classic"]) .shot {
+  padding: 0 0.625rem 0.625rem;
+}
+
+:global(html[data-design="classic"]) .shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+/* V6h: Chakra Petch, 19px body on desktop. */
+:global(html[data-design="classic"]) .body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.625rem 2.375rem 1.875rem;
+  font-family: var(--cp-font-display);
+  font-size: 1.1875rem;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(0 240 255 / 0.5) transparent;
+}
+
+:global(html[data-design="classic"]) .body p {
+  max-width: 62ch;
+  margin: 0 0 0.875rem;
+}
+
+:global(html[data-design="classic"]) .body .lead {
+  font-size: 1.35rem;
+  line-height: 1.5;
+}
+
+:global(html[data-design="classic"]) .body .muted {
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .body ul {
+  max-width: 62ch;
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+:global(html[data-design="classic"]) .body li {
+  margin: 0 0 0.625rem;
+}
+
+:global(html[data-design="classic"]) .body li::marker {
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 1rem;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .status {
+  padding: 0.3125rem 0.5625rem;
+  border: 1px solid var(--cp-border-control);
+  font: 600 0.875rem var(--cp-font-data);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+:global(html[data-design="classic"]) .status[data-status="in-progress"] {
+  border-color: var(--cp-action);
+  color: var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+:global(html[data-design="classic"]) .body .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .chips li {
+  margin: 0;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid rgb(0 240 255 / 0.45);
+  font-size: 1rem;
+}
+
+/* Corner ticks: yellow on the front panel. */
+:global(html[data-design="classic"]) .ticks i {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 0 solid var(--cp-data);
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .ticks i:nth-child(1) { top: -7px; left: -7px; border-width: 2px 0 0 2px; }
+:global(html[data-design="classic"]) .ticks i:nth-child(2) { top: -7px; right: -7px; border-width: 2px 2px 0 0; }
+:global(html[data-design="classic"]) .ticks i:nth-child(3) { right: -7px; bottom: -7px; border-width: 0 2px 2px 0; }
+:global(html[data-design="classic"]) .ticks i:nth-child(4) { bottom: -7px; left: -7px; border-width: 0 0 2px 2px; }
+
+:global(html[data-design="classic"]) .panel[data-front] .ticks i {
+  border-color: var(--cp-action);
+}
+
+/* ---------- Phone: a shallow card stack ---------- */
+
+@media (max-width: 760px) {
+  :global(html[data-design="classic"]) .hudTop,
+  :global(html[data-design="classic"]) .hudBottom {
+    gap: 0.375rem;
+    padding: 0.375rem 0.5rem;
+  }
+
+  :global(html[data-design="classic"]) .title {
+    font-size: 0.95rem;
+  }
+
+  :global(html[data-design="classic"]) .lbl {
+    display: none;
+  }
+
+  :global(html[data-design="classic"]) .hudBottom {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  :global(html[data-design="classic"]) .readout {
+    display: none;
+  }
+
+  :global(html[data-design="classic"]) .nav,
+  :global(html[data-design="classic"]) .index {
+    gap: 0.1875rem;
+  }
+
+  :global(html[data-design="classic"]) .ix {
+    min-width: 33px;
+    font-size: 0.72rem;
+  }
+
+  :global(html[data-design="classic"]) .nav .hb {
+    min-width: 40px;
+    padding: 0 0.5rem;
+  }
+
+  :global(html[data-design="classic"]) .panel {
+    width: calc(100cqw - 24px);
+    height: calc(100cqh - 44px);
+  }
+
+  :global(html[data-design="classic"]) .panel[data-page="img"] {
+    width: calc(100cqw - 24px);
+    height: fit-content;
+  }
+
+  :global(html[data-design="classic"]) .panel:not([data-front]) .panelInner > :not(header) {
+    visibility: hidden;
+  }
+
+  :global(html[data-design="classic"]) .panelHead {
+    padding: 0.75rem 1.125rem 0;
+  }
+
+  :global(html[data-design="classic"]) .body {
+    padding: 0.5rem 1.125rem 1.375rem;
+    font-size: 1.0625rem;
+  }
+
+  :global(html[data-design="classic"]) .body .lead {
+    font-size: 1.15rem;
+  }
+
+  :global(html[data-design="classic"]) .ticks i {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+/* ---------- Reduced motion or forced colors: one flat, readable panel ---------- */
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  :global(html[data-design="classic"]) .panel {
+    display: none;
+  }
+
+  :global(html[data-design="classic"]) .panel[data-front] {
+    display: flex;
+    inset: 1rem;
+    width: auto;
+    height: auto;
+    max-width: 1040px;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+
+  :global(html[data-design="classic"]) .panel[data-page="img"][data-front] {
+    height: fit-content;
+  }
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .viewer::backdrop {
+    background: Canvas;
+    backdrop-filter: none;
+  }
+
+  :global(html[data-design="classic"]) .panel,
+  :global(html[data-design="classic"]) .panel[data-front] {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  :global(html[data-design="classic"]) .ticks {
+    display: none;
+  }
+
+  :global(html[data-design="classic"]) .ix[aria-current="step"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

@@ -1,7 +1,8 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
 import { CommsConsole } from '../components/CommsConsole/CommsConsole'
+import { HoloViewer } from '../components/HoloArchive/HoloViewer'
 import { ShardRack } from '../components/HoloArchive/ShardRack'
 import { IdentitySection } from '../components/IdentitySection/IdentitySection'
 import { NodeLine } from '../components/NodeLine/NodeLine'
@@ -33,6 +34,8 @@ export function CyberpunkPage() {
   useReveal()
   useSpotlight()
   useInterfaceSounds()
+  // The open hologram viewer, and the shard that opened it (focus returns there on close).
+  const [viewer, setViewer] = useState<{ slug: string; from: HTMLElement } | null>(null)
 
   return (
     <>
@@ -55,8 +58,19 @@ export function CyberpunkPage() {
             title="Selected projects"
             intro="What I built, who I built it with, and how it was tested. Open any case study for the full story."
           >
-            {/* The full-screen viewer is Task 6 and 7; until then a picked shard only sends its packet. */}
-            <ShardRack onOpen={() => {}} />
+            <ShardRack onOpen={(slug, from) => setViewer({ slug, from })} />
+            <HoloViewer
+              open={viewer !== null}
+              slug={viewer?.slug ?? ''}
+              onClose={() => {
+                viewer?.from.focus()
+                setViewer(null)
+              }}
+              // Close returns focus to the shown project's own shard.
+              onSwitch={(slug) =>
+                setViewer((old) => (old ? { slug, from: document.querySelector<HTMLElement>(`[data-shard="${slug}"]`) ?? old.from } : old))
+              }
+            />
           </Section>
         </SectionScene>
 
