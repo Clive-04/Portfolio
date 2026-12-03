@@ -4,12 +4,11 @@ import styles from './Loadout.module.css'
 
 interface ProjectBusProps {
   projects: Project[]
-  totalSkills: number
   /** Maximum project pills shown before "+N more projects" when unfiltered. */
   pinLimit: number
-  /** Project slugs currently lit by the active category, skill, or project filter. */
+  /** Project slugs currently wired to the active category, skill, or project. */
   litSlugs: Set<string>
-  /** Currently selected project slug, or null when showing all projects. */
+  /** Currently selected project slug, or null when browsing by category. */
   selectedSlug: string | null
   query: string
   showAll: boolean
@@ -20,13 +19,12 @@ interface ProjectBusProps {
 }
 
 /**
- * Top Project Filter Bar: lets visitors filter the Cyberware Rig and all six
- * skill bays by project in one click, or see which projects light up for any
- * selected skill. Scales past 8 desktop / 6 phone projects with "+N more" and search.
+ * Top Project HUD bar: lets visitors switch between browsing by category ("All projects")
+ * or inspecting the exact skills used in a single project. Caps visible pills at
+ * 8 desktop / 6 phone before "+N more projects" and includes search so 10+ projects never clutter.
  */
 export function ProjectBus({
   projects,
-  totalSkills,
   pinLimit,
   litSlugs,
   selectedSlug,
@@ -63,10 +61,11 @@ export function ProjectBus({
   }
 
   return (
-    <div className={styles.filterBar} data-loadout-bus data-bus-on={litSlugs.size > 0 ? 'true' : undefined}>
-      <div className={styles.filterTop}>
-        <p className={styles.filterLabel}>
-          Filter by project <span className={styles.filterHint}>— click a project to highlight its skills</span>
+    <div className={styles.hud} data-loadout-bus data-bus-on={selectedSlug ? 'true' : undefined}>
+      <div className={styles.hudTop}>
+        <p className={styles.hudLabel}>
+          Filter by project{' '}
+          <span className={styles.hudHint}>— pick a project to see every skill it uses</span>
         </p>
         <div className={styles.searchWrap}>
           <label className="visually-hidden" htmlFor={filterId}>
@@ -93,7 +92,7 @@ export function ProjectBus({
             data-pin-all
             onClick={onClearProject}
           >
-            All skills ({totalSkills})
+            All projects
           </button>
         </li>
         {shown.map((project, index) => {
