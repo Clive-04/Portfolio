@@ -326,6 +326,12 @@
   scrollbar-color: rgb(0 240 255 / 0.5) transparent;
 }
 
+/* The scroller takes focus so the keyboard can scroll a long page. */
+:global(html[data-design="classic"]) .body:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: -4px;
+}
+
 :global(html[data-design="classic"]) .body p {
   max-width: 62ch;
   margin: 0 0 0.875rem;

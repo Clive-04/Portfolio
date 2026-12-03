@@ -1941,9 +1941,9 @@ groups.set('viewer', async () => {
     link?.focus()
     const tried = document.activeElement === link
     const frontLink = f.querySelector('a'); frontLink?.focus()
-    return { sideHidden: side.every((x) => x.getAttribute('aria-hidden') === 'true' && x.querySelector('[inert]')), frontOpen: !f.hasAttribute('aria-hidden') && !f.querySelector('[inert]'), sideFocus: tried, frontFocus: document.activeElement === frontLink }
+    return { sideHidden: side.every((x) => x.getAttribute('aria-hidden') === 'true' && x.querySelector('[inert]')), frontOpen: !f.hasAttribute('aria-hidden') && !f.querySelector('[inert]'), sideFocus: tried, frontFocus: document.activeElement === frontLink, scroller: f.querySelector('[role="region"]')?.tabIndex === 0 && f.querySelector('[role="region"]').getAttribute('aria-label') === 'Overview' }
   })()`)
-  check('viewer: only the front panel is in the tab order and the accessibility tree', reach.sideHidden && reach.frontOpen && !reach.sideFocus && reach.frontFocus, JSON.stringify(reach))
+  check('viewer: only the front panel is in the tab order and the accessibility tree', reach.sideHidden && reach.frontOpen && !reach.sideFocus && reach.frontFocus && reach.scroller, JSON.stringify(reach))
 
   // V6h: 19px Chakra Petch body text at 4.5:1 or more on the front panel.
   await vClick('03 What I built')
@@ -1982,6 +1982,17 @@ groups.set('viewer', async () => {
   await mouseAt(empty.x, empty.y)
   const backdrop = await b.evaluate(`({ open: ${VIEWER}.open, back: document.activeElement === ${RACK}[1] })`)
   check('viewer: Esc and a click on the empty stage close it, with focus back on the shard', !esc.open && escBack && empty.empty && !backdrop.open && backdrop.back, JSON.stringify({ esc: esc.open, escBack, empty, backdrop }))
+
+  // Esc, then Esc again with no click between: the browser may close the dialog without a cancel event.
+  // The viewer must still tear down, return focus, and open again.
+  await open()
+  await openShard(0)
+  await b.evaluate(`(async () => { ${VIEWER}.querySelector('[aria-controls="holo-viewer-projects"]').click(); await ${SETTLE} })()`)
+  await vKey('Escape', 27)
+  const twice = await vKey('Escape', 27)
+  const twiceBack = await b.evaluate(`document.activeElement === ${RACK}[0]`)
+  const reopened = await b.evaluate(`(async () => { ${RACK}[0].click(); await ${until(`${VIEWER}.open`, 1500)}; await ${SETTLE}; return ${VIEWER}.open })()`)
+  check('viewer: a second Esc straight after closing the Projects list closes the viewer, focus returns, and the shard reopens it', !twice.open && twiceBack && reopened, JSON.stringify({ open: twice.open, twiceBack, reopened }))
 
   // Phone: a shallow card stack inside the screen.
   await open({ width: 375, height: 800, mobile: true })

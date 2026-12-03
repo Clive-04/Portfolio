@@ -30,6 +30,13 @@ describe('panelPose', () => {
     assert.deepEqual([...depth].sort((a, b) => b - a), depth)
   })
 
+  it('gives every panel its own pose for any count from 1 to 8', () => {
+    for (let count = 1; count <= 8; count++) {
+      const poses = Array.from({ length: count }, (_, i) => JSON.stringify(panelPose(i, 0, count)))
+      assert.equal(new Set(poses).size, count, `count ${count}: ${poses.join(' ')}`)
+    }
+  })
+
   it('stacks the cards shallowly on a phone, with the previous one off to the left', () => {
     const next = panelPose(1, 0, 8, true)
     const prev = panelPose(7, 0, 8, true)

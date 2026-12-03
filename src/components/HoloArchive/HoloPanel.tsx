@@ -31,7 +31,7 @@ function Body({ project, page }: { project: Project; page: CaseStudyPage }) {
     }
     case 'overview':
       return (
-        <div className={styles.body}>
+        <div className={styles.body} tabIndex={0} role="region" aria-label={page.label}>
           <p className={styles.lead}>{project.summary}</p>
           <p className={styles.meta}>
             <span className={styles.status} data-status={project.status}>
@@ -60,20 +60,20 @@ function Body({ project, page }: { project: Project; page: CaseStudyPage }) {
       )
     case 'problem':
       return (
-        <div className={styles.body}>
+        <div className={styles.body} tabIndex={0} role="region" aria-label={page.label}>
           <p className={styles.lead}>{project.problem}</p>
         </div>
       )
     case 'built':
       return (
-        <div className={styles.body}>
+        <div className={styles.body} tabIndex={0} role="region" aria-label={page.label}>
           <p>{project.role}</p>
           <p className={styles.muted}>{project.collaboration}</p>
         </div>
       )
     case 'stack':
       return (
-        <div className={styles.body}>
+        <div className={styles.body} tabIndex={0} role="region" aria-label={page.label}>
           <ul role="list" className={styles.chips}>
             {project.stack.map((tech) => (
               <li key={tech.name}>{tech.name}</li>
@@ -84,7 +84,7 @@ function Body({ project, page }: { project: Project; page: CaseStudyPage }) {
     default: {
       const items = page.id === 'features' ? project.features : page.id === 'proof' ? project.validation : project.limitations
       return (
-        <div className={styles.body}>
+        <div className={styles.body} tabIndex={0} role="region" aria-label={page.label}>
           <ul>
             {items.map((item) => (
               <li key={item}>{item}</li>

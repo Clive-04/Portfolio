@@ -48,14 +48,6 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches)
 
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (open && !dialog.open) {
-      dialog.showModal()
-      titleRef.current?.focus()
-    } else if (!open && dialog.open) dialog.close()
-  }, [open])
 
   useEffect(() => {
     const query = window.matchMedia(PHONE)
@@ -64,22 +56,38 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     return () => query.removeEventListener('change', change)
   }, [])
 
+  // Open before paint, then measure the stage straight away, so the first frame never uses a stale size.
   useLayoutEffect(() => {
+    const dialog = dialogRef.current
     const stage = stageRef.current
-    if (!stage || !open) return
-    const observer = new ResizeObserver(() => {
+    if (!dialog || !stage) return
+    if (!open) {
+      if (dialog.open) dialog.close()
+      return
+    }
+    if (!dialog.open) {
+      dialog.showModal()
+      titleRef.current?.focus()
+    }
+    const measure = () => {
       const r = stage.getBoundingClientRect()
       setSize((old) => (old.width === r.width && old.height === r.height ? old : { width: r.width, height: r.height }))
-    })
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
     observer.observe(stage)
     return () => observer.disconnect()
   }, [open])
 
   function close() {
+    dialogRef.current?.close()
+  }
+
+  // Every close lands here, including one the browser makes without a cancel event (a second Esc).
+  function onDialogClose() {
     setDrawer(false)
     setAnnounce('')
-    dialogRef.current?.close()
-    onClose()
+    if (open) onClose()
   }
 
   function go(k: number) {
@@ -124,6 +132,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   }
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    swipedRef.current = false
     if (event.pointerType !== 'mouse') swipeRef.current = { x: event.clientX, y: event.clientY }
   }
 
@@ -148,6 +157,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
       aria-labelledby="holo-viewer-title"
       data-holo-viewer
       onKeyDown={onKeyDown}
+      onClose={onDialogClose}
       onCancel={(event) => {
         event.preventDefault()
         if (drawer) {
@@ -215,7 +225,6 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
                     transform: poseTransform(pose, size.width, size.height, perspective),
                     opacity: 1 - pose.dim,
                     filter: pose.blur ? `blur(${pose.blur}px) brightness(0.8)` : undefined,
-                    zIndex: k === front ? 10 : Math.round(pose.z / 1000) + 5,
                     pointerEvents: pose.dim >= 1 ? 'none' : undefined,
                   }}
                 />
