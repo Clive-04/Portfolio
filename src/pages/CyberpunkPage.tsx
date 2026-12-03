@@ -104,15 +104,16 @@ export function CyberpunkPage() {
             title="Certifications"
             intro="Every entry links to a public page where anyone can verify it."
           >
-            {/* Counts live on the wallet's filter; the full Credly profile stays one click away. */}
-            <div className={styles.certSummary} data-reveal>
-              <ButtonLink href={credlyProfile} variant="secondary" size="sm" external>
-                View all on Credly
-              </ButtonLink>
-            </div>
-
-            <div className={styles.spaced} data-reveal>
-              <BadgeWallet items={published} />
+            {/* The filter, its counts and the full Credly profile share one row, above the wallet. */}
+            <div data-reveal>
+              <BadgeWallet
+                items={published}
+                extra={
+                  <ButtonLink href={credlyProfile} variant="secondary" size="sm" external>
+                    View all on Credly
+                  </ButtonLink>
+                }
+              />
             </div>
             <p className={`${styles.note} ${styles.spaced}`}>Course badges are course completions, not exam certifications.</p>
           </Section>

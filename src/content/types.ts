@@ -61,6 +61,8 @@ export interface Certification {
   issuerMark: string
   /** Line motif drawn as the card's background watermark. */
   motif?: 'network' | 'code' | 'database' | 'timeline'
+  /** Public path to the official badge image (e.g. `/badges/x.webp`); the wallet draws a glyph when absent. */
+  image?: string
   kind: CredentialKind
   /** ISO date, e.g. `2026-05-01`. Omit if the issuer does not show one. */
   issued?: string

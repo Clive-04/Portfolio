@@ -16,7 +16,6 @@
   gap: 0.6rem 1rem;
   align-items: center;
 }
-:global(html[data-design="classic"]) .grow { flex: 1; }
 :global(html[data-design="classic"]) .filters { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 
 :global(html[data-design="classic"]) .filter {
@@ -37,8 +36,7 @@
 :global(html[data-design="classic"]) .filter[aria-pressed="true"] { border-color: var(--cp-data); color: var(--cp-data); }
 :global(html[data-design="classic"]) .filter:focus-visible,
 :global(html[data-design="classic"]) .btn:focus-visible,
-:global(html[data-design="classic"]) .tick:focus-visible,
-:global(html[data-design="classic"]) .flipbtn:focus-visible {
+:global(html[data-design="classic"]) .tick:focus-visible {
   outline: 3px solid var(--cp-data);
   outline-offset: 2px;
 }
@@ -192,26 +190,31 @@
 }
 :global(html[data-design="classic"]) .badge .kind { border-color: var(--cp-border-control); color: var(--cp-text-muted); }
 
-:global(html[data-design="classic"]) .flipbtn {
-  all: unset;
-  box-sizing: border-box;
-  cursor: pointer;
+:global(html[data-design="classic"]) .cue {
   position: absolute;
   left: 1.1rem;
   right: 1.1rem;
-  bottom: 1rem;
-  min-height: 44px;
-  display: grid;
-  place-items: center;
+  bottom: 0.9rem;
   text-align: center;
-  font: 700 0.74rem var(--cp-font-display);
+  font: 600 0.68rem var(--cp-font-display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--cp-text-primary);
-  border: 1px solid var(--cp-border-control);
-  background: rgb(5 6 8 / 0.7);
+  color: var(--cp-text-muted);
 }
-:global(html[data-design="classic"]) .back .flipbtn { position: static; margin-top: auto; }
+:global(html[data-design="classic"]) .back .cue { position: static; align-self: end; }
+:global(html[data-design="classic"]) .front {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: var(--cp-text-primary);
+}
+:global(html[data-design="classic"]) .front:focus-visible { outline: 3px solid var(--cp-data); outline-offset: -4px; }
+:global(html[data-design="classic"]) .art { width: 68px; height: 68px; margin: 4px 0 2px; object-fit: contain; }
+:global(html[data-design="classic"]) .glyph { margin: 4px 0 2px; color: var(--cp-data); }
 
 :global(html[data-design="classic"]) .back { grid-template-rows: auto auto auto auto 1fr auto; }
 :global(html[data-design="classic"]) .dl {
@@ -257,6 +260,7 @@
 :global(html[data-design="classic"]) .nolink { color: var(--cp-text-muted); font-size: 0.74rem; padding: 0; }
 
 :global(html[data-design="classic"]) .nav {
+  margin-top: var(--space-6);
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
@@ -317,7 +321,7 @@
 @media (hover: hover) and (pointer: fine) {
   :global(html[data-design="classic"]) .filter:hover,
   :global(html[data-design="classic"]) .btn:hover,
-  :global(html[data-design="classic"]) .flipbtn:hover { border-color: var(--cp-action); }
+  :global(html[data-design="classic"]) .front:hover { border-color: var(--cp-action); }
   :global(html[data-design="classic"]) .verify:hover { background: var(--cp-action-hover); }
   :global(html[data-design="classic"]) .tick:hover i { border-color: var(--cp-action); }
 }

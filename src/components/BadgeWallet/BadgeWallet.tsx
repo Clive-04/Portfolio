@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import type { Certification, CredentialKind } from '../../content/types'
 import styles from './BadgeWallet.module.css'
 
@@ -25,11 +25,11 @@ const byNewest = (a: Certification, b: Certification) => (b.issued ?? '').locale
 
 /**
  * Holo badge wallet (shard reader v2 spec V9): credentials as a fan of holo ID chips. The front shows title, issuer, date
- * and kind as text; the back holds the dates, ID, skills and the real Verify link. Arrow keys, Home and End move through
- * the fan, Enter or Space flips the front chip, Esc flips back. A filter by kind (with counts), a counter and an index
+ * and kind as text, and the whole front is one button that flips the chip; the back holds the dates, ID, skills and the real Verify link. Arrow keys, Home and End move through
+ * the fan, Enter or Space flips the front chip, Esc (or a click on the back) flips back. A filter by kind (with counts), a counter and an index
  * strip keep 20+ credentials usable. Nothing moves on its own; reduced motion drops the 3D and swaps the faces.
  */
-export function BadgeWallet({ items }: { items: Certification[] }) {
+export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits beside the kind filter, on the same row (the "View all on Credly" link). */ extra?: ReactNode }) {
   const [kind, setKind] = useState<CredentialKind | 'all'>('all')
   const [cur, setCur] = useState(0)
   const [flipped, setFlipped] = useState(false)
@@ -58,8 +58,8 @@ export function BadgeWallet({ items }: { items: Certification[] }) {
   }
   const flip = () => {
     const on = !flipped
-    // A chip without a Verify link has nothing to land on, so focus goes to its Flip back button.
-    focusNext.current = !on ? '[data-wallet-front] [data-wallet-flip]' : list[at].verificationUrl ? '[data-wallet-verify]' : '[data-wallet-back] [data-wallet-flip]'
+    // A chip without a Verify link has nothing to land on, so focus goes to its back face.
+    focusNext.current = !on ? '[data-wallet-front]' : list[at].verificationUrl ? '[data-wallet-verify]' : '[data-wallet-back]'
     setFlipped(on)
   }
   const pick = (k: CredentialKind | 'all') => {
@@ -78,7 +78,7 @@ export function BadgeWallet({ items }: { items: Certification[] }) {
       e.preventDefault()
       go(e.key === 'Home' ? 0 : list.length - 1)
       fanRef.current?.focus()
-    } else if ((e.key === 'Enter' || e.key === ' ') && e.target === fanRef.current) {
+    } else if ((e.key === 'Enter' || e.key === ' ') && (e.target === fanRef.current || (e.target as HTMLElement).hasAttribute('data-wallet-back'))) {
       e.preventDefault()
       flip()
     } else if (e.key === 'Escape' && flipped) {
@@ -109,11 +109,11 @@ export function BadgeWallet({ items }: { items: Certification[] }) {
             ))}
           </div>
         )}
-        <span className={styles.grow} />
-        <p className={styles.count} aria-live="polite" data-wallet-count>
-          {pad(at + 1)} <small>/ {pad(list.length)} · {current.name}</small>
-        </p>
+        {extra}
       </div>
+      <p className={styles.count} aria-live="polite" data-wallet-count>
+        {pad(at + 1)} <small>/ {pad(list.length)} · {current.name}</small>
+      </p>
 
       <div
         ref={fanRef}
@@ -141,24 +141,44 @@ export function BadgeWallet({ items }: { items: Certification[] }) {
               aria-hidden={!here}
               inert={!here}
               onPointerMove={onMove}
-              onClick={(e) => { if (!here && !(e.target as HTMLElement).closest('a')) go(i) }}
             >
               <div className={styles.inner} data-wallet-inner>
-                <div className={`${styles.face} ${styles.front}`} inert={on} data-wallet-front>
-                  <div className={styles.chiptop}>
+                <button
+                  type="button"
+                  className={`${styles.face} ${styles.front}`}
+                  inert={on}
+                  aria-pressed={on}
+                  aria-label={`${c.name}, show details`}
+                  data-wallet-front
+                  onClick={flip}
+                >
+                  <span className={styles.chiptop}>
                     <span>Credential {pad(i + 1)}</span>
                     <span className={styles.pads} aria-hidden="true"><i /><i /><i /><i /></span>
-                  </div>
-                  <span className={styles.mark} aria-hidden="true">{c.issuerMark}</span>
-                  <p className={styles.title}>{c.name}</p>
+                  </span>
+                  {c.image ? (
+                    <img className={styles.art} src={c.image} alt="" width={68} height={68} loading="lazy" decoding="async" data-wallet-image />
+                  ) : c.motif === 'database' ? (
+                    <svg className={styles.glyph} viewBox="0 0 72 72" width="68" height="68" aria-hidden="true" focusable="false" data-wallet-glyph>
+                      <polygon points="18,4 54,4 70,36 54,68 18,68 2,36" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <ellipse cx="36" cy="24" rx="14" ry="5" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <path d="M22 24v24c0 3 6 5 14 5s14-2 14-5V24M22 36c0 3 6 5 14 5s14-2 14-5" fill="none" stroke="currentColor" strokeWidth="2" />
+                    </svg>
+                  ) : (
+                    <span className={styles.mark} aria-hidden="true" data-wallet-glyph>{c.issuerMark}</span>
+                  )}
+                  <span className={styles.title}>{c.name}</span>
                   <span className={styles.meta}>{c.issuer} · {when(c.issued)}</span>
                   <span className={styles.kind} data-wallet-kind>{KIND_ONE[c.kind]}</span>
-                  <button type="button" className={styles.flipbtn} data-wallet-flip onClick={() => (here ? flip() : go(i))}>
-                    Flip<span aria-hidden="true"> ⟲</span>
-                    <span className="visually-hidden"> {c.name} to see details</span>
-                  </button>
-                </div>
-                <div className={`${styles.face} ${styles.back}`} inert={!on} data-wallet-back>
+                  <span className={styles.cue} aria-hidden="true" data-wallet-cue>Flip for details ⟲</span>
+                </button>
+                <div
+                  className={`${styles.face} ${styles.back}`}
+                  inert={!on}
+                  tabIndex={-1}
+                  data-wallet-back
+                  onClick={(e) => { if (!(e.target as HTMLElement).closest('a')) flip() }}
+                >
                   <div className={styles.chiptop}>
                     <span>Details</span>
                     <span>{c.kind === 'certification' ? 'Cert' : 'Badge'}</span>
@@ -182,10 +202,7 @@ export function BadgeWallet({ items }: { items: Certification[] }) {
                   ) : (
                     <span className={styles.nolink}>No public verification page listed</span>
                   )}
-                  <button type="button" className={`${styles.flipbtn} ${styles.flipback}`} data-wallet-flip onClick={flip}>
-                    Flip back<span aria-hidden="true"> ⟲</span>
-                    <span className="visually-hidden"> to the front of {c.name}</span>
-                  </button>
+                  <span className={styles.cue} aria-hidden="true">Click the card or press Esc to flip back ⟲</span>
                 </div>
               </div>
             </div>
