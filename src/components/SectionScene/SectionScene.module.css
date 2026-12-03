@@ -18,13 +18,21 @@
   background: var(--cp-void);
 }
 
-/* 8 px of spare edge on every side, so the drift never shows a gap. */
+/*
+ * 8 px of spare edge on every side, so the drift never shows a gap. The photo's height
+ * follows the viewport, never the section: content that grows or shrinks (a panel
+ * switching tabs) must not rescale or re-crop it. It sits at the top and fades out
+ * into the void below when the section is taller.
+ */
 :global(html[data-design="classic"]) .photo {
   position: absolute;
-  inset: -8px;
+  top: -8px;
+  left: -8px;
   width: calc(100% + 16px);
-  height: calc(100% + 16px);
+  height: calc(100lvh + 16px);
   object-fit: cover;
+  object-position: top;
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
   transform: translate(var(--scene-x, 0px), var(--scene-y, 0px));
   transition: transform 180ms ease-out;
 }

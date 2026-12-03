@@ -2467,6 +2467,32 @@ groups.set('loadout', async () => {
   check('loadout: forced colors hides decorative SVG core', !!forced && forced.rigSvg === 'none', JSON.stringify(forced))
   await b.media([])
 
+  // Backdrop holds still: the photo's box must not follow the panel's height (bug 2026-12-03).
+  await open()
+  await scrollToId('skills')
+  const holds = await b.evaluate(`(async () => {
+    const root = document.querySelector('#skills [data-loadout]')
+    const img = document.querySelector('[data-scene="skills"] [data-scene-backdrop] img')
+    if (!root || !img) return null
+    const sectors = [...root.querySelectorAll('[data-loadout-die] [data-sector]')]
+    const measure = async (s) => {
+      s.click()
+      await ${SETTLE}
+      const r = img.getBoundingClientRect(), sec = document.querySelector('[data-scene="skills"]').getBoundingClientRect()
+      return { h: r.height, w: r.width, top: r.top - sec.top, left: r.left - sec.left, sec: sec.height, pos: getComputedStyle(img).objectPosition, panel: root.getBoundingClientRect().height }
+    }
+    const all = []
+    for (const s of sectors) all.push(await measure(s))
+    const panels = all.map((m) => m.panel)
+    const lo = all[panels.indexOf(Math.min(...panels))], hi = all[panels.indexOf(Math.max(...panels))]
+    return { lo, hi }
+  })()`)
+  check(
+    'loadout: the section backdrop photo keeps its size and place when the panel height changes',
+    !!holds && holds.hi.panel - holds.lo.panel > 20 && Math.abs(holds.hi.h - holds.lo.h) <= 1 && Math.abs(holds.hi.w - holds.lo.w) <= 1 && Math.abs(holds.hi.top - holds.lo.top) <= 1 && Math.abs(holds.hi.left - holds.lo.left) <= 1,
+    JSON.stringify(holds),
+  )
+
   // Review Focus 4: 10 projects and 40 skills via dev-server fixture (never shipped content).
   const projSrc = await (await fetch(`${ORIGIN}/src/content/projects.ts`)).text()
   const skillSrc = await (await fetch(`${ORIGIN}/src/content/skills.ts`)).text()
