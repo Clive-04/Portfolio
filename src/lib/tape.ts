@@ -32,6 +32,8 @@ export function tapeEntries(profile: Profile, certifications: Certification[]): 
     dated.push({ kind: 'cert-tick', date: c.issued, label: c.name, detail: c.issuer, href: '#certifications' })
   }
   // Stable: equal dates keep their content order.
-  dated.sort((a, b) => a.date.localeCompare(b.date))
+  // An undated entry sorts after the dated ones (still before "now"), never first.
+  const key = (e: TapeEntry) => e.date || '￿'
+  dated.sort((a, b) => key(a).localeCompare(key(b)))
   return [...dated, { kind: 'now', date: '', label: profile.lookingFor, detail: profile.focus.join(' · ') }]
 }

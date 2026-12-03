@@ -14,6 +14,7 @@ const KIND_LABEL: Record<TapeEntry['kind'], string> = {
 /** "2025-02-10" → "Feb 10, 2025"; a bare year stays; "now" has no date. */
 function when(e: TapeEntry): string {
   if (e.kind === 'now') return 'Now'
+  if (!e.date) return 'Date not listed'
   if (e.date.length <= 4) return e.date
   return new Date(`${e.date}T00:00:00`).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
 }
@@ -30,6 +31,8 @@ export function DataTape() {
   const [idx, setIdx] = useState(0)
   const scroller = useRef<HTMLDivElement>(null)
   const moved = useRef(false)
+  // The slider's aria-valuetext already announces its own moves; the readout speaks only for mark clicks.
+  const [viaMark, setViaMark] = useState(false)
   const cur = mains[idx]
   const pct = (slot: number) => `${((slot + 0.5) / all.length) * 100}%`
 
@@ -37,7 +40,9 @@ export function DataTape() {
   useEffect(() => {
     const box = scroller.current
     if (!moved.current || !box) return
-    box.scrollLeft = (cur.slot + 0.5) * (box.scrollWidth / all.length) - box.clientWidth / 2
+    const left = (cur.slot + 0.5) * (box.scrollWidth / all.length) - box.clientWidth / 2
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    box.scrollTo({ left, behavior: still ? 'auto' : 'smooth' })
   }, [cur.slot, all.length])
 
   const go = (i: number) => {
@@ -48,8 +53,7 @@ export function DataTape() {
 
   return (
     <div className={styles.tape} data-tape>
-      <p className={styles.hint}>Scrub the tape with the slider, the arrow keys or the marks. Cyan ticks are credentials.</p>
-      <div className={styles.deck}>
+      <p className={styles.hint}>Scrub the tape with the slider, the arrow keys or the marks. Short ticks under the line are credentials. The tape is not to scale.</p>
         <div className={styles.scroller} ref={scroller}>
           <div className={styles.strip} style={{ '--slots': all.length } as React.CSSProperties}>
             <span className={styles.head} data-tape-head style={{ left: pct(cur.slot) }} aria-hidden="true" />
@@ -63,7 +67,10 @@ export function DataTape() {
                 style={{ left: pct(m.slot) }}
                 aria-label={`${when(m.e)}: ${m.e.label}`}
                 aria-current={i === idx ? 'true' : undefined}
-                onClick={() => go(i)}
+                onClick={() => {
+                  setViaMark(true)
+                  go(i)
+                }}
               >
                 <i />
               </button>
@@ -85,7 +92,6 @@ export function DataTape() {
             )}
           </div>
         </div>
-      </div>
       <div className={styles.scrub}>
         <label htmlFor="tape-scrub" className={styles.scrubLabel}>
           Scrub tape
@@ -98,13 +104,24 @@ export function DataTape() {
           step={1}
           value={idx}
           aria-valuetext={valueText}
-          onChange={(ev) => go(Number(ev.target.value))}
+          onChange={(ev) => {
+            setViaMark(false)
+            go(Number(ev.target.value))
+          }}
         />
         <span className={styles.pos}>
           {String(idx + 1).padStart(2, '0')} / {String(mains.length).padStart(2, '0')}
         </span>
       </div>
-      <dl className={styles.read} aria-live="polite" data-tape-read>
+      <ul className={styles.summary} data-tape-summary>
+        {mains.map(({ e }) => (
+          <li key={e.kind + e.label}>
+            <span>{e.kind === 'now' ? 'Now' : when(e)}</span> {e.label}
+            {e.detail ? ` · ${e.detail}` : ''}
+          </li>
+        ))}
+      </ul>
+      <dl key={idx} className={styles.read} aria-live={viaMark ? 'polite' : 'off'} data-tape-read>
         <dt>Date</dt>
         <dd>{when(cur.e)}</dd>
         <dt>Entry</dt>

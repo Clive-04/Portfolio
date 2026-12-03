@@ -2620,6 +2620,11 @@ groups.set('tape', async () => {
   const clicked = await b.evaluate(tapeNow)
   check('tape: clicking a mark moves the playhead onto it and the slider follows', clicked.current === last && Number(clicked.value) === last && Math.abs(clicked.head - at.x) < 3 && /^Now: /.test(clicked.text), JSON.stringify({ clicked, at }))
 
+  const facts = await b.evaluate(`document.querySelector('[data-tape-summary]')?.textContent ?? ''`)
+  check('tape: the compact list shows the degree, years and organization role without interaction', /BS Information Technology/.test(facts) && /2023 – present/.test(facts) && /Member, Alliance of Information Technology Students/.test(facts) && /2025 – present/.test(facts) && /internship/.test(facts), facts)
+  check('tape: the compact list is at least 13 px and lists no credentials', await b.evaluate(`(() => { const u = document.querySelector('[data-tape-summary]'); return parseFloat(getComputedStyle(u).fontSize) >= 13 && u.children.length === document.querySelectorAll('[data-tape-mark]').length })()`))
+  check('tape: after a mark click the playhead glides (transition above 0)', clicked.trans !== '0s' && parseFloat(clicked.trans) >= 0.2 && parseFloat(clicked.trans) <= 0.32, clicked.trans)
+
   // A tick click jumps to Certifications.
   await b.evaluate(`${TAPE}.querySelector('[data-tape-tick]').click()`)
   await b.waitFor(`location.hash === '#certifications'`, 3000)

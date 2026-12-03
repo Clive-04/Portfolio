@@ -112,7 +112,7 @@
   background: var(--cp-action);
   box-shadow: 0 0 12px var(--cp-action);
   pointer-events: none;
-  transition: left 320ms var(--cp-ease-glide);
+  transition: left 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 :global(html[data-design="classic"]) .head::before {
   content: "";
@@ -186,4 +186,32 @@
   :global(html[data-design="classic"]) .head { background: Highlight; box-shadow: none; }
   :global(html[data-design="classic"]) .mark i,
   :global(html[data-design="classic"]) .tick i { background: CanvasText; }
+}
+
+/* Compact list: every entry's facts, visible without interaction. */
+:global(html[data-design="classic"]) .summary {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  color: var(--cp-text-primary);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+:global(html[data-design="classic"]) .summary span {
+  margin-right: 0.4rem;
+  color: var(--cp-muted-steel);
+  font-family: var(--cp-font-data);
+  font-size: 0.8125rem;
+}
+
+/* The readout fades in as the playhead lands (the dl is re-keyed on each move). */
+@keyframes tapeRead {
+  from { opacity: 0.2; }
+  to { opacity: 1; }
+}
+:global(html[data-design="classic"]) .read { animation: tapeRead 240ms var(--cp-ease-glide) both; }
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .read { animation: none; }
 }

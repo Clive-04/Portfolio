@@ -39,3 +39,14 @@ describe('tapeEntries', () => {
     assert.deepEqual(out.filter((e) => e.kind === 'cert-tick').map((e) => e.label), ['A'])
   })
 })
+
+describe('tapeEntries with an undated entry', () => {
+  it('sorts it after the dated ones and before "now", never first', () => {
+    const odd = { ...profile, education: { ...profile.education, years: 'ongoing' } }
+    const out = tapeEntries(odd, [cert('A', '2025-01-01')])
+    assert.equal(out.at(-1)?.kind, 'now')
+    assert.equal(out.at(-2)?.kind, 'education')
+    assert.equal(out.at(-2)?.date, '')
+    assert.notEqual(out[0].kind, 'education')
+  })
+})
