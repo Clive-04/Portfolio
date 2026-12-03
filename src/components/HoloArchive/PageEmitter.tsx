@@ -70,7 +70,7 @@ export function PageEmitter({ ref, primed }: PageEmitterProps) {
         <i className={styles.base} />
         <i ref={coreRef} className={styles.core} data-emitter-core />
       </div>
-      <span className={`${styles.readout} ${styles.readoutHint}`}>Pick a shard to project it.</span>
+      <span className={`${styles.readout} ${styles.readoutHint}`}>Pick a gig shard (a project) to open it.</span>
       <span className={`${styles.readout} ${styles.readoutBr}`}>EMT · {projects.length} ports</span>
     </div>
   )

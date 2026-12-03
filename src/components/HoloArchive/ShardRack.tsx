@@ -30,6 +30,7 @@ export function ShardRack({ onOpen }: ShardRackProps) {
   const shardRefs = useRef<(HTMLButtonElement | null)[]>([])
   const portRefs = useRef<(HTMLElement | null)[]>([])
   const [paths, setPaths] = useState<string[]>([])
+  const rackRef = useRef<HTMLOListElement>(null)
   const [box, setBox] = useState({ width: 0, height: 0 })
   const [hovered, setHovered] = useState(-1)
   const [focused, setFocused] = useState(-1)
@@ -50,7 +51,9 @@ export function ShardRack({ onOpen }: ShardRackProps) {
       return { x: r.left + r.width / 2 - bounds.left, y: r.top + r.height / 2 - bounds.top }
     })
     const next = routeConduits(ports, { x: core.left + core.width / 2 - bounds.left, y: core.top + core.height / 2 - bounds.top })
-    setBox({ width: Math.round(bounds.width), height: Math.round(bounds.height) })
+    const width = Math.round(bounds.width)
+    const height = Math.round(bounds.height)
+    setBox((old) => (old.width === width && old.height === height ? old : { width, height }))
     setPaths((old) => (old.join('|') === next.join('|') ? old : next))
   }, [])
 
@@ -60,11 +63,15 @@ export function ShardRack({ onOpen }: ShardRackProps) {
     // Observing fires once straight away, which is the first draw.
     const observer = new ResizeObserver(draw)
     observer.observe(bay)
-    window.addEventListener('resize', draw)
-    void document.fonts?.ready.then(draw)
+    // A font swap or a padding change moves the ports without resizing the bay.
+    if (rackRef.current) observer.observe(rackRef.current)
+    shardRefs.current.forEach((shard) => shard && observer.observe(shard))
+    const fonts = document.fonts
+    fonts?.addEventListener('loadingdone', draw)
+    void fonts?.ready.then(draw)
     return () => {
       observer.disconnect()
-      window.removeEventListener('resize', draw)
+      fonts?.removeEventListener('loadingdone', draw)
     }
   }, [draw])
 
@@ -101,7 +108,7 @@ export function ShardRack({ onOpen }: ShardRackProps) {
 
   return (
     <div ref={bayRef} className={styles.bay} data-rack>
-      <ol className={styles.rack} role="list" aria-label="Gig shards">
+      <ol ref={rackRef} className={styles.rack} role="list" aria-label="Gig shards (Projects)">
         {projects.map((project, index) => {
           const number = String(index + 1).padStart(2, '0')
           return (

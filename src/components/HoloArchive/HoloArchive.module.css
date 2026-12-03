@@ -74,11 +74,8 @@
   :global(html[data-design="classic"]) .shard {
     transform: rotateY(9deg);
     transform-origin: 0 50%;
-    transition: transform 260ms var(--cp-ease-glide), border-color 200ms, box-shadow 200ms;
-  }
-
-  :global(html[data-design="classic"]) .shard[data-lit] {
-    transform: rotateY(3deg) translateX(6px);
+    /* The pose never changes on hover or focus, so a lit trace stays on its port. */
+    transition: border-color 200ms, box-shadow 200ms;
   }
 }
 
@@ -374,6 +371,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   :global(html[data-design="classic"]) .shard,
+  :global(html[data-design="classic"]) .shard[data-lit],
   :global(html[data-design="classic"]) .previewFlicker { transition: none; animation: none; transform: none; }
 }
 

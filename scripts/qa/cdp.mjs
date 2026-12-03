@@ -89,7 +89,7 @@ export async function launch() {
       // The browser can hold its profile briefly; the OS temp cleanup removes it later.
     }
   }
-  return { send, evaluate, waitFor, key, size, media, onEvent: (fn) => listeners.push(fn), close }
+  return { send, evaluate, waitFor, key, size, media, onEvent: (fn) => { listeners.push(fn); return () => { const at = listeners.indexOf(fn); if (at >= 0) listeners.splice(at, 1) } }, close }
 }
 
 /** A Passed/Failed reporter; `done()` prints the total and returns the exit code. */

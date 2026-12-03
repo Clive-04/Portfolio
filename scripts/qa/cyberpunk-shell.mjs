@@ -1764,12 +1764,88 @@ groups.set('archive', async () => {
   check('archive: fits at 1280 and 375 with no overflow', fit1280.page <= 0 && fit1280.bay <= 0 && fit1280.overflowing === 0 && phone.page <= 0 && phone.bay <= 0 && phone.overflowing === 0, JSON.stringify({ fit1280, phone }))
   check('archive: at 375 the emitter sits above the rack and the side traces are dropped', phone.dockBottom <= phone.firstTop + 1 && phone.traces === 0, JSON.stringify(phone))
 
+  // A font swap or padding change moves the ports without resizing the bay: the traces follow.
+  await open()
+  const restyled = await b.evaluate(`(async () => {
+    const before = ${traceGeometry}.paths
+    const style = document.createElement('style')
+    style.textContent = '#projects [data-shard] { padding-top: 2.25rem !important; font-size: 1.4rem !important }'
+    document.head.append(style)
+    await new Promise((r) => setTimeout(r, 400))
+    const now = ${traceGeometry}
+    return { moved: before !== now.paths, startOff: now.startOff, endOff: now.endOff }
+  })()`)
+  check('archive: after a style change moves the ports, the traces still start on them (within 1.5px)', restyled.moved && restyled.startOff < 1.5 && restyled.endOff < 1.5, JSON.stringify(restyled))
+
+  // The lit pose never moves the port: hovering or focusing keeps the trace on it.
+  await open()
+  await b.evaluate(`${RACK}[1].focus()`)
+  await b.evaluate(`new Promise((r) => setTimeout(r, 350))`)
+  const litFocus = await b.evaluate(`({ ...${traceGeometry}, lit: ${TRACE_PATHS}.filter((p) => p.hasAttribute('data-lit')).length })`)
+  await b.evaluate(`document.activeElement.blur()`)
+  await hoverAt(`#projects [data-shard="${projects[2].slug}"]`)
+  await b.evaluate(`new Promise((r) => setTimeout(r, 350))`)
+  const litHover = await b.evaluate(`({ ...${traceGeometry}, lit: ${TRACE_PATHS}.filter((p) => p.hasAttribute('data-lit')).length })`)
+  check('archive: a lit trace (focus or hover) still starts within 1.5px of its port', litFocus.lit === 1 && litFocus.startOff < 1.5 && litHover.lit === 1 && litHover.startOff < 1.5, JSON.stringify({ litFocus: litFocus.startOff, litHover: litHover.startOff }))
+
+  // Contrast: shard ID and status tag over the shard fill, readouts over the carbon panel (worst case), all at 4.5:1.
+  const contrast = await b.evaluate(`(() => {
+    const rgba = (c) => { const n = c.match(/[\\d.]+/g).map(Number), k = c.startsWith('color(') ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1] }
+    const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3]))
+    const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+    const ratio = (fg, bg) => { const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x); return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100 }
+    // The shard fill is darkest-to-lightest cyan wash over near-black; take the lighter, cyan-washed end.
+    const shardBg = over([0, 240, 255, 0.1], [5, 9, 12]), carbon = [16, 20, 24]
+    const sh = document.querySelector('#projects [data-shard]')
+    const id = sh.querySelector('span:nth-of-type(2)'), tag = sh.querySelector('[data-status]')
+    const tagBg = over(rgba(getComputedStyle(tag).backgroundColor), shardBg)
+    const out = { id: ratio(rgba(getComputedStyle(id).color), shardBg), tag: ratio(rgba(getComputedStyle(tag).color), tagBg) }
+    const active = document.querySelector('#projects [data-status="in-progress"]')
+    if (active) out.tagActive = ratio(rgba(getComputedStyle(active).color), over(rgba(getComputedStyle(active).backgroundColor), shardBg))
+    const readouts = [...document.querySelectorAll('#projects [data-emitter] > span')]
+    out.readouts = readouts.map((r) => ratio(rgba(getComputedStyle(r).color), carbon))
+    return out
+  })()`)
+  check('archive: shard ID, status tags and emitter readouts have at least 4.5:1 contrast', contrast.id >= 4.5 && contrast.tag >= 4.5 && (contrast.tagActive ?? 5) >= 4.5 && contrast.readouts.length > 0 && contrast.readouts.every((x) => x >= 4.5), JSON.stringify(contrast))
+
+  // Plain words beside the themed ones.
+  const plain = await b.evaluate(`({ label: document.querySelector('#projects ol[aria-label]').getAttribute('aria-label'), hint: document.querySelector('#projects [data-emitter]').textContent })`)
+  check('archive: the rack label and the emitter hint name "projects" beside the themed words', /projects/i.test(plain.label) && /project/i.test(plain.hint), JSON.stringify(plain))
+
+  // Reduced motion: no packet, no flare, no preview flicker, and the lit shard keeps its pose.
+  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  await open()
+  const still = await b.evaluate(`(async () => {
+    const shard = ${RACK}[2], pose = () => getComputedStyle(shard).transform
+    const rest = pose()
+    shard.focus()
+    await new Promise((r) => setTimeout(r, 300))
+    const lit = pose()
+    shard.click()
+    await new Promise((r) => setTimeout(r, 100))
+    const running = document.getAnimations().filter((a) => a.effect?.target?.closest?.('#projects')).map((a) => a.animationName || a.constructor.name)
+    const flicker = document.querySelector('#projects [data-preview] > div')
+    return { rest, lit, running, flicker: flicker ? getComputedStyle(flicker).animationName : null }
+  })()`)
+  check('reduced motion: no packet, no flare, no flicker, and the lit shard keeps its pose', still.rest === still.lit && still.running.length === 0 && still.flicker === 'none', JSON.stringify(still))
+
+  // Forced colors: plain borders, no decorative layers, readable text.
+  await b.media([{ name: 'forced-colors', value: 'active' }])
+  await open()
+  const forced = await b.evaluate(`(() => {
+    const sh = document.querySelector('#projects [data-shard]'), probe = (c) => { const p = document.createElement('i'); p.style.color = c; document.body.append(p); const v = getComputedStyle(p).color; p.remove(); return v }
+    const cs = getComputedStyle(sh), tick = sh.querySelector('i'), port = sh.querySelector('[aria-hidden="true"]:last-child')
+    return { border: cs.borderTopColor === probe('ButtonText'), fill: cs.backgroundImage === 'none', shadow: cs.boxShadow === 'none', before: getComputedStyle(sh, '::before').display, tick: getComputedStyle(tick.parentElement).display, port: getComputedStyle(port).display,
+      emitter: getComputedStyle(document.querySelector('#projects [data-emitter] [data-emitter-core]').parentElement).display, text: cs.color === probe('ButtonText') }
+  })()`)
+  check('forced colors: shards are plain bordered ButtonText, with no ticks, port, grain or emitter layers', forced.border && forced.fill && forced.shadow && forced.before === 'none' && forced.tick === 'none' && forced.port === 'none' && forced.emitter === 'none' && forced.text, JSON.stringify(forced))
+  await b.media([])
+
   // Review Focus 6: nothing is sized for 4. A 7-project list (the real four plus three copies) serves from the dev server.
   const source = await (await fetch(`${ORIGIN}/src/content/projects.ts`)).text()
   const extended = source + `\n;(() => { const base = projects.slice(0, 3); base.forEach((p, i) => projects.push({ ...p, slug: p.slug + '-copy', title: p.title + ' Copy ' + (i + 1) })) })()\n`
-  let fixture = true
-  b.onEvent((m) => {
-    if (m.method !== 'Fetch.requestPaused' || !fixture) return
+  const stopFixture = b.onEvent((m) => {
+    if (m.method !== 'Fetch.requestPaused') return
     const { requestId, request } = m.params
     if (/\/src\/content\/projects\.ts/.test(request.url)) b.send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }, { name: 'Cache-Control', value: 'no-store' }], body: Buffer.from(extended).toString('base64') })
     else b.send('Fetch.continueRequest', { requestId })
@@ -1787,9 +1863,10 @@ groups.set('archive', async () => {
   check('archive (7 projects): shards numbered GIG 01–07, seven traces, rack and emitter fit at 1280', JSON.stringify(wide7.ids) === JSON.stringify(ids) && wide7.count === 7 && wide7.startOff < 1.5 && wide7.endOff < 1.5 && wide7.fit.page <= 0 && wide7.fit.bay <= 0 && wide7.fit.overflowing === 0, JSON.stringify(wide7))
   const phone7 = await fixtureAt(375, true)
   check('archive (7 projects): seven shards fit at 375', JSON.stringify(phone7.ids) === JSON.stringify(ids) && phone7.fit.page <= 0 && phone7.fit.bay <= 0 && phone7.fit.overflowing === 0, JSON.stringify(phone7))
-  fixture = false
+  stopFixture()
   await b.send('Fetch.disable')
   await b.send('Network.setCacheDisabled', { cacheDisabled: false })
+  await b.send('Network.disable')
 })
 
 groups.set('cover', async () => {

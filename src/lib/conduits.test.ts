@@ -45,17 +45,24 @@ function overlaps([a, b]: Segment, [c, d]: Segment): boolean {
   return Math.min(hi1, hi2) - Math.max(lo1, lo2) > 0.01
 }
 
-const ports = (n: number, gap: number): Point[] => Array.from({ length: n }, (_, i) => ({ x: 330, y: 40 + i * gap }))
+const column = (n: number, gap: number, x = 330): Point[] => Array.from({ length: n }, (_, i) => ({ x, y: 40 + i * gap }))
+// Ports that sit at different x (a stepped rack) still keep their own lanes.
+const stepped = (n: number, gap: number): Point[] => Array.from({ length: n }, (_, i) => ({ x: 330 + (i % 3) * 5, y: 40 + i * gap }))
 
-for (const [count, gap, emitterY] of [
-  [4, 72, 150],
-  [10, 66, 360],
-  [7, 66, 250],
-  [1, 70, 60],
-] as const) {
-  describe(`routeConduits with ${count} ports`, () => {
-    const from = ports(count, gap)
-    const emitter = { x: 600, y: emitterY }
+const scenarios: [string, Point[], Point][] = [
+  ['4 ports', column(4, 72), { x: 600, y: 150 }],
+  ['10 ports', column(10, 66), { x: 600, y: 360 }],
+  ['7 ports', column(7, 66), { x: 600, y: 250 }],
+  ['1 port', column(1, 70), { x: 600, y: 60 }],
+  ['all ports above the emitter', column(6, 60), { x: 600, y: 700 }],
+  ['all ports below the emitter', column(6, 60), { x: 600, y: -300 }],
+  ['ports at different x', stepped(8, 62), { x: 640, y: 280 }],
+  ['a tight fan (lane step clamps to its minimum)', column(10, 62, 330), { x: 470, y: 330 }],
+]
+
+for (const [name, from, emitter] of scenarios) {
+  const count = from.length
+  describe(`routeConduits with ${name}`, () => {
     const paths = routeConduits(from, emitter)
     const polylines = paths.map(parse)
 
@@ -82,3 +89,18 @@ for (const [count, gap, emitterY] of [
     })
   })
 }
+
+describe('routeConduits lane spacing', () => {
+  // Ports above and below the emitter use separate lane sets, so look at the spread of all lanes.
+  const spread = (emitterX: number) => {
+    const xs = routeConduits(column(10, 62), { x: emitterX, y: 330 }).map((d) => parse(d)[3].x)
+    return Math.max(...xs) - Math.min(...xs)
+  }
+  const ranks = 4 // five ports per side, so four steps between its lanes
+  it('keeps the lanes 4 apart when the fan is tight', () => {
+    assert.ok(Math.abs(spread(470) - ranks * 4) < 0.2, String(spread(470)))
+  })
+  it('spaces the lanes 16 apart when there is room', () => {
+    assert.ok(Math.abs(spread(1000) - ranks * 16) < 0.2, String(spread(1000)))
+  })
+})
