@@ -1,24 +1,18 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Project, SkillGroup } from '../../content/types'
-import { loadoutLinks, projectsForSkill, sectorsForProject } from '../../lib/loadoutLinks'
+import { loadoutLinks, projectsForSkill } from '../../lib/loadoutLinks'
 import { ImplantChip } from './ImplantChip'
 import { ProjectBus } from './ProjectBus'
 import styles from './Loadout.module.css'
 
 const PHONE_QUERY = '(max-width: 45rem)'
-const MAX_INLINE_BADGES = 3
-
-type Selection =
-  | { kind: 'sector'; sectorIndex: number }
-  | { kind: 'skill'; sectorIndex: number; skillName: string }
-  | { kind: 'project'; slug: string }
 
 interface LoadoutProps {
   groups: SkillGroup[]
   projects: Project[]
 }
 
-function useCompactLimit() {
+function useProofLimit() {
   const [compact, setCompact] = useState(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia(PHONE_QUERY).matches
@@ -34,88 +28,61 @@ function useCompactLimit() {
     return () => mq.removeEventListener('change', onChange)
   }, [])
 
-  return compact ? 6 : 8
+  return compact ? 3 : 4
 }
 
 /**
- * Cyberpunk Loadout — Concept C v2 (Orbital Cyber-Core + Holo Spec Panel):
- * Top searchable Project HUD bar + glowing 6-node Orbital Cyber-Core on the left
- * + focused holographic readout panel on the right. Triggered target-lock & scan
- * transitions on selection (no perpetual motion; instant under reduced motion).
+ * Cyberpunk Loadout (spec V7, SR5, SR10):
+ * One uncluttered focal point — the glowing Orbital Cyber-Core (6 plain-English
+ * categories) beside a focused Holo Spec Panel. Picking a category shows its
+ * skill chips; picking any skill shows real project proof cards (title, role,
+ * and 1-line summary from projects.ts).
  */
 export function Loadout({ groups, projects }: LoadoutProps) {
   const sectors = useMemo(() => loadoutLinks(groups, projects), [groups, projects])
   const projectBySlug = useMemo(() => new Map(projects.map((p) => [p.slug, p])), [projects])
 
-  const pinLimit = useCompactLimit()
-  const [selection, setSelection] = useState<Selection>({ kind: 'sector', sectorIndex: 0 })
-  const [query, setQuery] = useState('')
-  const [showAllPins, setShowAllPins] = useState(false)
-  const [expandedSkills, setExpandedSkills] = useState<Set<string>>(() => new Set())
+  const proofLimit = useProofLimit()
+  const [sectorIndex, setSectorIndex] = useState(0)
+  const [skillIndex, setSkillIndex] = useState(0)
+  const [showAllProjects, setShowAllProjects] = useState(false)
   const [pulseKey, setPulseKey] = useState(0)
   const [announcement, setAnnouncement] = useState('')
+  const chipRefs = useRef<(HTMLButtonElement | null)[]>([])
 
-  const activeSectorIndex =
-    selection.kind === 'project'
-      ? null
-      : Math.min(selection.sectorIndex, Math.max(0, sectors.length - 1))
+  const safeSectorIndex = Math.min(sectorIndex, Math.max(0, sectors.length - 1))
+  const activeSector = sectors[safeSectorIndex] ?? null
+  const safeSkillIndex = activeSector ? Math.min(skillIndex, Math.max(0, activeSector.skills.length - 1)) : 0
+  const activeSkill = activeSector?.skills[safeSkillIndex] ?? null
 
-  const activeSector = activeSectorIndex !== null ? sectors[activeSectorIndex] ?? null : null
-  const activeSkill =
-    selection.kind === 'skill' && activeSector
-      ? activeSector.skills.find((k) => k.name === selection.skillName) ?? null
-      : null
-  const activeProject = selection.kind === 'project' ? projectBySlug.get(selection.slug) ?? null : null
-
-  const litSlugs = useMemo(() => {
-    if (selection.kind === 'project') return new Set([selection.slug])
-    if (selection.kind === 'skill' && activeSkill) return new Set(projectsForSkill(activeSkill, projects))
-    if (activeSector) return new Set(activeSector.projectSlugs)
-    return new Set<string>()
-  }, [selection, activeSkill, activeSector, projects])
-
-  const projectSectorLinks = useMemo(
-    () => (selection.kind === 'project' ? sectorsForProject(sectors, selection.slug) : []),
-    [selection, sectors],
-  )
-
-  const hitCounts = useMemo(() => {
-    const map = new Map<number, number>()
-    if (selection.kind !== 'project') return map
-    sectors.forEach((sec, index) => {
-      const count = sec.skills.filter((k) => k.projects.includes(selection.slug)).length
-      if (count > 0) map.set(index, count)
-    })
-    return map
-  }, [selection, sectors])
-
-  function bumpPulse() {
-    setPulseKey((k) => k + 1)
-  }
+  const linkedProjects = useMemo(() => {
+    if (!activeSkill) return []
+    return projectsForSkill(activeSkill, projects)
+      .map((slug) => projectBySlug.get(slug))
+      .filter((p): p is Project => p !== undefined)
+  }, [activeSkill, projects, projectBySlug])
 
   function selectSector(index: number) {
     const sec = sectors[index]
     if (!sec) return
-    setSelection({ kind: 'sector', sectorIndex: index })
-    setExpandedSkills(new Set())
-    bumpPulse()
+    setSectorIndex(index)
+    setSkillIndex(0)
+    setShowAllProjects(false)
+    setPulseKey((k) => k + 1)
     setAnnouncement(
-      `${sec.plain} (${sec.sector}): ${sec.skills.length} ${sec.skills.length === 1 ? 'skill' : 'skills'} used in ${sec.projectSlugs.length} ${sec.projectSlugs.length === 1 ? 'project' : 'projects'}.`,
+      `${sec.plain} (${sec.sector}): ${sec.skills.length} ${sec.skills.length === 1 ? 'skill' : 'skills'} used across ${sec.projectSlugs.length} ${sec.projectSlugs.length === 1 ? 'project' : 'projects'}.`,
     )
   }
 
-  function selectSkill(sectorIndex: number, skillName: string) {
-    if (selection.kind === 'skill' && selection.sectorIndex === sectorIndex && selection.skillName === skillName) {
-      selectSector(sectorIndex)
-      return
-    }
-    const sec = sectors[sectorIndex]
-    const skill = sec?.skills.find((k) => k.name === skillName)
-    if (!sec || !skill) return
+  function selectSkill(index: number) {
+    if (!activeSector) return
+    const skill = activeSector.skills[index]
+    if (!skill) return
     const slugs = projectsForSkill(skill, projects)
     const names = slugs.map((slug) => projectBySlug.get(slug)?.title ?? slug)
-    setSelection({ kind: 'skill', sectorIndex, skillName })
-    bumpPulse()
+    setSkillIndex(index)
+    setShowAllProjects(false)
+    setPulseKey((k) => k + 1)
     setAnnouncement(
       names.length
         ? `${skill.name}: used in ${names.length} ${names.length === 1 ? 'project' : 'projects'} — ${names.join(', ')}.`
@@ -123,59 +90,34 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     )
   }
 
-  function selectProject(slug: string) {
-    const project = projectBySlug.get(slug)
-    if (!project) return
-    const links = sectorsForProject(sectors, slug)
-    const skillCount = links.reduce((sum, entry) => sum + entry.skills.length, 0)
-    setSelection({ kind: 'project', slug })
-    bumpPulse()
-    setAnnouncement(
-      `${project.title}: ${skillCount} ${skillCount === 1 ? 'skill' : 'skills'} across ${links.length} ${links.length === 1 ? 'category' : 'categories'}.`,
-    )
+  function onChipKeyDown(index: number, event: KeyboardEvent<HTMLButtonElement>) {
+    if (!activeSector) return
+    const count = activeSector.skills.length
+    if (count === 0) return
+    let next: number | null = null
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % count
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + count) % count
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = count - 1
+    if (next === null) return
+    event.preventDefault()
+    chipRefs.current[next]?.focus()
   }
-
-  function toggleSkillBadges(skillName: string) {
-    setExpandedSkills((prev) => {
-      const next = new Set(prev)
-      if (next.has(skillName)) next.delete(skillName)
-      else next.add(skillName)
-      return next
-    })
-  }
-
-  const panelKey = activeProject ? `proj:${activeProject.slug}` : `sec:${activeSectorIndex ?? 0}`
-  const totalProjectSkills = projectSectorLinks.reduce((sum, entry) => sum + entry.skills.length, 0)
 
   return (
-    <div className={styles.wrap} data-loadout>
+    <div className={styles.layout} data-loadout>
       <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-loadout-announce>
         {announcement}
       </p>
 
-      <ProjectBus
-        projects={projects}
-        pinLimit={pinLimit}
-        litSlugs={litSlugs}
-        selectedSlug={selection.kind === 'project' ? selection.slug : null}
-        query={query}
-        showAll={showAllPins}
-        onQueryChange={setQuery}
-        onToggleShowAll={() => setShowAllPins((v) => !v)}
-        onSelectProject={selectProject}
-        onClearProject={() => selectSector(activeSectorIndex ?? 0)}
+      <ImplantChip
+        sectors={sectors}
+        selectedIndex={safeSectorIndex}
+        pulseKey={pulseKey}
+        onSelect={selectSector}
       />
 
-      <div className={styles.layout}>
-        <ImplantChip
-          sectors={sectors}
-          selectedIndex={activeSectorIndex}
-          activeProjectTitle={activeProject?.title ?? null}
-          hitCounts={hitCounts}
-          pulseKey={pulseKey}
-          onSelect={selectSector}
-        />
-
+      {activeSector ? (
         <div className={styles.holo} data-loadout-readout>
           <span className={styles.ticks} aria-hidden="true">
             <i />
@@ -184,151 +126,55 @@ export function Loadout({ groups, projects }: LoadoutProps) {
             <i />
           </span>
 
-          {/* One-shot holographic scan sweep whenever the panel switches */}
-          <div key={panelKey} className={styles.holoBody}>
+          <div key={`${safeSectorIndex}-${safeSkillIndex}`} className={styles.holoBody}>
             {pulseKey > 0 ? <span className={styles.scanSweep} aria-hidden="true" /> : null}
 
-            {activeProject ? (
-              <>
-                <div className={styles.panelHead}>
-                  <div>
-                    <p className={styles.kicker}>Project skills breakdown</p>
-                    <h3 className={styles.heading}>{activeProject.title}</h3>
-                    <p className={styles.blurb}>
-                      {totalProjectSkills} {totalProjectSkills === 1 ? 'skill' : 'skills'} used across{' '}
-                      {projectSectorLinks.length} {projectSectorLinks.length === 1 ? 'category' : 'categories'}.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className={styles.clearBtn}
-                    onClick={() => selectSector(0)}
-                  >
-                    Back to categories
-                  </button>
-                </div>
+            <div className={styles.panelHead}>
+              <div>
+                <h3 className={styles.heading}>{activeSector.plain}</h3>
+                <p className={styles.blurb}>{activeSector.blurb}</p>
+              </div>
+              <span className={styles.slotTag}>{activeSector.sector}</span>
+            </div>
 
-                <div className={styles.projectGroups}>
-                  {projectSectorLinks.map(({ sector, skills }, groupIndex) => (
-                    <div
-                      key={sector.sector}
-                      className={styles.projectGroup}
-                      style={{ '--i': groupIndex } as CSSProperties}
-                    >
-                      <h4 className={styles.projectGroupTitle}>
-                        <span>{sector.plain}</span>
-                        <span className={styles.projectGroupSub}>
-                          {sector.sector} · {skills.length}
-                        </span>
-                      </h4>
-                      <ul className={styles.projectChips}>
-                        {skills.map((skill) => (
-                          <li key={skill.name} className={styles.projectChip}>
-                            {skill.name}
-                            {skill.assisted?.includes(activeProject.slug) ? (
-                              <span className={styles.aiTag} aria-label="AI-assisted">
-                                AI-assisted
-                              </span>
-                            ) : null}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : activeSector ? (
-              <>
-                <div className={styles.panelHead}>
-                  <div>
-                    <p className={styles.kicker}>{activeSector.sector}</p>
-                    <h3 className={styles.heading}>{activeSector.plain}</h3>
-                    <p className={styles.blurb}>{activeSector.blurb}</p>
-                  </div>
-                  <span className={styles.statusTag}>
-                    <span className={styles.led} aria-hidden="true" />
-                    {activeSector.skills.length} {activeSector.skills.length === 1 ? 'skill' : 'skills'}
-                  </span>
-                </div>
-
-                <ul className={styles.rows} data-loadout-skills>
-                  {activeSector.skills.map((skill, rowIndex) => {
-                    const wired = projectsForSkill(skill, projects)
-                    const isPressed = selection.kind === 'skill' && selection.skillName === skill.name
-                    const isExpanded = expandedSkills.has(skill.name)
-                    const visibleSlugs = isExpanded ? wired : wired.slice(0, MAX_INLINE_BADGES)
-                    const extraCount = wired.length - visibleSlugs.length
-                    const hasAssisted = (skill.assisted?.length ?? 0) > 0
-
-                    return (
-                      <li
-                        key={skill.name}
-                        className={styles.row}
-                        data-pressed={isPressed ? 'true' : undefined}
-                        style={{ '--i': rowIndex } as CSSProperties}
+            <div className={styles.chipsWrap}>
+              <p className={styles.chipsLabel}>Pick a skill to see where I used it</p>
+              <ul className={styles.chips} role="group" aria-label={`${activeSector.plain} skills`} data-loadout-skills>
+                {activeSector.skills.map((skill, index) => {
+                  const pressed = index === safeSkillIndex
+                  return (
+                    <li key={skill.name}>
+                      <button
+                        ref={(el) => {
+                          chipRefs.current[index] = el
+                        }}
+                        type="button"
+                        className={styles.chip}
+                        aria-pressed={pressed}
+                        data-skill={skill.name}
+                        onClick={() => selectSkill(index)}
+                        onKeyDown={(event) => onChipKeyDown(index, event)}
                       >
-                        <button
-                          type="button"
-                          className={styles.skillTrigger}
-                          aria-pressed={isPressed}
-                          data-skill={skill.name}
-                          onClick={() => selectSkill(activeSectorIndex ?? 0, skill.name)}
-                        >
-                          <span className={styles.skillName}>{skill.name}</span>
-                          {hasAssisted ? (
-                            <span className={styles.aiTag} aria-label="AI-assisted">
-                              AI-assisted
-                            </span>
-                          ) : null}
-                        </button>
+                        {skill.name}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
 
-                        <div className={styles.badgeGroup}>
-                          {visibleSlugs.length > 0 ? (
-                            visibleSlugs.map((slug) => {
-                              const title = projectBySlug.get(slug)?.title ?? slug
-                              return (
-                                <button
-                                  key={slug}
-                                  type="button"
-                                  className={styles.projBadge}
-                                  onClick={() => selectProject(slug)}
-                                >
-                                  {title}
-                                </button>
-                              )
-                            })
-                          ) : (
-                            <span className={styles.unlinked}>No project linked</span>
-                          )}
-                          {extraCount > 0 ? (
-                            <button
-                              type="button"
-                              className={styles.moreBadge}
-                              aria-expanded="false"
-                              onClick={() => toggleSkillBadges(skill.name)}
-                            >
-                              +{extraCount}
-                            </button>
-                          ) : isExpanded && wired.length > MAX_INLINE_BADGES ? (
-                            <button
-                              type="button"
-                              className={styles.moreBadge}
-                              aria-expanded="true"
-                              onClick={() => toggleSkillBadges(skill.name)}
-                            >
-                              Less
-                            </button>
-                          ) : null}
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </>
+            {activeSkill ? (
+              <ProjectBus
+                skill={activeSkill}
+                projects={linkedProjects}
+                limit={proofLimit}
+                showAll={showAllProjects}
+                onToggleShowAll={() => setShowAllProjects((v) => !v)}
+              />
             ) : null}
           </div>
         </div>
-      </div>
+      ) : null}
     </div>
   )
 }

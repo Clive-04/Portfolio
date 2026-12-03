@@ -2326,7 +2326,7 @@ groups.set('scenes', async () => {
   await b.media([])
 })
 
-// ---------- Loadout implant chip with project bus (shard reader v2 spec V7; Task 8) ----------
+// ---------- Loadout orbital cyber-core + skill proof panel (shard reader v2 spec V7; Task 8) ----------
 groups.set('loadout', async () => {
   await open()
   await scrollToId('skills')
@@ -2339,125 +2339,70 @@ groups.set('loadout', async () => {
       text: b.textContent.replace(/\\s+/g, ' ').trim(),
       pressed: b.getAttribute('aria-pressed'),
     }))
-    const pins = [...root.querySelectorAll('[data-loadout-pins] [data-pin]')].map((b) => ({
-      slug: b.dataset.pin,
-      lit: b.dataset.lit === 'true',
-    }))
-    return { sectors, pins }
+    const proof = [...root.querySelectorAll('[data-loadout-pins] [data-pin]')].map((el) => el.dataset.pin)
+    return { sectors, proof }
   })()`)
-  const expectedSectors = [
-    ['Frontend', 'Optical interface'],
-    ['Backend', 'Neural architecture'],
-    ['Databases', 'Memory core'],
-    ['Testing & quality', 'Diagnostics suite'],
-    ['UI/UX & responsive', 'Visual cortex'],
-    ['Tools & AI', 'Utility implants'],
-  ]
+  const expectedPlain = ['Frontend', 'Backend', 'Databases', 'Testing & quality', 'UI/UX & responsive', 'Tools & AI']
   check(
-    'loadout: six SR10 sectors in order with plain labels and skill counts',
+    'loadout: six SR10 sectors in order with plain labels and initial project proof cards',
     !!initial &&
       initial.sectors.length === 6 &&
-      expectedSectors.every(
-        ([plain, themed], i) =>
-          initial.sectors[i].text.includes(plain) &&
-          initial.sectors[i].text.includes(themed) &&
-          /\d+\s+skills?/.test(initial.sectors[i].text),
-      ),
-    JSON.stringify(initial?.sectors),
+      expectedPlain.every((plain, i) => initial.sectors[i].text === plain) &&
+      initial.proof.length > 0,
+    JSON.stringify(initial),
   )
 
-  // Selecting a sector lights its wired projects and puts one concise summary in the live region.
+  // Selecting a category updates the panel (SR10 label + skills) and announces a concise summary.
   const afterSector = await b.evaluate(`(async () => {
     const root = document.querySelector('#skills [data-loadout]')
     if (!root) return null
     root.querySelector('[data-sector="DB"]').click()
     await ${SETTLE}
     return {
-      lit: [...root.querySelectorAll('[data-pin][data-lit="true"]')].map((b) => b.dataset.pin),
+      readout: root.querySelector('[data-loadout-readout]')?.textContent ?? '',
       announce: root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? '',
     }
   })()`)
   check(
-    'loadout: selecting a sector lights wired projects and announces a concise summary',
+    'loadout: selecting a category shows its SR10 label, skills, and announces a concise summary',
     !!afterSector &&
-      JSON.stringify(afterSector.lit) === JSON.stringify(['careertrack', 'pasa-buy']) &&
+      afterSector.readout.includes('Databases') &&
+      afterSector.readout.includes('Memory core') &&
       afterSector.announce.includes('Databases') &&
       afterSector.announce.includes('Memory core') &&
       afterSector.announce.length < 140,
-    JSON.stringify(afterSector),
+    JSON.stringify({ announce: afterSector?.announce }),
   )
 
-  // Selecting a skill narrows the lit pins, and clicking it again toggles back to the category.
+  // Selecting a skill shows real project proof cards with summaries and announces a summary.
   const afterSkill = await b.evaluate(`(async () => {
     const root = document.querySelector('#skills [data-loadout]')
     if (!root) return null
     root.querySelector('[data-sector="FE"]').click()
     await ${SETTLE}
-    const btn = root.querySelector('[data-skill="React"]')
-    btn?.click()
+    root.querySelector('[data-skill="JavaScript"]')?.click()
     await ${SETTLE}
-    const lit = [...root.querySelectorAll('[data-pin][data-lit="true"]')].map((b) => b.dataset.pin)
+    const pins = [...root.querySelectorAll('[data-loadout-pins] [data-pin]')].map((el) => el.dataset.pin)
+    const summaryText = root.querySelector('[data-loadout-pins]')?.textContent ?? ''
     const announce = root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? ''
-    btn?.click()
-    await ${SETTLE}
-    const toggledOff = btn?.getAttribute('aria-pressed') === 'false'
-    return { lit, announce, toggledOff }
+    return { pins, hasSummaries: summaryText.includes('community errand app') && summaryText.includes('bike-repair'), announce }
   })()`)
   check(
-    'loadout: selecting a skill lights its projects, announces a summary, and toggles off on second click',
+    'loadout: selecting a skill displays real project proof summaries and announces a concise summary',
     !!afterSkill &&
-      JSON.stringify(afterSkill.lit) === JSON.stringify(['careertrack']) &&
-      afterSkill.announce.includes('React') &&
-      afterSkill.announce.includes('CareerTrack') &&
-      afterSkill.toggledOff,
+      JSON.stringify(afterSkill.pins) === JSON.stringify(['pasa-buy', 'pedalya', 'smartfeather']) &&
+      afterSkill.hasSummaries &&
+      afterSkill.announce.includes('JavaScript'),
     JSON.stringify(afterSkill),
   )
 
-  // Filtering projects never reports false "+more" copy.
-  const filteredSummary = await b.evaluate(`(async () => {
-    const root = document.querySelector('#skills [data-loadout]')
-    const input = root?.querySelector('input[type="search"]')
-    if (!root || !input) return null
-    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
-    set.call(input, 'pedalya')
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    await ${SETTLE}
-    const pins = root.querySelectorAll('[data-pin]').length
-    const hasMore = !!root.querySelector('[data-bus-more]')
-    set.call(input, '')
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    await ${SETTLE}
-    return { pins, hasMore }
-  })()`)
-  check('loadout: filtering projects narrows pills without showing "+more"', !!filteredSummary && filteredSummary.pins === 1 && !filteredSummary.hasMore, JSON.stringify(filteredSummary))
-
-  // Selecting a project lights wired sectors both ways and updates the live region.
-  const afterProject = await b.evaluate(`(async () => {
-    const root = document.querySelector('#skills [data-loadout]')
-    if (!root) return null
-    root.querySelector('[data-pin="pedalya"]')?.click()
-    await ${SETTLE}
-    return {
-      litSectors: [...root.querySelectorAll('[data-sector][data-lit="true"]')].map((b) => b.dataset.sector),
-      announce: root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? '',
-    }
-  })()`)
-  check(
-    'loadout: selecting a project lights wired sectors and announces a concise summary',
-    !!afterProject &&
-      JSON.stringify(afterProject.litSectors) === JSON.stringify(['FE', 'QA', 'UX', 'AI']) &&
-      afterProject.announce.includes('Pedalya') &&
-      afterProject.announce.includes('4 categories'),
-    JSON.stringify(afterProject),
-  )
-
-  // Keyboard navigation: arrow keys move between sectors on the die.
+  // Keyboard navigation: arrow keys move between categories on the core.
   await b.evaluate(`document.querySelector('#skills [data-sector="FE"]')?.focus()`)
   await b.key('ArrowRight', 39)
   const kbd = await b.evaluate(`document.activeElement?.dataset?.sector ?? null`)
-  check('loadout: arrow keys move focus across sectors on the die', kbd === 'BE', String(kbd))
+  check('loadout: arrow keys move focus across categories on the core', kbd === 'BE', String(kbd))
 
-  // Forced colors: decorative SVG rig is hidden; controls use plain borders.
+  // Forced colors: decorative SVG core is hidden.
   await b.media([{ name: 'forced-colors', value: 'active' }])
   await open()
   await scrollToId('skills')
@@ -2465,11 +2410,9 @@ groups.set('loadout', async () => {
     const root = document.querySelector('#skills [data-loadout]')
     if (!root) return null
     const svg = root.querySelector('[data-loadout-die] svg')
-    return {
-      rigSvg: svg ? getComputedStyle(svg).display : null,
-    }
+    return { rigSvg: svg ? getComputedStyle(svg).display : null }
   })()`)
-  check('loadout: forced colors hides decorative SVG rig', !!forced && forced.rigSvg === 'none', JSON.stringify(forced))
+  check('loadout: forced colors hides decorative SVG core', !!forced && forced.rigSvg === 'none', JSON.stringify(forced))
   await b.media([])
 
   // Review Focus 4: 10 projects and 40 skills via dev-server fixture (never shipped content).
@@ -2483,6 +2426,7 @@ groups.set('loadout', async () => {
     `\n;(() => {
       const extras = ['Sample UI', 'Sample Gateway', 'Sample Cache', 'Sample Contract', 'Sample Vector']
       extras.forEach((name, i) => skillGroups[i].skills.push({ name, projects: ['sample-' + (i + 5), 'sample-10'] }))
+      skillGroups[0].skills[0].projects.push('pasa-buy','pedalya','smartfeather','sample-5','sample-6','sample-7','sample-8','sample-9','sample-10')
     })()\n`
   const stopFixture = b.onEvent((m) => {
     if (m.method !== 'Fetch.requestPaused') return
@@ -2521,22 +2465,20 @@ groups.set('loadout', async () => {
       if (!root) return null
       const beforePins = root.querySelectorAll('[data-pin]').length
       const moreText = root.querySelector('[data-bus-more]')?.textContent.trim() ?? ''
-      const totalSkills = [...root.querySelectorAll('[data-sector]')].reduce((sum, b) => sum + parseInt(b.textContent.match(/(\\d+)\\s+skills?/)?.[1] ?? '0', 10), 0)
       root.querySelector('[data-bus-more]')?.click()
       await ${SETTLE}
       const afterPins = root.querySelectorAll('[data-pin]').length
       const collapseText = root.querySelector('[data-bus-more]')?.textContent.trim() ?? ''
       const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth
-      return { beforePins, moreText, afterPins, collapseText, totalSkills, overflow }
+      return { beforePins, moreText, afterPins, collapseText, overflow }
     })()`)
     check(
-      'loadout (10 projects, 40 skills, 1280): bus shows 8 then "+2 more projects", expands to 10, counts sum to 40, no overflow',
+      'loadout (10 projects, 40 skills, 1280): proof list caps at 4 then "+6 more projects", expands to 10, no overflow',
       !!wide10 &&
-        wide10.beforePins === 8 &&
-        wide10.moreText === '+2 more projects' &&
+        wide10.beforePins === 4 &&
+        wide10.moreText === '+6 more projects' &&
         wide10.afterPins === 10 &&
         wide10.collapseText === 'Show fewer' &&
-        wide10.totalSkills === 40 &&
         wide10.overflow <= 0,
       JSON.stringify(wide10),
     )
@@ -2552,8 +2494,8 @@ groups.set('loadout', async () => {
       return { beforePins, moreText, overflow }
     })()`)
     check(
-      'loadout (10 projects, 40 skills, 375): bus shows 6 then "+4 more projects", no overflow',
-      !!phone10 && phone10.beforePins === 6 && phone10.moreText === '+4 more projects' && phone10.overflow <= 0,
+      'loadout (10 projects, 40 skills, 375): proof list caps at 3 then "+7 more projects", no overflow',
+      !!phone10 && phone10.beforePins === 3 && phone10.moreText === '+7 more projects' && phone10.overflow <= 0,
       JSON.stringify(phone10),
     )
   } finally {
