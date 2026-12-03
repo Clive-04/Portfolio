@@ -12,9 +12,9 @@ interface ImplantChipProps {
 }
 
 /**
- * The 2×3 implant die: six SR10 sectors, each showing its silkscreen code,
- * themed name, plain label (D1), and skill count. When a project pin is active,
- * wired sectors light up with their match count (e.g. "3 / 7").
+ * The 2×3 implant die: six skill categories with plain names first and SR10
+ * themed subtitles (D1, SR10). Selecting a project lights wired categories
+ * with how many of their skills that project uses.
  */
 export function ImplantChip({ sectors, selectedIndex, hitCounts, onSelect }: ImplantChipProps) {
   const btnRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -34,10 +34,8 @@ export function ImplantChip({ sectors, selectedIndex, hitCounts, onSelect }: Imp
 
   return (
     <div className={styles.dieCol}>
-      <p className={styles.dieLabel} aria-hidden="true">
-        CLV-04 // LOADOUT
-      </p>
-      <div className={styles.die} role="group" aria-label="Skill sectors" data-loadout-die>
+      <p className={styles.dieLabel}>Skill categories</p>
+      <div className={styles.die} role="group" aria-label="Skill categories" data-loadout-die>
         {sectors.map((item, index) => {
           const pressed = selectedIndex === index
           const hits = hitCounts.get(index)
@@ -56,14 +54,13 @@ export function ImplantChip({ sectors, selectedIndex, hitCounts, onSelect }: Imp
               onClick={() => onSelect(index)}
               onKeyDown={(event) => onKeyDown(index, event)}
             >
-              <span className={styles.sectorCode}>{item.code}</span>
-              <span className={styles.sectorName}>{item.sector}</span>
-              <span className={styles.sectorPlain}>{item.plain}</span>
+              <span className={styles.sectorPlain}>{item.plain}</span>{' '}
+              <span className={styles.sectorName}>{item.sector}</span>{' '}
               <span className={styles.sectorCount}>
                 {item.skills.length} {item.skills.length === 1 ? 'skill' : 'skills'}
-              </span>
+              </span>{' '}
               <span className={styles.sectorHit} aria-hidden={lit ? undefined : 'true'}>
-                {lit ? `${hits} / ${item.skills.length}` : ''}
+                {lit ? `Used: ${hits} of ${item.skills.length}` : ''}
               </span>
             </button>
           )

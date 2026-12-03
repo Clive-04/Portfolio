@@ -4,6 +4,17 @@
  * Mockups: content-loadout.html (Concept A) and content-loadout-scale.html.
  */
 
+:global(html[data-design="classic"]) .wrap {
+  display: grid;
+  gap: 1rem;
+}
+
+:global(html[data-design="classic"]) .guide {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--cp-text-primary);
+}
+
 :global(html[data-design="classic"]) .loadout {
   display: grid;
   grid-template-columns: minmax(0, 21rem) 12.5rem minmax(0, 1fr);
@@ -51,19 +62,14 @@
   transition: background var(--cp-duration-fast), border-color var(--cp-duration-fast);
 }
 
-:global(html[data-design="classic"]) .sectorCode {
-  font: 700 1.15rem / 1.1 var(--cp-font-display);
-  letter-spacing: 0.08em;
-}
-
-:global(html[data-design="classic"]) .sectorName {
-  font: 600 0.72rem / 1.2 var(--cp-font-display);
-  letter-spacing: 0.04em;
+:global(html[data-design="classic"]) .sectorPlain {
+  font: 700 0.95rem / 1.2 var(--cp-font-display);
+  letter-spacing: 0.02em;
   color: var(--cp-text-primary);
 }
 
-:global(html[data-design="classic"]) .sectorPlain {
-  font: 500 0.68rem / 1.2 var(--cp-font-body);
+:global(html[data-design="classic"]) .sectorName {
+  font: 500 0.7rem / 1.2 var(--cp-font-data);
   color: var(--cp-text-muted);
 }
 
@@ -328,24 +334,16 @@
 
 :global(html[data-design="classic"]) .projectRow {
   display: grid;
-  grid-template-columns: 2.2rem minmax(0, 1fr);
-  gap: 0.5rem;
-  align-items: baseline;
+  gap: 0.15rem;
   font-size: 0.92rem;
   color: var(--cp-text-primary);
 }
 
-:global(html[data-design="classic"]) .rowCode {
-  font: 700 0.78rem var(--cp-font-data);
-  color: var(--cp-data);
-}
-
 :global(html[data-design="classic"]) .rowSector {
-  font-weight: 600;
-}
-
-:global(html[data-design="classic"]) .rowPlain {
-  color: var(--cp-text-muted);
+  font: 700 0.8rem var(--cp-font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cp-data);
 }
 
 /* ---------- Focus and hover ---------- */
@@ -452,12 +450,14 @@
     color: ButtonText;
     border-color: ButtonText;
   }
-  :global(html[data-design="classic"]) .sector[aria-pressed="true"],
   :global(html[data-design="classic"]) .sector[data-lit="true"],
-  :global(html[data-design="classic"]) .pin[aria-pressed="true"],
-  :global(html[data-design="classic"]) .pin[data-lit="true"],
-  :global(html[data-design="classic"]) .skillBtn[aria-pressed="true"] {
+  :global(html[data-design="classic"]) .pin[data-lit="true"] {
     border-color: Highlight;
+  }
+  :global(html[data-design="classic"]) .sector[aria-pressed="true"],
+  :global(html[data-design="classic"]) .pin[aria-pressed="true"],
+  :global(html[data-design="classic"]) .skillBtn[aria-pressed="true"] {
+    border: 2px solid SelectedItem;
   }
   :global(html[data-design="classic"]) .bus::before,
   :global(html[data-design="classic"]) .pin::before,

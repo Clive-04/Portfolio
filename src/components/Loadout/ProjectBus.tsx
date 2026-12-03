@@ -60,15 +60,15 @@ export function ProjectBus({
 
   return (
     <div className={styles.bus} data-loadout-bus data-bus-on={litSlugs.size > 0 ? 'true' : undefined}>
-      <p className={styles.busHead}>Project bus</p>
+      <p className={styles.busHead}>Projects</p>
       <label className="visually-hidden" htmlFor={filterId}>
-        Filter projects
+        Search projects
       </label>
       <input
         id={filterId}
         type="search"
         className={styles.busFilter}
-        placeholder="Filter…"
+        placeholder="Search projects…"
         autoComplete="off"
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}

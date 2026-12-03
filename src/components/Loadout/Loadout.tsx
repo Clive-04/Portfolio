@@ -37,10 +37,9 @@ function useCompactLimits() {
 }
 
 /**
- * Cyberpunk Loadout (spec V7, SR5, SR10): an implant die of six SR10 sectors
- * wired to a filterable project bus and a live detail readout. Selecting a
- * sector, skill, or project lights the connections both ways and announces one
- * concise summary in the polite live region.
+ * Cyberpunk Loadout (spec V7, SR5, SR10): plain-English-first skill categories
+ * wired to a searchable Projects list and detail readout. Selecting a category,
+ * skill, or project lights connections both ways and announces one concise summary.
  */
 export function Loadout({ groups, projects }: LoadoutProps) {
   const sectors = useMemo(() => loadoutLinks(groups, projects), [groups, projects])
@@ -55,7 +54,6 @@ export function Loadout({ groups, projects }: LoadoutProps) {
   const [announcement, setAnnouncement] = useState('')
   const skillRefs = useRef<(HTMLButtonElement | null)[]>([])
 
-  // Clamp sector index if groups change dynamically.
   const activeSectorIndex =
     selection.kind === 'project'
       ? null
@@ -90,17 +88,12 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     return map
   }, [selection, sectors])
 
-  // Visible pin slugs (for counting how many lit projects sit under "+more").
-  const trimmed = query.trim().toLowerCase()
-  const filteredProjects = trimmed
-    ? projects.filter((p) => p.title.toLowerCase().includes(trimmed))
-    : projects
-  const visiblePinSlugs = new Set(
-    (showAllPins || trimmed ? filteredProjects : filteredProjects.slice(0, pinLimit)).map((p) => p.slug),
-  )
-  const hiddenLitCount = [...litSlugs].filter((slug) => !visiblePinSlugs.has(slug)).length
+  // Only count lit projects hidden behind "+N more" when the bus is unfiltered and collapsed.
+  const hiddenLitCount =
+    showAllPins || query.trim()
+      ? 0
+      : [...litSlugs].filter((slug) => !projects.slice(0, pinLimit).some((p) => p.slug === slug)).length
 
-  // Skills in the active sector, sorted by project count descending.
   const sortedSkills = useMemo(() => {
     if (!activeSector) return []
     return [...activeSector.skills].sort(
@@ -117,11 +110,15 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     setSelection({ kind: 'sector', sectorIndex: index })
     setShowAllSkills(false)
     setAnnouncement(
-      `${sec.sector} (${sec.plain}): ${sec.skills.length} ${sec.skills.length === 1 ? 'skill' : 'skills'} wired to ${sec.projectSlugs.length} ${sec.projectSlugs.length === 1 ? 'project' : 'projects'}.`,
+      `${sec.plain} (${sec.sector}): ${sec.skills.length} ${sec.skills.length === 1 ? 'skill' : 'skills'} used in ${sec.projectSlugs.length} ${sec.projectSlugs.length === 1 ? 'project' : 'projects'}.`,
     )
   }
 
   function selectSkill(sectorIndex: number, skillName: string) {
+    if (selection.kind === 'skill' && selection.sectorIndex === sectorIndex && selection.skillName === skillName) {
+      selectSector(sectorIndex)
+      return
+    }
     const sec = sectors[sectorIndex]
     const skill = sec?.skills.find((k) => k.name === skillName)
     if (!sec || !skill) return
@@ -129,7 +126,9 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     const names = slugs.map((slug) => projectBySlug.get(slug)?.title ?? slug)
     setSelection({ kind: 'skill', sectorIndex, skillName })
     setAnnouncement(
-      `${skill.name}: wired to ${names.length} ${names.length === 1 ? 'project' : 'projects'}${names.length ? ` — ${names.join(', ')}` : ''}.`,
+      names.length
+        ? `${skill.name}: used in ${names.length} ${names.length === 1 ? 'project' : 'projects'} — ${names.join(', ')}.`
+        : `${skill.name}: not linked to a listed project yet.`,
     )
   }
 
@@ -141,7 +140,7 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     setSelection({ kind: 'project', slug })
     setShowAllSkills(false)
     setAnnouncement(
-      `${project.title}: ${skillCount} ${skillCount === 1 ? 'skill' : 'skills'} across ${links.length} ${links.length === 1 ? 'sector' : 'sectors'}.`,
+      `${project.title}: ${skillCount} ${skillCount === 1 ? 'skill' : 'skills'} across ${links.length} ${links.length === 1 ? 'category' : 'categories'}.`,
     )
   }
 
@@ -158,128 +157,134 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     skillRefs.current[next]?.focus()
   }
 
+  const activeSkillProjects = activeSkill
+    ? projectsForSkill(activeSkill, projects).map((slug) => projectBySlug.get(slug)?.title ?? slug)
+    : []
+
   return (
-    <div className={styles.loadout} data-loadout>
+    <div className={styles.wrap} data-loadout>
+      <p className={styles.guide}>
+        Click a category, a skill, or a project to highlight how they connect.
+      </p>
+
       <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-loadout-announce>
         {announcement}
       </p>
 
-      <ImplantChip
-        sectors={sectors}
-        selectedIndex={activeSectorIndex}
-        hitCounts={hitCounts}
-        onSelect={selectSector}
-      />
+      <div className={styles.loadout}>
+        <ImplantChip
+          sectors={sectors}
+          selectedIndex={activeSectorIndex}
+          hitCounts={hitCounts}
+          onSelect={selectSector}
+        />
 
-      <ProjectBus
-        projects={projects}
-        pinLimit={pinLimit}
-        litSlugs={litSlugs}
-        selectedSlug={selection.kind === 'project' ? selection.slug : null}
-        query={query}
-        showAll={showAllPins}
-        onQueryChange={setQuery}
-        onToggleShowAll={() => setShowAllPins((v) => !v)}
-        onSelectProject={selectProject}
-      />
+        <ProjectBus
+          projects={projects}
+          pinLimit={pinLimit}
+          litSlugs={litSlugs}
+          selectedSlug={selection.kind === 'project' ? selection.slug : null}
+          query={query}
+          showAll={showAllPins}
+          onQueryChange={setQuery}
+          onToggleShowAll={() => setShowAllPins((v) => !v)}
+          onSelectProject={selectProject}
+        />
 
-      <div className={styles.readout} data-loadout-readout>
-        {activeProject ? (
-          <>
-            <p className={styles.kicker}>Project pin</p>
-            <h3 className={styles.heading}>{activeProject.title}</h3>
-            <p className={styles.blurb}>Skills wired to this project:</p>
-            <ul className={styles.projectLinks}>
-              {projectSectorLinks.map(({ sector, skills }) => (
-                <li key={sector.sector} className={styles.projectRow}>
-                  <span className={styles.rowCode}>{sector.code}</span>
-                  <span>
-                    <strong className={styles.rowSector}>{sector.sector}</strong>{' '}
-                    <span className={styles.rowPlain}>({sector.plain})</span>:{' '}
-                    {skills
-                      .map((skill) =>
-                        skill.assisted?.includes(activeProject.slug) ? `${skill.name} (AI-assisted)` : skill.name,
-                      )
-                      .join(', ')}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : activeSector ? (
-          <>
-            <p className={styles.kicker}>
-              Sector {activeSector.code} · {activeSector.skills.length} of {totalSkills} skills
-            </p>
-            <h3 className={styles.heading}>
-              {activeSector.sector} <span className={styles.headingPlain}>{activeSector.plain}</span>
-            </h3>
-            <p className={styles.blurb}>{activeSector.blurb}</p>
-
-            <ul className={styles.skills} data-loadout-skills>
-              {shownSkills.map((skill, index) => {
-                const wired = projectsForSkill(skill, projects)
-                const ratio = projects.length > 0 ? (wired.length / projects.length) * 100 : 0
-                const pressed = selection.kind === 'skill' && selection.skillName === skill.name
-                const hasAssisted = (skill.assisted?.length ?? 0) > 0
-                return (
-                  <li key={skill.name}>
-                    <button
-                      ref={(el) => {
-                        skillRefs.current[index] = el
-                      }}
-                      type="button"
-                      className={styles.skillBtn}
-                      aria-pressed={pressed}
-                      data-skill={skill.name}
-                      onClick={() => selectSkill(activeSectorIndex ?? 0, skill.name)}
-                      onKeyDown={(event) => onSkillKeyDown(index, event)}
-                    >
-                      <span className={styles.skillName}>
-                        {skill.name}
-                        {hasAssisted ? (
-                          <span className={styles.aiTag} title="AI-assisted on at least one project">
-                            AI
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className={styles.meter} aria-hidden="true">
-                        <span className={styles.meterFill} style={{ width: `${ratio}%` }} />
-                      </span>
-                      <span className={styles.skillRatio}>
-                        {wired.length} / {projects.length}
-                      </span>
-                    </button>
+        <div className={styles.readout} data-loadout-readout>
+          {activeProject ? (
+            <>
+              <p className={styles.kicker}>Selected project</p>
+              <h3 className={styles.heading}>{activeProject.title}</h3>
+              <p className={styles.blurb}>Skills used in this project:</p>
+              <ul className={styles.projectLinks}>
+                {projectSectorLinks.map(({ sector, skills }) => (
+                  <li key={sector.sector} className={styles.projectRow}>
+                    <strong className={styles.rowSector}>{sector.plain}</strong>
+                    <span>
+                      {skills
+                        .map((skill) =>
+                          skill.assisted?.includes(activeProject.slug) ? `${skill.name} (AI-assisted)` : skill.name,
+                        )
+                        .join(', ')}
+                    </span>
                   </li>
-                )
-              })}
-            </ul>
+                ))}
+              </ul>
+            </>
+          ) : activeSector ? (
+            <>
+              <p className={styles.kicker}>
+                {activeSector.skills.length} of {totalSkills} skills · {activeSector.sector}
+              </p>
+              <h3 className={styles.heading}>{activeSector.plain}</h3>
+              <p className={styles.blurb}>{activeSector.blurb}</p>
 
-            {sortedSkills.length > skillLimit ? (
-              <button
-                type="button"
-                className={styles.more}
-                aria-expanded={showAllSkills}
-                data-skills-more
-                onClick={() => setShowAllSkills((v) => !v)}
-              >
-                {showAllSkills
-                  ? `Show top ${skillLimit}`
-                  : `+${hiddenSkillCount} more ${hiddenSkillCount === 1 ? 'skill' : 'skills'}`}
-              </button>
-            ) : null}
+              <ul className={styles.skills} data-loadout-skills>
+                {shownSkills.map((skill, index) => {
+                  const wired = projectsForSkill(skill, projects)
+                  const ratio = projects.length > 0 ? (wired.length / projects.length) * 100 : 0
+                  const pressed = selection.kind === 'skill' && selection.skillName === skill.name
+                  const hasAssisted = (skill.assisted?.length ?? 0) > 0
+                  return (
+                    <li key={skill.name}>
+                      <button
+                        ref={(el) => {
+                          skillRefs.current[index] = el
+                        }}
+                        type="button"
+                        className={styles.skillBtn}
+                        aria-pressed={pressed}
+                        data-skill={skill.name}
+                        onClick={() => selectSkill(activeSectorIndex ?? 0, skill.name)}
+                        onKeyDown={(event) => onSkillKeyDown(index, event)}
+                      >
+                        <span className={styles.skillName}>
+                          {skill.name}
+                          {hasAssisted ? (
+                            <span className={styles.aiTag} aria-label="AI-assisted">
+                              AI-assisted
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className={styles.meter} aria-hidden="true">
+                          <span className={styles.meterFill} style={{ width: `${ratio}%` }} />
+                        </span>
+                        <span className={styles.skillRatio}>
+                          {wired.length} {wired.length === 1 ? 'project' : 'projects'}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
 
-            <p className={styles.summary}>
-              {activeSkill
-                ? `Used in: ${projectsForSkill(activeSkill, projects)
-                    .map((slug) => projectBySlug.get(slug)?.title ?? slug)
-                    .join(' · ')}`
-                : `${litSlugs.size} ${litSlugs.size === 1 ? 'project' : 'projects'} wired to this sector${
-                    hiddenLitCount > 0 ? ` (${hiddenLitCount} under “+more”)` : ''
-                  }`}
-            </p>
-          </>
-        ) : null}
+              {sortedSkills.length > skillLimit ? (
+                <button
+                  type="button"
+                  className={styles.more}
+                  aria-expanded={showAllSkills}
+                  data-skills-more
+                  onClick={() => setShowAllSkills((v) => !v)}
+                >
+                  {showAllSkills
+                    ? `Show top ${skillLimit}`
+                    : `+${hiddenSkillCount} more ${hiddenSkillCount === 1 ? 'skill' : 'skills'}`}
+                </button>
+              ) : null}
+
+              <p className={styles.summary}>
+                {activeSkill
+                  ? activeSkillProjects.length > 0
+                    ? `Used in: ${activeSkillProjects.join(' · ')}`
+                    : 'Not linked to a listed project yet.'
+                  : `Highlighted in ${litSlugs.size} ${litSlugs.size === 1 ? 'project' : 'projects'}${
+                      hiddenLitCount > 0 ? ` (${hiddenLitCount} under “+more”)` : ''
+                    }`}
+              </p>
+            </>
+          ) : null}
+        </div>
       </div>
     </div>
   )
