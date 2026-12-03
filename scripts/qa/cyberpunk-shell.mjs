@@ -1737,9 +1737,11 @@ groups.set('archive', async () => {
   check('archive: focusing a shard lights its trace and shows an aria-hidden ghost preview of its screenshot', JSON.stringify(focus.lit) === '[2]' && JSON.stringify(focus.shardLit) === '[2]' && focus.hidden && focus.alt === '' && focus.src === projects[2].screenshots[0].src && focus.label.includes('GIG 03'), JSON.stringify(focus))
   // Hover (a mouse) does the same, and moves with the pointer.
   await b.evaluate(`document.activeElement.blur()`)
+  // Start off the shard: a pointer already resting on it would never enter it.
+  await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
   await hoverAt(`#projects [data-shard="${projects[1].slug}"]`)
+  await b.waitFor(`${TRACE_PATHS}[1]?.hasAttribute('data-lit')`, 2000)
   const hover = await b.evaluate(`(async () => {
-    await new Promise((r) => setTimeout(r, 120))
     return { lit: ${TRACE_PATHS}.map((p, i) => p.hasAttribute('data-lit') ? i : -1).filter((i) => i >= 0), src: document.querySelector('#projects [data-preview] img')?.getAttribute('src') }
   })()`)
   check('archive: hovering a shard lights its trace and previews it', JSON.stringify(hover.lit) === '[1]' && hover.src === projects[1].screenshots[0].src, JSON.stringify(hover))
@@ -2038,16 +2040,18 @@ groups.set('viewer', async () => {
     // React commits the open in a microtask; the emitter holds on the page emitter for the open's first 260 ms.
     await ${until(`${VIEWER}.open`, 200)}
     const first = ${center(VCORE)}
+    // The planned end of every viewer animation the open started: the timeline itself, without the commit.
+    const plan = Math.round(Math.max(...${viewerAnims}.map((a) => a.effect.getComputedTiming().endTime)))
     await ${until(stable, 3000)}
     const ms = Math.round(performance.now() - t)
     const infinite = document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime === Infinity).length
     await ${SETTLE}
-    return { off: Math.round(Math.hypot(first.x - page.x, first.y - page.y) * 10) / 10, shift: main.getBoundingClientRect().left - x0, gutter: document.documentElement.clientWidth - w0, ms, infinite,
+    return { plan, off: Math.round(Math.hypot(first.x - page.x, first.y - page.y) * 10) / 10, shift: main.getBoundingClientRect().left - x0, gutter: document.documentElement.clientWidth - w0, ms, infinite,
       infiniteAfter: document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime === Infinity).length,
       lit: ${TRACE_PATHS}.map((p) => p.hasAttribute('data-lit')).join(), focus: document.activeElement?.id, link: ${VIEWER}.querySelector('[data-link]').textContent.trim() }
   })()`)
   check('viewer motion: the viewer emitter starts on the page emitter (within 2 px), and the page does not shift sideways', hand.off <= 2 && hand.shift === 0 && hand.gutter === 0, JSON.stringify(hand))
-  check('viewer motion: the open lands in about 1.4 s (1.7 s with the commit) and reads "Link stable"; no animation is infinite while open', hand.ms <= 1700 && /Link stable/.test(hand.link) && hand.infinite === 0 && hand.infiniteAfter === 0, JSON.stringify(hand))
+  check('viewer motion: the open lands in about 1.4 s (1.7 s with the commit) and reads "Link stable"; no animation is infinite while open', hand.plan <= 1500 && hand.ms <= 1700 && /Link stable/.test(hand.link) && hand.infinite === 0 && hand.infiniteAfter === 0, JSON.stringify(hand))
   check('viewer motion: the open shard’s trace stays lit while focus is in the viewer', hand.lit === 'false,true,false,false' && hand.focus === 'holo-viewer-title', JSON.stringify(hand))
 
   // Pointer tilt: about 3.5° at most, and it stops when the pointer stops.
@@ -2057,6 +2061,13 @@ groups.set('viewer', async () => {
     await new Promise((r) => setTimeout(r, 700)); const a = angle(); await new Promise((r) => setTimeout(r, 300)); return { a, b: angle(), running: ${viewerAnims}.filter((x) => x.playState === 'running').length }
   })()`)
   check('viewer motion: the pointer tilts the scene by 3.5° or less, and it holds still once the pointer stops', tilt.a > 1 && tilt.a <= 3.6 && tilt.a === tilt.b && tilt.running === 0, JSON.stringify(tilt))
+
+  // A switch starts a new assembly: the readout says so until the new panels lock in.
+  const relink = await b.evaluate(`(async () => { ${vButton('Next project')}.click(); await Promise.resolve(); await new Promise((r) => setTimeout(r, 100))
+    const during = ${VIEWER}.querySelector('[data-link]').textContent.trim(); await ${until(stable, 3000)}; await new Promise((r) => setTimeout(r, 400))
+    return { during, after: ${VIEWER}.querySelector('[data-link]').textContent.trim() } })()`)
+  check('viewer motion: after a switch the readout says "Link acquiring" while assembling, then "Link stable"', relink.during === 'Link acquiring' && relink.after === 'Link stable', JSON.stringify(relink))
+  await vClick('Previous project')
 
   const closed = await b.evaluate(`(async () => { const w = ${closeWatch}; ${vButton('Close')}.click(); const c = await w; await ${SETTLE}; const page = ${center(CORE)}
     return { ...c, off: Math.round(Math.hypot(c.last.x - page.x, c.last.y - page.y) * 10) / 10, back: document.activeElement === ${RACK}[1], left: ${viewerAnims}.length } })()`)

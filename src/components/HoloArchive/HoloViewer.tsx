@@ -67,6 +67,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   const hudTopRef = useRef<HTMLDivElement>(null)
   const hudBottomRef = useRef<HTMLDivElement>(null)
   const linkTextRef = useRef<HTMLSpanElement>(null)
+  const scrambleRef = useRef<HTMLSpanElement>(null)
   const runRef = useRef<Run | null>(null)
   const motionRef = useRef<'open' | 'switch' | 'move' | null>(null)
   const shownRef = useRef(false)
@@ -167,8 +168,8 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   /** FLIP "first": the page emitter, in the viewer emitter's coordinates. Measured each time, so a resize is followed. */
   function fromPage() {
     const stage = stageRef.current?.getBoundingClientRect()
-    const page = document.querySelector('[data-emitter-core]')?.getBoundingClientRect()
-    if (!stage || !page) return rest()
+    const page = document.querySelector('#projects [data-emitter-core]')?.getBoundingClientRect()
+    if (!stage || !page?.width) return rest()
     const dx = page.left + page.width / 2 - (stage.left + stage.width / 2)
     const dy = page.top + page.height / 2 - (stage.top + stage.height / 2)
     return `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px)`
@@ -191,9 +192,15 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     play(run, far, [{ transform: 'rotateX(78deg) scale(0.5)', opacity: 0.2 }, { transform: 'rotateX(78deg) scale(1)', opacity: 0.22 }], options)
   }
 
+  /**
+   * The once-only effects play outside the run: a snap never finishes them halfway, and each ends
+   * by itself within 640 ms. A snapped run drops its timers, so a snapped motion plays none.
+   */
+  const effect = (el: Element | null | undefined, keyframes: Keyframe[], options: KeyframeAnimationOptions) => el?.animate(keyframes, options)
+
   /** The edge scan: a band of scanlines sweeps the front panel's frame once. */
-  function scan(run: Run, panel: Element | undefined) {
-    play(run, panel?.querySelector('[data-scan]'), [
+  function scan(panel: Element | undefined) {
+    effect(panel?.querySelector('[data-scan]'), [
       { opacity: 0, transform: 'translateY(-24px)' },
       { opacity: 1, offset: 0.2 },
       { opacity: 0, transform: 'translateY(24px)' },
@@ -201,9 +208,9 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   }
 
   /** The arrival glitch: the frame tears for a moment and the corner ticks lock in. */
-  function arrive(run: Run, panel: Element | undefined) {
+  function arrive(panel: Element | undefined) {
     const step = 'steps(1, end)'
-    play(run, panel?.querySelector('[data-frame]'), [
+    effect(panel?.querySelector('[data-frame]'), [
       { clipPath: 'inset(0 0 70% 0)', transform: 'translateX(-6px)', easing: step },
       { clipPath: 'inset(40% 0 20% 0)', transform: 'translateX(5px)', easing: step },
       { clipPath: 'inset(75% 0 0 0)', transform: 'translateX(-3px)', easing: step },
@@ -211,7 +218,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
       { clipPath: 'inset(0 0 0 0)', transform: 'none' },
     ], { duration: 260 })
     for (const tick of panel?.querySelectorAll('[data-ticks] i') ?? []) {
-      play(run, tick, [{ opacity: 0, transform: 'scale(2.4)' }, { opacity: 1, offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 380, easing: EASE.rise })
+      effect(tick, [{ opacity: 0, transform: 'scale(2.4)' }, { opacity: 1, offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 380, easing: EASE.rise })
     }
   }
 
@@ -223,8 +230,8 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
       play(run, el, [{ transform: seed(), opacity: 0, offset: 0 }], { duration: each, delay: span.start + n * STAGGER, easing: EASE.rise, fill: 'backwards' }),
     )
     const front = order.at(-1)
-    later(run, span.end - 220, () => scan(run, front))
-    later(run, span.end, () => arrive(run, front))
+    later(run, span.end - 220, () => scan(front))
+    later(run, span.end, () => arrive(front))
   }
 
   /** A set's panels sink back into the cone, nearest first. */
@@ -284,8 +291,8 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   function playMove() {
     const run = begin('move', () => {})
     const panel = setRef.current?.children[front]
-    scan(run, panel)
-    later(run, ARRIVE_AT, () => arrive(run, panel))
+    scan(panel)
+    later(run, ARRIVE_AT, () => arrive(panel))
     later(run, SCAN_MS, () => done(run))
   }
 
@@ -301,21 +308,27 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, slug, front])
 
-  // "Link stable" decodes once as the assembly lands. The readout is aria-hidden, so only its look changes.
+  // "Link stable" decodes once as the assembly lands. The scramble is drawn in its own span, which
+  // React leaves empty, while the real text (React's) hides; both are aria-hidden.
   useEffect(() => {
-    const el = linkTextRef.current
-    if (!link || !decodeRef.current || !el) return
+    const scramble = scrambleRef.current
+    const label = linkTextRef.current
+    if (!link || !decodeRef.current || !scramble || !label) return
     decodeRef.current = false
     const start = performance.now()
+    const stop = () => {
+      cancelAnimationFrame(frame)
+      scramble.textContent = ''
+      label.hidden = false
+    }
+    label.hidden = true
     let frame = requestAnimationFrame(function tick(now) {
       const t = Math.min(1, (now - start) / 300)
-      el.textContent = decodeFrame(LINK, t)
+      scramble.textContent = decodeFrame(LINK, t)
       if (t < 1) frame = requestAnimationFrame(tick)
+      else stop()
     })
-    return () => {
-      cancelAnimationFrame(frame)
-      el.textContent = LINK
-    }
+    return stop
   }, [link])
 
   // A timer must not outlive the viewer.
@@ -600,6 +613,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
         </div>
         <span className={`${styles.readout} ${styles.link}`} aria-hidden="true" data-link data-stable={stable ? '' : undefined}>
           <i />
+          <span ref={scrambleRef} />
           <span ref={linkTextRef}>{stable ? LINK : 'Link acquiring'}</span>
         </span>
       </div>
