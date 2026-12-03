@@ -1,53 +1,132 @@
-import type { ReactNode } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { email } from '../../content/derived'
 import { profile } from '../../content/profile'
-import { ButtonLink } from '../ButtonLink/ButtonLink'
-import { Icon, type IconName } from '../Icon/Icon'
+import { cpHooks } from '../../lib/cpHooks'
+import { usePreferences } from '../../lib/usePreferences'
 import styles from './CommsConsole.module.css'
 
 const { github, linkedin, resume } = profile.links
 
-/** A row's content: the decorative channel code, the label, and an optional readout under it. */
-function Row({ code, icon, readout, children }: { code: number; icon?: IconName; readout?: string; children: ReactNode }) {
-  return (
-    <span className={styles.item}>
-      <span className={styles.code} aria-hidden="true">
-        CH {String(code).padStart(2, '0')}
-      </span>
-      <span className={styles.text}>
-        <span className={styles.name}>
-          {icon && <Icon name={icon} className={styles.mark} />}
-          {children}
-        </span>
-        {readout && <span className={styles.readout}>{readout}</span>}
-      </span>
-    </span>
-  )
+interface Channel {
+  id: string
+  /** Plain-English button label. */
+  label: string
+  /** The themed command echoed in the log, beside the plain label. */
+  command: string
+  /** The real address shown after the handshake. */
+  addr: string
+  href: string
+  open: string
+  external: boolean
+  download: boolean
+  /** What Copy puts on the clipboard. Absent: no Copy button. */
+  copy?: string
+}
+
+/** `https://github.com/Clive-04` -> `github.com/Clive-04`. */
+const bare = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
+
+/** The channels, all from src/content. The email is assembled at render time (derived.ts), never a build-time string. */
+function channels(): Channel[] {
+  const list: Channel[] = []
+  if (email) list.push({ id: 'email', label: 'Email', command: 'ping email', addr: email, href: `mailto:${email}`, open: 'Write email', external: false, download: false, copy: email })
+  if (github.href) list.push({ id: 'github', label: github.label, command: 'ping github', addr: bare(github.href), href: github.href, open: `Open ${github.label}`, external: true, download: false, copy: github.href })
+  if (linkedin.href) list.push({ id: 'linkedin', label: linkedin.label, command: 'ping linkedin', addr: bare(linkedin.href), href: linkedin.href, open: `Open ${linkedin.label}`, external: true, download: false, copy: linkedin.href })
+  if (resume.href) list.push({ id: 'resume', label: 'Résumé', command: 'pull résumé', addr: resume.href.split('/').pop() ?? resume.href, href: resume.href, open: resume.label, external: false, download: true })
+  return list
 }
 
 /**
- * Cyberpunk's Secure comms console (shard reader spec SR6): one row per
- * channel, each row one large link (the whole row is the hit area) with the
- * same address as Pixel's contact buttons. Email is the only filled row.
- * The email is assembled at render time (derived.ts), never a build-time string.
+ * Cyberpunk's Secure comms (shard reader spec V10): a terminal. Running a channel prints a short
+ * handshake, then the real address with Open and Copy. Email is open from the start, so the real
+ * address and links are in the DOM before anything runs; the handshake is a one-shot CSS reveal
+ * (opacity and transform), so the text is there from the first frame and reduced motion prints at once.
  */
 export function CommsConsole() {
-  // Plain strings, so the narrowing from the checks holds inside the closures below.
-  const [linkedinHref, githubHref, resumeHref] = [linkedin.href, github.href, resume.href]
-  const rows = [
-    email && { key: 'email', link: (code: number) => <ButtonLink href={`mailto:${email}`} variant="light" icon="mail"><Row code={code} readout={email}>Email me</Row></ButtonLink> },
-    linkedinHref && { key: 'linkedin', link: (code: number) => <ButtonLink href={linkedinHref} variant="ghost" external><Row code={code} icon="linkedin">{linkedin.label}</Row></ButtonLink> },
-    githubHref && { key: 'github', link: (code: number) => <ButtonLink href={githubHref} variant="ghost" external><Row code={code} icon="github">{github.label}</Row></ButtonLink> },
-    resumeHref && { key: 'resume', link: (code: number) => <ButtonLink href={resumeHref} variant="ghost" icon="down" download><Row code={code}>{resume.label}</Row></ButtonLink> },
-  ].filter((row) => !!row)
+  const { design } = usePreferences()
+  const list = channels()
+  const [shown, setShown] = useState({ id: list[0]?.id, run: 0 })
+  const [status, setStatus] = useState('')
+  const channel = list.find((c) => c.id === shown.id)
+  if (!channel) return null
+
+  const run = (c: Channel) => {
+    setShown((s) => ({ id: c.id, run: s.run + 1 }))
+    setStatus(`${c.label} channel open.`)
+  }
+
+  const copy = async (c: Channel) => {
+    if (!c.copy) return
+    try {
+      await navigator.clipboard.writeText(c.copy)
+      setStatus(`Copied ${c.copy} to the clipboard.`)
+    } catch {
+      setStatus(`Copy blocked here. Select it instead: ${c.copy}`)
+    }
+  }
+
+  const code = `CH-${String(list.indexOf(channel) + 1).padStart(2, '0')}`
+
+  // Typing: each line types out in one-character steps after the line before it (about 1 s in all), then the buttons settle in.
+  const texts = [`> ${channel.command}`, `  SYN → ${code} … ACK`, `  channel open: ${channel.label}`, channel.addr]
+  let at = 0
+  const typed = texts.map((text) => {
+    const duration = text.length * 9
+    const style = { '--n': text.length, '--t': `${duration}ms`, '--d': `${at}ms` } as CSSProperties
+    at += duration + 40
+    return style
+  })
+  const actsStyle = { '--d': `${at}ms` } as CSSProperties
 
   return (
-    <ul role="list" className={styles.console}>
-      {rows.map((row, index) => (
-        <li key={row.key} className={styles.row} data-reveal>
-          {row.link(index + 1)}
-        </li>
-      ))}
-    </ul>
+    <div className={styles.term} data-term data-reveal>
+      <div className={styles.bar} aria-hidden="true">
+        <span>comms ~ channels</span>
+        <span>{list.length} open</span>
+      </div>
+      <div className={styles.cmds} role="group" aria-label="Channels">
+        {list.map((c) => (
+          <button key={c.id} type="button" className={styles.cmd} aria-pressed={c.id === channel.id} data-term-cmd={c.id} onClick={() => run(c)} {...cpHooks(design, 'control')}>
+            <span aria-hidden="true">&gt; </span>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <div className={`${styles.log} ${shown.run > 0 ? styles.play : ''}`} key={shown.run} data-term-log>
+        <span className={`${styles.ln} ${styles.type}`} style={typed[0]} aria-hidden="true">
+          {texts[0]}
+        </span>
+        <span className={`${styles.ln} ${styles.type} ${styles.dim}`} style={typed[1]} aria-hidden="true">
+          {texts[1]}
+        </span>
+        <span className={`${styles.ln} ${styles.type} ${styles.ok}`} style={typed[2]}>
+          {texts[2]}
+        </span>
+        <span className={`${styles.ln} ${styles.type} ${styles.addr}`} style={typed[3]} data-term-addr>
+          {texts[3]}
+        </span>
+        <span className={`${styles.ln} ${styles.acts}`} style={actsStyle}>
+          <a
+            className={`${styles.btn} ${styles.primary}`}
+            href={channel.href}
+            data-term-open
+            {...(channel.external && { target: '_blank', rel: 'noopener noreferrer' })}
+            {...(channel.download && { download: true })}
+            {...cpHooks(design, 'button')}
+          >
+            {channel.open}
+            {channel.external && <span className="visually-hidden"> (opens in a new tab)</span>}
+          </a>
+          {channel.copy && (
+            <button type="button" className={styles.btn} data-term-copy onClick={() => copy(channel)} {...cpHooks(design, 'button')}>
+              Copy<span className="visually-hidden"> {channel.label} address</span>
+            </button>
+          )}
+        </span>
+      </div>
+      <p className={styles.status} aria-live="polite" data-term-status>
+        {status}
+      </p>
+    </div>
   )
 }

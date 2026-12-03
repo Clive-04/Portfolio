@@ -1,96 +1,148 @@
 /*
- * Cyberpunk's Secure comms console (shard reader spec SR6): a stack of channel rows, each one
- * large link across the whole row (code, label, arrow at the right edge). Cyberpunk only.
+ * Cyberpunk's Secure comms (shard reader spec V10): a terminal handshake. Cyberpunk only.
+ * Motion is a one-shot reveal of each log line (opacity and transform), so nothing moves unprompted.
  */
 
-:global(html[data-design="classic"]) .console {
-  display: grid;
-  gap: var(--space-3);
-  max-width: 44rem;
-  margin: 0;
-  padding: var(--space-4);
-  list-style: none;
+:global(html[data-design="classic"]) .term {
+  position: relative;
+  max-width: 56rem;
+  font: 500 var(--text-sm) / 1.7 var(--cp-font-data);
   background: var(--cp-surface-panel);
   border: 1px solid var(--cp-border-subtle);
   border-top: 2px solid var(--cp-structure);
 }
 
-/* The link fills the row, so a click anywhere on it (far right too) follows it. A long label wraps. */
-:global(html[data-design="classic"]) .row > a {
+/* Corner ticks. */
+:global(html[data-design="classic"]) .term::before,
+:global(html[data-design="classic"]) .term::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border: 0 solid var(--cp-data);
+}
+:global(html[data-design="classic"]) .term::before { top: -2px; left: -1px; border-width: 2px 0 0 2px; }
+:global(html[data-design="classic"]) .term::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+:global(html[data-design="classic"]) .bar {
   display: flex;
-  width: 100%;
-  min-height: 56px;
-  white-space: normal;
-  text-align: start;
-}
-
-/* Code and label to the left, the trailing arrow pushed to the row's right edge. */
-:global(html[data-design="classic"]) .row > a > [data-cp-layer="plate"] {
-  justify-content: flex-start;
-}
-
-:global(html[data-design="classic"]) .row > a > [data-cp-layer="plate"] > span:not(.visually-hidden) {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-:global(html[data-design="classic"]) .item {
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-4);
-}
-
-:global(html[data-design="classic"]) .code {
-  font-family: var(--cp-font-data);
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--cp-border-subtle);
   font-size: var(--text-xs);
-  font-weight: var(--weight-regular);
-  letter-spacing: var(--cp-tracking-telemetry);
-  opacity: 0.75;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
 }
 
-:global(html[data-design="classic"]) .text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-:global(html[data-design="classic"]) .name {
+:global(html[data-design="classic"]) .cmds {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
+  padding: var(--space-4);
+  border-bottom: 1px dashed var(--cp-border-control);
 }
 
-/* The brand logo sits with the label, so every label starts at the same column. */
-:global(html[data-design="classic"]) .mark {
-  flex-shrink: 0;
-  width: 1.15em;
-  height: 1.15em;
+:global(html[data-design="classic"]) .cmd {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--cp-border-control);
+  background: var(--cp-void);
+  color: var(--cp-text-primary);
+  font: 600 var(--text-sm) var(--cp-font-data);
+  white-space: pre;
+}
+:global(html[data-design="classic"]) .cmd > span { color: var(--cp-action); }
+:global(html[data-design="classic"]) .cmd[aria-pressed="true"] { border-color: var(--cp-action); color: var(--cp-action); }
+
+:global(html[data-design="classic"]) .log {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  min-height: 14rem;
 }
 
-:global(html[data-design="classic"]) .readout {
-  font-family: var(--cp-font-data);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-  letter-spacing: 0;
-  text-transform: none;
+:global(html[data-design="classic"]) .ln {
+  display: block;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+:global(html[data-design="classic"]) .dim { color: var(--cp-text-muted); }
+:global(html[data-design="classic"]) .ok { color: var(--cp-data); }
+:global(html[data-design="classic"]) .addr { font-size: var(--text-lg); color: var(--cp-text-primary); }
 
-/* On a phone the code sits above the label, so a long label like the résumé's has the row's full width. */
-@media (max-width: 30rem) {
-  :global(html[data-design="classic"]) .row > a > [data-cp-layer="plate"] {
-    padding-inline: var(--space-4);
-  }
+:global(html[data-design="classic"]) .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
 
-  :global(html[data-design="classic"]) .item {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-  }
+:global(html[data-design="classic"]) .btn {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--cp-border-control);
+  background: var(--cp-void);
+  color: var(--cp-text-primary);
+  font: 700 var(--text-xs) var(--cp-font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+:global(html[data-design="classic"]) .primary { background: var(--cp-action); border-color: var(--cp-action); color: var(--cp-on-action); }
+
+:global(html[data-design="classic"]) .cmd:focus-visible,
+:global(html[data-design="classic"]) .btn:focus-visible {
+  outline: 3px solid var(--cp-data);
+  outline-offset: 2px;
+}
+
+:global(html[data-design="classic"]) .status {
+  min-height: 1.7em;
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--cp-data);
+}
+
+/* The handshake types out: each line is revealed one character at a time, left to right. The full text is in the DOM already. */
+@keyframes type {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes settle {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+:global(html[data-design="classic"]) .play .type {
+  animation: type var(--t) steps(var(--n), end) var(--d) both;
+}
+:global(html[data-design="classic"]) .play .acts {
+  animation: settle 200ms var(--cp-ease-glide) var(--d) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .play .ln { animation: none; }
 }
 
 @media (forced-colors: active) {
-  :global(html[data-design="classic"]) .console {
-    border-color: CanvasText;
-  }
+  :global(html[data-design="classic"]) .term,
+  :global(html[data-design="classic"]) .cmd,
+  :global(html[data-design="classic"]) .btn { border-color: CanvasText; }
+  :global(html[data-design="classic"]) .term::before,
+  :global(html[data-design="classic"]) .term::after { display: none; }
 }

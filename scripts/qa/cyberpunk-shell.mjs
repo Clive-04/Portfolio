@@ -676,8 +676,9 @@ groups.set('pixel-guards', async () => {
 groups.set('buttons', async () => {
   await open()
   const btnCount = await b.evaluate(`${BTNS}.length`)
+  // light and ghost were only used by the old comms console; the terminal has its own buttons (checked in the comms group).
   const variants = await b.evaluate(`[...new Set(${BTNS}.map((el) => el.className.match(/(primary|secondary|light|ghost)/)?.[1]))]`)
-  check('buttons: every variant carries the acquire hook', btnCount >= 6 && ['primary', 'secondary', 'light', 'ghost'].every((v) => variants.includes(v)), JSON.stringify({ btnCount, variants }))
+  check('buttons: every ButtonLink variant in use carries the acquire hook', btnCount >= 6 && ['primary', 'secondary'].every((v) => variants.includes(v)), JSON.stringify({ btnCount, variants }))
   const parity = []
   const moved = []
   for (let i = 0; i < btnCount; i++) {
@@ -1649,28 +1650,44 @@ groups.set('gate-fixes', async () => {
 })
 
 groups.set('comms', async () => {
-  await open()
-  const comms = await b.evaluate(`(() => {
-    const s = document.getElementById('contact')
-    return [...s.querySelectorAll('a')].map((a) => ({ text: a.textContent.replace(/\\s+/g, ' ').trim(), href: a.getAttribute('href'), target: a.target }))
-  })()`)
   await open({ design: 'pixel' })
-  const pixelComms = await b.evaluate(`[...document.getElementById('contact').querySelectorAll('a')].map((a) => ({ text: a.textContent.replace(/\\s+/g, ' ').trim(), href: a.getAttribute('href') }))`)
-  const hrefOf = (list, name) => list.find((l) => l.text.includes(name))?.href
-  check(
-    'comms: Email, LinkedIn and GitHub rows are real links with the same hrefs as Pixel',
-    ['Email me', 'LinkedIn', 'GitHub'].every((n) => hrefOf(comms, n) && hrefOf(comms, n) === hrefOf(pixelComms, n)) && hrefOf(comms, 'Email me').startsWith('mailto:'),
-    JSON.stringify({ comms, pixelComms }),
-  )
-  check('comms: a résumé row links the PDF', /\.pdf$/.test(hrefOf(comms, 'résumé') ?? ''), JSON.stringify(comms))
+  const pixelHrefs = await b.evaluate(`[...document.getElementById('contact').querySelectorAll('a')].map((a) => a.getAttribute('href'))`)
   await open()
-  // Each row is one large link: a click at the row's far right lands on it, and every row is at least 44px tall.
-  const rowHits = await b.evaluate(`(() => [...document.querySelectorAll('#contact li')].map((li) => {
-    const a = li.querySelector('a'); a.scrollIntoView({ block: 'center', behavior: 'instant' })
-    const r = a.getBoundingClientRect(), hit = document.elementFromPoint(r.right - 4, r.top + r.height / 2)
-    return { href: a.getAttribute('href'), fullWidth: Math.round(r.width) === Math.round(li.getBoundingClientRect().width), height: Math.round(r.height), hit: !!hit && (hit === a || a.contains(hit)) }
-  }))()`)
-  check('comms: every row is one link across the whole row, at least 44px tall, hit at its far right', rowHits.length === 4 && rowHits.every((x) => x.fullWidth && x.height >= 44 && x.hit), JSON.stringify(rowHits))
+  const TERM = `document.querySelector('#contact [data-term]')`
+  // The real address and links are in the DOM from the start (email is open before anything is run).
+  const initial = await b.evaluate(`(() => { const t = ${TERM}; return { has: !!t, addr: t?.querySelector('[data-term-addr]')?.textContent.trim(), open: t?.querySelector('[data-term-open]')?.getAttribute('href'), copy: !!t?.querySelector('[data-term-copy]') } })()`)
+  check('comms: email address, Open and Copy are in the DOM before any command runs', initial.has && /^[^@\s]+@[^@\s]+$/.test(initial.addr ?? '') && initial.open === 'mailto:' + initial.addr && initial.copy, JSON.stringify(initial))
+
+  const channels = await b.evaluate(`[...${TERM}.querySelectorAll('[data-term-cmd]')].map((c) => c.dataset.termCmd)`)
+  check('comms: four channel commands', channels.join() === 'email,github,linkedin,resume', channels.join())
+
+  // Running a channel: handshake, then the real address and link in the DOM at once (the animation is visual only); hrefs match Pixel.
+  const runs = []
+  for (const c of channels) {
+    await b.evaluate(`${TERM}.querySelector('[data-term-cmd="${c}"]').click()`)
+    runs.push(await b.evaluate(`(() => { const t = ${TERM}, a = t.querySelector('[data-term-addr]'), o = t.querySelector('[data-term-open]'); return { c: '${c}', addr: a?.textContent.trim(), href: o?.getAttribute('href'), pressed: t.querySelector('[data-term-cmd="${c}"]').getAttribute('aria-pressed'), log: t.querySelector('[data-term-log]').textContent.replace(/\\s+/g, ' '), copy: !!t.querySelector('[data-term-copy]'), vis: getComputedStyle(a).visibility } })()`))
+  }
+  const resume = runs.find((r) => r.c === 'resume')
+  check('comms: each channel prints a handshake then its real address; Open hrefs match Pixel (the résumé is the PDF)', runs.every((r) => r.addr && r.pressed === 'true' && /SYN/.test(r.log) && /channel open/i.test(r.log) && r.vis === 'visible' && (r.c === 'resume' || pixelHrefs.includes(r.href))) && resume.href.endsWith('.pdf') && !resume.copy, JSON.stringify(runs))
+
+  // Copy confirms on screen and in a polite live region.
+  await b.evaluate(`${TERM}.querySelector('[data-term-cmd="github"]').click()`)
+  await b.evaluate(`Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true }); ${TERM}.querySelector('[data-term-copy]').click()`)
+  await sleep(250)
+  const copied = await b.evaluate(`(() => { const s = ${TERM}.querySelector('[data-term-status]'); return { text: s.textContent.trim(), live: s.getAttribute('aria-live'), shown: s.getBoundingClientRect().height > 0 } })()`)
+  check('comms: Copy confirms on screen and in a polite live region', /copied/i.test(copied.text) && copied.live === 'polite' && copied.shown, JSON.stringify(copied))
+
+  // Touch targets and bracket hover hooks.
+  const ctl = await b.evaluate(`[...${TERM}.querySelectorAll('button, a')].map((e) => ({ h: Math.round(e.getBoundingClientRect().height), acquire: e.getAttribute('data-cp-acquire') }))`)
+  check('comms: controls are at least 44px tall and use the bracket hover', ctl.length >= 6 && ctl.every((x) => x.h >= 44 && x.acquire), JSON.stringify(ctl))
+
+  // Reduced motion: nothing animates, the sequence prints at once.
+  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  await open()
+  await b.evaluate(`${TERM}.querySelector('[data-term-cmd="linkedin"]').click()`)
+  const rm = await b.evaluate(`[...${TERM}.querySelectorAll('[data-term-log] > *')].map((l) => { const cs = getComputedStyle(l); return cs.animationName + '|' + cs.opacity })`)
+  check('comms: reduced motion prints at once', rm.length >= 5 && rm.every((x) => x === 'none|1'), JSON.stringify(rm))
+  await b.media([])
 })
 
 // ---------- Gig archive: the shard rack, page emitter and conduits (v2 spec V6a, V6f): Task 5 ----------
