@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import type { Certification, CredentialKind } from '../../content/types'
+import { cpHooks } from '../../lib/cpHooks'
+import { usePreferences } from '../../lib/usePreferences'
 import styles from './BadgeWallet.module.css'
 
 const KIND_LABEL: Record<CredentialKind, string> = { certification: 'Certifications', 'course-badge': 'Course badges' }
 const KIND_ONE: Record<CredentialKind, string> = { certification: 'Certification', 'course-badge': 'Course badge' }
+
+/** The middle chip, so the fan spreads to both sides. */
+const middle = (n: number) => Math.max(0, Math.floor((n - 1) / 2))
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -31,7 +36,8 @@ const byNewest = (a: Certification, b: Certification) => (b.issued ?? '').locale
  */
 export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits beside the kind filter, on the same row (the "View all on Credly" link). */ extra?: ReactNode }) {
   const [kind, setKind] = useState<CredentialKind | 'all'>('all')
-  const [cur, setCur] = useState(0)
+  const { design } = usePreferences()
+  const [cur, setCur] = useState(() => middle(items.length))
   const [flipped, setFlipped] = useState(false)
   const fanRef = useRef<HTMLDivElement>(null)
   // Where focus goes once the next render has made the target reachable (the faces are inert until then).
@@ -64,7 +70,7 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
   }
   const pick = (k: CredentialKind | 'all') => {
     setKind(k)
-    setCur(0)
+    setCur(middle(all.filter((c) => k === 'all' || c.kind === k).length))
     setFlipped(false)
   }
 
@@ -98,12 +104,18 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
   const current = list[at]
 
   return (
-    <div className={styles.wallet} data-wallet>
+    <div
+      className={styles.wallet}
+      data-wallet
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && flipped && !fanRef.current?.contains(e.target as Node)) setFlipped(false)
+      }}
+    >
       <div className={styles.bar}>
         {kinds.length > 1 && (
           <div className={styles.filters} role="group" aria-label="Filter by kind">
             {(['all', ...kinds] as const).map((k) => (
-              <button key={k} type="button" className={styles.filter} aria-pressed={kind === k} data-wallet-filter onClick={() => pick(k)}>
+              <button key={k} type="button" className={styles.filter} aria-pressed={kind === k} data-wallet-filter onClick={() => pick(k)} {...cpHooks(design, 'control')}>
                 {k === 'all' ? 'All' : KIND_LABEL[k]} · {count(k)}
               </button>
             ))}
@@ -148,7 +160,6 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
                   className={`${styles.face} ${styles.front}`}
                   inert={on}
                   aria-pressed={on}
-                  aria-label={`${c.name}, show details`}
                   data-wallet-front
                   onClick={flip}
                 >
@@ -176,10 +187,16 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
                   className={`${styles.face} ${styles.back}`}
                   inert={!on}
                   tabIndex={-1}
+                  role="group"
+                  aria-label={`Details: ${c.name}`}
                   data-wallet-back
-                  onClick={(e) => { if (!(e.target as HTMLElement).closest('a')) flip() }}
+                  onClick={(e) => {
+                    // Only the empty space and the header flip it, so the ID and skills can be selected.
+                    const t = e.target as HTMLElement
+                    if ((t === e.currentTarget || t.closest('[data-wallet-top]')) && !window.getSelection()?.toString()) flip()
+                  }}
                 >
-                  <div className={styles.chiptop}>
+                  <div className={styles.chiptop} data-wallet-top>
                     <span>Details</span>
                     <span>{c.kind === 'certification' ? 'Cert' : 'Badge'}</span>
                   </div>
@@ -195,14 +212,13 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
                     {c.skills.map((s) => (<span key={s} className={styles.skill}>{s}</span>))}
                   </div>
                   {c.verificationUrl ? (
-                    <a className={styles.verify} href={c.verificationUrl} target="_blank" rel="noopener noreferrer" data-wallet-verify>
+                    <a className={styles.verify} href={c.verificationUrl} target="_blank" rel="noopener noreferrer" data-wallet-verify {...cpHooks(design, 'control')}>
                       Verify at {host(c.verificationUrl)}<span aria-hidden="true"> ↗</span>
                       <span className="visually-hidden"> for {c.name} (opens in a new tab)</span>
                     </a>
                   ) : (
                     <span className={styles.nolink}>No public verification page listed</span>
                   )}
-                  <span className={styles.cue} aria-hidden="true">Click the card or press Esc to flip back ⟲</span>
                 </div>
               </div>
             </div>
@@ -211,13 +227,13 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
       </div>
 
       <div className={styles.nav}>
-        <button type="button" className={styles.btn} data-wallet-step onClick={() => go(at - 1)}>
+        <button type="button" className={styles.btn} data-wallet-step onClick={() => go(at - 1)} {...cpHooks(design, 'control')}>
           <span aria-hidden="true">◂ </span>Prev<span className="visually-hidden">ious credential</span>
         </button>
-        <button type="button" className={`${styles.btn} ${styles.primary}`} data-wallet-flip-current onClick={flip}>
+        <button type="button" className={`${styles.btn} ${styles.primary}`} data-wallet-flip-current onClick={flip} {...cpHooks(design, 'control')}>
           {flipped ? 'Show front' : 'Flip chip'}
         </button>
-        <button type="button" className={styles.btn} data-wallet-step onClick={() => go(at + 1)}>
+        <button type="button" className={styles.btn} data-wallet-step onClick={() => go(at + 1)} {...cpHooks(design, 'control')}>
           Next<span className="visually-hidden"> credential</span><span aria-hidden="true"> ▸</span>
         </button>
       </div>
@@ -237,7 +253,7 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
           </button>
         ))}
       </div>
-      <p className={styles.help}>← → move · Enter or Space flips · Home and End jump · Esc flips back</p>
+      <p className={styles.help} data-wallet-help>← → move · Enter flips · Esc back</p>
     </div>
   )
 }

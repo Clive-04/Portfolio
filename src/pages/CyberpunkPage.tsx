@@ -115,7 +115,6 @@ export function CyberpunkPage() {
                 }
               />
             </div>
-            <p className={`${styles.note} ${styles.spaced}`}>Course badges are course completions, not exam certifications.</p>
           </Section>
         </SectionScene>
 
