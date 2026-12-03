@@ -2413,7 +2413,7 @@ groups.set('loadout', async () => {
     JSON.stringify(afterSkill),
   )
 
-  // Filtering projects never reports false "(N under +more)" copy.
+  // Filtering projects never reports false "+more" copy.
   const filteredSummary = await b.evaluate(`(async () => {
     const root = document.querySelector('#skills [data-loadout]')
     const input = root?.querySelector('input[type="search"]')
@@ -2422,13 +2422,14 @@ groups.set('loadout', async () => {
     set.call(input, 'pedalya')
     input.dispatchEvent(new Event('input', { bubbles: true }))
     await ${SETTLE}
-    const text = root.querySelector('[data-loadout-readout]')?.textContent ?? ''
+    const pins = root.querySelectorAll('[data-pin]').length
+    const hasMore = !!root.querySelector('[data-bus-more]')
     set.call(input, '')
     input.dispatchEvent(new Event('input', { bubbles: true }))
     await ${SETTLE}
-    return { text, hasFalseMore: text.includes('+more') }
+    return { pins, hasMore }
   })()`)
-  check('loadout: filtering projects never shows false "+more" copy', !!filteredSummary && !filteredSummary.hasFalseMore, JSON.stringify(filteredSummary))
+  check('loadout: filtering projects narrows pills without showing "+more"', !!filteredSummary && filteredSummary.pins === 1 && !filteredSummary.hasMore, JSON.stringify(filteredSummary))
 
   // Selecting a project lights wired sectors both ways and updates the live region.
   const afterProject = await b.evaluate(`(async () => {
@@ -2456,21 +2457,19 @@ groups.set('loadout', async () => {
   const kbd = await b.evaluate(`document.activeElement?.dataset?.sector ?? null`)
   check('loadout: arrow keys move focus across sectors on the die', kbd === 'BE', String(kbd))
 
-  // Forced colors: bus decorative lines and meters are hidden; controls use plain borders.
+  // Forced colors: decorative SVG rig is hidden; controls use plain borders.
   await b.media([{ name: 'forced-colors', value: 'active' }])
   await open()
   await scrollToId('skills')
   const forced = await b.evaluate(`(() => {
     const root = document.querySelector('#skills [data-loadout]')
     if (!root) return null
-    const bus = root.querySelector('[data-loadout-bus]')
-    const meter = root.querySelector('[data-loadout-skills] button span:nth-of-type(2)')
+    const svg = root.querySelector('[data-loadout-die] svg')
     return {
-      busLine: getComputedStyle(bus, '::before').display,
-      meter: meter ? getComputedStyle(meter).display : null,
+      rigSvg: svg ? getComputedStyle(svg).display : null,
     }
   })()`)
-  check('loadout: forced colors hides decorative bus line and meters', !!forced && forced.busLine === 'none' && forced.meter === 'none', JSON.stringify(forced))
+  check('loadout: forced colors hides decorative SVG rig', !!forced && forced.rigSvg === 'none', JSON.stringify(forced))
   await b.media([])
 
   // Review Focus 4: 10 projects and 40 skills via dev-server fixture (never shipped content).
