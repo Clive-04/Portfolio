@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, PointerEvent } from 'react'
 import { pageNumber, type CaseStudyPage } from '../../content/caseStudy'
 import { cyberStatus } from '../../content/cyberpunk'
 import type { Project } from '../../content/types'
@@ -96,9 +96,24 @@ function Body({ project, page }: { project: Project; page: CaseStudyPage }) {
   }
 }
 
+/** The hover edge glow follows a mouse pointer around the frame (V6e). */
+function glow(event: PointerEvent<HTMLElement>) {
+  if (event.pointerType !== 'mouse') return
+  const panel = event.currentTarget
+  const r = panel.getBoundingClientRect()
+  panel.style.setProperty('--mx', `${(((event.clientX - r.left) / r.width) * panel.offsetWidth).toFixed(0)}px`)
+  panel.style.setProperty('--my', `${(((event.clientY - r.top) / r.height) * panel.offsetHeight).toFixed(0)}px`)
+}
+
+function unglow(event: PointerEvent<HTMLElement>) {
+  event.currentTarget.style.removeProperty('--mx')
+  event.currentTarget.style.removeProperty('--my')
+}
+
 /**
  * One floating hologram panel (shard reader spec V6e). A side panel is hidden from assistive
- * technology and its content is inert; clicking it pulls it to the front.
+ * technology and its content is inert; clicking it pulls it to the front. The frame band holds the
+ * effects (grain, edge glow, edge scan, arrival glitch), so none of them touches the text.
  */
 export function HoloPanel({ project, page, label, front, style, onPick }: HoloPanelProps) {
   return (
@@ -111,6 +126,8 @@ export function HoloPanel({ project, page, label, front, style, onPick }: HoloPa
       aria-hidden={front ? undefined : true}
       style={style}
       onClick={front ? undefined : onPick}
+      onPointerMove={glow}
+      onPointerLeave={unglow}
     >
       <div className={styles.panelInner} inert={!front}>
         <header className={styles.panelHead}>
@@ -119,7 +136,10 @@ export function HoloPanel({ project, page, label, front, style, onPick }: HoloPa
         </header>
         <Body project={project} page={page} />
       </div>
-      <span className={styles.ticks} aria-hidden="true">
+      <span className={styles.frame} aria-hidden="true" data-frame>
+        <i className={styles.scan} data-scan />
+      </span>
+      <span className={styles.ticks} aria-hidden="true" data-ticks>
         <i />
         <i />
         <i />

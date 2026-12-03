@@ -1,7 +1,8 @@
-import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { cyberStatus } from '../../content/cyberpunk'
 import { projects } from '../../content/projects'
 import { routeConduits } from '../../lib/conduits'
+import { closeTimeline, EASE, openTimeline, spanOf } from '../../lib/holoTimeline'
 import { PageEmitter, type PageEmitterHandle } from './PageEmitter'
 import styles from './HoloArchive.module.css'
 
@@ -14,6 +15,8 @@ const plainStatus = { completed: 'Completed', 'in-progress': 'In progress', plan
 interface ShardRackProps {
   /** A shard was picked (Enter, Space or click). `from` is its button, where focus returns on close. */
   onOpen: (slug: string, from: HTMLElement) => void
+  /** The project open in the viewer: its trace stays lit until the viewer closes (V6g). */
+  openSlug?: string
 }
 
 /**
@@ -23,7 +26,7 @@ interface ShardRackProps {
  * the trace and opens the shard. Shards, numbers and traces all come from the
  * project list, so nothing is sized for a particular count.
  */
-export function ShardRack({ onOpen }: ShardRackProps) {
+export function ShardRack({ onOpen, openSlug }: ShardRackProps) {
   const bayRef = useRef<HTMLDivElement>(null)
   const emitterRef = useRef<PageEmitterHandle>(null)
   const tracesRef = useRef<SVGSVGElement>(null)
@@ -35,6 +38,8 @@ export function ShardRack({ onOpen }: ShardRackProps) {
   const [hovered, setHovered] = useState(-1)
   const [focused, setFocused] = useState(-1)
   const primed = hovered >= 0 ? hovered : focused
+  const openIndex = projects.findIndex((project) => project.slug === openSlug)
+  const lit = openIndex >= 0 ? openIndex : primed
 
   const draw = useCallback(() => {
     const bay = bayRef.current
@@ -92,19 +97,29 @@ export function ShardRack({ onOpen }: ShardRackProps) {
     const button = shardRefs.current[index]
     if (!button) return
     const still = window.matchMedia(STILL).matches
-    const packet = tracesRef.current?.querySelector<SVGPathElement>(`[data-packet="${index}"]`)
-    if (packet && !still) {
-      packet.animate(
-        [
-          { strokeDashoffset: 0.14, opacity: 1 },
-          { strokeDashoffset: -1, opacity: 1 },
-        ],
-        { duration: 300, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' },
-      )
-    }
+    if (!still) packet(index, false)
     emitterRef.current?.flare(still)
     onOpen(projects[index].slug, button)
   }
+
+  /** A packet runs down a shard's trace to the emitter, or back up it as the viewer closes (V6g). */
+  function packet(index: number, back: boolean) {
+    const path = tracesRef.current?.querySelector<SVGPathElement>(`[data-packet="${index}"]`)
+    const span = spanOf(back ? closeTimeline(false) : openTimeline(false), 'packet')
+    const ends = [
+      { strokeDashoffset: 0.14, opacity: 1 },
+      { strokeDashoffset: -1, opacity: 1 },
+    ]
+    path?.animate(back ? ends.reverse() : ends, { duration: span.end - span.start, easing: back ? EASE.out : EASE.in })
+  }
+
+  // When the viewer closes, the packet runs back up the trace to its shard.
+  const shownRef = useRef(-1)
+  useEffect(() => {
+    const was = shownRef.current
+    shownRef.current = openIndex
+    if (was >= 0 && openIndex < 0 && !window.matchMedia(STILL).matches) packet(was, true)
+  }, [openIndex])
 
   return (
     <div ref={bayRef} className={styles.bay} data-rack>
@@ -120,7 +135,7 @@ export function ShardRack({ onOpen }: ShardRackProps) {
                 type="button"
                 className={styles.shard}
                 data-shard={project.slug}
-                data-lit={primed === index ? '' : undefined}
+                data-lit={lit === index ? '' : undefined}
                 aria-haspopup="dialog"
                 onClick={() => pick(index)}
                 onKeyDown={(event) => move(event, index)}
@@ -167,7 +182,7 @@ export function ShardRack({ onOpen }: ShardRackProps) {
       >
         {paths.map((d, index) => (
           <g key={projects[index].slug}>
-            <path className={styles.trace} data-lit={primed === index ? '' : undefined} d={d} />
+            <path className={styles.trace} data-lit={lit === index ? '' : undefined} d={d} />
             <path className={styles.packet} data-packet={index} d={d} pathLength={1} />
           </g>
         ))}

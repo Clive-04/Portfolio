@@ -72,6 +72,8 @@ html[data-design="classic"] a:not([class]):focus-visible {
 /* The node line floats over the right edge, so section jumps need only a small margin (v2 spec 5.1). */
 html[data-design="classic"] {
   --cp-strip-height: 3.5rem;
+  /* The page must not shift sideways when the viewer locks scrolling: the emitter hand-off is pixel-exact (V6g). */
+  scrollbar-gutter: stable;
 }
 
 html[data-design="classic"] [id] {

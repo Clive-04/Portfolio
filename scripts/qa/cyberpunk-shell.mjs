@@ -2020,6 +2020,82 @@ groups.set('viewer', async () => {
   }
   await b.media([])
 
+  // ---------- V6g: one continuous open, switch and close (Task 7) ----------
+  const CORE = `document.querySelector('#projects [data-emitter-core]')`
+  const VCORE = `${VIEWER}.querySelector('[data-viewer-core]')`
+  const center = (r) => `(() => { const r = ${r}.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`
+  const stable = `${VIEWER}.querySelector('[data-link]')?.hasAttribute('data-stable')`
+  const viewerAnims = `document.getAnimations().filter((a) => ${VIEWER}.contains(a.effect?.target))`
+  // Samples the viewer emitter every frame until the dialog closes; resolves with the last sample and the time taken.
+  const closeWatch = `new Promise((r) => { const t = performance.now(); let last = null; (function f() { if (!${VIEWER}.open) return r({ last, ms: Math.round(performance.now() - t) }); last = ${center(VCORE)}; requestAnimationFrame(f) })() })`
+  await open()
+  await b.evaluate(`${RACK}[1].scrollIntoView({ block: 'center', behavior: 'instant' })`)
+  await b.evaluate(STILL)
+  const hand = await b.evaluate(`(async () => {
+    const main = document.querySelector('main'), x0 = main.getBoundingClientRect().left, w0 = document.documentElement.clientWidth, page = ${center(CORE)}
+    const t = performance.now();
+    ${RACK}[1].click()
+    // React commits the open in a microtask; the emitter holds on the page emitter for the open's first 260 ms.
+    await ${until(`${VIEWER}.open`, 200)}
+    const first = ${center(VCORE)}
+    await ${until(stable, 3000)}
+    const ms = Math.round(performance.now() - t)
+    const infinite = document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime === Infinity).length
+    await ${SETTLE}
+    return { off: Math.round(Math.hypot(first.x - page.x, first.y - page.y) * 10) / 10, shift: main.getBoundingClientRect().left - x0, gutter: document.documentElement.clientWidth - w0, ms, infinite,
+      infiniteAfter: document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime === Infinity).length,
+      lit: ${TRACE_PATHS}.map((p) => p.hasAttribute('data-lit')).join(), focus: document.activeElement?.id, link: ${VIEWER}.querySelector('[data-link]').textContent.trim() }
+  })()`)
+  check('viewer motion: the viewer emitter starts on the page emitter (within 2 px), and the page does not shift sideways', hand.off <= 2 && hand.shift === 0 && hand.gutter === 0, JSON.stringify(hand))
+  check('viewer motion: the open lands in about 1.4 s (1.7 s with the commit) and reads "Link stable"; no animation is infinite while open', hand.ms <= 1700 && /Link stable/.test(hand.link) && hand.infinite === 0 && hand.infiniteAfter === 0, JSON.stringify(hand))
+  check('viewer motion: the open shard’s trace stays lit while focus is in the viewer', hand.lit === 'false,true,false,false' && hand.focus === 'holo-viewer-title', JSON.stringify(hand))
+
+  // Pointer tilt: about 3.5° at most, and it stops when the pointer stops.
+  await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 })
+  const tilt = await b.evaluate(`(async () => {
+    const angle = () => { const m = new DOMMatrix(getComputedStyle(${VIEWER}.querySelector('[data-holo-scene]')).transform); return Math.round(Math.max(Math.abs(Math.asin(Math.max(-1, Math.min(1, m.m13)))), Math.abs(Math.asin(Math.max(-1, Math.min(1, m.m23))))) * 1800 / Math.PI) / 10 }
+    await new Promise((r) => setTimeout(r, 700)); const a = angle(); await new Promise((r) => setTimeout(r, 300)); return { a, b: angle(), running: ${viewerAnims}.filter((x) => x.playState === 'running').length }
+  })()`)
+  check('viewer motion: the pointer tilts the scene by 3.5° or less, and it holds still once the pointer stops', tilt.a > 1 && tilt.a <= 3.6 && tilt.a === tilt.b && tilt.running === 0, JSON.stringify(tilt))
+
+  const closed = await b.evaluate(`(async () => { const w = ${closeWatch}; ${vButton('Close')}.click(); const c = await w; await ${SETTLE}; const page = ${center(CORE)}
+    return { ...c, off: Math.round(Math.hypot(c.last.x - page.x, c.last.y - page.y) * 10) / 10, back: document.activeElement === ${RACK}[1], left: ${viewerAnims}.length } })()`)
+  check('viewer motion: closing glides the emitter back onto the page emitter (within 2 px), then focus returns to the shard', closed.off <= 2 && closed.back && closed.ms <= 1500 && closed.left === 0, JSON.stringify(closed))
+
+  // Review Focus 2: Next ten times, then Esc, all during the assembly: it ends closed and consistent.
+  for (const [label, shard] of [['Next panel', 0], ['Next project', 10 % projects.length]]) {
+    await b.evaluate(`(async () => { ${RACK}[0].click(); await new Promise((r) => setTimeout(r, 250)); for (let i = 0; i < 10; i++) { ${vButton(label)}.click(); await new Promise((r) => setTimeout(r, 30)) } })()`)
+    await b.key('Escape', 27)
+    const spam = await b.evaluate(`(async () => { await ${until(`!${VIEWER}.open`, 3000)}; await ${SETTLE}; return { open: ${VIEWER}.open, panels: ${VIEWER}.querySelectorAll('section').length, anims: ${viewerAnims}.length,
+      back: document.activeElement === ${RACK}[${shard}], lit: ${TRACE_PATHS}.filter((p) => p.hasAttribute('data-lit')).length, scroll: getComputedStyle(document.documentElement).overflow } })()`)
+    check(`viewer motion: ${label} ten times and Esc during the assembly ends closed, with no panels or animations left and focus on the shard`, !spam.open && spam.panels === 0 && spam.anims === 0 && spam.back && spam.lit === 1 && spam.scroll !== 'hidden', JSON.stringify(spam))
+  }
+  const again = await openShard(0)
+  check('viewer motion: after the spam the shard opens again on panel 1', again.open && again.front === 'Panel 1 of 8: Screenshot', JSON.stringify(again))
+
+  // Review Focus 5: a resize while open; the close re-measures where the page emitter now is.
+  await b.size(1000, 760)
+  await settle()
+  const resized = await b.evaluate(`(async () => { const w = ${closeWatch}; ${vButton('Close')}.click(); const c = await w; await ${SETTLE}; const page = ${center(CORE)}
+    return { off: Math.round(Math.hypot(c.last.x - page.x, c.last.y - page.y) * 10) / 10 } })()`)
+  check('viewer motion: after a resize while open, the close lands on the page emitter’s new place (within 2 px)', resized.off <= 2, JSON.stringify(resized))
+
+  // Reduced motion: instant, no animation at all. Forced colors: no effect layers.
+  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  await open()
+  // The site's reduced-motion rule leaves 0.01 ms transitions (a focus outline): those are not motion.
+  const moving = `${viewerAnims}.filter((a) => a.effect.getComputedTiming().duration > 1).length`
+  const instant = await b.evaluate(`(async () => { ${RACK}[0].click(); await Promise.resolve(); const now = { open: ${VIEWER}.open, anims: ${moving}, link: !!${stable} }; ${vButton('Next panel')}.click(); await Promise.resolve(); now.after = ${moving}; return now })()`)
+  const instantClose = await b.evaluate(`(async () => { ${vButton('Close')}.click(); await Promise.resolve(); return { open: ${VIEWER}.open, anims: ${moving} } })()`)
+  check('viewer motion (reduced motion): open, panel moves and close are instant, with no animations', instant.open && instant.anims === 0 && instant.link && instant.after === 0 && !instantClose.open && instantClose.anims === 0, JSON.stringify({ instant, instantClose }))
+  await b.media([{ name: 'forced-colors', value: 'active' }])
+  await open()
+  await openShard(0)
+  const plain = await b.evaluate(`(() => { const d = ${VIEWER}, shown = (s) => [...d.querySelectorAll(s)].filter((x) => getComputedStyle(x).display !== 'none').length
+    return { frames: shown('[data-frame]'), emitter: shown('[data-viewer-emitter]'), cone: shown('[data-cone]'), veil: getComputedStyle(d.querySelector('[data-veil]')).backdropFilter } })()`)
+  check('viewer motion (forced colors): no frame, emitter or cone layers, and a plain veil', plain.frames === 0 && plain.emitter === 0 && plain.cone === 0 && plain.veil === 'none', JSON.stringify(plain))
+  await b.media([])
+
   // Review Focus 6: seven projects (the real four plus three copies, each missing one optional field).
   const source = await (await fetch(`${ORIGIN}/src/content/projects.ts`)).text()
   const extended = source + `\n;(() => { const [a, b, c] = projects; projects.push(

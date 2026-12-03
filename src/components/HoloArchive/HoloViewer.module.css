@@ -1,11 +1,15 @@
 /*
  * The layered hologram viewer (shard reader spec V6c, V6e, V6h): a full-screen modal with a flat
- * HUD above and below a CSS 3D stage of floating panels. Static layout and paging only; the
- * open, close and switch motion is added separately. Cyberpunk only, so no Pixel rules here.
+ * HUD above and below a CSS 3D stage of floating panels. The open, switch and close motion (V6g)
+ * is played from HoloViewer.tsx with the Web Animations API; nothing here loops. Cyberpunk only,
+ * so no Pixel rules here.
  * Mockup: content-archive-holo-v7.html (viewer).
  */
 
 :global(html[data-design="classic"]) .viewer {
+  /* Static film grain for the panel frames (inline SVG, no request). */
+  --holo-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
   width: 100vw;
   height: 100dvh;
   max-width: none;
@@ -23,7 +27,16 @@
   flex-direction: column;
 }
 
+/* The dim and blur are the veil's, so they fade on the open's timeline; the lit trace shows through. */
 :global(html[data-design="classic"]) .viewer::backdrop {
+  background: transparent;
+}
+
+:global(html[data-design="classic"]) .veil {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background: rgb(3 5 7 / 0.52);
   backdrop-filter: blur(8px) saturate(0.75);
 }
@@ -158,6 +171,30 @@
   color: var(--cp-on-action);
 }
 
+/* "Link stable" once the panels lock in. */
+:global(html[data-design="classic"]) .link {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:global(html[data-design="classic"]) .link i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cp-border-control);
+}
+
+:global(html[data-design="classic"]) .link[data-stable] {
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .link[data-stable] i {
+  background: var(--cp-data);
+  box-shadow: 0 0 8px var(--cp-data);
+}
+
 /* The Projects list: every project, under the top HUD. */
 :global(html[data-design="classic"]) .drawer {
   position: absolute;
@@ -219,13 +256,74 @@
   container-type: size;
 }
 
+/* The emitter's light: a faint static cone from the floor point, flared once by the open. */
+:global(html[data-design="classic"]) .cone {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(1100px, 96%);
+  height: 100%;
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  opacity: 0.16;
+  pointer-events: none;
+  background: radial-gradient(60% 90% at 50% 100%, rgb(0 240 255 / 0.55), rgb(0 240 255 / 0.08) 55%, transparent 75%);
+  clip-path: polygon(47% 100%, 53% 100%, 100% 0, 0 0);
+}
+
+/* The tilt (--rx, --ry) follows the pointer and eases to a stop when it stops. */
 :global(html[data-design="classic"]) .scene {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 450ms var(--cp-ease-glide);
   /* It sits in front of the deeper panels in 3D, so it must let their clicks through. */
   pointer-events: none;
 }
+
+/* One project's panels. A switch keeps the old set until it has sunk into the cone. */
+:global(html[data-design="classic"]) .set {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+/* The viewer's emitter: the page emitter glides here on open (HoloViewer.tsx keeps the same rest place). */
+:global(html[data-design="classic"]) .emit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform: translate3d(0, calc(50cqh - 30px), 0);
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .emitCore {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #c9fbff;
+  box-shadow: 0 0 12px 3px var(--cp-data), 0 0 32px 8px rgb(0 240 255 / 0.3);
+}
+
+:global(html[data-design="classic"]) .emitRing {
+  position: absolute;
+  border: 1px solid rgb(0 240 255 / 0.75);
+  border-radius: 50%;
+  transform: rotateX(78deg);
+  box-shadow: 0 0 10px rgb(0 240 255 / 0.5);
+  opacity: 0.35;
+}
+
+:global(html[data-design="classic"]) .emitNear { left: -90px; top: -90px; width: 180px; height: 180px; }
+:global(html[data-design="classic"]) .emitFar { left: -170px; top: -170px; width: 340px; height: 340px; border-style: dashed; opacity: 0.22; }
 
 :global(html[data-design="classic"]) .panel {
   position: absolute;
@@ -240,6 +338,11 @@
   box-shadow: 0 0 18px rgb(0 240 255 / 0.16), inset 0 -34px 40px -34px rgb(0 240 255 / 0.35);
   cursor: pointer;
   pointer-events: auto;
+  transition:
+    transform 650ms var(--cp-ease-glide),
+    opacity 520ms var(--cp-ease-glide),
+    filter 520ms var(--cp-ease-glide),
+    border-color 300ms;
 }
 
 :global(html[data-design="classic"]) .panel[data-page="img"] {
@@ -402,6 +505,36 @@
   font-size: 1rem;
 }
 
+/* The frame band: a 10px ring round the panel that holds every effect, so none touches the text. */
+:global(html[data-design="classic"]) .frame {
+  position: absolute;
+  inset: -1px;
+  padding: 10px;
+  overflow: hidden;
+  pointer-events: none;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  background: linear-gradient(0deg, rgb(0 240 255 / 0.55), rgb(0 240 255 / 0.04) 38%, transparent 60%), var(--holo-grain);
+  opacity: 0.75;
+}
+
+/* The edge scan: shown only while the motion plays it. */
+:global(html[data-design="classic"]) .scan {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: repeating-linear-gradient(180deg, rgb(160 252 255 / 0.95) 0 1px, transparent 1px 4px);
+}
+
+/* The hover edge glow follows the mouse (--mx, --my from HoloPanel.tsx). */
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(170px circle at var(--mx, -999px) var(--my, -999px), rgb(140 252 255 / 0.95), transparent 70%);
+  }
+}
+
 /* Corner ticks: yellow on the front panel. */
 :global(html[data-design="classic"]) .ticks i {
   position: absolute;
@@ -492,12 +625,32 @@
     width: 14px;
     height: 14px;
   }
+
+  :global(html[data-design="classic"]) .emit {
+    transform: translate3d(0, calc(50cqh - 14px), 0);
+  }
+
+  :global(html[data-design="classic"]) .emitFar {
+    display: none;
+  }
 }
 
 /* ---------- Reduced motion or forced colors: one flat, readable panel ---------- */
 
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   :global(html[data-design="classic"]) .panel {
+    display: none;
+    transition: none;
+  }
+
+  :global(html[data-design="classic"]) .scene {
+    transform: none;
+    transition: none;
+  }
+
+  :global(html[data-design="classic"]) .emit,
+  :global(html[data-design="classic"]) .cone,
+  :global(html[data-design="classic"]) .frame::before {
     display: none;
   }
 
@@ -530,7 +683,13 @@
     box-shadow: none;
   }
 
-  :global(html[data-design="classic"]) .ticks {
+  :global(html[data-design="classic"]) .veil {
+    background: Canvas;
+    backdrop-filter: none;
+  }
+
+  :global(html[data-design="classic"]) .ticks,
+  :global(html[data-design="classic"]) .frame {
     display: none;
   }
 

@@ -58,7 +58,7 @@ export function CyberpunkPage() {
             title="Selected projects"
             intro="What I built, who I built it with, and how it was tested. Open any case study for the full story."
           >
-            <ShardRack onOpen={(slug, from) => setViewer({ slug, from })} />
+            <ShardRack onOpen={(slug, from) => setViewer({ slug, from })} openSlug={viewer?.slug} />
             <HoloViewer
               open={viewer !== null}
               slug={viewer?.slug ?? ''}
