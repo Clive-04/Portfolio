@@ -6,7 +6,6 @@ import { useSectionSync } from '../../lib/useSectionSync'
 import { usePreferences } from '../../lib/usePreferences'
 import { DisplayControls } from '../DisplayControls/DisplayControls'
 import { PixelIcon } from '../PixelIcon/PixelIcon'
-import { SyncRail } from '../SyncRail/SyncRail'
 import type { PixelIconName } from '../PixelIcon/bitmaps'
 import styles from './SiteHeader.module.css'
 
@@ -196,7 +195,6 @@ export function SiteHeader({ name }: SiteHeaderProps) {
         </div>
       </div>
       <span ref={progressRef} className={styles.progress} aria-hidden="true" />
-      <SyncRail activeId={activeId} atTop={atTop} />
     </header>
   )
 }

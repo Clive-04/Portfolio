@@ -25,8 +25,8 @@ interface IdentityCardProps {
  * Clive's holographic identity card for the Cyberpunk design (stored as
  * `classic`): the cut-out photo as a cyan hologram with scanlines, a
  * wireframe frame and floor light, then name, role, and availability.
- * Shared by the entry gate, the hero, and the reader rail, so the gate's card
- * can re-form into the rail card (shard reader spec SR2, 5.2). Renders only in
+ * Shared by the entry gate and the hero, so the gate's card lands on the
+ * hero card. Renders only in
  * Cyberpunk; Pixel never uses it.
  */
 export function IdentityCard({ variant, name, roleId, materialize = false, textDelay = 500, children }: IdentityCardProps) {

@@ -8,12 +8,11 @@ import styles from './Shard.module.css'
  * long edges are bright glass; the top is the carbon grip cap; the bottom
  * edge carries the brass contacts. An original design in the spirit of the
  * data shards read in Night City, not a copy of any of them. Decorative only;
- * dive.ts animates it. `gateHook` is false for the rail card's static copy,
- * which the gate's dive must never find.
+ * dive.ts animates it.
  */
-export function Shard({ className, ref, gateHook = true }: { className?: string; ref?: Ref<HTMLSpanElement>; gateHook?: boolean }) {
+export function Shard({ className, ref }: { className?: string; ref?: Ref<HTMLSpanElement> }) {
   return (
-    <span ref={ref} className={`${styles.shard} ${className ?? ''}`} data-gate-shard={gateHook ? '' : undefined} aria-hidden="true">
+    <span ref={ref} className={`${styles.shard} ${className ?? ''}`} data-gate-shard="" aria-hidden="true">
       <span className={`${styles.face} ${styles.front}`}>
         <ShardArt />
         {/* A specular sheen that slides across the glass as the shard turns. */}

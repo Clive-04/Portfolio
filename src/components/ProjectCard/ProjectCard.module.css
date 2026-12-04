@@ -215,30 +215,3 @@
   translate: var(--hover-shift) var(--hover-shift);
   box-shadow: var(--shadow-hover);
 }
-
-
-/* ==========================================================================
-   Cyberpunk design (stored as `classic`): carbon panels with a red top keyline.
-   ========================================================================== */
-
-:global(html[data-design="classic"]) .card {
-  border-color: var(--cp-border-subtle);
-  border-top: 2px solid var(--cp-structure);
-  border-radius: 0;
-}
-
-/* The hover wash over the screenshot: void, not pine. */
-:global(html[data-design="classic"]) .cover::after {
-  background: linear-gradient(to top, rgb(5 6 8 / 0.6), rgb(5 6 8 / 0.1));
-}
-
-:global(html[data-design="classic"]) .placeholder {
-  background: var(--cp-surface-raised);
-}
-
-/* No hover lift (interactions spec I6): lifting would move the card's buttons out from under the pointer. */
-@media (hover: hover) {
-  :global(html[data-design="classic"]) .card:hover {
-    transform: none;
-  }
-}

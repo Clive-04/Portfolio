@@ -74,9 +74,9 @@ Built from `docs/superpowers/specs/2026-11-27-cyberpunk-shell-design.md`; the pl
 | Tokens | `src/styles/cyberpunk-tokens.css` | Red structure, yellow action, cyan hologram/focus; component tokens point at `--cp-*` |
 | Font | `src/styles/cyberpunk-font.css` | Chakra Petch 500/700, self-hosted; Pixel never downloads it |
 | Page-wide rules | `src/styles/cyberpunk-base.css` | Backdrop, display type, link states, scroll margins |
-| Dot line | `src/components/SyncRail/` | Renders nothing in Pixel |
+| Dot line | `src/components/NodeLine/` | Cyberpunk page only (the old `SyncRail` was removed in Task 12) |
 | Status strip, phone menu | `SiteHeader.tsx` / `.module.css` | Markup gated on `design === 'classic'` |
-| Headings, chips | `Section.tsx`, `ProjectCard.tsx` | Same gating |
+| Headings, chips | `Section.tsx` | Same gating (`ProjectCard.tsx` is Pixel only now) |
 
 **Breakpoints.** The dot line shows only at `(min-width: 56rem) and (pointer: fine)`. Phones and every touch screen use the menu button (`(max-width: 55.99rem), (pointer: coarse)`), with the strip pinned at the top. The current node's label stays on screen only from 104rem, where it can't cover content.
 
@@ -101,7 +101,7 @@ Built from `docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md`; the pla
 | Pre-paint cover | `src/styles/cyberpunk-base.css` | `html[data-design="classic"][data-gate="pending"] body::after`; hides itself after 3 s even if React never mounts |
 | Gate dialog | `src/components/Gate/Gate.tsx`, `Gate.module.css` | Renders `null` while closed, so Pixel's DOM never contains it |
 | Dive | `src/components/Gate/dive.ts` | Neural insertion and handoff (spec §8, §9.4, §9.5): eject, align (zoom and pan to the side port), insert, locked, read, pulse (zoom out), dissolve, handoff, landing onto the rail card (`[data-dock-target]`, from `(min-width: 64rem)`, passed in as `canDock`); below 64rem a release in place (SR9). The flying 3D shard, its clip wrapper, sparks, ring, and canvas exist only during a dive; one undo list removes every temporary change on any exit, including an error |
-| 3D shard | `src/components/Gate/Shard.tsx`, `Shard.module.css` | Six CSS 3D faces (glass front and back, glass edges, carbon cap, brass contacts); size via `--shard-w/-l/-d` (24 × 60 × 5; `dive.ts` `SHARD_W`/`SHARD_L` must match). A static copy (`gateHook={false}`, no `data-gate-shard`) sits seated in the rail card's port; gradient ids are per copy (`useId`). Hidden in forced colors |
+| 3D shard | `src/components/Gate/Shard.tsx`, `Shard.module.css` | Six CSS 3D faces (glass front and back, glass edges, carbon cap, brass contacts); size via `--shard-w/-l/-d` (24 × 60 × 5; `dive.ts` `SHARD_W`/`SHARD_L` must match). Gradient ids are per copy (`useId`). Hidden in forced colors |
 | Side port | `IdentityCard.tsx` (gate variant), `IdentityCard.module.css` `.sidePort` | A machined 3D housing (`.portWorld` turned toward the viewer, `.portHousing` with front plate, top, bottom, end plate around a slit cut to the shard (26 × 7), lip, key notch, throat, screws, status light) jutting out of the card's left side on a lit frame rail (`.portMount`). The port element is the slit's center. Folded at rest, extended from Dive on; during a dive the flying shard is a child of `[data-gate-world]`, so the housing hides the inserted part (spec §9.6). `data-state` idle, open, seating, locked, reading. The rail variant draws the same housing static (`data-rail-port`, `data-state="locked"`, the shard seated, no `data-gate-*` hooks). Hidden in forced colors |
 | Boot | `Gate.tsx` (`data-booting`), `src/lib/settle.ts` | The arrival waits for the photo and display font (at most 2.5 s) |
 | Choreography math | `src/components/Gate/choreography.ts` | Side-port insertion path, the camera's zoom and pan (`cameraFor`), handoff deltas, text scale, opening radius, glyph scramble; pure and tested |

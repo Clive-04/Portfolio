@@ -1,9 +1,6 @@
 import { useRef, type CSSProperties } from 'react'
-import { cyberStatus } from '../../content/cyberpunk'
 import type { Project, ProjectStatus } from '../../content/types'
-import { cpHooks } from '../../lib/cpHooks'
 import { useMagnetic } from '../../lib/useMagnetic'
-import { usePreferences } from '../../lib/usePreferences'
 import { usePulse } from '../../lib/usePulse'
 import { Badge, type BadgeTone } from '../Badge/Badge'
 import { ButtonLayers } from '../ButtonLink/ButtonLayers'
@@ -38,18 +35,8 @@ export function ProjectCard({ project, index = 0, total = 1, previous, next }: P
   const caseStudyRef = useRef<CaseStudyHandle>(null)
 
   const status = statusBadge[project.status]
-  const { design } = usePreferences()
-  const isCyberpunk = design === 'classic'
   useMagnetic(triggerRef)
   usePulse(triggerRef)
-  // Cyberpunk shows the themed word first, then the plain one: "Contract closed · Completed" (spec D12).
-  const statusText = isCyberpunk ? (
-    <>
-      <span data-cyber-status>{cyberStatus[project.status]}</span> · {status.label}
-    </>
-  ) : (
-    status.label
-  )
   const visibleTags = project.stack.slice(0, VISIBLE_TAGS)
   const hiddenCount = project.stack.length - visibleTags.length
   const screenshot = project.screenshots[0]
@@ -90,7 +77,7 @@ export function ProjectCard({ project, index = 0, total = 1, previous, next }: P
       {/* The cover is an extra mouse target; keyboard users use the button below. */}
       <div ref={cardCoverRef} className={styles.cover} onClick={() => caseStudyRef.current?.open()}>
         <span className={styles.coverBadge}>
-          <Badge tone={status.tone}>{statusText}</Badge>
+          <Badge tone={status.tone}>{status.label}</Badge>
         </span>
         {screenshot ? (
           <img
@@ -132,7 +119,6 @@ export function ProjectCard({ project, index = 0, total = 1, previous, next }: P
             data-icon="arrow"
             aria-haspopup="dialog"
             onClick={() => caseStudyRef.current?.open()}
-            {...cpHooks(design, 'button')}
           >
             <ButtonLayers>
               <span className={buttonStyles.label}>
@@ -164,7 +150,7 @@ export function ProjectCard({ project, index = 0, total = 1, previous, next }: P
         cardRef={cardRef}
         cardCoverRef={cardCoverRef}
         triggerRef={triggerRef}
-        statusBadge={<Badge tone={status.tone}>{statusText}</Badge>}
+        statusBadge={<Badge tone={status.tone}>{status.label}</Badge>}
         cover={cover}
       />
     </li>
