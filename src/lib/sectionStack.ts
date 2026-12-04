@@ -10,7 +10,7 @@ import { pickAnchor } from './switchPlace.ts'
  */
 
 /** How long (as a share of the viewport height) a pinned window holds before the next rises. */
-export const HOLD = 0.28
+export const HOLD = 0.14
 
 /**
  * The sticky top and the extra scroll distance (the hold) for one window. A window that

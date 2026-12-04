@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { fits, holdFor, timelineNames } from './sectionStack.ts'
+import { fits, HOLD, holdFor, timelineNames } from './sectionStack.ts'
 
 describe('holdFor', () => {
   it('pins a window that fits at the top and holds it for the given distance', () => {
@@ -47,5 +47,11 @@ describe('timelineNames', () => {
     assert.deepEqual(timelineNames(6, 8), { own: '--cp-w7', next: '--cp-w8' })
     assert.deepEqual(timelineNames(7, 8), { own: '--cp-w8', next: null })
     assert.deepEqual(timelineNames(11, 12), { own: '--cp-w12', next: null })
+  })
+})
+
+describe('HOLD', () => {
+  it('is a light 0.14 of the viewport', () => {
+    assert.equal(HOLD, 0.14)
   })
 })

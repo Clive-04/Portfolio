@@ -90,6 +90,12 @@ async function reload(options = {}) {
   await ready({ ...options, scrolled: true })
 }
 
+/** With the gate showing, scrolls the page behind it to `y` (QA only: a plain refresh starts at the top since V15, so the gate cannot be restored mid-page). */
+async function scrollBehindGate(y) {
+  await b.evaluate(`window.scrollTo({ top: ${y}, behavior: 'instant' })`)
+  await settle()
+}
+
 // Shared helpers
 // The node line and top bar (v2 spec 5.1): one `nav` labelled Sections inside the banner, the fixed right-edge line from 56rem
 // (tall enough), a top bar with a "Nodes" menu otherwise.
@@ -1228,16 +1234,13 @@ groups.set('gate', async () => {
   check('gate: no layout shift', g.shift < 0.01, `CLS ${g.shift.toFixed(4)}`)
 
   await open({ gate: true })
-  await b.evaluate(`${gateButton('Skip intro')}.click()`)
-  await scrollToId('skills')
-  const yBefore = await b.evaluate(`Math.round(scrollY)`)
-  await b.evaluate(`sessionStorage.clear(); history.scrollRestoration = 'auto'`)
-  await reload({ gated: true })
+  const yBefore = await b.evaluate(`Math.round(document.getElementById('skills').getBoundingClientRect().top + scrollY)`)
+  await scrollBehindGate(yBefore)
   const reopened = await b.evaluate(gateState)
   await b.evaluate(`${gateButton('Dive into the net')}.click()`)
   await b.evaluate(untilGateGone)
   g = await b.evaluate(gateState)
-  check('reload mid-page: dive keeps scroll', reopened.open && !g.dialog && !g.canvas && Math.abs(g.y - yBefore) <= 2 && Math.abs(reopened.y - yBefore) <= 2, JSON.stringify({ yBefore, reopened: reopened.y, after: g.y }))
+  check('gate over a mid-page scroll: dive keeps scroll', reopened.open && yBefore > 0 && !g.dialog && !g.canvas && Math.abs(g.y - yBefore) <= 2 && Math.abs(reopened.y - yBefore) <= 2, JSON.stringify({ yBefore, reopened: reopened.y, after: g.y }))
 
   await open({ gate: true, design: 'pixel' })
   await scrollToId('skills')
@@ -1581,10 +1584,9 @@ groups.set('gate-fixes', async () => {
   })()`)
   check('mid-page release keeps a partly visible hero visible', g.gate && g.seen.length > 0 && g.seen.every((x) => x.portrait === '1' && x.name === '1'), JSON.stringify(g))
 
-  // A fresh load of /#projects, then the gate shown over that position (Review Focus 1): it releases in place, no dock.
-  await open({ gate: false, hash: '#projects' })
-  await b.evaluate(`history.replaceState(null, '', location.pathname); sessionStorage.clear(); history.scrollRestoration = 'auto'`)
-  await reload({ gated: true })
+  // The gate shown over a mid-page position (Review Focus 1; the gate never shows with a section hash): it releases in place, no dock.
+  await open({ gate: true })
+  await scrollBehindGate(await b.evaluate(`Math.round(document.getElementById('projects').getBoundingClientRect().top + scrollY)`))
   await b.evaluate(recordStages)
   g = await b.evaluate(`(async () => {
     if (!${GATE}) return { gate: false };
@@ -1593,13 +1595,11 @@ groups.set('gate-fixes', async () => {
     await ${untilGateGone}
     return { gate: true, y0, y: Math.round(scrollY), stages: window.__stages.map((x) => x.stage).filter((x) => x === 'handoff' || x === 'landing' || x === 'release').join(','), card: ${railCard}, leftovers: ${leftovers}, focus: document.activeElement.id }
   })()`)
-  check('deep link /#projects with the gate showing: releases in place, no dock, hero card whole', g.gate && g.y0 > 0 && g.y === g.y0 && g.stages === 'release' && g.card?.lines === 3 && g.card.inline.length === 0 && g.leftovers.length === 0 && g.focus === 'main', JSON.stringify(g))
+  check('gate over a mid-page scroll at Projects: releases in place, no dock, hero card whole', g.gate && g.y0 > 0 && g.y === g.y0 && g.stages === 'release' && g.card?.lines === 3 && g.card.inline.length === 0 && g.leftovers.length === 0 && g.focus === 'main', JSON.stringify(g))
 
-  // A reload restored mid-page: the gate releases in place (it docks only from the top, v2 spec 5.1) and the hero card is left whole.
-  await open({ gate: false })
-  await scrollToId('projects')
-  await b.evaluate(`sessionStorage.clear(); history.scrollRestoration = 'auto'`)
-  await reload({ gated: true })
+  // The gate over a mid-page scroll: the gate releases in place (it docks only from the top, v2 spec 5.1) and the hero card is left whole.
+  await open({ gate: true })
+  await scrollBehindGate(await b.evaluate(`Math.round(document.getElementById('projects').getBoundingClientRect().top + scrollY)`))
   await b.evaluate(recordStages)
   g = await b.evaluate(`(async () => {
     if (!${GATE}) return { gate: false };
@@ -1806,7 +1806,7 @@ const traceGeometry = `(() => {
 const FIT = `(() => ({ page: document.documentElement.scrollWidth - innerWidth, bay: (() => { const e = document.querySelector('#projects [data-rack]'); return e.scrollWidth - e.clientWidth })(), overflowing: [...document.querySelectorAll('#projects *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1) && !el.closest('svg') && getComputedStyle(el).position !== 'absolute' }).length }))()`
 const hoverAt = async (selector) => {
   // The page may still be gliding from an earlier focus scroll: let it land before aiming.
-  await b.evaluate(`document.querySelector('${selector}').scrollIntoView({ block: 'center', behavior: 'instant' })`)
+  await b.evaluate(SHOW(`document.querySelector('${selector}')`))
   await b.evaluate(STILL)
   const r = await b.evaluate(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
   await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: r.x, y: r.y, pointerType: 'mouse' })
@@ -3231,6 +3231,24 @@ groups.set('stack', async () => {
   await open({ hash: '#resume' })
   const deep2 = await b.evaluate(landed('resume'))
   check('stack: a fresh load at /#resume lands on Personnel', ok(deep2), JSON.stringify(deep2))
+
+  // V15: a refresh with no hash starts at the top and replays the first window's entrance; a #hash reload still lands there.
+  await open()
+  await b.evaluate(`history.scrollRestoration = 'auto'`)
+  const idFlow = (await b.evaluate(winState)).find((w) => w.id === 'about').flow
+  await goTo(idFlow)
+  await settle()
+  const before = await b.evaluate(`({ y: Math.round(scrollY), phase: document.querySelector('[data-dossier]').dataset.phase })`)
+  await reload()
+  const after = await b.evaluate(`({ y: Math.round(scrollY), restoration: history.scrollRestoration, phase: document.querySelector('[data-dossier]').dataset.phase })`)
+  await goTo(idFlow)
+  await settle()
+  const replayed = await b.evaluate(`document.querySelector('[data-dossier]').dataset.phase`)
+  check('stack: a refresh with no hash starts at scrollY 0 and the Identity entrance plays again when it rises', before.y > 0 && before.phase === 'go' && after.y === 0 && after.restoration === 'manual' && after.phase === 'pre' && replayed === 'go', JSON.stringify({ before, after, replayed }))
+  await open({ hash: '#contact' })
+  await reload()
+  const reContact = await b.evaluate(landed('contact'))
+  check('stack: a reload at /#contact still lands on Comms', ok(reContact), JSON.stringify(reContact))
 
   // History: Back and a hand-edited hash land on their window too, on top and uncovered.
   await open()

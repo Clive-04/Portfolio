@@ -13,7 +13,7 @@ import { PixelPage } from './pages/PixelPage'
  */
 export default function App() {
   const isCyberpunk = usePreferences().design === 'classic'
-  useDeepLink()
+  useDeepLink(isCyberpunk)
 
   return (
     <>
