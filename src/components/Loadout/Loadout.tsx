@@ -50,6 +50,9 @@ export function Loadout({ groups, projects }: LoadoutProps) {
   const [announcement, setAnnouncement] = useState('')
   const chipsRef = useRef<HTMLUListElement | null>(null)
   const focusChipsRef = useRef(false)
+  const bodyRef = useRef<HTMLDivElement | null>(null)
+  // In the one-window layout (spec V14) the panel scrolls inside; while it does, it is a Tab stop.
+  const [scrolls, setScrolls] = useState(false)
 
   const safeSectorIndex = Math.min(sectorIndex, Math.max(0, sectors.length - 1))
   const activeSector = sectors[safeSectorIndex] ?? null
@@ -69,6 +72,16 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     focusChipsRef.current = false
     chipsRef.current?.querySelector('button')?.focus()
   }, [pulseKey])
+
+  useEffect(() => {
+    const body = bodyRef.current
+    if (!body || typeof ResizeObserver === 'undefined') return
+    const check = () => setScrolls(body.scrollHeight > body.clientHeight + 1)
+    const observer = new ResizeObserver(check)
+    observer.observe(body)
+    for (const child of body.children) observer.observe(child)
+    return () => observer.disconnect()
+  }, [safeSectorIndex, safeSkillIndex, showAllProjects])
 
   function selectSector(index: number, viaKeyboard = false) {
     const sec = sectors[index]
@@ -129,7 +142,15 @@ export function Loadout({ groups, projects }: LoadoutProps) {
             <i />
           </span>
 
-          <div key={`${safeSectorIndex}-${safeSkillIndex}`} className={styles.holoBody}>
+          <div
+            key={`${safeSectorIndex}-${safeSkillIndex}`}
+            ref={bodyRef}
+            className={styles.holoBody}
+            data-stack-scroll
+            tabIndex={scrolls ? 0 : undefined}
+            role={scrolls ? 'group' : undefined}
+            aria-label={scrolls ? `${activeSector.plain} details` : undefined}
+          >
             {pulseKey > 0 ? <span className={styles.scanSweep} aria-hidden="true" /> : null}
 
             <div className={styles.panelHead}>

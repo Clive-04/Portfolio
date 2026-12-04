@@ -20,6 +20,7 @@ import { projects } from '../content/projects'
 import { skillGroups } from '../content/skills'
 import { useInterfaceSounds } from '../lib/useInterfaceSounds'
 import { useReveal } from '../lib/useReveal'
+import { useSectionStack } from '../lib/sectionStack'
 import { useSpotlight } from '../lib/useSpotlight'
 import styles from '../App.module.css'
 import { ResumeDownload } from './SharedParts'
@@ -36,6 +37,8 @@ export function CyberpunkPage() {
   useReveal()
   useSpotlight()
   useInterfaceSounds()
+  // One section per window: each scene sticks while the next rises over it (spec V13, V14).
+  useSectionStack()
   // The open hologram viewer, and the shard that opened it (focus returns there on close).
   const [viewer, setViewer] = useState<{ slug: string; from: HTMLElement } | null>(null)
 
@@ -44,15 +47,18 @@ export function CyberpunkPage() {
       <NodeLine />
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />
-        <SectionScene id="about" eager>
+        {/* The hero and Identity are two windows of the stack (spec V13) that share Identity's photo. */}
+        <SectionScene id="about" name="top" order={1} eager>
           <ReaderHero />
+        </SectionScene>
 
+        <SectionScene id="about" order={2} eager>
           <Section id="about" index="01" title="About">
             <IdentitySection profile={profile} />
           </Section>
         </SectionScene>
 
-        <SectionScene id="projects">
+        <SectionScene id="projects" order={3}>
           <Section
             id="projects"
             index="02"
@@ -76,7 +82,7 @@ export function CyberpunkPage() {
           </Section>
         </SectionScene>
 
-        <SectionScene id="skills">
+        <SectionScene id="skills" order={4}>
           <Section
             id="skills"
             index="03"
@@ -87,7 +93,7 @@ export function CyberpunkPage() {
           </Section>
         </SectionScene>
 
-        <SectionScene id="resume">
+        <SectionScene id="resume" order={5}>
           <Section id="resume" index="04" title="Résumé">
             <div data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '0ms' } as CSSProperties}>
               <DataTape />
@@ -96,7 +102,7 @@ export function CyberpunkPage() {
           </Section>
         </SectionScene>
 
-        <SectionScene id="certifications">
+        <SectionScene id="certifications" order={6}>
           <Section
             id="certifications"
             index="05"
@@ -118,7 +124,7 @@ export function CyberpunkPage() {
           </Section>
         </SectionScene>
 
-        <SectionScene id="contact">
+        <SectionScene id="contact" order={7}>
           <Section
             id="contact"
             index="06"

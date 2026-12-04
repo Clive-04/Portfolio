@@ -59,6 +59,8 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
   /** True while the arrival waits: the readouts and the button are not focusable yet. */
   const [pre, setPre] = useState(false)
   const fullId = useId()
+  const opener = useRef<HTMLButtonElement>(null)
+  const closer = useRef<HTMLButtonElement>(null)
   const time = useManilaTime()
   const photo = profile.hologram || profile.photo
   const [projectStat, credentials, live] = stats
@@ -109,6 +111,15 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
     }
   }, [profile.name])
 
+  // The drawer takes focus when it opens; closing it (Close, Esc) hands focus back to "Read full profile".
+  useEffect(() => {
+    if (open) closer.current?.focus({ preventScroll: true })
+  }, [open])
+  function close() {
+    setOpen(false)
+    opener.current?.focus({ preventScroll: true })
+  }
+
   // Reduced motion can switch on while the page is open: show the final state at once.
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -156,7 +167,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         <p className={styles.kicker} aria-hidden="true" data-seq="" style={dl(AT.kicker)}>
           Node 01 // Identity shard
         </p>
-        <p className={styles.name} data-seq="" style={dl(AT.name)}>
+        <p className={styles.name} data-seq="" data-name={profile.name} style={dl(AT.name)}>
           <span className="visually-hidden">{profile.name}</span>
           <span aria-hidden="true" data-vis="name">
             {profile.name}
@@ -217,21 +228,40 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         </ul>
 
         <div className={styles.more} data-seq="" style={dl(AT.more)}>
-          <button type="button" inert={pre} aria-expanded={open} aria-controls={fullId} onClick={() => setOpen((v) => !v)}>
+          <button ref={opener} type="button" inert={pre} aria-expanded={open} aria-controls={fullId} onClick={() => setOpen((v) => !v)}>
             {open ? 'Hide full profile' : 'Read full profile'}
           </button>
-          <div id={fullId} className={`${styles.full} ${open ? styles.fullOpen : ''}`} inert={!open}>
-            <div>
-              <div className={styles.fullBody}>
-                {profile.about.map((paragraph) => (
-                  <p key={paragraph.slice(0, 24)}>{paragraph}</p>
-                ))}
-                <p className={styles.fine}>
-                  {profile.affiliations.join(' · ')} · Looking for: {profile.lookingFor.charAt(0).toLowerCase()}
-                  {profile.lookingFor.slice(1)}
-                </p>
-              </div>
-            </div>
+        </div>
+      </div>
+
+      {/* The full profile opens as a drawer over the dossier, so the section never changes height (spec V14). */}
+      <div
+        id={fullId}
+        className={`${styles.drawer} ${open ? styles.drawerOpen : ''}`}
+        inert={!open}
+        data-profile-drawer
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            close()
+          }
+        }}
+      >
+        <div className={styles.drawerPanel} role="region" aria-labelledby={`${fullId}-title`}>
+          <div className={styles.drawerBar}>
+            <h3 id={`${fullId}-title`}>Full profile</h3>
+            <button ref={closer} type="button" onClick={close}>
+              Close
+            </button>
+          </div>
+          <div className={styles.fullBody} tabIndex={0}>
+            {profile.about.map((paragraph) => (
+              <p key={paragraph.slice(0, 24)}>{paragraph}</p>
+            ))}
+            <p className={styles.fine}>
+              {profile.affiliations.join(' · ')} · Looking for: {profile.lookingFor.charAt(0).toLowerCase()}
+              {profile.lookingFor.slice(1)}
+            </p>
           </div>
         </div>
       </div>

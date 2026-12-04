@@ -107,10 +107,26 @@ const mouse = (type, x, y, extra = {}) => b.send('Input.dispatchMouseEvent', { t
 // A press must not navigate, download, or open a dialog: swallow the one click it causes.
 const swallowClick = () => b.evaluate(`window.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation() }, { capture: true, once: true })`)
 const AWAY = [4, 796]
+/**
+ * Brings `el` (an expression) to the middle of the screen. In the section stack (spec V13) the browser counts a
+ * stuck window as already in view, so scrollIntoView can leave it covered: put its window on top first, then
+ * center the element within the window's own scroll room.
+ */
+const SHOW = (el) => `((t) => {
+  const ws = [...document.querySelectorAll('main > [data-window]')], w = ws.find((x) => x.contains(t))
+  if (!w || !document.documentElement.dataset.stack) return t.scrollIntoView({ block: 'center', behavior: 'instant' })
+  const v = getComputedStyle(document.documentElement).getPropertyValue('--stack-inset').trim()
+  const bar = (parseFloat(v) || 0) * (v.endsWith('rem') ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1)
+  let y = ws[0].parentElement.getBoundingClientRect().top + scrollY
+  for (const x of ws) { if (x === w) break; y += x.offsetHeight + (parseFloat(getComputedStyle(x).marginBottom) || 0) }
+  scrollTo({ top: y - bar, behavior: 'instant' })
+  const q = t.getBoundingClientRect(), end = y + w.offsetHeight - innerHeight
+  scrollTo({ top: Math.max(y - bar, Math.min(end, scrollY + q.top - (innerHeight + bar - q.height) / 2)), behavior: 'instant' })
+})(${el})`
 /** Centers button i on screen and returns its box and the points the checks use. */
 const btnAt = (i, list = BTNS) => b.evaluate(`(async () => {
   const el = ${list}[${i}]
-  el.scrollIntoView({ block: 'center', behavior: 'instant' })
+  ;${SHOW('el')}
   await ${SETTLE}
   const q = el.getBoundingClientRect()
   return { x: q.left + q.width / 2, y: q.top + q.height / 2, edgeX: q.left + 1, rightX: q.right - 1, name: el.textContent.trim().slice(0, 40), plated: /primary|light/.test(el.className) }
@@ -240,11 +256,12 @@ groups.set('smoke', async () => {
 
 groups.set('nodes', async () => {
   await open()
-  // The frame (v2 spec 5.1): one h1, one Sections nav, and no element that scrolls inside the frame.
+  // The frame (v2 spec 5.1): one h1, one Sections nav, and no element that scrolls inside the frame
+  // (except the Skills panel, which scrolls inside its window by design, spec V14).
   const frame = await b.evaluate(`({
     h1: document.querySelectorAll('h1').length,
     navs: document.querySelectorAll('nav[aria-label="Sections"]').length,
-    scrollers: [...document.querySelectorAll('body *')].filter((el) => el.checkVisibility() && ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1).map((el) => el.tagName + (el.id ? '#' + el.id : '')),
+    scrollers: [...document.querySelectorAll('body *')].filter((el) => !el.matches('[data-stack-scroll]') && el.checkVisibility() && ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1).map((el) => el.tagName + (el.id ? '#' + el.id : '')),
     docX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   })`)
   check('nodes: one h1, one Sections nav, no element with a scrollbar', frame.h1 === 1 && frame.navs === 1 && frame.scrollers.length === 0 && frame.docX <= 0, JSON.stringify(frame))
@@ -468,7 +485,7 @@ groups.set('identity', async () => {
   await open()
   const pre = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'), q = d.getBoundingClientRect(); return { phase: d.dataset.phase, textThere: d.textContent.includes(${JSON.stringify(profile.name)}) && ${JSON.stringify(stats.map((x) => String(x.value)))}.every((v) => d.textContent.includes(v)), name: getComputedStyle(d.querySelector('[data-vis="name"]').parentElement).opacity, top: q.top, height: q.height } })()`)
   check('identity: before it is in view the dossier waits (phase pre, pieces hidden) with its real text in the DOM', pre.phase === 'pre' && pre.name === '0' && pre.textThere, JSON.stringify(pre))
-  const seeded = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'); return { counts: [...d.querySelectorAll('[data-count]')].map((c) => c.textContent).join(), inert: [...d.querySelectorAll('[role="listitem"], button')].every((x) => x.inert) } })()`)
+  const seeded = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'); return { counts: [...d.querySelectorAll('[data-count]')].map((c) => c.textContent).join(), inert: [...d.querySelectorAll('[role="listitem"], button[aria-expanded]')].every((x) => x.inert) } })()`)
   check('identity: while it waits the counts read 0 (no flash of the final number) and the readouts and button are inert', seeded.counts === '0,0,0' && seeded.inert, JSON.stringify(seeded))
   // 15% in view: no start. About half in view: starts.
   await b.evaluate(`window.scrollTo(0, scrollY + ${pre.top} - innerHeight + ${pre.height} * 0.15)`)
@@ -2289,8 +2306,9 @@ const sceneLoaded = (id) => `(() => { const i = ${sceneImg(id)}; return !!i && i
 groups.set('scenes', async () => {
   await open()
   const shape = await b.evaluate(`${SCENES}.map((s) => { const d = s.querySelector(':scope > [data-scene-backdrop]'), i = d?.querySelector('img'); return { id: s.dataset.scene, hidden: d?.getAttribute('aria-hidden'), alt: i?.getAttribute('alt'), imgs: d?.querySelectorAll('img').length, behind: !!d && getComputedStyle(d).zIndex === '-1' } })`)
-  check('scenes: six backdrops, each aria-hidden with one empty-alt photo behind the content', shape.length === 6 && shape.every((x) => x.hidden === 'true' && x.alt === '' && x.imgs === 1 && x.behind), JSON.stringify(shape))
-  check("scenes: the hero's photo is eager, the rest lazy", await b.evaluate(`${SCENES}.every((s) => s.querySelector('img').loading === (s.dataset.scene === 'about' ? 'eager' : 'lazy'))`))
+  // Seven: the hero is its own window of the stack (spec V13), sharing Identity's photo.
+  check('scenes: seven backdrops (the hero, then the six sections), each aria-hidden with one empty-alt photo behind the content', shape.length === 7 && shape[0].id === 'top' && shape.every((x) => x.hidden === 'true' && x.alt === '' && x.imgs === 1 && x.behind), JSON.stringify(shape))
+  check("scenes: the hero's and Identity's (the same) photo is eager, the rest lazy", await b.evaluate(`${SCENES}.every((s) => s.querySelector('img').loading === (['top', 'about'].includes(s.dataset.scene) ? 'eager' : 'lazy'))`))
 
   // Under 64rem only the photos in or near the viewport have loaded; scrolling brings the next in.
   // Cache off: a photo already in memory would count as loaded the moment it is asked for.
@@ -2300,9 +2318,10 @@ groups.set('scenes', async () => {
   await settle()
   const top = await b.evaluate(`({ about: ${sceneLoaded('about')}, certifications: ${sceneLoaded('certifications')}, contact: ${sceneLoaded('contact')} })`)
   check('scenes: at the top of a narrow page the hero photo is loaded and the far ones are not', top.about && !top.certifications && !top.contact, JSON.stringify(top))
-  await b.evaluate(`document.getElementById('contact').scrollIntoView({ behavior: 'instant' }); ${until(sceneLoaded('contact'), 4000)}`)
-  const bottom = await b.evaluate(`({ contact: ${sceneLoaded('contact')}, skills: ${sceneLoaded('skills')} })`)
-  check('scenes: scrolling to Comms loads its photo, and a far-off one stays unloaded', bottom.contact && !bottom.skills, JSON.stringify(bottom))
+  // The windows above stay stuck under the one on top (spec V13), so the far-off photo to check is below.
+  await b.evaluate(`document.querySelector('header [data-node-line] a[data-node="resume"]').click(); ${until(sceneLoaded('resume'), 4000)}`)
+  const bottom = await b.evaluate(`({ resume: ${sceneLoaded('resume')}, contact: ${sceneLoaded('contact')} })`)
+  check('scenes: jumping to Personnel loads its photo, and a far-off one below stays unloaded', bottom.resume && !bottom.contact, JSON.stringify(bottom))
   await b.send('Network.setCacheDisabled', { cacheDisabled: false })
 
   // Text contrast against the rendered backdrop: collect every text box and its color, hide the content,
@@ -2388,20 +2407,20 @@ groups.set('scenes', async () => {
   await open()
   await mouse('mouseMoved', 1270, 790)
   await sleep(150)
-  const drift = await b.evaluate(`(() => { const i = ${sceneImg('about')}; return { x: parseFloat(i.style.getPropertyValue('--scene-x')), y: parseFloat(i.style.getPropertyValue('--scene-y')) } })()`)
+  const drift = await b.evaluate(`(() => { const i = ${sceneImg('top')}; return { x: parseFloat(i.style.getPropertyValue('--scene-x')), y: parseFloat(i.style.getPropertyValue('--scene-y')) } })()`)
   check('scenes: a fine pointer drifts the photo by 1 to 8 px at most', Math.abs(drift.x) > 1 && Math.abs(drift.x) <= 8 && Math.abs(drift.y) <= 8, JSON.stringify(drift))
   await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   await open()
   await mouse('mouseMoved', 1270, 790)
   await sleep(150)
-  const still = await b.evaluate(`(() => { const i = ${sceneImg('about')}; return { x: i.style.getPropertyValue('--scene-x'), tf: getComputedStyle(i).transform } })()`)
+  const still = await b.evaluate(`(() => { const i = ${sceneImg('top')}; return { x: i.style.getPropertyValue('--scene-x'), tf: getComputedStyle(i).transform } })()`)
   check('scenes: reduced motion leaves the photo still', still.x === '' && (still.tf === 'none' || still.tf === 'matrix(1, 0, 0, 1, 0, 0)'), JSON.stringify(still))
 
   // Forced colors: no photo, plain Canvas.
   await b.media([{ name: 'forced-colors', value: 'active' }])
   await open()
   const forced = await b.evaluate(`${SCENES}.map((s) => { const d = s.querySelector('[data-scene-backdrop]'); return { display: getComputedStyle(d).display, painted: d.getClientRects().length } })`)
-  check('scenes: forced colors shows no photo', forced.length === 6 && forced.every((x) => x.display === 'none' && x.painted === 0), JSON.stringify(forced))
+  check('scenes: forced colors shows no photo', forced.length === 7 && forced.every((x) => x.display === 'none' && x.painted === 0), JSON.stringify(forced))
   await b.media([])
 })
 
@@ -2546,8 +2565,9 @@ groups.set('loadout', async () => {
   check('loadout: forced colors hides decorative SVG core', !!forced && forced.rigSvg === 'none', JSON.stringify(forced))
   await b.media([])
 
-  // Backdrop holds still: the photo's box must not follow the panel's height (bug 2026-12-03).
-  await open()
+  // Backdrop holds still: the photo's box must not follow the panel's height (bug 2026-12-03). At 560 px tall the
+  // one-window layout is off (spec V14), so the panel still grows with its content.
+  await open({ height: 560 })
   await scrollToId('skills')
   const holds = await b.evaluate(`(async () => {
     const root = document.querySelector('#skills [data-loadout]')
@@ -2971,6 +2991,155 @@ groups.set('wallet', async () => {
   stopFixture()
   await b.send('Fetch.disable')
   await b.send('Network.setCacheDisabled', { cacheDisabled: false })
+})
+
+// ---------- Stacked sections, one per window (shard reader v2 spec V13, V14; Task 11b) ----------
+const WINS = `[...document.querySelectorAll('main > [data-window]')]`
+/** Each window's height, its top on screen, and its place in the page as if nothing were stuck. */
+const winState = `(() => { const ws = ${WINS}, main = ws[0].parentElement; let y = main.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(main).paddingTop); return ws.map((w) => { const t = y; y += w.offsetHeight + (parseFloat(getComputedStyle(w).marginBottom) || 0); return { id: w.querySelector('section[id]').id, h: w.offsetHeight, top: Math.round(w.getBoundingClientRect().top), flow: Math.round(t), sticky: getComputedStyle(w).position === 'sticky' } }) })()`
+const heights = () => b.evaluate(`${WINS}.map((w) => w.offsetHeight)`)
+const goTo = (y) => b.evaluate(`(async () => { scrollTo({ top: ${y}, behavior: 'instant' }); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return ${winState} })()`)
+
+groups.set('stack', async () => {
+  // One window per section at laptop and desktop sizes, and it never changes height on interaction.
+  for (const [width, height] of [[1280, 800], [1440, 900]]) {
+    await open({ width, height })
+    const st = await b.evaluate(winState)
+    check(`stack (${width}x${height}): seven sticky windows (hero, then the six sections), each exactly one viewport tall`, st.length === 7 && st[0].id === 'top' && st.every((w) => w.sticky && Math.abs(w.h - height) <= 1), JSON.stringify(st.map((w) => w.id + ':' + w.h)))
+    const before = await heights()
+    const changed = []
+    const act = async (label, js) => {
+      await b.evaluate(`(async () => { ${js}; await ${SETTLE} })()`)
+      const now = await heights()
+      if (now.some((h, i) => Math.abs(h - before[i]) > 1)) changed.push(label + ':' + now.join())
+    }
+    for (let i = 0; i < 6; i++) await act(`sector ${i}`, `document.querySelectorAll('#skills [data-loadout-die] [data-sector]')[${i}].click(); for (const c of document.querySelectorAll('#skills [data-loadout-skills] button')) c.click()`)
+    await act('show all', `document.querySelector('#skills [data-bus-more]')?.click()`)
+    await act('profile open', `document.querySelector('[data-dossier] button[aria-expanded]').click()`)
+    await act('profile close', `document.querySelector('[data-dossier] button[aria-expanded]').click()`)
+    for (let i = 0; i < 3; i++) await act(`wallet filter ${i}`, `document.querySelectorAll('[data-wallet-filter]')[${i}].click()`)
+    await act('wallet flip', `document.querySelector('[data-wallet-flip-current]').click()`)
+    await act('wallet flip back', `document.querySelector('[data-wallet-flip-current]').click()`)
+    for (let i = 0; i < 3; i++) await act(`tape mark ${i}`, `document.querySelectorAll('[data-tape-mark]')[${i}].click()`)
+    await act('comms channels', `document.getElementById('contact').scrollIntoView({ behavior: 'instant' }); await new Promise((r) => setTimeout(r, 2500)); for (const c of document.querySelectorAll('[data-term-cmd]')) { c.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })) }`)
+    check(`stack (${width}x${height}): no window changes height after Skills chips, the profile drawer, wallet filters and flips, tape marks or comms channels`, changed.length === 0, JSON.stringify({ before, changed }))
+  }
+
+  // The profile drawer: an in-section overlay; Esc closes it and focus returns to its button.
+  await open()
+  const drawer = await b.evaluate(`(async () => {
+    const btn = document.querySelector('[data-dossier] button[aria-expanded]'), d = document.querySelector('[data-profile-drawer]')
+    btn.click(); await ${SETTLE}
+    const opened = { focus: d.contains(document.activeElement), pos: getComputedStyle(d).position, shown: getComputedStyle(d).opacity }
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await ${SETTLE}
+    return { opened, expanded: btn.getAttribute('aria-expanded'), back: document.activeElement === btn, inert: d.inert }
+  })()`)
+  check('stack: the full profile opens as an in-section drawer that takes focus; Esc closes it and focus returns to its button', drawer.opened.focus && drawer.opened.pos === 'absolute' && drawer.opened.shown === '1' && drawer.expanded === 'false' && drawer.back && drawer.inert, JSON.stringify(drawer))
+
+  // The outgoing window recedes as the next rises; the scroll is the browser's own.
+  await open()
+  const s0 = await b.evaluate(winState)
+  const mid = await goTo(s0[3].flow - 400)
+  const fx = await b.evaluate(`(() => { const w = ${WINS}[2], m = new DOMMatrix(getComputedStyle(w).transform); return { scale: +m.a.toFixed(3), filter: getComputedStyle(w).filter, veil: +getComputedStyle(w.querySelector('[data-stack-veil]')).opacity, rising: Math.round(${WINS}[3].getBoundingClientRect().top) } })()`)
+  const rest = await goTo(s0[2].flow)
+  const calm = await b.evaluate(`(() => { const w = ${WINS}[2], m = new DOMMatrix(getComputedStyle(w).transform); return { scale: m.a, veil: +getComputedStyle(w.querySelector('[data-stack-veil]')).opacity, top: Math.round(w.getBoundingClientRect().top) } })()`)
+  check('stack: as Skills rises, Projects recedes (smaller, dimmer, veiled) and is untouched while it holds on top', fx.scale < 0.99 && fx.scale >= 0.9 && /brightness/.test(fx.filter) && fx.veil > 0.2 && fx.rising > 0 && fx.rising < 800 && calm.scale === 1 && calm.veil === 0 && calm.top === 0, JSON.stringify({ fx, calm, mid: mid[3].top, rest: rest[2].top }))
+  const native = await b.evaluate(`(() => {
+    const evs = [new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }), new Event('touchmove', { bubbles: true, cancelable: true }), new Event('touchstart', { bubbles: true, cancelable: true })]
+    const t = document.querySelector('#projects'); return evs.map((e) => { t.dispatchEvent(e); return e.defaultPrevented })
+  })()`)
+  const y0 = await b.evaluate('scrollY')
+  await b.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 400, y: 400, deltaX: 0, deltaY: 300 })
+  await b.evaluate(STILL)
+  const y1 = await b.evaluate('scrollY')
+  check('stack: scrolling stays native (nothing cancels wheel or touch; a wheel turn moves the page by its own amount, no snap)', native.every((x) => !x) && Math.abs(y1 - y0 - 300) <= 2, JSON.stringify({ native, moved: y1 - y0 }))
+
+  // Tall fallback: a window taller than the viewport scrolls to its end, then pins, then recedes.
+  for (const [width, height, mobile] of [[1280, 600, false], [375, 812, true]]) {
+    await open({ width, height, mobile })
+    const st = await b.evaluate(winState)
+    const i = st.findIndex((w, k) => k < st.length - 1 && w.h > height + 1)
+    const w = st[i]
+    const start = (await goTo(w.flow))[i].top
+    const end = (await goTo(w.flow + w.h - height))[i].top
+    const held = (await goTo(w.flow + w.h - height + 50))[i].top
+    const next = st[i + 1]
+    await goTo(next.flow - height / 2)
+    const recede = await b.evaluate(`new DOMMatrix(getComputedStyle(${WINS}[${i}]).transform).a`)
+    check(`stack (${width}x${height}): a tall window (${w.id}, ${w.h} px) scrolls through, pins at its end, then recedes`, i >= 0 && start === 0 && end === height - w.h && held === height - w.h && recede < 0.995, JSON.stringify({ id: w?.id, h: w?.h, start, end, held, recede }))
+  }
+
+  // Each section's entrance plays once: scroll down through every window and back; nothing plays again.
+  await open()
+  const st = await b.evaluate(winState)
+  for (const w of st) {
+    await goTo(w.flow)
+    await settle()
+  }
+  const replay = []
+  for (const w of [...st].reverse()) {
+    await goTo(w.flow)
+    const n = await b.evaluate(`(async () => { await new Promise((r) => setTimeout(r, 250)); return ${WINS}.find((x) => x.querySelector('#${w.id}')).getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline && a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)).length })()`)
+    if (n) replay.push(w.id + ':' + n)
+  }
+  const shown = await b.evaluate(`({ hidden: document.querySelectorAll('[data-reveal]:not([data-revealed])').length, phase: document.querySelector('[data-dossier]').dataset.phase })`)
+  check('stack: each section plays its entrance once (all revealed on the way down; nothing replays on the way back)', replay.length === 0 && shown.hidden === 0 && shown.phase === 'go', JSON.stringify({ replay, shown }))
+
+  // Node-line jumps and a fresh deep link land on the right window, on top and uncovered.
+  const landed = (id) => `(() => { const s = ${winState}, i = s.findIndex((w) => w.id === '${id}'); return { i, top: s[i].top, next: s[i + 1]?.top ?? null, hash: location.hash, scale: new DOMMatrix(getComputedStyle(${WINS}[i]).transform).a } })()`
+  const ok = (r, height = 800) => r.i >= 0 && Math.abs(r.top) <= 1 && (r.next === null || r.next >= height - 1) && r.scale === 1
+  await open()
+  const jumps = []
+  for (const id of ['contact', 'about', 'certifications', 'skills', 'projects', 'resume']) {
+    await b.evaluate(`document.querySelector('header [data-node-line] a[data-node="${id}"]').click()`)
+    await b.evaluate(STILL)
+    const r = await b.evaluate(landed(id))
+    if (!ok(r) || r.hash !== '#' + id) jumps.push({ id, ...r })
+  }
+  check('stack: node-line jumps land on their window, on top and uncovered, with the hash set (both directions)', jumps.length === 0, JSON.stringify(jumps))
+  await b.evaluate(`document.querySelector('#top a[href="#projects"]').click()`)
+  await b.evaluate(STILL)
+  const hero = await b.evaluate(landed('projects'))
+  check('stack: the hero\'s View projects lands on Projects', ok(hero), JSON.stringify(hero))
+  await open({ hash: '#contact' })
+  const deep = await b.evaluate(landed('contact'))
+  check('stack: a fresh load at /#contact lands on Comms', ok(deep), JSON.stringify(deep))
+  await open({ hash: '#resume' })
+  const deep2 = await b.evaluate(landed('resume'))
+  check('stack: a fresh load at /#resume lands on Personnel', ok(deep2), JSON.stringify(deep2))
+
+  // Tab never lands in a covered or receded window.
+  await open()
+  const bad = []
+  let steps = 0
+  for (; steps < 70; steps++) {
+    await b.key('Tab', 9)
+    const r = await b.evaluate(`(async () => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))
+      const a = document.activeElement, ws = ${WINS}, i = ws.findIndex((w) => w.contains(a))
+      if (i < 0) return { out: true, end: a === document.body }
+      const q = a.getBoundingClientRect(), next = ws[i + 1]?.getBoundingClientRect().top ?? Infinity
+      return { i, name: (a.getAttribute('aria-label') ?? a.textContent).trim().slice(0, 24), top: Math.round(q.top), bottom: Math.round(q.bottom), next: Math.round(next), scale: new DOMMatrix(getComputedStyle(ws[i]).transform).a }
+    })()`)
+    if (r.out) continue
+    if (r.top < -1 || r.bottom > 801 || r.bottom > (r.next ?? Infinity) + 1 || r.scale !== 1) bad.push(r)
+  }
+  check('stack: Tab never lands in a covered or receded window (70 stops from the top)', bad.length === 0, JSON.stringify(bad.slice(0, 4)))
+
+  // Reduced motion and forced colors: a plain page.
+  for (const feature of [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'forced-colors', value: 'active' }]) {
+    await b.media([feature])
+    await open()
+    await b.evaluate('scrollTo({ top: 3000, behavior: "instant" })')
+    const plain = await b.evaluate(`(() => { const ws = ${WINS}; return { stack: document.documentElement.dataset.stack ?? null, sticky: ws.filter((w) => getComputedStyle(w).position === 'sticky').length, anims: ws.flatMap((w) => w.getAnimations()).length, tf: ws.filter((w) => !['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(w).transform)).length, veils: [...document.querySelectorAll('[data-stack-veil], [data-stack-edge]')].filter((v) => getComputedStyle(v).display !== 'none').length, hold: ws.filter((w) => parseFloat(getComputedStyle(w).marginBottom) > 0).length } })()`)
+    check(`stack: ${feature.name} gives a plain page (no sticking, holds, recede or veils)`, plain.stack === null && plain.sticky === 0 && plain.anims === 0 && plain.tf === 0 && plain.veils === 0 && plain.hold === 0, JSON.stringify(plain))
+  }
+  await b.media([])
+
+  // No sideways scroll at 320 px.
+  await open({ width: 320, height: 700, mobile: true })
+  const over = await b.evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
+  check('stack: no horizontal overflow at 320 px', over <= 0, String(over))
 })
 
 // ---------- Run ----------

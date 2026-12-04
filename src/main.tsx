@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/plus-jakarta-sans'
 import './styles/global.css'
 import './styles/cyberpunk-interactions.css'
+import './styles/cyberpunk-stack.css'
 import App from './App'
 import { PreferencesProvider } from './lib/PreferencesProvider'
 

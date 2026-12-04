@@ -254,6 +254,23 @@ describe('cyberpunk-base.css', () => {
   })
 })
 
+describe('cyberpunk-stack.css', () => {
+  const css = read('cyberpunk-stack.css')
+
+  it('only targets the Cyberpunk design (stored value "classic")', () => {
+    const all = rules(css)
+    assert.ok(all.length > 0)
+    for (const rule of all) {
+      if (rule.at.some((at) => at.startsWith('@keyframes'))) continue
+      for (const part of selectors(rule.selector)) assert.match(part, CYBERPUNK_SCOPE, `unscoped selector: ${part}`)
+    }
+  })
+
+  it('never mentions the pixel design', () => {
+    assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /pixel/i)
+  })
+})
+
 describe('cyberpunk-interactions.css', () => {
   const css = read('cyberpunk-interactions.css')
 

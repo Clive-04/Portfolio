@@ -340,6 +340,19 @@
 }
 
 /* Reduced motion: no 3D, and the faces and chips swap instantly. */
+/*
+ * One window per section (spec V14): where the one-window layout applies, the fan scales with
+ * the viewport height (--stack-vh, the height in px, from sectionStack.ts), between 70% and full size.
+ */
+:global(html[data-design="classic"][data-stack="fit"]) .wallet {
+  --wallet-k: clamp(0.7, calc((var(--stack-vh, 1000) - 490) / 450), 1);
+  gap: clamp(4px, 0.8dvh, 16px);
+}
+:global(html[data-design="classic"][data-stack="fit"]) .fan { height: calc(450px * var(--wallet-k)); }
+:global(html[data-design="classic"][data-stack="fit"]) .card { scale: var(--wallet-k); transform-origin: 50% 0; }
+/* Controls inside the scaled card stay 44 px or more on screen. */
+:global(html[data-design="classic"][data-stack="fit"]) .verify { min-height: calc(44px / var(--wallet-k)); }
+
 @media (prefers-reduced-motion: reduce) {
   :global(html[data-design="classic"]) .fan { perspective: none; }
   :global(html[data-design="classic"]) .card,

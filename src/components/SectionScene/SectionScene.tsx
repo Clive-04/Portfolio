@@ -12,6 +12,10 @@ interface SectionSceneProps {
   id: SectionId
   /** Load the photo at once (the hero's) instead of lazily. */
   eager?: boolean
+  /** Its place in the stack of windows (1 = the hero), styles/cyberpunk-stack.css. */
+  order: number
+  /** The `data-scene` name when it differs from `id` (the hero shares Identity's photo). */
+  name?: string
   children: ReactNode
 }
 
@@ -19,9 +23,10 @@ interface SectionSceneProps {
  * A Cyberpunk section backdrop (shard reader v2 spec 5.2): a graded photo behind
  * the content, with CSS scanlines, fog and a dark scrim on top. All of it is
  * decorative (`aria-hidden`); the pointer drifts the photo by at most 8 px, never
- * for touch and never under reduced motion.
+ * for touch and never under reduced motion. Each scene is one window of the section stack
+ * (spec V13): it sticks while the next rises over it.
  */
-export function SectionScene({ id, eager = false, children }: SectionSceneProps) {
+export function SectionScene({ id, eager = false, order, name = id, children }: SectionSceneProps) {
   const scene = scenes[id]
   const root = useRef<HTMLDivElement>(null)
   const photo = useRef<HTMLImageElement>(null)
@@ -72,7 +77,7 @@ export function SectionScene({ id, eager = false, children }: SectionSceneProps)
   }, [])
 
   return (
-    <div ref={root} className={styles.scene} data-scene={id}>
+    <div ref={root} className={styles.scene} data-scene={name} data-window={order}>
       <div className={styles.backdrop} aria-hidden="true" data-scene-backdrop data-side={scene.side} style={{ '--scene-scrim': scene.scrim, '--scene-light': scene.light } as CSSProperties}>
         <img
           ref={photo}
@@ -87,6 +92,9 @@ export function SectionScene({ id, eager = false, children }: SectionSceneProps)
         <span className={styles.scan} />
       </div>
       {children}
+      {/* The stack's recede veil and the arrival edge glow (cyberpunk-stack.css). */}
+      <span data-stack-veil aria-hidden="true" />
+      <span data-stack-edge aria-hidden="true" />
     </div>
   )
 }
