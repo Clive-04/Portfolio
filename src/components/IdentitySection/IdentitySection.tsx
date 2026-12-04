@@ -112,12 +112,15 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
   }, [profile.name])
 
   // The drawer takes focus when it opens; closing it (Close, Esc) hands focus back to "Read full profile".
+  // That button is inert while the drawer is open, so focus returns once the page has re-rendered.
+  const wasOpen = useRef(false)
   useEffect(() => {
     if (open) closer.current?.focus({ preventScroll: true })
+    else if (wasOpen.current) opener.current?.focus({ preventScroll: true })
+    wasOpen.current = open
   }, [open])
   function close() {
     setOpen(false)
-    opener.current?.focus({ preventScroll: true })
   }
 
   // Reduced motion can switch on while the page is open: show the final state at once.
@@ -148,7 +151,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
 
   return (
     <div className={styles.dossier} ref={root} data-dossier>
-      <div className={styles.portraitCol}>
+      <div className={styles.portraitCol} inert={open}>
         {photo && (
           <figure className={styles.portrait}>
             <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} />
@@ -163,7 +166,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         </p>
       </div>
 
-      <div>
+      <div inert={open}>
         <p className={styles.kicker} aria-hidden="true" data-seq="" style={dl(AT.kicker)}>
           Node 01 // Identity shard
         </p>

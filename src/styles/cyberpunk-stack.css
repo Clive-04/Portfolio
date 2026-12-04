@@ -120,54 +120,37 @@ html[data-design="classic"][data-stack] main > [data-window]:not([data-window="1
   }
 }
 
-/* Tier 1: native scroll-driven animations. Window N recedes while window N+1's view timeline plays. */
+/*
+ * Tier 1: native scroll-driven animations. Window N recedes while window N+1's view timeline plays. sectionStack.ts
+ * names the timelines by each window's place in the page: --stack-own (its own view timeline), --stack-next (the one
+ * of the window rising over it) and timeline-scope on main, and marks a window data-stack-own / data-stack-next only
+ * when that timeline exists. A window without the mark has no animation at all, so it stays plain: an animation
+ * with no timeline would run to its hidden end state. Any number of windows works.
+ */
 @supports (animation-timeline: view()) and (timeline-scope: --a) {
-  html[data-design="classic"][data-stack] main {
-    timeline-scope: --cp-w2, --cp-w3, --cp-w4, --cp-w5, --cp-w6, --cp-w7;
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-own] {
+    view-timeline: var(--stack-own) block;
   }
 
-  html[data-design="classic"][data-stack] main > [data-window="2"] { view-timeline: --cp-w2 block; }
-  html[data-design="classic"][data-stack] main > [data-window="3"] { view-timeline: --cp-w3 block; }
-  html[data-design="classic"][data-stack] main > [data-window="4"] { view-timeline: --cp-w4 block; }
-  html[data-design="classic"][data-stack] main > [data-window="5"] { view-timeline: --cp-w5 block; }
-  html[data-design="classic"][data-stack] main > [data-window="6"] { view-timeline: --cp-w6 block; }
-  html[data-design="classic"][data-stack] main > [data-window="7"] { view-timeline: --cp-w7 block; }
-
-  html[data-design="classic"][data-stack] main > [data-window]:not(:last-child),
-  html[data-design="classic"][data-stack] main > [data-window]:not(:last-child) > [data-stack-veil],
-  html[data-design="classic"][data-stack] main > [data-window] > [data-stack-edge] {
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-next],
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-next] > [data-stack-veil],
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-own] > [data-stack-edge] {
     animation-duration: auto;
     animation-timing-function: linear;
     animation-fill-mode: forwards;
     animation-range: cover 0 cover 100dvh;
   }
 
-  html[data-design="classic"][data-stack] main > [data-window]:not(:last-child) { animation-name: cp-stack-recede; }
-  html[data-design="classic"][data-stack] main > [data-window]:not(:last-child) > [data-stack-veil] { animation-name: cp-stack-veil; }
-  html[data-design="classic"][data-stack] main > [data-window] > [data-stack-edge] { animation-name: cp-stack-edge; }
-
-  html[data-design="classic"][data-stack] main > [data-window="1"],
-  html[data-design="classic"][data-stack] main > [data-window="1"] > [data-stack-veil],
-  html[data-design="classic"][data-stack] main > [data-window="2"] > [data-stack-edge] { animation-timeline: --cp-w2; }
-  html[data-design="classic"][data-stack] main > [data-window="2"],
-  html[data-design="classic"][data-stack] main > [data-window="2"] > [data-stack-veil],
-  html[data-design="classic"][data-stack] main > [data-window="3"] > [data-stack-edge] { animation-timeline: --cp-w3; }
-  html[data-design="classic"][data-stack] main > [data-window="3"],
-  html[data-design="classic"][data-stack] main > [data-window="3"] > [data-stack-veil],
-  html[data-design="classic"][data-stack] main > [data-window="4"] > [data-stack-edge] { animation-timeline: --cp-w4; }
-  html[data-design="classic"][data-stack] main > [data-window="4"],
-  html[data-design="classic"][data-stack] main > [data-window="4"] > [data-stack-veil],
-  html[data-design="classic"][data-stack] main > [data-window="5"] > [data-stack-edge] { animation-timeline: --cp-w5; }
-  html[data-design="classic"][data-stack] main > [data-window="5"],
-  html[data-design="classic"][data-stack] main > [data-window="5"] > [data-stack-veil],
-  html[data-design="classic"][data-stack] main > [data-window="6"] > [data-stack-edge] { animation-timeline: --cp-w6; }
-  html[data-design="classic"][data-stack] main > [data-window="6"],
-  html[data-design="classic"][data-stack] main > [data-window="6"] > [data-stack-veil],
-  html[data-design="classic"][data-stack] main > [data-window="7"] > [data-stack-edge] { animation-timeline: --cp-w7; }
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-next] { animation-name: cp-stack-recede; animation-timeline: var(--stack-next); }
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-next] > [data-stack-veil] { animation-name: cp-stack-veil; animation-timeline: var(--stack-next); }
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-own] > [data-stack-edge] { animation-name: cp-stack-edge; animation-timeline: var(--stack-own); }
 }
 
-/* Tier 2: the same look from a passive scroll frame, which writes --stack-p (receding) and --stack-q (arriving). */
-html[data-design="classic"][data-stack][data-stack-js] main > [data-window] {
+/*
+ * Tier 2: the same look from a passive scroll frame, which writes --stack-p (receding) and --stack-q (arriving).
+ * Only a window that is receding (data-stack-active) gets a transform and filter, so the rest carry no layer.
+ */
+html[data-design="classic"][data-stack][data-stack-js] main > [data-window][data-stack-active] {
   transform: translate3d(0, calc(var(--stack-p, 0) * var(--stack-ry)), 0) scale(calc(1 - var(--stack-p, 0) * (1 - var(--stack-rs))));
   filter: brightness(calc(1 - var(--stack-p, 0) * (1 - var(--stack-dim)))) saturate(calc(1 - var(--stack-p, 0) * 0.3)) blur(calc(var(--stack-p, 0) * var(--stack-blur)));
 }

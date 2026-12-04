@@ -10,7 +10,7 @@ import { Loadout } from '../components/Loadout/Loadout'
 import { NodeLine } from '../components/NodeLine/NodeLine'
 import { ReaderHero } from '../components/ReaderHero/ReaderHero'
 import { Section } from '../components/Section/Section'
-import { SectionScene } from '../components/SectionScene/SectionScene'
+import { SectionScene, SectionStack } from '../components/SectionScene/SectionScene'
 import { SiteFooter } from '../components/SiteFooter/SiteFooter'
 import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
 import { credlyProfile } from '../content/certifications'
@@ -48,93 +48,95 @@ export function CyberpunkPage() {
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />
         {/* The hero and Identity are two windows of the stack (spec V13) that share Identity's photo. */}
-        <SectionScene id="about" name="top" order={1} eager>
-          <ReaderHero />
-        </SectionScene>
+        <SectionStack>
+          <SectionScene id="about" name="top" eager>
+            <ReaderHero />
+          </SectionScene>
 
-        <SectionScene id="about" order={2} eager>
-          <Section id="about" index="01" title="About">
-            <IdentitySection profile={profile} />
-          </Section>
-        </SectionScene>
+          <SectionScene id="about" eager>
+            <Section id="about" index="01" title="About">
+              <IdentitySection profile={profile} />
+            </Section>
+          </SectionScene>
 
-        <SectionScene id="projects" order={3}>
-          <Section
-            id="projects"
-            index="02"
-            tone="band"
-            title="Selected projects"
-            intro="What I built, who I built it with, and how it was tested. Open any case study for the full story."
-          >
-            <ShardRack onOpen={(slug, from) => setViewer({ slug, from })} openSlug={viewer?.slug} />
-            <HoloViewer
-              open={viewer !== null}
-              slug={viewer?.slug ?? ''}
-              onClose={() => {
-                viewer?.from.focus()
-                setViewer(null)
-              }}
-              // Close returns focus to the shown project's own shard.
-              onSwitch={(slug) =>
-                setViewer((old) => (old ? { slug, from: document.querySelector<HTMLElement>(`[data-shard="${slug}"]`) ?? old.from } : old))
-              }
-            />
-          </Section>
-        </SectionScene>
-
-        <SectionScene id="skills" order={4}>
-          <Section
-            id="skills"
-            index="03"
-            title="Skills"
-            intro="Pick a category to see each skill and the projects that show it."
-          >
-            <Loadout groups={skillGroups} projects={projects} />
-          </Section>
-        </SectionScene>
-
-        <SectionScene id="resume" order={5}>
-          <Section id="resume" index="04" title="Résumé">
-            <div data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '0ms' } as CSSProperties}>
-              <DataTape />
-            </div>
-            <ResumeDownload />
-          </Section>
-        </SectionScene>
-
-        <SectionScene id="certifications" order={6}>
-          <Section
-            id="certifications"
-            index="05"
-            tone="band"
-            title="Certifications"
-            intro="Every entry links to a public page where anyone can verify it."
-          >
-            {/* The filter, its counts and the full Credly profile share one row, above the wallet. */}
-            <div data-reveal>
-              <BadgeWallet
-                items={published}
-                extra={
-                  <ButtonLink href={credlyProfile} variant="secondary" size="sm" external>
-                    View all on Credly
-                  </ButtonLink>
+          <SectionScene id="projects">
+            <Section
+              id="projects"
+              index="02"
+              tone="band"
+              title="Selected projects"
+              intro="What I built, who I built it with, and how it was tested. Open any case study for the full story."
+            >
+              <ShardRack onOpen={(slug, from) => setViewer({ slug, from })} openSlug={viewer?.slug} />
+              <HoloViewer
+                open={viewer !== null}
+                slug={viewer?.slug ?? ''}
+                onClose={() => {
+                  viewer?.from.focus()
+                  setViewer(null)
+                }}
+                // Close returns focus to the shown project's own shard.
+                onSwitch={(slug) =>
+                  setViewer((old) => (old ? { slug, from: document.querySelector<HTMLElement>(`[data-shard="${slug}"]`) ?? old.from } : old))
                 }
               />
-            </div>
-          </Section>
-        </SectionScene>
+            </Section>
+          </SectionScene>
 
-        <SectionScene id="contact" order={7}>
-          <Section
-            id="contact"
-            index="06"
-            tone="ink"
-            title="Let’s work together"
-            intro="Email is the fastest way to reach me. You can also find me on LinkedIn and GitHub."
-          >
-            <CommsConsole />
-          </Section>
-        </SectionScene>
+          <SectionScene id="skills">
+            <Section
+              id="skills"
+              index="03"
+              title="Skills"
+              intro="Pick a category to see each skill and the projects that show it."
+            >
+              <Loadout groups={skillGroups} projects={projects} />
+            </Section>
+          </SectionScene>
+
+          <SectionScene id="resume">
+            <Section id="resume" index="04" title="Résumé">
+              <div data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '0ms' } as CSSProperties}>
+                <DataTape />
+              </div>
+              <ResumeDownload />
+            </Section>
+          </SectionScene>
+
+          <SectionScene id="certifications">
+            <Section
+              id="certifications"
+              index="05"
+              tone="band"
+              title="Certifications"
+              intro="Every entry links to a public page where anyone can verify it."
+            >
+              {/* The filter, its counts and the full Credly profile share one row, above the wallet. */}
+              <div data-reveal>
+                <BadgeWallet
+                  items={published}
+                  extra={
+                    <ButtonLink href={credlyProfile} variant="secondary" size="sm" external>
+                      View all on Credly
+                    </ButtonLink>
+                  }
+                />
+              </div>
+            </Section>
+          </SectionScene>
+
+          <SectionScene id="contact">
+            <Section
+              id="contact"
+              index="06"
+              tone="ink"
+              title="Let’s work together"
+              intro="Email is the fastest way to reach me. You can also find me on LinkedIn and GitHub."
+            >
+              <CommsConsole />
+            </Section>
+          </SectionScene>
+        </SectionStack>
       </main>
 
       <SiteFooter name={profile.name} />

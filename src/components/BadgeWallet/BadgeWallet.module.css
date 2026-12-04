@@ -341,17 +341,26 @@
 
 /* Reduced motion: no 3D, and the faces and chips swap instantly. */
 /*
- * One window per section (spec V14): where the one-window layout applies, the fan scales with
- * the viewport height (--stack-vh, the height in px, from sectionStack.ts), between 70% and full size.
+ * One window per section (spec V14): where the one-window layout applies and the screen is tall enough, the fan
+ * scales with the viewport height (--stack-vh, the height in px, from sectionStack.ts), between 90% and full size.
+ * Below 895 px tall it would drop under 90%, so the section stays full size and tall instead, and scrolls before
+ * it recedes: text stays 16 px or more and targets 44 px or more.
  */
-:global(html[data-design="classic"][data-stack="fit"]) .wallet {
-  --wallet-k: clamp(0.7, calc((var(--stack-vh, 1000) - 490) / 450), 1);
-  gap: clamp(4px, 0.8dvh, 16px);
+:global(html[data-design="classic"][data-stack]) .tick { width: 44px; height: 44px; }
+/* 44 px ticks need the room to stay on one row, so the strip does not grow the section. */
+:global(html[data-design="classic"][data-stack]) .strip { max-width: 1080px; }
+@media (min-height: 895px) {
+  :global(html[data-design="classic"][data-stack="fit"]) .wallet {
+    --wallet-k: clamp(0.9, calc((var(--stack-vh, 1000) - 490) / 450), 1);
+    gap: clamp(4px, 0.8dvh, 16px);
+  }
+  :global(html[data-design="classic"][data-stack="fit"]) .nav { margin-top: clamp(8px, 1.2dvh, var(--space-6)); }
+  :global(html[data-design="classic"][data-stack="fit"]) .fan { height: calc(450px * var(--wallet-k)); }
+  :global(html[data-design="classic"][data-stack="fit"]) .card { scale: var(--wallet-k); transform-origin: 50% 0; }
+  /* Controls and text inside the scaled card stay 44 px and 16 px or more on screen. */
+  :global(html[data-design="classic"][data-stack="fit"]) .verify { min-height: calc(44px / var(--wallet-k)); }
+  :global(html[data-design="classic"][data-stack="fit"]) .title.small { font-size: calc(1rem / var(--wallet-k)); }
 }
-:global(html[data-design="classic"][data-stack="fit"]) .fan { height: calc(450px * var(--wallet-k)); }
-:global(html[data-design="classic"][data-stack="fit"]) .card { scale: var(--wallet-k); transform-origin: 50% 0; }
-/* Controls inside the scaled card stay 44 px or more on screen. */
-:global(html[data-design="classic"][data-stack="fit"]) .verify { min-height: calc(44px / var(--wallet-k)); }
 
 @media (prefers-reduced-motion: reduce) {
   :global(html[data-design="classic"]) .fan { perspective: none; }

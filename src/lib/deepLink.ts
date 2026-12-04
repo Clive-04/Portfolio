@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { stackTop } from './sectionStack.ts'
+import { jumpTo, stackTop } from './sectionStack.ts'
 
 /**
  * Scrolls the element a #hash names into view, at once and to its top (so its
@@ -32,9 +32,8 @@ export function useDeepLink() {
     if (applied) return // StrictMode runs effects twice in dev
     applied = true
     // In the Cyberpunk section stack a sticky window counts as already in view, so scroll to its place instead.
-    applyDeepLink(window.location.hash, (id) => {
-      const top = stackTop(id)
-      return top === null ? document.getElementById(id) : { scrollIntoView: () => window.scrollTo({ top, behavior: 'instant' }) }
-    })
+    applyDeepLink(window.location.hash, (id) =>
+      stackTop(id) === null ? document.getElementById(id) : { scrollIntoView: () => void jumpTo(id, { focus: false, instant: true }) },
+    )
   }, [])
 }

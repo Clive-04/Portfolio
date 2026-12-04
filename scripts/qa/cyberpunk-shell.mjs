@@ -3000,12 +3000,15 @@ const winState = `(() => { const ws = ${WINS}, main = ws[0].parentElement; let y
 const heights = () => b.evaluate(`${WINS}.map((w) => w.offsetHeight)`)
 const goTo = (y) => b.evaluate(`(async () => { scrollTo({ top: ${y}, behavior: 'instant' }); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return ${winState} })()`)
 
+/** Below this height the badge fan would scale under 90%, so Certifications uses the tall fallback instead (spec V14). */
+const WALLET_FIT = 895
+
 groups.set('stack', async () => {
   // One window per section at laptop and desktop sizes, and it never changes height on interaction.
   for (const [width, height] of [[1280, 800], [1440, 900]]) {
     await open({ width, height })
     const st = await b.evaluate(winState)
-    check(`stack (${width}x${height}): seven sticky windows (hero, then the six sections), each exactly one viewport tall`, st.length === 7 && st[0].id === 'top' && st.every((w) => w.sticky && Math.abs(w.h - height) <= 1), JSON.stringify(st.map((w) => w.id + ':' + w.h)))
+    check(`stack (${width}x${height}): seven sticky windows (hero, then the six sections), each exactly one viewport tall (Certifications is tall below ${WALLET_FIT} px)`, st.length === 7 && st[0].id === 'top' && st.every((w) => w.sticky && (Math.abs(w.h - height) <= 1 || (w.id === 'certifications' && height < WALLET_FIT && w.h > height))), JSON.stringify(st.map((w) => w.id + ':' + w.h)))
     const before = await heights()
     const changed = []
     const act = async (label, js) => {
@@ -3035,6 +3038,37 @@ groups.set('stack', async () => {
     return { opened, expanded: btn.getAttribute('aria-expanded'), back: document.activeElement === btn, inert: d.inert }
   })()`)
   check('stack: the full profile opens as an in-section drawer that takes focus; Esc closes it and focus returns to its button', drawer.opened.focus && drawer.opened.pos === 'absolute' && drawer.opened.shown === '1' && drawer.expanded === 'false' && drawer.back && drawer.inert, JSON.stringify(drawer))
+
+  // While the drawer is open the dossier is inert: Shift+Tab from Close never lands inside it.
+  await open()
+  await b.evaluate(`(async () => { document.querySelector('[data-dossier] button[aria-expanded]').click(); await ${SETTLE} })()`)
+  await b.key('Tab', 9, 8)
+  const behind = await b.evaluate(`(async () => { await ${SETTLE}; const a = document.activeElement, d = document.querySelector('[data-profile-drawer]'); return { in: !!a.closest('[data-dossier]') && !d.contains(a), tag: a.tagName, text: (a.textContent || '').trim().slice(0, 30) } })()`)
+  check('stack: with the profile drawer open the dossier is inert (Shift+Tab from Close leaves it, never reaching Read full profile or the readouts)', !behind.in, JSON.stringify(behind))
+
+  // A ninth, tenth... window needs no CSS or order edit: its timelines come from its place in the page.
+  await open()
+  const extra = await b.evaluate(`(async () => {
+    const ws = ${WINS}, last = ws.at(-1), clone = last.cloneNode(true)
+    clone.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'))
+    clone.setAttribute('data-window', '8')
+    // No remeasure yet: a window the stack has not named a timeline for must stay plain, never vanish.
+    last.parentElement.append(clone)
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const unmatched = { opacity: getComputedStyle(last).opacity }
+    dispatchEvent(new Event('resize'))
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const now = [...document.querySelectorAll('main > [data-window]')]
+    let y = now[0].parentElement.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(now[0].parentElement).paddingTop)
+    for (const w of now.slice(0, 6)) y += w.offsetHeight + (parseFloat(getComputedStyle(w).marginBottom) || 0)
+    const seventh = now[6], hold = parseFloat(getComputedStyle(seventh).marginBottom) || 0
+    scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const rest = { opacity: getComputedStyle(seventh).opacity, top: Math.round(seventh.getBoundingClientRect().top), scale: new DOMMatrix(getComputedStyle(seventh).transform).a }
+    scrollTo({ top: y + hold + 300, behavior: 'instant' }); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const rising = { opacity: getComputedStyle(seventh).opacity, scale: +new DOMMatrix(getComputedStyle(seventh).transform).a.toFixed(3), eighthTop: Math.round(now[7].getBoundingClientRect().top), edge: +getComputedStyle(now[7].querySelector('[data-stack-edge]')).opacity }
+    return { n: now.length, unmatched, rest, rising }
+  })()`)
+  check('stack: an eighth window works with no per-window CSS (the seventh stays visible, then recedes as the eighth rises); an unnamed timeline leaves a window plain', extra.n === 8 && extra.unmatched.opacity === '1' && extra.rest.opacity === '1' && extra.rest.top === 0 && extra.rest.scale === 1 && +extra.rising.opacity > 0 && extra.rising.scale < 0.99 && extra.rising.eighthTop > 0 && extra.rising.eighthTop < 800, JSON.stringify(extra))
 
   // The outgoing window recedes as the next rises; the scroll is the browser's own.
   await open()
@@ -3108,6 +3142,20 @@ groups.set('stack', async () => {
   const deep2 = await b.evaluate(landed('resume'))
   check('stack: a fresh load at /#resume lands on Personnel', ok(deep2), JSON.stringify(deep2))
 
+  // History: Back and a hand-edited hash land on their window too, on top and uncovered.
+  await open()
+  await b.evaluate(`document.querySelector('header [data-node-line] a[data-node="projects"]').click()`)
+  await b.evaluate(STILL)
+  await b.evaluate(`document.querySelector('header [data-node-line] a[data-node="contact"]').click()`)
+  await b.evaluate(STILL)
+  await b.evaluate(`history.back()`)
+  await b.evaluate(STILL)
+  const back = await b.evaluate(landed('projects'))
+  await b.evaluate(`location.hash = '#skills'`)
+  await b.evaluate(STILL)
+  const edited = await b.evaluate(landed('skills'))
+  check('stack: Back (Contact to Projects) and a hand-edited #skills land on their window, on top and uncovered', ok(back) && back.hash === '#projects' && ok(edited) && edited.hash === '#skills', JSON.stringify({ back, edited }))
+
   // Tab never lands in a covered or receded window.
   await open()
   const bad = []
@@ -3135,6 +3183,33 @@ groups.set('stack', async () => {
     check(`stack: ${feature.name} gives a plain page (no sticking, holds, recede or veils)`, plain.stack === null && plain.sticky === 0 && plain.anims === 0 && plain.tf === 0 && plain.veils === 0 && plain.hold === 0, JSON.stringify(plain))
   }
   await b.media([])
+
+  // Badge wallet: it scales no lower than 90%, so text stays 16 px or more and targets 44 px or more; shorter screens use the tall fallback.
+  for (const [width, height] of [[1280, 800], [1440, 900]]) {
+    await open({ width, height })
+    await b.evaluate(`(async () => { const w = ${WALLET}; ${SHOW('w')}; w.querySelector('[data-wallet-flip-current]').click(); await ${SETTLE} })()`)
+    const fit = await b.evaluate(`(() => {
+      const w = ${WALLET}, card = w.querySelector('[data-wallet-card][aria-hidden="false"]'), k = parseFloat(getComputedStyle(card).scale) || 1
+      const titles = [...card.querySelectorAll('[class*="title"]')].filter((t) => t.checkVisibility()).map((t) => +(parseFloat(getComputedStyle(t).fontSize) * k).toFixed(1))
+      const targets = [...w.querySelectorAll('[data-wallet-filter], [data-wallet-step], [data-wallet-flip-current], [data-wallet-tick]'), card.querySelector('[data-wallet-verify]')].filter(Boolean).map((t) => { const r = t.getBoundingClientRect(); return { n: t.getAttribute('data-wallet-verify') !== null ? 'verify' : (t.className.match(/\\b\\w*(filter|btn|tick)\\w*/)?.[0] ?? t.tagName), w: Math.round(r.width), h: Math.round(r.height) } })
+      const win = w.closest('[data-window]')
+      return { k, titles, small: targets.filter((t) => t.w < 43.5 || t.h < 43.5).slice(0, 4), n: targets.length, winH: win.offsetHeight }
+    })()`)
+    check(`stack (${width}x${height}): the wallet keeps its scale at 90% or more, card titles at 16 px or more and every target at 44 px or more${height < WALLET_FIT ? '; the window is tall' : '; the window is one viewport'}`, fit.k >= 0.9 && fit.titles.length >= 2 && fit.titles.every((t) => t >= 15.95) && fit.small.length === 0 && fit.n > 5 && (height < WALLET_FIT ? fit.winH > height : Math.abs(fit.winH - height) <= 1), JSON.stringify(fit))
+  }
+
+  // Tier 2 (no scroll-driven animations): a window nobody is covering carries no transform or filter layer.
+  {
+    const off = await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const o = CSS.supports.bind(CSS); CSS.supports = (...a) => /animation-timeline|timeline-scope/.test(a.join(' ')) ? false : o(...a) }` })
+    await open()
+    await b.evaluate('scrollTo({ top: 0, behavior: "instant" })')
+    const layers = await b.evaluate(`(async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const ws = ${WINS}; return { js: document.documentElement.hasAttribute('data-stack-js'), layered: ws.map((w, i) => ({ i, tf: getComputedStyle(w).transform, f: getComputedStyle(w).filter })).filter((x) => x.tf !== 'none' || x.f !== 'none') } })()`)
+    const s2 = await b.evaluate(winState)
+    await goTo(s2[3].flow - 400)
+    const mid2 = await b.evaluate(`(() => { const w = ${WINS}[2]; return { tf: getComputedStyle(w).transform !== 'none', f: getComputedStyle(w).filter !== 'none' } })()`)
+    await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: off.identifier })
+    check('stack: without scroll-driven animations, an unscrolled window has transform none and filter none; the receding one gets both', layers.js && layers.layered.length === 0 && mid2.tf && mid2.f, JSON.stringify({ layers, mid2 }))
+  }
 
   // No sideways scroll at 320 px.
   await open({ width: 320, height: 700, mobile: true })

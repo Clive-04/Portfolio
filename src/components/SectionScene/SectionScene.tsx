@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Children, cloneElement, useEffect, useRef, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import { scenes } from '../../content/scenes'
 import type { SectionId } from '../../content/sections'
 import styles from './SectionScene.module.css'
@@ -12,8 +12,8 @@ interface SectionSceneProps {
   id: SectionId
   /** Load the photo at once (the hero's) instead of lazily. */
   eager?: boolean
-  /** Its place in the stack of windows (1 = the hero), styles/cyberpunk-stack.css. */
-  order: number
+  /** Its place in the stack of windows (1 = the hero), set by SectionStack from its position. */
+  order?: number
   /** The `data-scene` name when it differs from `id` (the hero shares Identity's photo). */
   name?: string
   children: ReactNode
@@ -26,7 +26,7 @@ interface SectionSceneProps {
  * for touch and never under reduced motion. Each scene is one window of the section stack
  * (spec V13): it sticks while the next rises over it.
  */
-export function SectionScene({ id, eager = false, order, name = id, children }: SectionSceneProps) {
+export function SectionScene({ id, eager = false, order = 0, name = id, children }: SectionSceneProps) {
   const scene = scenes[id]
   const root = useRef<HTMLDivElement>(null)
   const photo = useRef<HTMLImageElement>(null)
@@ -97,4 +97,12 @@ export function SectionScene({ id, eager = false, order, name = id, children }: 
       <span data-stack-edge aria-hidden="true" />
     </div>
   )
+}
+
+/**
+ * The page's windows, in order: each scene gets its place from its position here, so adding a section needs
+ * only a new scene, never a number (the CSS and timelines follow the position too: lib/sectionStack.ts).
+ */
+export function SectionStack({ children }: { children: ReactElement<SectionSceneProps>[] }) {
+  return Children.map(children, (scene, i) => cloneElement(scene, { order: i + 1 }))
 }

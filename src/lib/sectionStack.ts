@@ -31,6 +31,14 @@ export function fits(viewport: { w: number; h: number }): boolean {
   return viewport.h >= 600 && viewport.w > 640
 }
 
+/**
+ * The scroll timeline names for a window by its place (0-based) in the page: its own (window 1 has none) and
+ * the one of the window that rises over it (none for the last). Any number of windows works.
+ */
+export function timelineNames(index: number, count: number): { own: string | null; next: string | null } {
+  return { own: index > 0 ? `--cp-w${index + 1}` : null, next: index < count - 1 ? `--cp-w${index + 2}` : null }
+}
+
 const PLAIN = ['(prefers-reduced-motion: reduce)', '(forced-colors: active)']
 
 /** The height of the pinned top bar that windows stick below (0 when the node line is on the right edge). */
@@ -76,6 +84,37 @@ export function stackTop(id: string): number | null {
   return Math.max(0, flowTops(list)[at] - inset() + Math.min(inside, Math.max(0, win.offsetHeight - room)))
 }
 
+/** True while a jump focuses its target, so the focus check does not cut the scroll short. */
+let jumping = false
+
+/**
+ * Brings the element with this id to the top of the stack (sticky boxes break native anchors, so every jump
+ * comes through here: links, a deep link, Back and a hand-edited hash). Returns false when the stack is off or
+ * the id is not in a window. A focused target lets Tab continue from there.
+ */
+export function jumpTo(id: string, { focus = true, instant = false } = {}): boolean {
+  const top = stackTop(id)
+  if (top === null) return false
+  window.scrollTo(instant ? { top, behavior: 'instant' } : { top })
+  if (focus) {
+    const target = document.getElementById(id)!
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
+    jumping = true
+    target.focus({ preventScroll: true })
+    jumping = false
+  }
+  return true
+}
+
+/** The id a hash names ('' for none or a malformed one). */
+function hashId(hash: string) {
+  try {
+    return decodeURIComponent(hash.slice(1))
+  } catch {
+    return ''
+  }
+}
+
 /** Runs the stack on the Cyberpunk page: modes, sticky tops and holds, jumps, and focus. */
 export function useSectionStack() {
   useEffect(() => {
@@ -83,17 +122,27 @@ export function useSectionStack() {
     const media = PLAIN.map((q) => window.matchMedia(q))
     const native = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: view()') && CSS.supports('timeline-scope: --a')
     let frame = 0
-    let jumping = false
 
     function measure() {
       const list = windows()
       const vh = window.innerHeight
       const room = vh - inset()
+      const names: string[] = []
       list.forEach((w, i) => {
         const { top, extra } = holdFor(w.offsetHeight, room, i < list.length - 1 ? Math.round(vh * HOLD) : 0)
         w.style.setProperty('--stack-top', `${top}px`)
         w.style.setProperty('--stack-hold', `${extra}px`)
+        // Scroll timelines (tier 1, cyberpunk-stack.css): each window names its own and the next one's.
+        const { own, next } = timelineNames(i, list.length)
+        for (const [key, name] of [['own', own], ['next', next]] as const) {
+          if (name) w.style.setProperty(`--stack-${key}`, name)
+          else w.style.removeProperty(`--stack-${key}`)
+          w.toggleAttribute(`data-stack-${key}`, !!name)
+        }
+        if (own) names.push(own)
       })
+      // The names are shared by siblings, so they are declared on their parent (an empty value declares none).
+      list[0]?.parentElement?.style.setProperty('timeline-scope', names.join(', '))
     }
 
     function mode() {
@@ -121,6 +170,8 @@ export function useSectionStack() {
         // Fully covered (p = 1): hidden, as in the native tier, so it costs no paint.
         const p = on && i < list.length - 1 ? clamp(1 - (tops[i + 1] - y) / vh) : '0'
         w.style.setProperty('--stack-p', p)
+        // Only a receding window carries a transform and filter layer.
+        w.toggleAttribute('data-stack-active', Number(p) > 0)
         w.toggleAttribute('data-stack-covered', p === '1.000')
         w.style.setProperty('--stack-q', on && i > 0 ? clamp(1 - (tops[i] - y) / vh) : '0')
       })
@@ -134,23 +185,16 @@ export function useSectionStack() {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const link = (event.target as Element | null)?.closest?.('a[href^="#"]')
       if (!(link instanceof HTMLAnchorElement)) return
-      let id = ''
-      try {
-        id = decodeURIComponent(link.hash.slice(1))
-      } catch {
-        return
-      }
-      const top = id ? stackTop(id) : null
-      if (top === null) return
+      const id = hashId(link.hash)
+      if (!id || !jumpTo(id)) return
       event.preventDefault()
-      window.scrollTo({ top })
       if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`)
-      const target = document.getElementById(id)!
-      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
-      // The scroll is already on its way there: the focus check below must not cut it short.
-      jumping = true
-      target.focus({ preventScroll: true })
-      jumping = false
+    }
+
+    // Back, Forward and a hand-edited hash: the browser's own anchor scroll misses a sticky window.
+    function onHistory() {
+      const id = hashId(location.hash)
+      if (id) jumpTo(id)
     }
 
     // Focus never sits in a covered or receded window: a sticky box counts as already in view, so the
@@ -198,6 +242,8 @@ export function useSectionStack() {
     window.addEventListener('scroll', onScroll, { passive: true })
     for (const m of media) m.addEventListener('change', mode)
     document.addEventListener('click', onClick)
+    window.addEventListener('hashchange', onHistory)
+    window.addEventListener('popstate', onHistory)
     document.addEventListener('focusin', onFocusIn)
     return () => {
       observer.disconnect()
@@ -206,14 +252,20 @@ export function useSectionStack() {
       window.removeEventListener('scroll', onScroll)
       for (const m of media) m.removeEventListener('change', mode)
       document.removeEventListener('click', onClick)
+      window.removeEventListener('hashchange', onHistory)
+      window.removeEventListener('popstate', onHistory)
       document.removeEventListener('focusin', onFocusIn)
       delete root.dataset.stack
       root.removeAttribute('data-stack-js')
       root.style.removeProperty('--stack-vh')
       windows().forEach((w) => {
-        ;['--stack-top', '--stack-hold', '--stack-p', '--stack-q'].forEach((p) => w.style.removeProperty(p))
+        ;['--stack-top', '--stack-hold', '--stack-own', '--stack-next', '--stack-p', '--stack-q'].forEach((p) => w.style.removeProperty(p))
         w.removeAttribute('data-stack-covered')
+        w.removeAttribute('data-stack-active')
+        w.removeAttribute('data-stack-own')
+        w.removeAttribute('data-stack-next')
       })
+      document.querySelector('main')?.style.removeProperty('timeline-scope')
     }
   }, [])
 }
