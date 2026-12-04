@@ -2669,6 +2669,45 @@ groups.set('loadout', async () => {
   }
 })
 
+// ---------- Growth check (Task 12, docs/adding-content.md): a fifth project, no component edits ----------
+groups.set('growth', async () => {
+  // A fifth project and one skill that lists it, served from the dev server only (never shipped content).
+  const projSrc = await (await fetch(`${ORIGIN}/src/content/projects.ts`)).text()
+  const skillSrc = await (await fetch(`${ORIGIN}/src/content/skills.ts`)).text()
+  const fifth = projSrc + `\n;projects.push({ ...projects[0], slug: 'growth-sample', title: 'Growth Sample' })\n`
+  const skills5 = skillSrc + `\n;skillGroups[0].skills[0].projects.push('growth-sample')\n`
+  const stop = b.onEvent((m) => {
+    if (m.method !== 'Fetch.requestPaused') return
+    const { requestId, request } = m.params
+    const body = /\/src\/content\/projects\.ts/.test(request.url) ? fifth : /\/src\/content\/skills\.ts/.test(request.url) ? skills5 : null
+    if (body) b.send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }, { name: 'Cache-Control', value: 'no-store' }], body: Buffer.from(body).toString('base64') })
+    else b.send('Fetch.continueRequest', { requestId })
+  })
+  await b.send('Network.enable')
+  await b.send('Network.setCacheDisabled', { cacheDisabled: true })
+  await b.send('Fetch.enable', { patterns: [{ urlPattern: '*/src/content/projects.ts*', requestStage: 'Request' }, { urlPattern: '*/src/content/skills.ts*', requestStage: 'Request' }] })
+  try {
+    await open({ width: 1280, height: 800 })
+    await scrollToId('projects')
+    const rack = await b.evaluate(`(() => ({ shards: ${RACK}.length, slugs: ${RACK}.map((s) => s.dataset.shard), fit: ${FIT} }))()`)
+    check('growth: the rack shows 5 shards, the fifth is the new project, nothing overflows', rack.shards === 5 && rack.slugs[4] === 'growth-sample' && rack.fit.page <= 0 && rack.fit.bay <= 0, JSON.stringify(rack))
+    const opened = await b.evaluate(`(async () => { ${RACK}[4].click(); await ${until(`${VIEWER}.open`)}; await ${SETTLE}; const v = ${VIEWER}; return { open: v.open, title: v.querySelector('h2, h3')?.textContent.trim() } })()`)
+    check('growth: the viewer opens the new project with its own title', opened.open && /Growth Sample/.test(opened.title ?? ''), JSON.stringify(opened))
+    await b.evaluate(`${VIEWER}.close()`)
+    await scrollToId('skills')
+    const bus = await b.evaluate(`(async () => { document.querySelector('#skills [data-skill="React"]').click(); await ${SETTLE}; return { pin: !!document.querySelector('#skills [data-loadout] [data-pin="growth-sample"]') } })()`)
+    check('growth: the loadout bus lists the new project under the skill that names it (React)', bus.pin, JSON.stringify(bus))
+    await open({ design: 'pixel' })
+    const pixel = await b.evaluate(`(() => ({ cards: document.querySelectorAll('#projects li[id^="project-"]').length, fifth: !!document.querySelector('#project-growth-sample') }))()`)
+    check('growth: the Pixel page shows 5 project cards, the fifth is the new project', pixel.cards === 5 && pixel.fifth, JSON.stringify(pixel))
+  } finally {
+    stop()
+    await b.send('Fetch.disable')
+    await b.send('Network.setCacheDisabled', { cacheDisabled: false })
+    await b.send('Network.disable')
+  }
+})
+
 // ---------- Personnel data tape (shard reader v2 spec V8) ----------
 const TAPE = `document.querySelector('[data-tape]')`
 const tapeNow = `(() => { const t = ${TAPE}, r = t.querySelector('input[type=range]'), h = t.querySelector('[data-tape-head]'); const hb = h.getBoundingClientRect(); return { value: r.value, text: r.getAttribute('aria-valuetext'), head: hb.left + hb.width / 2, trans: getComputedStyle(h).transitionDuration, current: [...t.querySelectorAll('[data-tape-mark]')].findIndex((m) => m.getAttribute('aria-current') === 'true'), read: t.querySelector('[data-tape-read]').textContent } })()`
