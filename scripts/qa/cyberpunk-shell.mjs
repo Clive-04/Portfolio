@@ -489,12 +489,34 @@ groups.set('identity', async () => {
   const order = []
   for (let i = 0; i < 8; i++) {
     await b.key('Tab', 9)
-    await b.evaluate(`new Promise((r) => setTimeout(r, 260))`)
+    await b.evaluate(`new Promise((r) => setTimeout(r, 120)).then(() => ${until("document.getAnimations().every((a) => a.transitionProperty !== 'opacity' || a.playState !== 'running')", 1500)})`)
     order.push(await b.evaluate(`(() => { const a = document.activeElement, items = [...document.querySelectorAll('[data-dossier] [role="listitem"]')], i = items.indexOf(a); return { i, label: a.firstElementChild?.textContent ?? null, shown: i >= 0 ? getComputedStyle(a.lastElementChild).opacity : null, others: items.filter((x) => x !== a).map((x) => getComputedStyle(x.lastElementChild).opacity), name: a.textContent.slice(0, 40) } })()`))
   }
   const seven = order.slice(0, 7)
   check('identity: seven readouts, each reached by Tab in order', seven.every((x, k) => x.i === k), JSON.stringify(seven.map((x) => x.label)))
   check('identity: a focused readout shows its context line and the other six stay hidden', seven.every((x) => x.shown === '1' && x.others.every((o) => o === '0')), JSON.stringify(seven.map((x) => [x.shown, x.others.join('')])))
+  // V17: the clock ticks with seconds (no reload) and hides its ticking text from screen readers; focus grows the detail.
+  const clockOf = `(() => { const ro = document.querySelectorAll('[data-dossier] [role="listitem"]')[1]; const v = ro.querySelector('[data-clock]'); return { text: v?.textContent ?? '', hidden: v?.getAttribute('aria-hidden'), tabular: v ? getComputedStyle(v).fontVariantNumeric : '', hasSr: !!ro.querySelector('.visually-hidden') } })()`
+  const clock1 = await b.evaluate(clockOf)
+  await b.evaluate(`new Promise((r) => setTimeout(r, 1100))`)
+  const clock2 = await b.evaluate(clockOf)
+  check('identity: the local time shows hh:mm:ss, ticks within 1.1 s, is aria-hidden per second and tabular', /^\d\d:\d\d:\d\d [AP]M$/.test(clock1.text) && clock1.text !== clock2.text && clock1.hidden === 'true' && clock1.hasSr && /tabular/.test(clock1.tabular), JSON.stringify({ clock1, clock2 }))
+  const detail = `(async () => {
+    const items = [...document.querySelectorAll('[data-dossier] [role="listitem"]')], it = items[3], c = it.lastElementChild
+    const rest = { size: parseFloat(getComputedStyle(c).fontSize), tf: getComputedStyle(c).transform }
+    const snap = () => items.map((x) => { const q = x.getBoundingClientRect(); return q.top + ',' + q.height }).join()
+    const before = snap()
+    it.focus({ preventScroll: true }); await new Promise((r) => setTimeout(r, 30))
+    const mid = getComputedStyle(c).transform
+    await ${until("c.getAnimations().length === 0 && getComputedStyle(c).opacity === '1'", 2000)}
+    const cs = getComputedStyle(c), rgb = (v) => (v.match(/[\\d.]+/g) || []).slice(0, 3).map(Number)
+    const lin = (n) => { n /= 255; return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4) }
+    const lum = (v) => { const [r, g, b] = rgb(v); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) }
+    const a = lum(cs.color), bg = lum(cs.backgroundColor), ratio = (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05)
+    return { rest, mid, after: { size: parseFloat(cs.fontSize), tf: cs.transform, op: cs.opacity, bg: cs.backgroundColor, fg: cs.color }, ratio: Math.round(ratio * 10) / 10, shift: before !== snap() }
+  })()`
+  const det = await b.evaluate(detail)
+  check('identity: focus slides the detail out and grows it to 14 px or more, 4.5:1, with no layout shift', det.rest.size < 14 && det.rest.tf !== 'none' && det.after.size >= 14 && det.after.tf === 'none' && det.after.op === '1' && det.ratio >= 4.5 && !det.shift, JSON.stringify(det))
   check('identity: after the seven readouts Tab reaches "Read full profile"', order[7].i === -1 && order[7].name === 'Read full profile', JSON.stringify(order[7]))
 
   // Read full profile: aria-expanded toggles and the panel is inert while closed.
@@ -527,11 +549,11 @@ groups.set('identity', async () => {
     const anims = () => d.getAnimations({ subtree: true }).filter((a) => a.playState === 'running')
     await ${until('anims().length > 0', 500)}
     const started = anims().length
-    await ${until('t0 && anims().length === 0 && performance.now() - t0 > 1500', 3000)}
+    await ${until('t0 && anims().length === 0 && performance.now() - t0 > 1500', 5000)}
     const finished = performance.now() - t0
     return { phase: d.dataset.phase, started, finished: Math.round(finished), counts: [...d.querySelectorAll('[data-count]')].map((c) => c.textContent), name: d.querySelector('[data-vis="name"]').textContent, bio: [...d.querySelectorAll('[data-vis="bio"]')].map((x) => x.textContent) }
   })()`)
-  check('identity: at 30% in view it plays and finishes within 1.8 s', run.phase === 'go' && run.started > 0 && run.finished <= 1800, JSON.stringify(run))
+  check('identity: at 30% in view it plays (about 1.6x slower) and finishes within 3.4 s', run.phase === 'go' && run.started > 0 && run.finished >= 2300 && run.finished <= 3400, JSON.stringify(run))
   check('identity: the arrival settles on the real name, bio lines and counts', run.name === profile.name && run.counts.join() === stats.map((x) => x.value).join() && run.bio.length === 3 && run.bio.every((x) => !/[#%&/<>_=+]/.test(x)), JSON.stringify(run))
   const again = await b.evaluate(`(async () => {
     const d = document.querySelector('[data-dossier]')
@@ -551,6 +573,8 @@ groups.set('identity', async () => {
   await open()
   const still = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'); return { phase: d.dataset.phase ?? null, hidden: [...d.querySelectorAll('[data-seq]')].filter((x) => getComputedStyle(x).opacity !== '1').length, anims: d.getAnimations({ subtree: true }).length, counts: [...d.querySelectorAll('[data-count]')].map((c) => c.textContent).join(), clip: getComputedStyle(d.querySelector('img')).clipPath } })()`)
   check('identity: reduced motion shows the final state at once (no phase, nothing hidden, no animation)', still.phase === null && still.hidden === 0 && still.anims === 0 && still.counts === stats.map((x) => x.value).join() && still.clip === 'none', JSON.stringify(still))
+  const detRm = await b.evaluate(detail)
+  check('identity: reduced motion: the detail does not move, it only grows to 14 px or more', detRm.rest.tf === 'none' && detRm.mid === 'none' && detRm.after.tf === 'none' && detRm.after.size >= 14 && detRm.ratio >= 4.5 && !detRm.shift, JSON.stringify(detRm))
   await b.media([])
 
   // The portrait keeps natural color: no filter or overlay tints it red, and its pixels are not red-dominant.

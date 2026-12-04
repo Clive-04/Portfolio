@@ -201,19 +201,27 @@
 :global(html[data-design="classic"]) .focus li { display: inline; }
 :global(html[data-design="classic"]) .focus li + li::before { content: " · "; }
 
+:global(html[data-design="classic"]) .clock { font-variant-numeric: tabular-nums; }
+
+/*
+ * The detail is an overlay under its item (nothing reflows). On hover or focus it slides out, and its text
+ * grows from small to 14 px. It has its own solid backdrop, so contrast is measured against that.
+ */
 :global(html[data-design="classic"]) .context {
   position: absolute;
-  right: 14px;
-  bottom: 10px;
-  left: 14px;
-  overflow: hidden;
-  font: 500 0.74rem var(--cp-font-data);
+  top: 100%;
+  right: -1px;
+  left: -1px;
+  padding: 8px 14px 10px;
+  font: 500 0.74rem / 1.35 var(--cp-font-data);
   color: var(--cp-data);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  background: #0a0e11;
+  border: 1px solid var(--cp-data);
+  border-top: 0;
   opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 160ms, transform 160ms var(--cp-ease-snap);
+  pointer-events: none;
+  transform: translateY(-8px);
+  transition: opacity 200ms, transform 220ms var(--cp-ease-snap), font-size 220ms var(--cp-ease-snap);
 }
 
 :global(html[data-design="classic"]) .ro::after {
@@ -237,12 +245,13 @@
 }
 
 :global(html[data-design="classic"]) .ro:focus-visible::after { transform: scaleY(1); }
-:global(html[data-design="classic"]) .ro:focus-visible .context { opacity: 1; transform: none; }
+:global(html[data-design="classic"]) .ro:focus-visible .context { opacity: 1; transform: none; font-size: 0.875rem; }
 
 @media (hover: hover) and (pointer: fine) {
   :global(html[data-design="classic"]) .ro:hover { background: rgb(0 240 255 / 0.07); }
   :global(html[data-design="classic"]) .ro:hover::after { transform: scaleY(1); }
-  :global(html[data-design="classic"]) .ro:hover .context { opacity: 1; transform: none; }
+  :global(html[data-design="classic"]) .ro:hover .context { opacity: 1; transform: none; font-size: 0.875rem; }
+  :global(html[data-design="classic"]) .ro:hover { z-index: 1; }
 }
 
 /* Touch has no hover or focus ring to wait for: the line is always shown, wrapped. */
@@ -250,9 +259,13 @@
   :global(html[data-design="classic"]) .context {
     position: static;
     margin-top: 6px;
-    white-space: normal;
+    padding: 0;
+    font-size: 0.875rem;
+    background: none;
+    border: 0;
     opacity: 1;
     transform: none;
+    transition: none;
   }
   :global(html[data-design="classic"]) .ro { padding-bottom: 12px; }
 }
@@ -390,14 +403,14 @@
 :global(html[data-design="classic"]) .dossier[data-phase="pre"] [data-seq] { opacity: 0; }
 :global(html[data-design="classic"]) .dossier[data-phase="pre"] .portrait img { clip-path: inset(0 0 100% 0); }
 
-:global(html[data-design="classic"]) .dossier[data-phase="go"] .portrait img { animation: scanin 520ms var(--cp-ease-glide) both; }
-:global(html[data-design="classic"]) .dossier[data-phase="go"] .scan { animation: scanbar 560ms var(--cp-ease-glide) both; }
+:global(html[data-design="classic"]) .dossier[data-phase="go"] .portrait img { animation: scanin 832ms var(--cp-ease-glide) both; }
+:global(html[data-design="classic"]) .dossier[data-phase="go"] .scan { animation: scanbar 896ms var(--cp-ease-glide) both; }
 :global(html[data-design="classic"]) .dossier[data-phase="go"] [data-seq] {
-  animation: rise 220ms var(--cp-ease-snap) both;
+  animation: rise 352ms var(--cp-ease-snap) both;
   animation-delay: var(--dl, 0ms);
 }
-:global(html[data-design="classic"]) .dossier[data-phase="go"] [data-seq="bracket"] { animation-name: pop; animation-duration: 180ms; }
-:global(html[data-design="classic"]) .dossier[data-phase="go"] [data-seq="readout"] { animation-name: flick; animation-duration: 200ms; }
+:global(html[data-design="classic"]) .dossier[data-phase="go"] [data-seq="bracket"] { animation-name: pop; animation-duration: 288ms; }
+:global(html[data-design="classic"]) .dossier[data-phase="go"] [data-seq="readout"] { animation-name: flick; animation-duration: 320ms; }
 
 @keyframes scanin { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes scanbar {
@@ -424,13 +437,13 @@
   :global(html[data-design="classic"]) .ro { min-height: 96px; padding: 12px 12px 30px; }
   :global(html[data-design="classic"]) .value { font-size: 1.9rem; }
   :global(html[data-design="classic"]) .sm { font-size: 1.1rem; }
-  :global(html[data-design="classic"]) .context { font-size: 0.66rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   :global(html[data-design="classic"]) .dossier [data-seq] { opacity: 1; animation: none; }
   :global(html[data-design="classic"]) .dossier .portrait img { clip-path: none; animation: none; }
   :global(html[data-design="classic"]) .dossier .scan { display: none; }
+  :global(html[data-design="classic"]) .context { transform: none; }
   :global(html[data-design="classic"]) .ro,
   :global(html[data-design="classic"]) .ro::after,
   :global(html[data-design="classic"]) .context,

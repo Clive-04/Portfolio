@@ -19,9 +19,10 @@ const BIO_LINES = [
   'Small, documented steps: confirm, build, test, record.',
 ]
 
-/** Arrival timings (ms from the section entering view). The last piece finishes by about 1.7 s. */
-const AT = { kicker: 120, name: 180, brackets: 380, id: 520, role: 560, readouts: 640, bio: 1060, more: 1440 }
-const COUNT_FROM = 820
+/** Arrival timings (ms from the section entering view), 1.6x the first pace so it can be watched. The last piece finishes by about 2.7 s. */
+const AT = { kicker: 192, name: 288, brackets: 608, id: 832, role: 896, readouts: 1024, bio: 1696, more: 2304 }
+const STEP = { readout: 96, bio: 240, count: 96 }
+const COUNT_FROM = 1312
 const dl = (ms: number) => ({ '--dl': `${ms}ms` }) as CSSProperties
 
 /** Cancels a running arrival piece; every timer and frame it starts registers one. */
@@ -61,7 +62,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
   const fullId = useId()
   const opener = useRef<HTMLButtonElement>(null)
   const closer = useRef<HTMLButtonElement>(null)
-  const time = useManilaTime()
+  const time = useManilaTime({ seconds: true })
   const photo = profile.hologram || profile.photo
   const [projectStat, credentials, live] = stats
 
@@ -84,16 +85,16 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         io.disconnect()
         el.dataset.phase = 'go'
         setPre(false)
-        animate(stops, 600, (t) => (nameEl.textContent = decodeFrame(profile.name, t)), () => (nameEl.textContent = profile.name))
+        animate(stops, 960, (t) => (nameEl.textContent = decodeFrame(profile.name, t)), () => (nameEl.textContent = profile.name))
         counts.forEach((span, i) => {
           const to = Number(span.dataset.count)
-          later(stops, COUNT_FROM + i * 60, () =>
-            animate(stops, 320, (t) => (span.textContent = String(countUp(to, t))), () => (span.textContent = String(to))),
+          later(stops, COUNT_FROM + i * STEP.count, () =>
+            animate(stops, 512, (t) => (span.textContent = String(countUp(to, t))), () => (span.textContent = String(to))),
           )
         })
         bioEls.forEach((span, i) => {
-          later(stops, AT.bio + i * 150, () =>
-            animate(stops, 260, (t) => (span.textContent = decodeFrame(BIO_LINES[i], t)), () => (span.textContent = BIO_LINES[i])),
+          later(stops, AT.bio + i * STEP.bio, () =>
+            animate(stops, 416, (t) => (span.textContent = decodeFrame(BIO_LINES[i], t)), () => (span.textContent = BIO_LINES[i])),
           )
         })
       },
@@ -134,7 +135,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
   }, [])
 
   const readout = (label: string, value: ReactNode, context: string, index: number, wide = false) => (
-    <div className={`${styles.ro} ${wide ? styles.wide : ''}`} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + index * 60)}>
+    <div className={`${styles.ro} ${wide ? styles.wide : ''}`} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + index * STEP.readout)}>
       <span className={styles.label}>{label}</span>
       {value}
       <span className={styles.context}>{context}</span>
@@ -186,7 +187,11 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
           {readout(
             'Local time',
             <span className={`${styles.value} ${styles.sm}`}>
-              {time || ' '}
+              {/* The seconds tick is visual only; the spoken time stays at the minute. */}
+              <span className="visually-hidden">{time.replace(/:d{2}(?= )/, '')}</span>
+              <span aria-hidden="true" data-clock className={styles.clock}>
+                {time || ' '}
+              </span>
               <small>PHT</small>
             </span>,
             `${CLOCK_ZONE} · live`,
@@ -221,7 +226,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
 
         <ul role="list" className={styles.bio}>
           {BIO_LINES.map((line, i) => (
-            <li key={line} data-n={`0${i + 1}`} data-seq="" style={dl(AT.bio + i * 150)}>
+            <li key={line} data-n={`0${i + 1}`} data-seq="" style={dl(AT.bio + i * STEP.bio)}>
               <span className="visually-hidden">{line}</span>
               <span aria-hidden="true" data-vis="bio">
                 {line}
