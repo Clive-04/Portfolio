@@ -107,3 +107,47 @@ Claude Code settled three as calls:
 - Exact token values for the node line, the photo crops and the scrim strength per photo.
 - The step order inside each task.
 - Which Task 10 code is reused in the hologram archive.
+
+## 9. Amendment, 2026-12-04: Clive's live review (V15–V23)
+
+Clive reviewed the built site after Task 12 step 2 and approved this list on 2026-12-04. It runs before the Task 12 final review. Only the Personnel shard and Secure Comms copy the mockup `.superpowers/brainstorm/1985-1796372796/content/section-transitions-v2.html`. Nothing else in that mockup is a reference.
+
+- **V15. Refresh and scroll feel.**
+  - A load or refresh without a `#hash` starts at the top, and every entrance plays again.
+  - Each window holds for about half as long before the next one rises: `HOLD` goes from 0.28 to about 0.14 of the viewport. Clive tunes the final value by feel.
+  - Scrolling stays native.
+- **V16. Entrances everywhere.**
+  - Gig Archive, Cyberware Loadout, Personnel, Credentials and Secure Comms each get an entrance when they rise into view. Today only Identity has one.
+  - Each entrance plays once per page load, and takes 1.2 s or less after the section is in view.
+  - Reduced motion shows the final state at once.
+- **V17. Identity shard.**
+  - The entrance is slower (about 1.6× its current length), so it can be watched.
+  - The local time ticks live, with seconds, aligned to the second. Pixel's clock is unchanged.
+  - Hover or keyboard focus on a readout item slides its small detail text out and grows it to a readable size: at least 14 px, at least 4.5:1. Reduced motion means no movement, only the size change.
+- **V18. No hero.**
+  - The hero window is removed, so Identity is window 1 (6 windows).
+  - The gate shard docks onto Identity's portrait card under the same rule (`canDock`: wide layout, from the top only).
+  - Clive's name in Identity becomes the page's only `h1`.
+  - The hero code is deleted. Pixel is unchanged.
+- **V19. Loadout details panel.**
+  - The left core stays as built.
+  - The right panel is redesigned, after research into cyberware and loadout interfaces (ideas only, no game assets) and 2–3 mockups. Clive picks one.
+  - It must show each category, its skills and the projects that use them clearly, and stay content-driven.
+- **V20. Personnel shard = mockup.**
+  - A horizontal timeline with year marks and a tick per credential date.
+  - Three record cards under it, built from `src/content` (education, organizations, the current status), with a staggered entrance.
+  - It replaces the Data Tape.
+- **V21. Credentials navigation.**
+  - The Prev / Flip / Next bar is removed. This replaces the 2026-12-04 sticky-bar decision.
+  - To move: swipe on touch, or drag with a pointer. Clicking the left or right card moves in that direction. Clicking the center card flips it.
+  - Arrow keys move, and Enter or Space flips. The side cards are real buttons with accessible names.
+  - Targets are at least 44 px.
+- **V22. Secure Comms = mockup, with clearer links.**
+  - The terminal bar, the boot lines and one `:ping` row per channel, from `src/content`.
+  - Each row is a clear link or button: a channel icon, the address, a visible "open ›" cue, the corner-bracket hover, and a focus and pressed state. Copy feedback stays where a row copies.
+- **V23. Sound effects (last).**
+  - Before adding any sound, list every clickable element in Cyberpunk and group them by role: navigation, open, close, toggle or flip, link out, copy, page step. Clive approves the list.
+  - Each group gets a distinct short sound in the existing Web Audio system (`src/lib/sound.ts`). There are no audio files and no new dependencies.
+  - The sounds follow the existing sound preference, which is off until the visitor turns it on. Pixel's sounds are unchanged.
+
+Builder check skipped to save tokens (Clive's token-thrift rule). Each task's implementer stops with NEEDS_CONTEXT instead of guessing.

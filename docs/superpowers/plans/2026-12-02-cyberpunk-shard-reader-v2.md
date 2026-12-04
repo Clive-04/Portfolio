@@ -357,3 +357,143 @@
   - Update the AEGIS vault: the session record, Open Items, the daily note, a read-back.
   - Write a Codex handoff prompt.
 - [ ] **Step 5:** Clive's copy review (V12), then the finishing-branch menu. Never push without his OK.
+
+---
+
+## Amendment tasks, 2026-12-04 (spec §9, V15–V23)
+
+Run Tasks 13–21 in order, before Task 12 steps 3–5. Every Global Constraint applies, as do the per-task routine and Pixel never changing. Each task's QA groups run while working. The full `qa:cyberpunk`, the Pixel snapshot and the fingerprint run once at the end of each task.
+
+### Task 13: Refresh to top and a lighter hold (V15)
+
+**Files:**
+- Modify: `src/lib/sectionStack.ts` (+test), `src/lib/deepLink.ts`.
+- QA group: `stack`.
+
+- [ ] **Step 1: Failing checks.**
+  - Unit: `HOLD` is 0.14.
+  - QA `stack`: scroll halfway down and reload with no hash. The page lands at `scrollY` 0, and Identity's entrance (window 1 after Task 16; until then, the first window's) replays.
+  - QA `stack`: a reload with `#contact` still lands on Contact.
+- [ ] **Step 2: Implement.**
+  - Set `history.scrollRestoration = 'manual'` in Cyberpunk only, and scroll to 0 on load when there's no hash.
+  - Set `HOLD = 0.14`.
+- [ ] **Step 3: Verify, then commit.** Commit message: `fix(cyberpunk): start at the top on refresh, lighter section hold`.
+
+### Task 14: Entrances for every section (V16)
+
+**Files:**
+- Modify: `HoloArchive`, `Loadout`, `DataTape` (replaced in Task 18, so keep it minimal), `BadgeWallet`, `CommsConsole` (CSS plus one shared hook).
+- Create: `src/lib/useEntrance.ts` (+test). Reuse Identity's once-only "plays when 30% in view" logic if it can be lifted. Ask if it can't.
+- QA group: `stack`, with a new check per section.
+
+**Interfaces:**
+- Produces: `useEntrance(ref, threshold = 0.3): 'pre' | 'go' | 'done'`. It runs once per load. Under reduced motion it returns `'done'` at once.
+
+- [ ] **Step 1: Failing checks.** For each of the five sections: before it's in view, its `data-phase` is `pre`. After it's 30% or more in view, the phase is `go`, and it reaches `done` within 1.2 s. Scrolling away and back replays nothing. Reduced motion means `done` at once, with no animations.
+- [ ] **Step 2: Implement.** One entrance per section, in its own style, using transform and opacity only:
+  - the rack slides in shard by shard
+  - the core powers on
+  - the wallet cards fan in
+  - the comms terminal is skipped until Task 20 (it keeps its handshake)
+- [ ] **Step 3: Verify, then commit.** Commit message: `feat(cyberpunk): section entrances`.
+
+### Task 15: Identity: slower entrance, live seconds, readable details on hover (V17)
+
+**Files:**
+- Modify: `IdentitySection.tsx`, `IdentitySection.module.css`.
+- Modify: `src/lib/useManilaTime.ts`. Add an opt-in `{ seconds: true }`. Pixel's `AboutBento` call stays unchanged.
+- QA group: `identity`.
+
+- [ ] **Step 1: Failing checks.**
+  - The entrance takes about 1.6× its old length (update the 1.8 s limit).
+  - The clock text changes within 1.1 s with no reload.
+  - Hovering or focusing an item makes its detail text at least 14 px with contrast of at least 4.5:1, and moves it. Under reduced motion it doesn't move.
+  - Unit: `useManilaTime({ seconds: true })` formats with seconds and lines up with the second.
+- [ ] **Step 2: Implement, then verify.** Pixel's clock stays the same, so the snapshot shows 0 differences.
+- [ ] **Step 3: Commit.** Commit message: `feat(cyberpunk): identity pacing, live clock, readable details`.
+
+### Task 16: Remove the hero; the gate docks on Identity (V18)
+
+**Files:**
+- Delete: `src/components/ReaderHero/*` and the hero-only `IdentityCard variant="hero"` code (Grep for importers first).
+- Modify: `CyberpunkPage.tsx`, `IdentitySection` (the name becomes `h1`, and the portrait is the dock port), `src/components/Gate/*` and `src/lib/gate.ts` (the dock target), `SectionScene` (no `top` scene), `deepLink.ts`.
+- QA groups: `gate`, `stack`, `scenes`, `identity`. Retarget hero checks to Identity; never delete a check without a replacement.
+
+**Interfaces:**
+- Consumes: `canDock(wide: boolean, scrollY: number)`, unchanged.
+
+- [ ] **Step 1: Failing checks.**
+  - 6 windows, with Identity first.
+  - One `h1`, and it's the Identity name.
+  - On a first visit at 1280, the gate shard docks into the Identity portrait.
+  - Under 64rem it releases in place.
+  - The scenes count is 6.
+- [ ] **Step 2: Implement, then verify.** Run the full suite, Pixel and the fingerprint.
+- [ ] **Step 3: Commit.** Commit message: `feat(cyberpunk): remove the hero, gate docks on identity`.
+
+### Task 17: Loadout details panel redesign (V19)
+
+- [ ] **Step 1: Research.** Run a web search (standard mode) for cyberware, implant and loadout UI patterns. Take ideas only, no assets. Summarize 3 directions in a few lines each.
+- [ ] **Step 2: Mockups.** Make 2–3 right-panel mockups in the visual companion, with the left core shown as built and real content. Clive picks one.
+- [ ] **Step 3: Write the pick into spec V19, then build it.**
+  - It's content-driven: a 6th category or a new skill needs only a content entry.
+  - It keeps the internal scroll and fade from `477a18b`.
+- [ ] **Step 4: Verify** with QA group `loadout`, the full suite and Pixel, then commit with `feat(cyberpunk): loadout details panel v2`.
+
+### Task 18: Personnel shard from the mockup (V20)
+
+**Files:**
+- Create: `src/components/PersonnelShard/*`.
+- Delete: `DataTape` and `tapeEntries` once nothing imports them.
+- Modify: `CyberpunkPage.tsx`. The QA group `tape` becomes `personnel`.
+
+- [ ] **Step 1: Failing checks.**
+  - The year marks span the earliest to latest dates in `src/content`.
+  - There's one tick per credential date.
+  - There's one card per record. Adding a record to the content adds a card (use the `growth` fixture).
+  - The cards stagger in once.
+  - It fits one window at 1280×800.
+- [ ] **Step 2: Implement** to match the mockup's layout. Sizes keep text at 16 px or more and targets at 44 px or more.
+- [ ] **Step 3: Verify, then commit** with `feat(cyberpunk): personnel shard timeline`.
+
+### Task 19: Credentials swipe and side-card navigation (V21)
+
+**Files:**
+- Modify: `BadgeWallet.tsx`, `BadgeWallet.module.css`.
+- QA group: `wallet`.
+
+- [ ] **Step 1: Failing checks.**
+  - There's no Prev/Flip/Next bar.
+  - Clicking the right card moves forward, and clicking the left card moves back.
+  - Clicking the center card flips it.
+  - A pointer drag of 60 px or more moves one step in that direction; a vertical drag still scrolls the page (`touch-action: pan-y`).
+  - The arrow keys move, and Enter or Space flips.
+  - The side cards are buttons named "Previous: <title>" and "Next: <title>", 44 px or more.
+- [ ] **Step 2: Implement, then verify** with the full suite and Pixel.
+- [ ] **Step 3: Commit** with `feat(cyberpunk): wallet swipe and side-card navigation`.
+
+### Task 20: Secure Comms from the mockup, with clickable rows (V22)
+
+**Files:**
+- Modify: `CommsConsole.tsx` and its CSS.
+- QA group: `comms`.
+
+- [ ] **Step 1: Failing checks.**
+  - The boot lines play once.
+  - There's one row per channel in `src/content`.
+  - Each row is an `a` or a `button` with an icon, the address and an "open ›" cue, and is 44 px or more.
+  - Hovering shows the corner brackets (`data-cp-acquire`), and focus is visible.
+  - Copy feedback still works.
+  - Reduced motion shows everything at once.
+- [ ] **Step 2: Implement, then verify.**
+- [ ] **Step 3: Commit** with `feat(cyberpunk): comms terminal from the mockup`.
+
+### Task 21: Sound effects (V23)
+
+- [ ] **Step 1: Inventory.** List every clickable element in Cyberpunk and its role group. Write the table into spec V23, and Clive approves it.
+- [ ] **Step 2: Failing checks.**
+  - Unit: `soundFor` maps each Cyberpunk role to a distinct sound name.
+  - QA: with sound off, nothing plays.
+  - With sound on, clicking one element per group triggers that group's sound (spy on `playSound`).
+- [ ] **Step 3: Implement** Cyberpunk sound names in `src/lib/sound.ts` and `soundFor.ts`. Pixel's mapping is unchanged, so the snapshot and fingerprint show 0 differences.
+- [ ] **Step 4: Verify, then commit** with `feat(cyberpunk): interface sounds`.
