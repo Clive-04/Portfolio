@@ -186,6 +186,7 @@
 
 :global(html[data-design="classic"]) .dock {
   position: relative;
+  container-type: inline-size;
   min-height: 27.5rem;
   --ex: 56%;
   --ey: 58%;
@@ -309,6 +310,11 @@
   text-transform: none;
   font-weight: 500;
   color: var(--cp-text-primary);
+  /* Wraps inside the dock: half its width never passes the dock's right edge. */
+  width: max-content;
+  max-width: calc(2 * (100% - var(--ex)) - 1rem);
+  text-align: center;
+  white-space: normal;
 }
 
 :global(html[data-design="classic"]) .dot {
@@ -323,6 +329,15 @@
 :global(html[data-design="classic"]) .dock[data-primed] .dot {
   background: var(--cp-data);
   box-shadow: 0 0 8px var(--cp-data);
+}
+
+/* Narrow dock: the emitter state drops under the shard count instead of running into it. */
+@container (max-width: 28rem) {
+  :global(html[data-design="classic"]) .readoutTr {
+    right: auto;
+    left: 1.75rem;
+    top: 2rem;
+  }
 }
 
 /* ---------- Phone: the emitter above the rack, one short vertical conduit ---------- */

@@ -53,6 +53,8 @@ export function Loadout({ groups, projects }: LoadoutProps) {
   const bodyRef = useRef<HTMLDivElement | null>(null)
   // In the one-window layout (spec V14) the panel scrolls inside; while it does, it is a Tab stop.
   const [scrolls, setScrolls] = useState(false)
+  // ...and while more of it lies below the edge, a bottom fade says so.
+  const [more, setMore] = useState(false)
 
   const safeSectorIndex = Math.min(sectorIndex, Math.max(0, sectors.length - 1))
   const activeSector = sectors[safeSectorIndex] ?? null
@@ -76,11 +78,18 @@ export function Loadout({ groups, projects }: LoadoutProps) {
   useEffect(() => {
     const body = bodyRef.current
     if (!body || typeof ResizeObserver === 'undefined') return
-    const check = () => setScrolls(body.scrollHeight > body.clientHeight + 1)
+    const check = () => {
+      setScrolls(body.scrollHeight > body.clientHeight + 1)
+      setMore(body.scrollTop + body.clientHeight < body.scrollHeight - 1)
+    }
     const observer = new ResizeObserver(check)
     observer.observe(body)
     for (const child of body.children) observer.observe(child)
-    return () => observer.disconnect()
+    body.addEventListener('scroll', check, { passive: true })
+    return () => {
+      observer.disconnect()
+      body.removeEventListener('scroll', check)
+    }
   }, [safeSectorIndex, safeSkillIndex, showAllProjects])
 
   function selectSector(index: number, viaKeyboard = false) {
@@ -147,6 +156,7 @@ export function Loadout({ groups, projects }: LoadoutProps) {
             ref={bodyRef}
             className={styles.holoBody}
             data-stack-scroll
+            data-more={more ? '' : undefined}
             tabIndex={scrolls ? 0 : undefined}
             role={scrolls ? 'group' : undefined}
             aria-label={scrolls ? `${activeSector.plain} details` : undefined}

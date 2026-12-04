@@ -348,6 +348,27 @@ groups.set('nodes', async () => {
     })()`)
     check(`nodes: content clears the line at ${width}px`, g.over.length === 0 && g.toggle === 'none' && g.docX <= 0, JSON.stringify(g))
   }
+  // Section by section the node line, with its "NODE 0x" label, keeps clear of every text, control and image of the section (one shared right gutter).
+  for (const [width, height] of [[900, 900], [1280, 800]]) {
+    await open({ width, height })
+    const over = {}
+    for (const id of ['about', 'projects', 'skills', 'resume', 'certifications', 'contact']) {
+      await scrollToId(id)
+      over[id] = await b.evaluate(`(() => {
+        const line = ${rail}.closest('[data-node-line]').getBoundingClientRect(), lab = ${rail}.querySelector('[aria-current] [data-label]')?.getBoundingClientRect()
+        const r = { left: Math.min(line.left, lab?.left ?? line.left), top: Math.min(line.top, lab?.top ?? line.top), right: line.right, bottom: Math.max(line.bottom, lab?.bottom ?? line.bottom) }
+        const hit = (q) => q.width > 2 && q.height > 2 && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top
+        // The text itself (a line's own box, not a block that stretches wider than its words), or the whole box of a control or image.
+        return [...document.querySelectorAll('#${id} *')].filter((el) => el.checkVisibility({ opacityProperty: true }) && el.getBoundingClientRect().width > 2 && el.getBoundingClientRect().height > 2 && !el.closest('[aria-hidden="true"], [data-preview]')).filter((el) => {
+          if (el.matches('img, button, a')) return hit(el.getBoundingClientRect())
+          const range = document.createRange()
+          return [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() && (range.selectNodeContents(n), [...range.getClientRects()].some(hit)))
+        }).map((el) => el.tagName + ':' + (el.textContent || '').trim().slice(0, 20) + '@' + Math.round(el.getBoundingClientRect().right) + '/' + Math.round(r.left) + '/' + Math.round(r.top) + '-' + Math.round(r.bottom) + 'y' + Math.round(el.getBoundingClientRect().top) + ' ' + el.className + ' ' + (el.closest('dialog, [data-window], [role=dialog]')?.tagName) + ' ' + getComputedStyle(el).position).slice(0, 4)
+      })()`)
+    }
+    const bad = Object.entries(over).filter(([, v]) => v.length)
+    check(`nodes: no section content under the node line and its label at ${width}x${height}`, bad.length === 0, JSON.stringify(Object.fromEntries(bad)))
+  }
   // Short but wide screens: the fixed line (about 465 px tall) must not clip or hit the display controls; below the safe height the top bar takes over.
   for (const height of [520, 600, 609, 640]) {
     await open({ width: 1280, height })
@@ -1804,6 +1825,22 @@ groups.set('archive', async () => {
   const geometry = await b.evaluate(traceGeometry)
   check('archive: one trace per shard, each starting at its port and ending at the emitter', geometry.count === projects.length && geometry.ports === projects.length && geometry.startOff < 1.5 && geometry.endOff < 1.5, JSON.stringify(geometry))
 
+  // The emitter's four readouts (shards and sites, emitter state, ports, the caption) never overlap one another at any width the line shows,
+  // and the caption stays left of the node line.
+  const readouts = {}
+  for (const width of [900, 960, 1024, 1280]) {
+    await open({ width, height: 900, hash: '#projects' })
+    readouts[width] = await b.evaluate(`(() => {
+      const boxes = [...document.querySelectorAll('#projects [data-emitter] > span')].map((el) => { const q = el.getBoundingClientRect(); return { t: el.textContent.trim().slice(0, 12), l: q.left, r: q.right, tp: q.top, b: q.bottom } })
+      const hit = []
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i], c = boxes[j]; if (a.l < c.r && c.l < a.r && a.tp < c.b && c.tp < a.b) hit.push(a.t + ' x ' + c.t) }
+      const line = ${rail}.closest('[data-node-line]').getBoundingClientRect(), cap = boxes.find((x) => x.t.startsWith('Pick'))
+      return { n: boxes.length, hit, capRight: Math.round(cap.r), lineLeft: Math.round(line.left) }
+    })()`)
+  }
+  check('archive: the emitter readouts do not overlap and the caption stays left of the node line, 900 to 1280 wide', Object.values(readouts).every((x) => x.n === 4 && x.hit.length === 0 && x.capRight < x.lineLeft), JSON.stringify(readouts))
+  await open()
+
   // ↑ and ↓ move between shards (wrapping); Home and End jump.
   await b.evaluate(`(() => { document.activeElement?.blur(); ${RACK}[0].focus() })()`)
   await b.key('Shift', 16)
@@ -2332,8 +2369,11 @@ groups.set('scenes', async () => {
     await ${until(sceneLoaded(id), 5000)}
     await ${SETTLE}
     const px = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
-    const boxes = [], walker = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT)
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const boxes = []
+    // The scene's text, and the node line's sync readout (fixed over every photo).
+    const texts = []
+    for (const root of [scene, document.querySelector('header [data-sync]')]) for (const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); w.nextNode();) texts.push(w.currentNode)
+    for (const n of texts) {
       const el = n.parentElement
       // Screen-reader-only copies (clipped to 1 px) are not on screen, so they have no contrast to measure.
       if (!n.textContent.trim() || el.closest('[data-scene-backdrop], dialog, script, style, .visually-hidden') || !el.checkVisibility()) continue
@@ -2342,7 +2382,7 @@ groups.set('scenes', async () => {
       if (q.width < 2 || q.height < 2) continue
       // Text on its own opaque surface (a filled button, a panel) is checked by the token tests, not against the photo.
       let onSurface = false
-      for (let up = el; up && up !== scene; up = up.parentElement) {
+      for (let up = el.closest('header') ? null : el; up && up !== scene; up = up.parentElement) {
         px.clearRect(0, 0, 1, 1); px.fillStyle = getComputedStyle(up).backgroundColor; px.fillRect(0, 0, 1, 1)
         if (px.getImageData(0, 0, 1, 1).data[3] >= 230 || up.matches('[data-cp-acquire="button"]')) { onSurface = true; break }
       }
@@ -2355,13 +2395,15 @@ groups.set('scenes', async () => {
       let alpha = px.getImageData(0, 0, 1, 1).data[3] / 255
       for (let up = el; up && up !== scene; up = up.parentElement) alpha *= +getComputedStyle(up).opacity
       if (alpha === 0) continue
-      boxes.push({ x: q.left + scrollX, y: q.top + scrollY, w: q.width, h: q.height, a: alpha, rgb: [...px.getImageData(0, 0, 1, 1).data].slice(0, 3), text: n.textContent.trim().slice(0, 30) + ' <' + el.tagName.toLowerCase() + '.' + String(el.className).slice(0, 24) + '>' })
+      boxes.push({ fs: parseFloat(getComputedStyle(el).fontSize), x: q.left + scrollX, y: q.top + scrollY, w: q.width, h: q.height, a: alpha, rgb: [...px.getImageData(0, 0, 1, 1).data].slice(0, 3), text: n.textContent.trim().slice(0, 30) + ' <' + el.tagName.toLowerCase() + '.' + String(el.className).slice(0, 24) + '>' })
     }
     const s = scene.getBoundingClientRect()
     return { boxes, rect: { x: s.left + scrollX, y: s.top + scrollY, width: s.width, height: s.height } }
   })()`
-  const HIDE = `(() => { const st = document.createElement('style'); st.id = '__qaHide'; st.textContent = '[data-scene] > :not([data-scene-backdrop]) { visibility: hidden !important }'; document.head.append(st) })()`
+  const HIDE = `(() => { const st = document.createElement('style'); st.id = '__qaHide'; st.textContent = '[data-scene] > :not([data-scene-backdrop]), header [data-node-line], header [class*=controls] { visibility: hidden !important }'; document.head.append(st) })()`
   // Photographs scene `id` with its content hidden and returns the worst contrast under its text. `inject` is HTML added to the scene first.
+  // The small gray labels that sit on photos (spec 7): the identity caption, the sync readout, the emitter ports, the plain subtitles and the résumé intro line.
+  const LABELS = /^(CLV-04|SYNC \d|EMT ·|Scrub the tape)|^[^<]+ <span\.[^>]*plainTitle/i
   const contrastOf = async (id, inject = '') => {
     await open({ height: 800 })
     if (inject) await b.evaluate(`document.querySelector('[data-scene="${id}"]').insertAdjacentHTML('beforeend', ${JSON.stringify(inject)})`)
@@ -2375,7 +2417,7 @@ groups.set('scenes', async () => {
       const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
       const L = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
       let min = Infinity
-      const low = new Set()
+      const low = new Set(), labels = {}
       for (const bx of ${JSON.stringify(boxes)}) {
         const x = Math.max(0, Math.floor(bx.x - ${rect.x})), y = Math.max(0, Math.floor(bx.y - ${rect.y}))
         const w = Math.min(bmp.width - x, Math.ceil(bx.w)), h = Math.min(bmp.height - y, Math.ceil(bx.h))
@@ -2386,18 +2428,23 @@ groups.set('scenes', async () => {
           const lt = L(...bx.rgb.map((v, k) => bx.a * v + (1 - bx.a) * d[i + k]))
           const lb = L(d[i], d[i + 1], d[i + 2]), c = (Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05)
           if (c < min) min = c
+          if (${LABELS}.test(bx.text)) { const k = bx.text.split(' <')[0] + ' ' + bx.fs + 'px'; labels[k] = Math.min(labels[k] ?? 99, +c.toFixed(2)) }
           if (c < 4.5 && low.size < 6) low.add(bx.text + ' ' + c.toFixed(2))
         }
       }
-      return { min: +min.toFixed(2), low: [...low], boxes: ${boxes.length} }
+      return { min: +min.toFixed(2), low: [...low], boxes: ${boxes.length}, labels }
     })()`)
     await b.evaluate(`document.getElementById('__qaHide')?.remove()`)
     return worst
   }
+  const labelsSeen = {}
   for (const id of ['about', 'projects', 'skills', 'resume', 'certifications', 'contact']) {
     const worst = await contrastOf(id)
     check(`scenes: ${id} text is at least 4.5:1 against its rendered backdrop`, worst.boxes > 0 && worst.min >= 4.5, JSON.stringify(worst))
+    labelsSeen[id] = worst.labels
   }
+  const small = Object.entries(labelsSeen).flatMap(([id, l]) => Object.entries(l).map(([k, v]) => ({ id, k, v })))
+  check('scenes: the small gray labels (caption, sync, ports, subtitles, intro line) are 12 px or more and at least 4.5:1 on their photos', small.length >= 6 && small.every((x) => x.v >= 4.5 && parseFloat(x.k.split(' ').pop()) >= 12), JSON.stringify(small))
   // The check must see translucent text as it renders: cold white at 30% over the photo is far below 4.5:1.
   const caption = '<p data-qa-caption style="position:absolute;top:240px;left:40px;margin:0;color:rgb(232 241 242 / 0.3)">Translucent caption</p>'
   const faint = await contrastOf('about', caption)
@@ -2687,6 +2734,26 @@ groups.set('loadout', async () => {
     await b.send('Network.setCacheDisabled', { cacheDisabled: false })
     await b.send('Network.disable')
   }
+
+  // The panel's project list that runs past the panel: a bottom fade while more is below, gone at the end, still a keyboard Tab stop.
+  await open({ hash: '#skills' })
+  const fade = await b.evaluate(`(async () => {
+    const el = document.querySelector('[data-loadout-readout] > [data-stack-scroll]')
+    const mask = () => getComputedStyle(el).maskImage
+    const start = { scrolls: el.scrollHeight > el.clientHeight + 1, tab: el.tabIndex, more: el.hasAttribute('data-more'), mask: mask() }
+    el.scrollTop = el.scrollHeight; el.dispatchEvent(new Event('scroll')); await ${SETTLE}
+    return { start, end: { more: el.hasAttribute('data-more'), mask: mask() } }
+  })()`)
+  check('loadout: a panel that scrolls fades its bottom edge while more is below, no fade at the end, and stays a Tab stop', fade.start.scrolls && fade.start.tab === 0 && fade.start.more && fade.start.mask !== 'none' && !fade.end.more && fade.end.mask === 'none', JSON.stringify(fade))
+  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  await open({ hash: '#skills' })
+  const fadeRm = await b.evaluate(`getComputedStyle(document.querySelector('[data-loadout-readout] > [data-stack-scroll]')).maskImage`)
+  check('loadout: reduced motion has no fade mask', fadeRm === 'none', fadeRm)
+  await b.media([{ name: 'forced-colors', value: 'active' }])
+  await open({ hash: '#skills' })
+  const fadeFc = await b.evaluate(`getComputedStyle(document.querySelector('[data-loadout-readout] > [data-stack-scroll]')).maskImage`)
+  check('loadout: forced colors has no fade mask', fadeFc === 'none', fadeFc)
+  await b.media([])
 })
 
 // ---------- Growth check (Task 12, docs/adding-content.md): a fifth project, no component edits ----------
@@ -2990,6 +3057,29 @@ groups.set('wallet', async () => {
   check('wallet (20 credentials, 375): at most three chips in view, ticks are 44 px, no overflow', phone20.n === 20 && phone20.visible <= 3 && phone20.over <= 0 && phone20.smallTicks === 0, JSON.stringify(phone20))
   stopFixture()
   await b.send('Fetch.disable')
+
+  // Side cards keep their shape but not their words: cut-off text of a card that is not the current one would bleed through.
+  await open({ hash: '#certifications' })
+  const side = await b.evaluate(`(async () => {
+    await new Promise((r) => setTimeout(r, 700))
+    const cards = [...${WALLET}.querySelectorAll('[data-wallet-card]')].filter((c) => c.getAttribute('aria-hidden') === 'true')
+    const seen = (el, root) => { let o = 1; for (let n = el; n && n !== root.parentElement; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o }
+    const texts = cards.flatMap((c) => [...c.querySelectorAll('[data-wallet-front] *')].filter((el) => el.checkVisibility() && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((el) => ({ t: el.textContent.trim().slice(0, 18), o: +seen(el, c).toFixed(2) })))
+    const shapes = cards.filter((c) => +getComputedStyle(c).opacity > 0).map((c) => { const f = c.querySelector('[data-wallet-front]'); return getComputedStyle(f).borderTopWidth !== '0px' && f.getBoundingClientRect().height > 100 })
+    return { sideCards: cards.length, texts: texts.length, loud: texts.filter((x) => x.o > 0.35).slice(0, 4), shapes }
+  })()`)
+  check('wallet: the text of side cards is at 35% opacity or less and their shapes stay', side.sideCards > 0 && side.texts > 0 && side.loud.length === 0 && side.shapes.length > 0 && side.shapes.every(Boolean), JSON.stringify(side))
+  // A phone: after jumping to Certifications the current card's controls are on screen, whole.
+  await open({ width: 390, height: 844, mobile: true })
+  await b.evaluate(`location.hash = '#certifications'`)
+  await b.evaluate(STILL)
+  const walletPhone = await b.evaluate(`(async () => {
+    await ${SETTLE}
+    const box = (a) => { const q = a.getBoundingClientRect(); return { top: Math.round(q.top), bottom: Math.round(q.bottom), w: Math.round(q.width), h: Math.round(q.height), fs: parseFloat(getComputedStyle(a).fontSize) } }
+    const flip = box(${WALLET}.querySelector('[data-wallet-flip-current]')), steps = [...${WALLET}.querySelectorAll('[data-wallet-step]')].map(box)
+    return { vh: innerHeight, flip, steps, docX: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+  })()`)
+  check('wallet: at 390x844 after jumping to #certifications Prev, Flip and Next are on screen and 44 px or more', [walletPhone.flip, ...walletPhone.steps].every((x) => x.top >= 0 && x.bottom <= walletPhone.vh && x.h >= 44 && x.w >= 44) && walletPhone.steps.length === 2 && walletPhone.docX <= 0, JSON.stringify(walletPhone))
   await b.send('Network.setCacheDisabled', { cacheDisabled: false })
 })
 

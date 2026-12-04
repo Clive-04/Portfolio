@@ -28,6 +28,13 @@
   padding-inline: var(--gutter);
 }
 
+/* Cyberpunk, where the node line shows: the content's right edge clears the line and its label (--cp-rail-gutter, cyberpunk-tokens.css); the free space beside a centered, capped column counts toward it. */
+@media (min-width: 56rem) and (min-height: 38.01rem) {
+  :global(html[data-design="classic"]) .inner {
+    padding-inline-end: max(var(--gutter), calc(var(--cp-rail-gutter) - max(0px, (100% - var(--content-max)) / 2)));
+  }
+}
+
 .header {
   position: relative;
   isolation: isolate;

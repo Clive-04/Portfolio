@@ -87,6 +87,8 @@
 }
 :global(html[data-design="classic"]) .card:not([data-a="3"]) { will-change: transform; }
 :global(html[data-design="classic"]) .card[data-a="3"] { opacity: 0; pointer-events: none; }
+/* Side cards keep their shape, but their words would show cut off at the edges: only the current card's text is drawn. */
+:global(html[data-design="classic"]) .card[aria-hidden="true"] .face > * { opacity: 0; transition: opacity 240ms var(--cp-ease-glide); }
 
 :global(html[data-design="classic"]) .inner {
   position: absolute;
@@ -337,6 +339,14 @@
   }
   :global(html[data-design="classic"]) .card[data-a="2"] { opacity: 0; pointer-events: none; }
   :global(html[data-design="classic"]) .tick { width: 44px; height: 44px; }
+  /* The fan is too tall to leave its controls on a phone screen after a jump here: they ride the bottom edge while the wallet is in view. */
+  :global(html[data-design="classic"]) .nav {
+    position: sticky;
+    bottom: var(--space-2);
+    z-index: 4;
+    padding: var(--space-2);
+    background: color-mix(in srgb, var(--cp-void) 92%, transparent);
+  }
 }
 
 /* Reduced motion: no 3D, and the faces and chips swap instantly. */
@@ -364,6 +374,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   :global(html[data-design="classic"]) .fan { perspective: none; }
+  :global(html[data-design="classic"]) .card[aria-hidden="true"] .face > * { transition: none; }
   :global(html[data-design="classic"]) .card,
   :global(html[data-design="classic"]) .inner { transition: none; will-change: auto; transform-style: flat; }
   :global(html[data-design="classic"]) .card {

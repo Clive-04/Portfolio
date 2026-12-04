@@ -37,12 +37,12 @@ html:not([data-design]) {
   --cp-electric-cyan: #00f0ff;
   --cp-signal-red: #ff304f;
   --cp-cold-white: #e8f1f2;
-  --cp-muted-steel: #8d9aa3;
+  --cp-muted-steel: #a9b5bd; /* raised from #8d9aa3 so small gray labels hold 4.5:1 on the photos */
 
   /*
    * Surfaces. Contrast (WCAG 2.x, measured 2026-11-27; designIsolation.test.ts
    * re-checks the text pairs): cold white 17.66 / 16.12 / 14.81:1 and muted
-   * steel 7.03 / 6.42 / 5.90:1 on page / panel / raised.
+   * steel 9.68 / 8.84 / 8.12:1 on page / panel / raised.
    */
   --cp-surface-page: var(--cp-void);
   --cp-surface-panel: var(--cp-carbon);
@@ -296,5 +296,7 @@ html:not([data-design]) {
 @media (min-width: 56rem) and (min-height: 38.01rem) {
   html[data-design="classic"] {
     --gutter: 4.5rem;
+    /* The line's reach from the edge: 20px offset, 44px nodes, and the "NODE 0x" label growing out left of them (about 154px), plus 1rem of room. Section content keeps its right edge left of this. */
+    --cp-rail-gutter: 10.75rem;
   }
 }

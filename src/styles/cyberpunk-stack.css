@@ -228,6 +228,11 @@ html[data-design="classic"][data-stack="fit"] main > [data-window] > section:not
     scrollbar-color: var(--cp-data) var(--cp-border-strong);
     scrollbar-width: thin;
   }
+
+  /* More of the panel lies below its edge: its bottom fades out (gone once scrolled to the end; this block only exists with motion allowed and colors not forced). */
+  html[data-design="classic"][data-stack="fit"] [data-window] [data-loadout-readout] > [data-stack-scroll][data-more] {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 3.5rem), transparent);
+  }
 }
 
 /* A plain page, even if the attribute lingers for a frame. */

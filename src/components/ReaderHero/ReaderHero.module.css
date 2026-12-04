@@ -14,6 +14,13 @@
   padding: var(--space-16) var(--gutter) var(--space-20);
 }
 
+/* The sync readout (12px) widens the node line by a pixel: keep the hero card clear of it. */
+@media (min-width: 56rem) and (min-height: 38.01rem) {
+  :global(html[data-design="classic"]) .hero {
+    padding-inline-end: calc(var(--gutter) + 0.5rem);
+  }
+}
+
 @media (min-width: 64rem) {
   :global(html[data-design="classic"]) .hero {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 22rem);
