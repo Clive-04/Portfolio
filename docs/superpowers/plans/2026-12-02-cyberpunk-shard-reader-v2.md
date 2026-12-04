@@ -312,6 +312,33 @@
 - [ ] **Step 3:** Run `npm test`, `--only comms`. Expected: PASS.
 - [ ] **Step 4:** Commit: `feat(cyberpunk): the terminal handshake`.
 
+### Task 11b: Section transitions and one section per window (V13, V14)
+
+**Reference:** `.superpowers/brainstorm/1985-1796372796/content/section-transitions-v2.html` (approved). Build the real version in the site; do not paste the mockup.
+
+**Files:**
+- Create: `src/lib/sectionStack.ts` (+test), `src/styles/cyberpunk-stack.css`.
+- Modify: `CyberpunkPage.tsx`, `SectionScene`, `Loadout`, `IdentitySection`, `BadgeWallet`, `DataTape` (fit rules only), `NodeLine` (jumps), `src/lib/deepLink.ts`; QA group `stack`.
+
+**Interfaces:**
+- Produces: `holdFor(sectionHeight: number, viewportHeight: number, hold: number): { top: number; extra: number }`, the sticky top and the extra scroll distance per section (tall sections get a negative top).
+- Produces: `fits(viewport: { w: number; h: number }): boolean`, true when the one-window layout applies (height ≥ ~600 px and readable sizes hold).
+
+- [ ] **Step 1: Failing tests.**
+  - Unit: `holdFor` and `fits` at the sizes the mockup used.
+  - QA `stack`:
+    - at 1280×800 and 1440×900, every section's height equals the viewport and doesn't change after clicking skills chips, the profile drawer, wallet filters and flips, tape marks or comms channels
+    - at 1280×600 and 375×812, the tall fallback works (it scrolls, then recedes)
+    - the outgoing section's scale and opacity change as the next one rises, and scrolling stays native (no `preventDefault` on wheel or touch)
+    - each section's entrance plays once
+    - node-line jumps and a fresh `/#contact` load land on the right section
+    - Tab never lands in a covered or receded section
+    - reduced motion and forced colors give a plain page
+    - no horizontal overflow at 320 px
+- [ ] **Step 2: Implement.** Scroll-driven animations first, with the passive fallback. The Identity full profile becomes an in-section drawer (Esc, focus return). The Skills panel scrolls internally. The wallet scales with the height.
+- [ ] **Step 3: Verify.** Run `npm test`, the full `qa:cyberpunk` once, the Pixel snapshot and the state fingerprint. Pixel must be untouched.
+- [ ] **Step 4: Commit.** `feat(cyberpunk): stacked section transitions, one section per window`.
+
 ### Task 12: Cleanup, verification, review and records. MILESTONE
 
 **Files:**
