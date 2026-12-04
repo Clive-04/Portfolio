@@ -501,22 +501,56 @@ groups.set('identity', async () => {
   await b.evaluate(`new Promise((r) => setTimeout(r, 1100))`)
   const clock2 = await b.evaluate(clockOf)
   check('identity: the local time shows hh:mm:ss, ticks within 1.1 s, is aria-hidden per second and tabular', /^\d\d:\d\d:\d\d [AP]M$/.test(clock1.text) && clock1.text !== clock2.text && clock1.hidden === 'true' && clock1.hasSr && /tabular/.test(clock1.tabular), JSON.stringify({ clock1, clock2 }))
-  const detail = `(async () => {
-    const items = [...document.querySelectorAll('[data-dossier] [role="listitem"]')], it = items[3], c = it.lastElementChild
-    const rest = { size: parseFloat(getComputedStyle(c).fontSize), tf: getComputedStyle(c).transform }
+  // Details are a ticker: long text scrolls (translateX only) while hovered or focused, short text holds still, leaving resets.
+  const probe = `(async (how) => {
+    const items = [...document.querySelectorAll('[data-dossier] [role="listitem"]')]
+    const flows = items.map((x) => x.lastElementChild.hasAttribute('data-flow'))
+    const it = items[how === 'short' ? 1 : flows.indexOf(true)], c = it.lastElementChild, tr = c.firstElementChild
     const snap = () => items.map((x) => { const q = x.getBoundingClientRect(); return q.top + ',' + q.height }).join()
-    const before = snap()
-    it.focus({ preventScroll: true }); await new Promise((r) => setTimeout(r, 30))
-    const mid = getComputedStyle(c).transform
-    await ${until("c.getAnimations().length === 0 && getComputedStyle(c).opacity === '1'", 2000)}
+    const before = snap(), q = it.getBoundingClientRect()
+    return { it: items.indexOf(it), flow: c.hasAttribute('data-flow'), x: q.left + q.width / 2, y: q.top + q.height / 2, before }
+  })`
+  const sample = `(async (idx, before) => {
+    const it = document.querySelectorAll('[data-dossier] [role="listitem"]')[idx], c = it.lastElementChild, tr = c.firstElementChild
+    const tx = () => { const m = getComputedStyle(tr).transform; return m === 'none' ? 0 : parseFloat(m.slice(m.indexOf('(') + 1).split(',')[4]) }
+    await ${until("getComputedStyle(c).opacity === '1'", 2000)}
+    await new Promise((r) => setTimeout(r, 1200)); const a = tx()
+    await new Promise((r) => setTimeout(r, 500)); const bx = tx()
+    const items = [...document.querySelectorAll('[data-dossier] [role="listitem"]')]
     const cs = getComputedStyle(c), rgb = (v) => (v.match(/[\\d.]+/g) || []).slice(0, 3).map(Number)
     const lin = (n) => { n /= 255; return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4) }
     const lum = (v) => { const [r, g, b] = rgb(v); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) }
-    const a = lum(cs.color), bg = lum(cs.backgroundColor), ratio = (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05)
-    return { rest, mid, after: { size: parseFloat(cs.fontSize), tf: cs.transform, op: cs.opacity, bg: cs.backgroundColor, fg: cs.color }, ratio: Math.round(ratio * 10) / 10, shift: before !== snap() }
-  })()`
-  const det = await b.evaluate(detail)
-  check('identity: focus slides the detail out and grows it to 14 px or more, 4.5:1, with no layout shift', det.rest.size < 14 && det.rest.tf !== 'none' && det.after.size >= 14 && det.after.tf === 'none' && det.after.op === '1' && det.ratio >= 4.5 && !det.shift, JSON.stringify(det))
+    let bgEl = c, bg = 'rgba(0, 0, 0, 0)'; while (bgEl && !(bg !== 'rgba(0, 0, 0, 0)' && parseFloat((bg.match(/[\\d.]+/g) || [])[3] ?? 1) >= 0.5)) { bg = getComputedStyle(bgEl).backgroundColor; bgEl = bgEl.parentElement }
+    const l1 = lum(cs.color), l2 = lum(bg), ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+    return { a, b: bx, size: parseFloat(cs.fontSize), ratio: Math.round(ratio * 10) / 10, running: tr.getAnimations().length, props: [...new Set(tr.getAnimations().flatMap((n) => n.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((p) => !['offset', 'easing', 'composite', 'computedOffset'].includes(p)))))].join(), shift: before !== items.map((x) => { const q = x.getBoundingClientRect(); return q.top + ',' + q.height }).join() }
+  })`
+  const longP = await b.evaluate(`${probe}('long')`)
+  // At this width every detail overflows, so a short one is made by giving the line room (the observer re-measures).
+  await b.evaluate(`(() => { const c = document.querySelectorAll('[data-dossier] [role="listitem"]')[1].lastElementChild; c.style.width = '400px' })()`)
+  await b.evaluate(`new Promise((r) => setTimeout(r, 200))`)
+  const shortP = await b.evaluate(`${probe}('short')`)
+  await b.evaluate(`document.activeElement.blur()`)
+  await mouse('mouseMoved', longP.x, longP.y)
+  const hovLong = await b.evaluate(`${sample}(${longP.it}, ${JSON.stringify(longP.before)})`)
+  await mouse('mouseMoved', ...AWAY)
+  await b.evaluate(`new Promise((r) => setTimeout(r, 350))`)
+  const leftLong = await b.evaluate(`(() => { const tr = document.querySelectorAll('[data-dossier] [role="listitem"]')[${longP.it}].lastElementChild.firstElementChild; return { tf: getComputedStyle(tr).transform, running: tr.getAnimations().length } })()`)
+  await b.evaluate(`document.querySelectorAll('[data-dossier] [role="listitem"]')[${longP.it}].focus({ preventScroll: true })`)
+  const focLong = await b.evaluate(`${sample}(${longP.it}, ${JSON.stringify(longP.before)})`)
+  await b.evaluate(`document.activeElement.blur()`)
+  await b.evaluate(`new Promise((r) => setTimeout(r, 350))`)
+  const blurLong = await b.evaluate(`(() => { const tr = document.querySelectorAll('[data-dossier] [role="listitem"]')[${longP.it}].lastElementChild.firstElementChild; return { tf: getComputedStyle(tr).transform, running: tr.getAnimations().length } })()`)
+  const rate = (r) => Math.abs(r.b - r.a) / 0.5
+  check('identity: hover on a long detail scrolls it (translateX only, about 40 to 60 px/s), 14 px or more, 4.5:1, no layout shift', longP.flow && hovLong.a !== hovLong.b && hovLong.b < hovLong.a && rate(hovLong) >= 30 && rate(hovLong) <= 70 && hovLong.props === 'transform' && hovLong.size >= 14 && hovLong.ratio >= 4.5 && !hovLong.shift, JSON.stringify({ longP: longP.it, hovLong }))
+  check('identity: focus scrolls a long detail too', focLong.a !== focLong.b && focLong.size >= 14 && !focLong.shift, JSON.stringify(focLong))
+  check('identity: leaving or blurring resets the ticker and stops its animation', leftLong.tf === 'none' && leftLong.running === 0 && blurLong.tf === 'none' && blurLong.running === 0, JSON.stringify({ leftLong, blurLong }))
+  await mouse('mouseMoved', shortP.x, shortP.y)
+  const hovShort = await b.evaluate(`${sample}(${shortP.it}, ${JSON.stringify(shortP.before)})`)
+  await mouse('mouseMoved', ...AWAY)
+  await b.evaluate(`document.querySelectorAll('[data-dossier] [role="listitem"]')[1].lastElementChild.style.width = ''`)
+  check('identity: a short detail does not move', !shortP.flow && hovShort.a === 0 && hovShort.b === 0 && hovShort.running === 0 && hovShort.size >= 14, JSON.stringify({ shortP: shortP.it, hovShort }))
+  const dupHidden = await b.evaluate(`[...document.querySelectorAll('[data-dossier] [role="listitem"]')].every((x) => { const t = x.lastElementChild.firstElementChild; return t.children.length === 2 && t.children[1].getAttribute('aria-hidden') === 'true' && t.children[0].getAttribute('aria-hidden') === null })`)
+  check('identity: the loop copy is aria-hidden and the real text appears once', dupHidden === true)
   check('identity: after the seven readouts Tab reaches "Read full profile"', order[7].i === -1 && order[7].name === 'Read full profile', JSON.stringify(order[7]))
 
   // Read full profile: aria-expanded toggles and the panel is inert while closed.
@@ -573,8 +607,8 @@ groups.set('identity', async () => {
   await open()
   const still = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'); return { phase: d.dataset.phase ?? null, hidden: [...d.querySelectorAll('[data-seq]')].filter((x) => getComputedStyle(x).opacity !== '1').length, anims: d.getAnimations({ subtree: true }).length, counts: [...d.querySelectorAll('[data-count]')].map((c) => c.textContent).join(), clip: getComputedStyle(d.querySelector('img')).clipPath } })()`)
   check('identity: reduced motion shows the final state at once (no phase, nothing hidden, no animation)', still.phase === null && still.hidden === 0 && still.anims === 0 && still.counts === stats.map((x) => x.value).join() && still.clip === 'none', JSON.stringify(still))
-  const detRm = await b.evaluate(detail)
-  check('identity: reduced motion: the detail does not move, it only grows to 14 px or more', detRm.rest.tf === 'none' && detRm.mid === 'none' && detRm.after.tf === 'none' && detRm.after.size >= 14 && detRm.ratio >= 4.5 && !detRm.shift, JSON.stringify(detRm))
+  const detRm = await b.evaluate(`(() => [...document.querySelectorAll('[data-dossier] [role="listitem"]')].map((it) => { const c = it.lastElementChild, tr = c.firstElementChild, cs = getComputedStyle(c), t = getComputedStyle(tr), d = getComputedStyle(tr.lastElementChild); return { size: parseFloat(cs.fontSize), op: cs.opacity, ws: t.whiteSpace, anims: tr.getAnimations({ subtree: true }).length, tf: t.transform, dup: d.display, fits: c.scrollWidth <= c.clientWidth + 1, mask: cs.maskImage || cs.webkitMaskImage || 'none' } }))()`)
+  check('identity: reduced motion: every detail wraps at 14 px or more, fully readable, with no animation and no mask', detRm.every((x) => x.size >= 14 && x.op === '1' && x.ws === 'normal' && x.anims === 0 && x.tf === 'none' && x.dup === 'none' && x.fits && x.mask === 'none'), JSON.stringify(detRm[0]))
   await b.media([])
 
   // The portrait keeps natural color: no filter or overlay tints it red, and its pixels are not red-dominant.

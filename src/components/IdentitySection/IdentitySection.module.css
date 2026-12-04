@@ -204,24 +204,36 @@
 :global(html[data-design="classic"]) .clock { font-variant-numeric: tabular-nums; }
 
 /*
- * The detail is an overlay under its item (nothing reflows). On hover or focus it slides out, and its text
- * grows from small to 14 px. It has its own solid backdrop, so contrast is measured against that.
+ * The detail is a one-line ticker inside its item (nothing reflows). It shows on hover or focus. Text that fits
+ * holds still; longer text (data-flow, set from JS with --dist, --dur and --hold) scrolls with transform only,
+ * pauses at the start, and loops while the item is hovered or focused. Both edges fade through a mask.
  */
 :global(html[data-design="classic"]) .context {
   position: absolute;
-  top: 100%;
-  right: -1px;
-  left: -1px;
-  padding: 8px 14px 10px;
-  font: 500 0.74rem / 1.35 var(--cp-font-data);
+  right: 14px;
+  bottom: 8px;
+  left: 14px;
+  overflow: hidden;
+  font: 500 0.875rem / 1.4 var(--cp-font-data);
   color: var(--cp-data);
-  background: #0a0e11;
-  border: 1px solid var(--cp-data);
-  border-top: 0;
+  white-space: nowrap;
   opacity: 0;
-  pointer-events: none;
-  transform: translateY(-8px);
-  transition: opacity 200ms, transform 220ms var(--cp-ease-snap), font-size 220ms var(--cp-ease-snap);
+  transition: opacity 160ms;
+}
+
+:global(html[data-design="classic"]) .context[data-flow] {
+  mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+}
+
+:global(html[data-design="classic"]) .track { display: flex; width: max-content; gap: 3em; }
+:global(html[data-design="classic"]) .track > * { flex: none; }
+:global(html[data-design="classic"]) .context[data-flow] .track { padding-left: 14px; }
+:global(html[data-design="classic"]) .dup { display: none; }
+:global(html[data-design="classic"]) .context[data-flow] .dup { display: block; }
+
+@keyframes ticker {
+  0%, var(--hold) { transform: translateX(0); }
+  100% { transform: translateX(calc(-1 * var(--dist))); }
 }
 
 :global(html[data-design="classic"]) .ro::after {
@@ -245,28 +257,32 @@
 }
 
 :global(html[data-design="classic"]) .ro:focus-visible::after { transform: scaleY(1); }
-:global(html[data-design="classic"]) .ro:focus-visible .context { opacity: 1; transform: none; font-size: 0.875rem; }
+:global(html[data-design="classic"]) .ro:focus-visible .context { opacity: 1; }
+:global(html[data-design="classic"]) .ro:focus-visible .context[data-flow] .track { animation: ticker var(--dur) linear infinite; }
 
 @media (hover: hover) and (pointer: fine) {
   :global(html[data-design="classic"]) .ro:hover { background: rgb(0 240 255 / 0.07); }
   :global(html[data-design="classic"]) .ro:hover::after { transform: scaleY(1); }
-  :global(html[data-design="classic"]) .ro:hover .context { opacity: 1; transform: none; font-size: 0.875rem; }
-  :global(html[data-design="classic"]) .ro:hover { z-index: 1; }
+  :global(html[data-design="classic"]) .ro:hover .context { opacity: 1; }
+  :global(html[data-design="classic"]) .ro:hover .context[data-flow] .track { animation: ticker var(--dur) linear infinite; }
 }
 
-/* Touch has no hover or focus ring to wait for: the line is always shown, wrapped. */
+/* Touch has no hover or focus ring to wait for: the line is always shown, wrapped, with no ticker. Reduced motion does the same. */
 @media (hover: none) {
-  :global(html[data-design="classic"]) .context {
-    position: static;
-    margin-top: 6px;
-    padding: 0;
-    font-size: 0.875rem;
-    background: none;
-    border: 0;
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
+  :global(html[data-design="classic"]) .context { position: static; margin-top: 6px; overflow: visible; white-space: normal; opacity: 1; transition: none; mask-image: none; }
+  :global(html[data-design="classic"]) .context[data-flow] { mask-image: none; }
+  :global(html[data-design="classic"]) .context[data-flow] .track { padding-left: 0; }
+  :global(html[data-design="classic"]) .track { width: auto; }
+  :global(html[data-design="classic"]) .context[data-flow] .dup { display: none; }
+  :global(html[data-design="classic"]) .ro { padding-bottom: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .context { position: static; margin-top: 6px; overflow: visible; white-space: normal; opacity: 1; transition: none; mask-image: none; }
+  :global(html[data-design="classic"]) .context[data-flow] { mask-image: none; }
+  :global(html[data-design="classic"]) .context[data-flow] .track { padding-left: 0; animation: none; }
+  :global(html[data-design="classic"]) .track { width: auto; animation: none; }
+  :global(html[data-design="classic"]) .context[data-flow] .dup { display: none; }
   :global(html[data-design="classic"]) .ro { padding-bottom: 12px; }
 }
 
@@ -443,7 +459,6 @@
   :global(html[data-design="classic"]) .dossier [data-seq] { opacity: 1; animation: none; }
   :global(html[data-design="classic"]) .dossier .portrait img { clip-path: none; animation: none; }
   :global(html[data-design="classic"]) .dossier .scan { display: none; }
-  :global(html[data-design="classic"]) .context { transform: none; }
   :global(html[data-design="classic"]) .ro,
   :global(html[data-design="classic"]) .ro::after,
   :global(html[data-design="classic"]) .context,
@@ -455,6 +470,7 @@
   :global(html[data-design="classic"]) .portrait::before,
   :global(html[data-design="classic"]) .portrait::after,
   :global(html[data-design="classic"]) .scan { display: none; }
+  :global(html[data-design="classic"]) .context[data-flow] { mask-image: none; }
   :global(html[data-design="classic"]) .portrait,
   :global(html[data-design="classic"]) .ro,
   :global(html[data-design="classic"]) .drawerPanel { border-color: CanvasText; }

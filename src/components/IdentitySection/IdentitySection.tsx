@@ -54,6 +54,52 @@ function animate(stops: Stops, ms: number, frame: (t: number) => void, settle: (
  * full profile one click away. The arrival plays once at 30% in view; every piece's real text is in
  * the DOM from the start, so the animation is visual only. Reduced motion shows the final state.
  */
+/** Speed and start pause of the detail ticker (spec: about 40-60 px/s, about 0.8 s hold). */
+const TICKER = { speed: 50, hold: 0.8 }
+
+/**
+ * The small detail line. Text that fits stays still. Longer text gets a second, aria-hidden copy and the
+ * distance of one loop as CSS variables; the stylesheet scrolls it (transform only) while the item is hovered or focused.
+ */
+function Ticker({ text }: { text: string }) {
+  const box = useRef<HTMLSpanElement>(null)
+  const track = useRef<HTMLSpanElement>(null)
+  const copy = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const el = box.current
+    const tr = track.current
+    const first = copy.current
+    if (!el || !tr || !first) return
+    const measure = () => {
+      const over = first.offsetWidth > el.clientWidth
+      if (over) {
+        const dist = first.offsetWidth + (parseFloat(getComputedStyle(tr).columnGap) || 0)
+        const dur = TICKER.hold + dist / TICKER.speed
+        el.style.setProperty('--dist', `${dist}px`)
+        el.style.setProperty('--dur', `${dur}s`)
+        el.style.setProperty('--hold', `${(TICKER.hold / dur) * 100}%`)
+      }
+      if (over) el.dataset.flow = ''
+      else delete el.dataset.flow
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    void document.fonts?.ready.then(measure)
+    return () => ro.disconnect()
+  }, [text])
+  return (
+    <span className={styles.context} ref={box}>
+      <span className={styles.track} ref={track}>
+        <span ref={copy}>{text}</span>
+        <span aria-hidden="true" className={styles.dup}>
+          {text}
+        </span>
+      </span>
+    </span>
+  )
+}
+
 export function IdentitySection({ profile }: IdentitySectionProps) {
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -138,7 +184,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
     <div className={`${styles.ro} ${wide ? styles.wide : ''}`} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + index * STEP.readout)}>
       <span className={styles.label}>{label}</span>
       {value}
-      <span className={styles.context}>{context}</span>
+      <Ticker text={context} />
     </div>
   )
   const counted = (n: number) => (
