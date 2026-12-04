@@ -40,6 +40,8 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
   const [cur, setCur] = useState(() => middle(items.length))
   const [flipped, setFlipped] = useState(false)
   const fanRef = useRef<HTMLDivElement>(null)
+  // Outer fan cards sit off-screen, so lazy images would never load: once the wallet is near, load them all.
+  const [near, setNear] = useState(false)
   // Where focus goes once the next render has made the target reachable (the faces are inert until then).
   const focusNext = useRef<string | null>(null)
 
@@ -55,6 +57,17 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
     const card = fanRef.current?.querySelector<HTMLElement>('[data-wallet-card][aria-hidden="false"]')
     card?.querySelector<HTMLElement>(want)?.focus({ preventScroll: true })
   }, [flipped, at])
+
+  const hasList = list.length > 0
+  useEffect(() => {
+    const fan = fanRef.current
+    if (near || !fan) return
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setNear(true)
+    }, { rootMargin: '600px' })
+    seen.observe(fan)
+    return () => seen.disconnect()
+  }, [near, hasList])
 
   if (list.length === 0) return null
 
@@ -168,7 +181,7 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
                     <span className={styles.pads} aria-hidden="true"><i /><i /><i /><i /></span>
                   </span>
                   {c.image ? (
-                    <img className={styles.art} src={c.image} alt="" width={68} height={68} loading="lazy" decoding="async" data-wallet-image />
+                    <img className={styles.art} src={c.image} alt="" width={68} height={68} loading={near ? "eager" : "lazy"} decoding="async" data-wallet-image />
                   ) : c.motif === 'database' ? (
                     <svg className={styles.glyph} viewBox="0 0 72 72" width="68" height="68" aria-hidden="true" focusable="false" data-wallet-glyph>
                       <polygon points="18,4 54,4 70,36 54,68 18,68 2,36" fill="none" stroke="currentColor" strokeWidth="2" />
