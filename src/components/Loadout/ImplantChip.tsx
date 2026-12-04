@@ -1,4 +1,4 @@
-import { useId, useRef, type KeyboardEvent } from 'react'
+import { useId, useRef, type CSSProperties, type KeyboardEvent } from 'react'
 import type { LoadoutSector } from '../../lib/loadoutLinks'
 import styles from './Loadout.module.css'
 
@@ -102,7 +102,7 @@ export function ImplantChip({ sectors, selectedIndex, pulseKey, onSelect }: Impl
                 }}
                 type="button"
                 className={styles.orb}
-                style={{ left, top }}
+                style={{ left, top, '--i': index } as CSSProperties}
                 aria-pressed={pressed}
                 data-sector={item.code}
                 onClick={(event) => onSelect(index, event.detail === 0)}

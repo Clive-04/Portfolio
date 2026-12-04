@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Project, SkillGroup } from '../../content/types'
 import { loadoutLinks, projectsForSkill } from '../../lib/loadoutLinks'
+import { useEntrance } from '../../lib/useEntrance'
 import { ImplantChip } from './ImplantChip'
 import { ProjectBus } from './ProjectBus'
 import styles from './Loadout.module.css'
@@ -51,6 +52,8 @@ export function Loadout({ groups, projects }: LoadoutProps) {
   const chipsRef = useRef<HTMLUListElement | null>(null)
   const focusChipsRef = useRef(false)
   const bodyRef = useRef<HTMLDivElement | null>(null)
+  const layoutRef = useRef<HTMLDivElement>(null)
+  const phase = useEntrance(layoutRef)
   // In the one-window layout (spec V14) the panel scrolls inside; while it does, it is a Tab stop.
   const [scrolls, setScrolls] = useState(false)
   // ...and while more of it lies below the edge, a bottom fade says so.
@@ -130,7 +133,7 @@ export function Loadout({ groups, projects }: LoadoutProps) {
   }
 
   return (
-    <div className={styles.layout} data-loadout>
+    <div ref={layoutRef} className={styles.layout} data-loadout data-phase={phase}>
       <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-loadout-announce>
         {announcement}
       </p>

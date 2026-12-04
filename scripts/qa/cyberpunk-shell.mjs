@@ -1916,6 +1916,7 @@ groups.set('archive', async () => {
   await open()
   await b.evaluate(`${RACK}[1].focus()`)
   await b.evaluate(`new Promise((r) => setTimeout(r, 350))`)
+  await b.evaluate(until("document.querySelector('[data-rack]').dataset.phase === 'done'", 3000)) // the entrance (V16) slides the rack in as focus scrolls it into view
   const litFocus = await b.evaluate(`({ ...${traceGeometry}, lit: ${TRACE_PATHS}.filter((p) => p.hasAttribute('data-lit')).length })`)
   await b.evaluate(`document.activeElement.blur()`)
   await hoverAt(`#projects [data-shard="${projects[2].slug}"]`)
@@ -3318,6 +3319,33 @@ groups.set('stack', async () => {
     await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: off.identifier })
     check('stack: without scroll-driven animations, an unscrolled window has transform none and filter none; the receding one gets both', layers.js && layers.layered.length === 0 && mid2.tf && mid2.f, JSON.stringify({ layers, mid2 }))
   }
+
+  // Section entrances (v2 spec V16): Gig Archive, Cyberware Loadout and Verified Credentials.
+  // Each plays once at 30% in view (pre, then go, then done within 1.2 s), never replays, and is final at once under reduced motion.
+  const ENTRANCES = [['archive', '[data-rack]', 'projects'], ['loadout', '[data-loadout]', 'skills'], ['wallet', '[data-wallet]', 'certifications']]
+  const running = (sel) => `document.querySelector('${sel}').getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline && a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)).length`
+  await open()
+  const wins = await b.evaluate(winState)
+  for (const [name, sel, id] of ENTRANCES) {
+    await open()
+    const pre = await b.evaluate(`document.querySelector('${sel}').dataset.phase ?? null`)
+    await b.evaluate(`(() => { const el = document.querySelector('${sel}'); window.__ph = [[el.dataset.phase, performance.now()]]; new MutationObserver(() => window.__ph.push([el.dataset.phase, performance.now()])).observe(el, { attributes: true, attributeFilter: ['data-phase'] }) })()`)
+    await b.evaluate(`(async () => { ${SHOW(`document.querySelector('${sel}')`)}; await ${until(`document.querySelector('${sel}').dataset.phase === 'done'`, 3000)}; await new Promise((r) => setTimeout(r, 250)) })()`)
+    const play = await b.evaluate(`({ log: window.__ph.map((x) => x[0]), ms: Math.round(window.__ph.at(-1)[1] - window.__ph.find((x) => x[0] === 'go')?.[1]), left: ${running(sel)} })`)
+    const w = wins.find((x) => x.id === id)
+    await goTo(0)
+    await goTo(w.flow)
+    await b.evaluate(`new Promise((r) => setTimeout(r, 300))`)
+    const again = await b.evaluate(`({ log: window.__ph.map((x) => x[0]).join(), phase: document.querySelector('${sel}').dataset.phase, left: ${running(sel)} })`)
+    check(`entrance (${name}): pre before it is in view, go at 30% in view, done within 1.2 s, nothing running after, and no replay on the way back`,
+      pre === 'pre' && play.log.join() === 'pre,go,done' && play.ms <= 1200 && play.left === 0 && again.log === 'pre,go,done' && again.phase === 'done' && again.left === 0, JSON.stringify({ pre, play, again }))
+  }
+  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  await open()
+  const entranceCalm = []
+  for (const [name, sel] of ENTRANCES) entranceCalm.push(await b.evaluate(`(async () => { const el = document.querySelector('${sel}'); ${SHOW('el')}; await new Promise((r) => setTimeout(r, 150)); return { name: '${name}', phase: el.dataset.phase, anims: ${running(sel)} } })()`))
+  await b.media([])
+  check('entrance: reduced motion gives done at once, with no running animations', entranceCalm.every((x) => x.phase === 'done' && x.anims === 0), JSON.stringify(entranceCalm))
 
   // No sideways scroll at 320 px.
   await open({ width: 320, height: 700, mobile: true })

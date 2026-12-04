@@ -514,3 +514,30 @@
     border: 2px solid SelectedItem;
   }
 }
+
+/*
+ * Entrance (shard reader v2 spec V16): the core powers on ring by ring, then the category nodes; the right panel fades in.
+ * The root's data-phase is pre (hidden), go (plays, under 1 s), then done (the plain styles above: nothing animates).
+ * Transform and opacity only; reduced motion starts at done, so none of this applies there.
+ */
+@media (forced-colors: none) {
+  :global(html[data-design="classic"]) .layout[data-phase="pre"] .coreSvg > *,
+  :global(html[data-design="classic"]) .layout[data-phase="pre"] .orb,
+  :global(html[data-design="classic"]) .layout[data-phase="pre"] .holo { opacity: 0; }
+
+  :global(html[data-design="classic"]) .layout[data-phase="go"] :is(.ringInner, .centerTop, .centerSub, .ringMid, .lockRing) {
+    transform-box: fill-box;
+    animation: powerOn 340ms var(--cp-ease-glide) var(--at, 0ms) backwards;
+  }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] .ringInner { --at: 0ms; }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] :is(.centerTop, .centerSub) { --at: 120ms; }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] .ringMid { --at: 200ms; }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] .spoke { animation: powerFade 240ms var(--cp-ease-glide) 300ms backwards; }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] .lockRing { --at: 380ms; transform-box: view-box; }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] .orb { animation: nodeOn 220ms var(--cp-ease-glide) calc(480ms + min(var(--i), 6) * 40ms) backwards; }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] .holo { animation: powerFade 420ms var(--cp-ease-glide) 360ms backwards; }
+
+  @keyframes powerOn { from { opacity: 0; scale: 0.88; } }
+  @keyframes powerFade { from { opacity: 0; } }
+  @keyframes nodeOn { from { opacity: 0; scale: 0.6; } }
+}

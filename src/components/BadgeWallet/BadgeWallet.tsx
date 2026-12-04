@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import type { Certification, CredentialKind } from '../../content/types'
 import { cpHooks } from '../../lib/cpHooks'
+import { useEntrance } from '../../lib/useEntrance'
 import { usePreferences } from '../../lib/usePreferences'
 import styles from './BadgeWallet.module.css'
 
@@ -40,6 +41,8 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
   const [cur, setCur] = useState(() => middle(items.length))
   const [flipped, setFlipped] = useState(false)
   const fanRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const phase = useEntrance(rootRef)
   // Outer fan cards sit off-screen, so lazy images would never load: once the wallet is near, load them all.
   const [near, setNear] = useState(false)
   // Where focus goes once the next render has made the target reachable (the faces are inert until then).
@@ -118,8 +121,10 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
 
   return (
     <div
+      ref={rootRef}
       className={styles.wallet}
       data-wallet
+      data-phase={phase}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && flipped && !fanRef.current?.contains(e.target as Node)) setFlipped(false)
       }}
@@ -159,7 +164,7 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
             <div
               key={c.name}
               className={`${styles.card} ${c.kind === 'course-badge' ? styles.badge : ''}`}
-              style={{ '--d': d, '--a': a, zIndex: 50 - a } as CSSProperties}
+              style={{ '--d': d, '--a': a, '--i': i, zIndex: 50 - a } as CSSProperties}
               data-a={Math.min(a, 3)}
               data-flipped={on ? '' : undefined}
               data-wallet-card

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { cyberStatus } from '../../content/cyberpunk'
 import { projects } from '../../content/projects'
 import { routeConduits } from '../../lib/conduits'
 import { closeTimeline, EASE, openTimeline, spanOf } from '../../lib/holoTimeline'
+import { useEntrance } from '../../lib/useEntrance'
 import { PageEmitter, type PageEmitterHandle } from './PageEmitter'
 import styles from './HoloArchive.module.css'
 
@@ -28,6 +29,7 @@ interface ShardRackProps {
  */
 export function ShardRack({ onOpen, openSlug }: ShardRackProps) {
   const bayRef = useRef<HTMLDivElement>(null)
+  const phase = useEntrance(bayRef)
   const emitterRef = useRef<PageEmitterHandle>(null)
   const tracesRef = useRef<SVGSVGElement>(null)
   const shardRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -122,12 +124,12 @@ export function ShardRack({ onOpen, openSlug }: ShardRackProps) {
   }, [openIndex])
 
   return (
-    <div ref={bayRef} className={styles.bay} data-rack>
+    <div ref={bayRef} className={styles.bay} data-rack data-phase={phase}>
       <ol ref={rackRef} className={styles.rack} role="list" aria-label="Gig shards (Projects)">
         {projects.map((project, index) => {
           const number = String(index + 1).padStart(2, '0')
           return (
-            <li key={project.slug}>
+            <li key={project.slug} style={{ '--i': index } as CSSProperties}>
               <button
                 ref={(node) => {
                   shardRefs.current[index] = node

@@ -400,3 +400,17 @@
   :global(html[data-design="classic"]) .verify { border: 1px solid CanvasText; background: ButtonFace; color: LinkText; }
   :global(html[data-design="classic"]) .tick[aria-current="true"] i { background: Highlight; border-color: Highlight; }
 }
+
+/*
+ * Entrance (shard reader v2 spec V16): the cards fan out from the center. The root's data-phase is pre (hidden),
+ * go (plays, under 0.8 s), then done (the plain styles above: nothing animates). The cards' own transform and opacity
+ * stay as they are; the fan starts as the individual `translate` offset (the card's slot, reversed) and opacity.
+ * Reduced motion starts at done, and forced colors get plain styling (no rules at all).
+ */
+@media (forced-colors: none) {
+  :global(html[data-design="classic"]) .wallet[data-phase="pre"] .card { opacity: 0; }
+  :global(html[data-design="classic"]) .wallet[data-phase="go"] .card {
+    animation: fanIn 520ms var(--cp-ease-glide) calc(var(--a) * 60ms) backwards;
+  }
+  @keyframes fanIn { from { opacity: 0; translate: calc(var(--d) * -62%) 0; } }
+}
