@@ -497,3 +497,18 @@ Run Tasks 13–21 in order, before Task 12 steps 3–5. Every Global Constraint 
   - With sound on, clicking one element per group triggers that group's sound (spy on `playSound`).
 - [ ] **Step 3: Implement** Cyberpunk sound names in `src/lib/sound.ts` and `soundFor.ts`. Pixel's mapping is unchanged, so the snapshot and fingerprint show 0 differences.
 - [ ] **Step 4: Verify, then commit** with `feat(cyberpunk): interface sounds`.
+
+### Task 22: Gig Archive polish (V24, added 2026-12-06; runs after Task 20 and before Task 21)
+
+**Files:**
+- Modify: `src/components/HoloArchive/{ShardRack,HoloViewer,PageEmitter}.tsx` and their CSS.
+- QA groups: `archive`, `viewer`, `cover`.
+
+- [ ] **Step 1: Confirm and mock up.** Confirm with Clive which animation "link" means. Make 2–3 mockups of the larger hover preview and the button-free hologram with real content. Clive picks one; write the pick into spec V24.
+- [ ] **Step 2: Failing checks.**
+  - Hover or focus on a shard shows the larger preview, with no layout shift.
+  - The link animation plays once per open (transform, opacity or stroke only); reduced motion shows the end state.
+  - The viewer has no button bar. Next and previous project, next and previous panel, and close all work by pointer, touch, keyboard (arrows, Esc) and screen reader, and focus returns to the shard on close.
+- [ ] **Step 3: Implement** the picked design.
+- [ ] **Step 4: Verify** with the lighter per-task checks (the task's QA groups and the Pixel snapshot), then commit with `feat(cyberpunk): gig archive polish`.
+

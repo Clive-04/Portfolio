@@ -108,7 +108,7 @@ Claude Code settled three as calls:
 - The step order inside each task.
 - Which Task 10 code is reused in the hologram archive.
 
-## 9. Amendment, 2026-12-04: Clive's live review (V15–V23)
+## 9. Amendment, 2026-12-04: Clive's live review (V15–V24)
 
 Clive reviewed the built site after Task 12 step 2 and approved this list on 2026-12-04. It runs before the Task 12 final review. Only the Personnel shard and Secure Comms copy the mockup `.superpowers/brainstorm/1985-1796372796/content/section-transitions-v2.html`. Nothing else in that mockup is a reference.
 
@@ -156,5 +156,11 @@ Clive reviewed the built site after Task 12 step 2 and approved this list on 202
   - Before adding any sound, list every clickable element in Cyberpunk and group them by role: navigation, open, close, toggle or flip, link out, copy, page step. Clive approves the list.
   - Each group gets a distinct short sound in the existing Web Audio system (`src/lib/sound.ts`). There are no audio files and no new dependencies.
   - The sounds follow the existing sound preference, which is off until the visitor turns it on. Pixel's sounds are unchanged.
+
+- **V24. Gig Archive polish (Clive, 2026-12-06; runs before V23).**
+  - Hovering or focusing a shard shows a larger preview of that project.
+  - A better "link" animation between the shard and the hologram (read as the conduit trace that lights from the rack to the emitter; Clive confirms at task start).
+  - The hologram viewer loses its button bar (Previous / Next project, Close, the project list, Previous / Next panel), which feels cheap. The hologram itself is improved, and navigation moves into it: for example click or swipe on the panels, arrow keys, Esc and a click outside to close. Every action stays reachable by keyboard and screen reader.
+  - 2–3 mockups first; Clive picks before the build. Pixel unchanged.
 
 Builder check skipped to save tokens (Clive's token-thrift rule). Each task's implementer stops with NEEDS_CONTEXT instead of guessing.
