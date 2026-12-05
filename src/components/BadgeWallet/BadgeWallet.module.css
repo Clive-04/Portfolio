@@ -36,7 +36,7 @@
 }
 :global(html[data-design="classic"]) .filter[aria-pressed="true"] { --cp-control-frame: var(--cp-data); color: var(--cp-data); }
 :global(html[data-design="classic"]) .filter:focus-visible,
-:global(html[data-design="classic"]) .btn:focus-visible,
+:global(html[data-design="classic"]) .side:focus-visible,
 :global(html[data-design="classic"]) .verify:focus-visible,
 :global(html[data-design="classic"]) .tick:focus-visible {
   outline: 3px solid var(--cp-data);
@@ -57,6 +57,7 @@
   perspective: 1400px;
   overflow-x: clip;
   outline: none;
+  touch-action: pan-y; /* a horizontal swipe moves the fan; vertical drags still scroll the page */
 }
 :global(html[data-design="classic"]) .fan:focus-visible { outline: 3px solid var(--cp-data); outline-offset: 6px; }
 
@@ -215,7 +216,7 @@
   color: var(--cp-text-primary);
 }
 :global(html[data-design="classic"]) .front:focus-visible { outline: 3px solid var(--cp-data); outline-offset: -4px; }
-:global(html[data-design="classic"]) .art { width: 68px; height: 68px; margin: 4px 0 2px; object-fit: contain; }
+:global(html[data-design="classic"]) .art { -webkit-user-drag: none; width: 68px; height: 68px; margin: 4px 0 2px; object-fit: contain; }
 :global(html[data-design="classic"]) .glyph { margin: 4px 0 2px; color: var(--cp-data); }
 
 :global(html[data-design="classic"]) .back { grid-template-rows: auto auto auto auto 1fr auto; }
@@ -266,31 +267,24 @@
 }
 :global(html[data-design="classic"]) .nolink { color: var(--cp-text-muted); font-size: 0.74rem; padding: 0; }
 
-:global(html[data-design="classic"]) .nav {
-  margin-top: var(--space-6);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  align-items: center;
-  justify-content: center;
-}
-:global(html[data-design="classic"]) .btn {
+/* Side chips: one real button over each neighbor card (the cards themselves are inert). */
+:global(html[data-design="classic"]) .side {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 1rem;
-  font: 700 0.8rem var(--cp-font-display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--cp-text-primary);
-  position: relative;
-  border: 1px solid transparent;
-  background: var(--cp-void);
+  position: absolute;
+  top: 10px;
+  bottom: 20px;
+  z-index: 60;
+  width: 56px;
+  display: grid;
+  place-items: center;
+  font: 700 1.3rem var(--cp-font-display);
+  color: var(--cp-data);
+  background: rgb(0 240 255 / 0.04);
 }
-:global(html[data-design="classic"]) .primary { background: var(--cp-action); color: var(--cp-on-action); --cp-control-frame: transparent; }
+:global(html[data-design="classic"]) .prev { right: calc(50% + 160px); }
+:global(html[data-design="classic"]) .next { left: calc(50% + 160px); }
 
 :global(html[data-design="classic"]) .strip {
   display: flex;
@@ -328,6 +322,7 @@
 @media (hover: hover) and (pointer: fine) {
   :global(html[data-design="classic"]) .front:hover { border-color: var(--cp-action); }
   :global(html[data-design="classic"]) .verify:hover { background: var(--cp-action-hover); }
+  :global(html[data-design="classic"]) .side:hover { background: rgb(0 240 255 / 0.12); }
   :global(html[data-design="classic"]) .tick:hover i { border-color: var(--cp-action); }
 }
 
@@ -339,14 +334,9 @@
   }
   :global(html[data-design="classic"]) .card[data-a="2"] { opacity: 0; pointer-events: none; }
   :global(html[data-design="classic"]) .tick { width: 44px; height: 44px; }
-  /* The fan is too tall to leave its controls on a phone screen after a jump here: they ride the bottom edge while the wallet is in view. */
-  :global(html[data-design="classic"]) .nav {
-    position: sticky;
-    bottom: var(--space-2);
-    z-index: 4;
-    padding: var(--space-2);
-    background: color-mix(in srgb, var(--cp-void) 92%, transparent);
-  }
+  :global(html[data-design="classic"]) .side { width: 44px; }
+  :global(html[data-design="classic"]) .prev { right: calc(50% + 134px); }
+  :global(html[data-design="classic"]) .next { left: calc(50% + 134px); }
 }
 
 /* Reduced motion: no 3D, and the faces and chips swap instantly. */
@@ -364,7 +354,6 @@
     --wallet-k: clamp(0.9, calc((var(--stack-vh, 1000) - 490) / 450), 1);
     gap: clamp(4px, 0.8dvh, 16px);
   }
-  :global(html[data-design="classic"][data-stack="fit"]) .nav { margin-top: clamp(8px, 1.2dvh, var(--space-6)); }
   :global(html[data-design="classic"][data-stack="fit"]) .fan { height: calc(450px * var(--wallet-k)); }
   :global(html[data-design="classic"][data-stack="fit"]) .card { scale: var(--wallet-k); transform-origin: 50% 0; }
   /* Controls and text inside the scaled card stay 44 px and 16 px or more on screen. */

@@ -47,6 +47,8 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
   const [near, setNear] = useState(false)
   // Where focus goes once the next render has made the target reachable (the faces are inert until then).
   const focusNext = useRef<string | null>(null)
+  const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null)
+  const swallow = useRef(false)
 
   const all = useMemo(() => [...items].sort(byNewest), [items])
   const kinds = useMemo(() => (Object.keys(KIND_LABEL) as CredentialKind[]).filter((k) => all.some((c) => c.kind === k)), [all])
@@ -84,6 +86,17 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
     focusNext.current = !on ? '[data-wallet-front]' : list[at].verificationUrl ? '[data-wallet-verify]' : '[data-wallet-back]'
     setFlipped(on)
   }
+  /** One step toward a neighbor; the ends do not wrap (there is no side button there either). */
+  const step = (delta: number) => {
+    const to = at + delta
+    if (to >= 0 && to < list.length) go(to)
+  }
+  /** A side button that is about to vanish (the new chip is at an end) hands focus to the new front instead of dropping it. */
+  const sideClick = (delta: number) => {
+    const to = at + delta + delta
+    if (to < 0 || to >= list.length) focusNext.current = '[data-wallet-front]'
+    step(delta)
+  }
   const pick = (k: CredentialKind | 'all') => {
     setKind(k)
     setCur(middle(all.filter((c) => k === 'all' || c.kind === k).length))
@@ -114,6 +127,31 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
     if (e.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const r = e.currentTarget.getBoundingClientRect()
     e.currentTarget.style.setProperty('--hx', `${Math.round(((e.clientX - r.left) / r.width) * 100)}%`)
+  }
+
+  // Swipe or drag: a horizontal drag of 60 px or more moves one step. Capture starts only once a drag is under way,
+  // so plain clicks on the buttons stay clicks; any drag (even a short one) swallows the click that follows it.
+  const onDown = (e: PointerEvent<HTMLDivElement>) => {
+    swallow.current = false
+    const skip = !e.isPrimary || (e.pointerType === 'mouse' && (e.button !== 0 || (e.target as HTMLElement).closest('[data-wallet-back]')))
+    drag.current = skip ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
+  }
+  const onDrag = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (!d || d.moved || d.id !== e.pointerId) return
+    const dx = e.clientX - d.x
+    if (Math.abs(dx) >= 10 && Math.abs(dx) > Math.abs(e.clientY - d.y)) {
+      d.moved = true
+      e.currentTarget.setPointerCapture(e.pointerId)
+    }
+  }
+  const onUp = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    drag.current = null
+    if (!d || !d.moved || d.id !== e.pointerId) return
+    swallow.current = true
+    const dx = e.clientX - d.x
+    if (Math.abs(dx) >= 60) step(dx < 0 ? 1 : -1)
   }
 
   const count = (k: CredentialKind | 'all') => all.filter((c) => k === 'all' || c.kind === k).length
@@ -153,8 +191,23 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
         aria-roledescription="carousel"
         aria-label="Credential chips. Left and right arrows move, Enter flips."
         onKeyDown={onKey}
+        onPointerDown={onDown}
+        onPointerMove={onDrag}
+        onPointerUp={onUp}
+        onPointerCancel={() => { drag.current = null }}
+        onClickCapture={(e) => {
+          if (!swallow.current) return
+          swallow.current = false
+          e.stopPropagation()
+          e.preventDefault()
+        }}
         data-wallet-fan
       >
+        {at > 0 && (
+          <button type="button" className={`${styles.side} ${styles.prev}`} aria-label={`Previous: ${list[at - 1].name}`} data-wallet-side="prev" onClick={() => sideClick(-1)}>
+            <span aria-hidden="true">◂</span>
+          </button>
+        )}
         {list.map((c, i) => {
           const d = i - at
           const a = Math.abs(d)
@@ -242,18 +295,11 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
             </div>
           )
         })}
-      </div>
-
-      <div className={styles.nav}>
-        <button type="button" className={styles.btn} data-wallet-step onClick={() => go(at - 1)} {...cpHooks(design, 'control')}>
-          <span aria-hidden="true">◂ </span>Prev<span className="visually-hidden">ious credential</span>
-        </button>
-        <button type="button" className={`${styles.btn} ${styles.primary}`} data-wallet-flip-current onClick={flip} {...cpHooks(design, 'control')}>
-          {flipped ? 'Show front' : 'Flip chip'}
-        </button>
-        <button type="button" className={styles.btn} data-wallet-step onClick={() => go(at + 1)} {...cpHooks(design, 'control')}>
-          Next<span className="visually-hidden"> credential</span><span aria-hidden="true"> ▸</span>
-        </button>
+        {at < list.length - 1 && (
+          <button type="button" className={`${styles.side} ${styles.next}`} aria-label={`Next: ${list[at + 1].name}`} data-wallet-side="next" onClick={() => sideClick(1)}>
+            <span aria-hidden="true">▸</span>
+          </button>
+        )}
       </div>
 
       <div className={styles.strip} role="group" aria-label="Jump to credential">
@@ -271,7 +317,7 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
           </button>
         ))}
       </div>
-      <p className={styles.help} data-wallet-help>← → move · Enter flips · Esc back</p>
+      <p className={styles.help} data-wallet-help>Swipe or click the side chips · ← → move · Enter flips · Esc back</p>
     </div>
   )
 }

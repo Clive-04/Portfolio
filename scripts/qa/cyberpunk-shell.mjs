@@ -2959,10 +2959,8 @@ groups.set('wallet', async () => {
   const imgs = await b.evaluate(`[...${WALLET}.querySelectorAll('[data-wallet-card]')].map((c) => { const i = c.querySelector('[data-wallet-image]'); return { img: !!i, glyph: !!c.querySelector('[data-wallet-glyph]'), alt: i?.getAttribute('alt'), w: i?.getAttribute('width'), h: i?.getAttribute('height'), lazy: i?.getAttribute('loading'), src: i?.getAttribute('src'), size: i ? i.offsetWidth : null } })`)
   check('wallet: every card has its badge image (alt "", width and height, eager once near, 56 to 72 px) or a glyph, and each image is its own credential', imgs.every((x, i) => (byDate[i].image ? x.img && x.alt === '' && x.w && x.h && x.lazy === 'eager' && x.src === byDate[i].image && x.size >= 56 && x.size <= 72 : x.glyph)) && imgs.filter((x) => x.img).length === published.filter((c) => c.image).length, JSON.stringify(imgs.slice(0, 2)))
   check('wallet: the Azure Data Fundamentals credential is listed', byDate.some((c) => c.name === 'Microsoft Certified: Azure Data Fundamentals') && facts.some((f) => f.includes('Microsoft Certified: Azure Data Fundamentals')), '')
-  const row = await b.evaluate(`(() => { const w = ${WALLET}, f = w.querySelector('[data-wallet-filter]').getBoundingClientRect(), last = [...w.querySelectorAll('[data-wallet-filter]')].at(-1).getBoundingClientRect(), a = [...w.querySelectorAll('a')].find((x) => /View all on Credly/.test(x.textContent)).getBoundingClientRect(), nav = w.querySelector('[data-wallet-step]').getBoundingClientRect(); return { sameRow: Math.abs((f.top + f.bottom) / 2 - (a.top + a.bottom) / 2) < 30, beside: a.left >= last.right, gapToNav: nav.top - Math.max(w.querySelector('[data-wallet-fan]').getBoundingClientRect().bottom, 0) } })()`)
+  const row = await b.evaluate(`(() => { const w = ${WALLET}, f = w.querySelector('[data-wallet-filter]').getBoundingClientRect(), last = [...w.querySelectorAll('[data-wallet-filter]')].at(-1).getBoundingClientRect(), a = [...w.querySelectorAll('a')].find((x) => /View all on Credly/.test(x.textContent)).getBoundingClientRect(); return { sameRow: Math.abs((f.top + f.bottom) / 2 - (a.top + a.bottom) / 2) < 30, beside: a.left >= last.right } })()`)
   check('wallet: the filter buttons and "View all on Credly" share one row, side by side', row.sameRow && row.beside, JSON.stringify(row))
-  const navGap = await b.evaluate(`parseFloat(getComputedStyle(${WALLET}.querySelector('[data-wallet-step]').parentElement).marginTop)`)
-  check('wallet: the Prev / Flip / Next row keeps at least 24 px (space-6) below the other rows', navGap >= 24, String(navGap))
 
   // A card click flips; a click on the real Verify link does not.
   await b.evaluate(`${WALLET}.querySelector('[data-wallet-fan]').focus()`)
@@ -2981,7 +2979,7 @@ groups.set('wallet', async () => {
   await sleep(450)
   const backGeo = await b.evaluate(`(() => { const c = ${WALLET}.querySelector('[data-wallet-card][aria-hidden="false"]'), k = c.querySelector('[data-wallet-back]'), v = c.querySelector('[data-wallet-verify]'), kr = k.getBoundingClientRect(), vr = v.getBoundingClientRect(); return { dx: Math.abs((vr.left + vr.width / 2) - (kr.left + kr.width / 2)), h: vr.height, role: k.getAttribute('role'), label: k.getAttribute('aria-label'), text: k.textContent, help: document.querySelector('[data-wallet-help]')?.textContent ?? '' } })()`)
   check('wallet: the Verify link is centered on the back (within 2 px) and at least 44 px tall', backGeo.dx <= 2 && backGeo.h >= 43.5, JSON.stringify(backGeo))
-  check('wallet: the back has no flip-back instruction line, and a role and a name', !/flip back/i.test(backGeo.text) && backGeo.role === 'group' && /details/i.test(backGeo.label ?? '') && backGeo.help.length < 60, JSON.stringify(backGeo))
+  check('wallet: the back has no flip-back instruction line, and a role and a name', !/flip back/i.test(backGeo.text) && backGeo.role === 'group' && /details/i.test(backGeo.label ?? '') && backGeo.help.length < 80, JSON.stringify(backGeo))
   const hov = async (sel) => {
     const r = await b.evaluate(`(() => { const e = ${WALLET}.querySelector('${sel}'); const q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 } })()`)
     await b.evaluate('document.activeElement?.blur()')
@@ -2996,17 +2994,17 @@ groups.set('wallet', async () => {
   const hFilter = await hov('[data-wallet-filter]')
   const hVerify = await hov('[data-wallet-card][aria-hidden="false"] [data-wallet-verify]')
   check('wallet: hovering a filter and the Verify link locks the corner brackets (data-cp-acquire, ::before shown)', [hFilter, hVerify].every((h) => h.rest.kind === 'control' && h.rest.op === '0' && h.over.op === '1' && h.over.mask), JSON.stringify({ hFilter, hVerify }))
-  const hooks = await b.evaluate(`[...${WALLET}.querySelectorAll('[data-wallet-filter], [data-wallet-step], [data-wallet-flip-current], [data-wallet-verify]')].every((e) => e.hasAttribute('data-cp-acquire')) && [...${WALLET}.querySelectorAll('a')].filter((a) => /View all on Credly/.test(a.textContent)).every((a) => a.hasAttribute('data-cp-acquire'))`)
-  check('wallet: every wallet button (filters, Prev, Flip chip, Next, Verify, View all on Credly) carries the hook', hooks)
-  await b.evaluate(`${WALLET}.querySelector('[data-wallet-step]').focus()`)
+  const hooks = await b.evaluate(`[...${WALLET}.querySelectorAll('[data-wallet-filter], [data-wallet-verify]')].every((e) => e.hasAttribute('data-cp-acquire')) && [...${WALLET}.querySelectorAll('a')].filter((a) => /View all on Credly/.test(a.textContent)).every((a) => a.hasAttribute('data-cp-acquire'))`)
+  check('wallet: every wallet button (filters, Verify, View all on Credly) carries the hook', hooks)
+  await b.evaluate(`${WALLET}.querySelector('[data-wallet-side]').focus()`)
   await b.key('Escape', 27)
   const escOut = await b.evaluate(walletNow)
-  check('wallet: Esc flips back from Prev too, leaving focus where it was', !escOut.flipped && escOut.active === 'BUTTON', JSON.stringify(escOut))
+  check('wallet: Esc flips back from a side chip button too, and focus lands on the card button', !escOut.flipped && escOut.active === 'front', JSON.stringify(escOut))
   const css = await b.evaluate(`(() => { const cs = [...${WALLET}.querySelectorAll('[data-wallet-card]')]; return { cursor: cs.filter((c) => c.getAttribute('aria-hidden') === 'true').every((c) => getComputedStyle(c).cursor !== 'pointer'), wc: cs.map((c) => [c.getAttribute('data-a'), getComputedStyle(c).willChange]) } })()`)
   check('wallet: will-change only on the chips in view, and no pointer cursor on hidden ones', css.cursor && css.wc.every(([a, w]) => (a === '3') === (w === 'auto')), JSON.stringify(css))
 
   // Accessible names contain their visible labels (WCAG 2.5.3).
-  const names = await b.evaluate(`[...${WALLET}.querySelectorAll('[data-wallet-front], [data-wallet-verify], [data-wallet-filter], [data-wallet-step], [data-wallet-flip-current]')].map((e) => { const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); const name = c.textContent.replace(/\\s+/g, ' ').trim().toLowerCase(); c.querySelectorAll('.visually-hidden').forEach((x) => x.remove()); return { name, vis: c.textContent.replace(/\\s+/g, ' ').trim().toLowerCase() } }).filter((x) => !x.name.includes(x.vis))`)
+  const names = await b.evaluate(`[...${WALLET}.querySelectorAll('[data-wallet-front], [data-wallet-verify], [data-wallet-filter], [data-wallet-side]')].map((e) => { const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); const name = c.textContent.replace(/\\s+/g, ' ').trim().toLowerCase(); c.querySelectorAll('.visually-hidden').forEach((x) => x.remove()); return { name, vis: c.textContent.replace(/\\s+/g, ' ').trim().toLowerCase() } }).filter((x) => !x.name.includes(x.vis))`)
   check('wallet: every button and link name contains its visible text', names.length === 0, JSON.stringify(names.slice(0, 3)))
 
   // No overlap: each chip face fits its card, longest titles included.
@@ -3031,6 +3029,53 @@ groups.set('wallet', async () => {
   }
   check('wallet: every back fits its card (dates, ID, kind, skills, Verify)', backs.every((x) => x.clipped <= 0), JSON.stringify(backs.filter((x) => x.clipped > 0)))
 
+  // Side chip buttons and swipe (spec V21): the Prev / Flip / Next bar is gone.
+  await open({ hash: '#certifications' })
+  await b.evaluate(`(async () => { const w = ${WALLET}; ${SHOW('w')}; await ${SETTLE} })()`)
+  const sideNow = `(() => ({ ...${walletNow}, side: document.activeElement?.dataset?.walletSide ?? null }))()`
+  const sides = await b.evaluate(`({ bar: ${WALLET}.querySelectorAll('[data-wallet-step], [data-wallet-flip-current]').length, btns: [...${WALLET}.querySelectorAll('[data-wallet-side]')].map((e) => { const r = e.getBoundingClientRect(); return { k: e.dataset.walletSide, name: e.getAttribute('aria-label'), w: Math.round(r.width), h: Math.round(r.height), inCard: !!e.closest('[data-wallet-card]'), tag: e.tagName } }), pan: getComputedStyle(${WALLET}.querySelector('[data-wallet-fan]')).touchAction })`)
+  check('wallet: no Prev / Flip / Next bar; the fan allows vertical pan only (touch-action: pan-y)', sides.bar === 0 && sides.pan === 'pan-y', JSON.stringify(sides))
+  check('wallet: side chips are real buttons named "Previous: ..." and "Next: ...", each 44 px or more, outside the inert cards', sides.btns.length === 2 && sides.btns.every((x) => x.tag === 'BUTTON' && x.w >= 44 && x.h >= 44 && !x.inCard) && sides.btns.find((x) => x.k === 'prev').name === `Previous: ${byDate[mid(n) - 1].name}` && sides.btns.find((x) => x.k === 'next').name === `Next: ${byDate[mid(n) + 1].name}`, JSON.stringify(sides.btns))
+  await b.evaluate(`(() => { const e = ${WALLET}.querySelector('[data-wallet-side="next"]'); e.focus(); e.click() })()`)
+  const sNext = await b.evaluate(sideNow)
+  check('wallet: clicking the next side chip moves forward one and keeps focus on that button', sNext.cur === mid(n) + 1 && sNext.side === 'next', JSON.stringify(sNext))
+  await b.evaluate(`(() => { const e = ${WALLET}.querySelector('[data-wallet-side="prev"]'); e.focus(); e.click() })()`)
+  const sPrev = await b.evaluate(sideNow)
+  check('wallet: clicking the previous side chip moves back one', sPrev.cur === mid(n) && sPrev.side === 'prev', JSON.stringify(sPrev))
+  await sleep(450)
+  const drag = async (dx) => {
+    const r = await b.evaluate(`(() => { const q = ${WALLET}.querySelector('[data-wallet-card][aria-hidden="false"] [data-wallet-front]').getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 } })()`)
+    await mouse('mouseMoved', r.x, r.y)
+    await mouse('mousePressed', r.x, r.y, { buttons: 1 })
+    for (const t of [0.25, 0.5, 0.75, 1]) await mouse('mouseMoved', r.x + dx * t, r.y, { button: 'left', buttons: 1 })
+    await mouse('mouseReleased', r.x + dx, r.y, { buttons: 0 })
+    await sleep(450)
+    return b.evaluate(walletNow)
+  }
+  const dl = await drag(-100)
+  check('wallet: a 100 px drag left moves to the next chip and does not flip it', dl.cur === mid(n) + 1 && !dl.flipped, JSON.stringify(dl))
+  const dr = await drag(100)
+  check('wallet: a 100 px drag right moves back to the previous chip and does not flip it', dr.cur === mid(n) && !dr.flipped, JSON.stringify(dr))
+  const ds = await drag(-30)
+  check('wallet: a 30 px drag does nothing (no move, no flip)', ds.cur === mid(n) && !ds.flipped, JSON.stringify(ds))
+  await b.evaluate(`${WALLET}.querySelector('[data-wallet-fan]').focus()`)
+  await b.key('ArrowRight', 39)
+  const ka = await b.evaluate(walletNow)
+  await b.key('Enter', 13)
+  const kf = await b.evaluate(walletNow)
+  check('wallet: arrows still move and Enter still flips', ka.cur === mid(n) + 1 && kf.flipped && kf.active === 'verify', JSON.stringify({ ka, kf }))
+  await b.key('Escape', 27)
+  // The ends: no button where there is no neighbor; a button that vanishes hands focus to the new front.
+  await b.key('End', 35)
+  await b.evaluate(`${WALLET}.querySelector('[data-wallet-fan]').focus()`)
+  await b.key('ArrowLeft', 37)
+  await b.evaluate(`${WALLET}.querySelector('[data-wallet-side="next"]').click()`)
+  const atEnd = await b.evaluate(`(() => ({ ...${walletNow}, next: !!${WALLET}.querySelector('[data-wallet-side="next"]'), prev: !!${WALLET}.querySelector('[data-wallet-side="prev"]') }))()`)
+  check('wallet: on the last chip there is no next button, a previous one remains, and focus is on the card button', atEnd.cur === n - 1 && !atEnd.next && atEnd.prev && atEnd.active === 'front', JSON.stringify(atEnd))
+  await b.key('Home', 36)
+  const atHome = await b.evaluate(`(() => ({ ...${walletNow}, next: !!${WALLET}.querySelector('[data-wallet-side="next"]'), prev: !!${WALLET}.querySelector('[data-wallet-side="prev"]') }))()`)
+  check('wallet: on the first chip there is no previous button', atHome.cur === 0 && !atHome.prev && atHome.next, JSON.stringify(atHome))
+
   // Reduced motion: no 3D, the faces swap, nothing transitions.
   await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   await open({ hash: '#certifications' })
@@ -3045,8 +3090,8 @@ groups.set('wallet', async () => {
   await open({ width: 375, height: 800, mobile: true, hash: '#certifications' })
   await b.evaluate(`${WALLET}.querySelector('[data-wallet-card][aria-hidden="false"] [data-wallet-front]').click()`)
   await sleep(450)
-  const phone = await b.evaluate(`(() => { const w = ${WALLET}; const t = [...w.querySelectorAll('[data-wallet-filter], [data-wallet-step], [data-wallet-flip-current], [data-wallet-tick], [data-wallet-card]:not([aria-hidden="true"]) [data-wallet-front], [data-wallet-card]:not([aria-hidden="true"]) [data-wallet-verify]')].map((e) => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('aria-label') ?? e.textContent.trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height) } }); const c = w.querySelector('[data-wallet-card]:not([aria-hidden="true"])').getBoundingClientRect(); return { small: t.filter((x) => x.w < 43.5 || x.h < 43.5), n: t.length, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, cardLeft: c.left, cardRight: c.right, vw: innerWidth } })()`)
-  check('wallet (375): filters, steps, flip, Verify and index ticks are 44 px or more; no overflow; the chip fits the screen', phone.small.length === 0 && phone.n > 10 && phone.over <= 0 && phone.cardLeft >= 0 && phone.cardRight <= phone.vw, JSON.stringify(phone))
+  const phone = await b.evaluate(`(() => { const w = ${WALLET}; const t = [...w.querySelectorAll('[data-wallet-filter], [data-wallet-side], [data-wallet-tick], [data-wallet-card]:not([aria-hidden="true"]) [data-wallet-front], [data-wallet-card]:not([aria-hidden="true"]) [data-wallet-verify]')].map((e) => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('aria-label') ?? e.textContent.trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height) } }); const c = w.querySelector('[data-wallet-card]:not([aria-hidden="true"])').getBoundingClientRect(); return { small: t.filter((x) => x.w < 43.5 || x.h < 43.5), n: t.length, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, cardLeft: c.left, cardRight: c.right, vw: innerWidth } })()`)
+  check('wallet (375): filters, side chips, flip, Verify and index ticks are 44 px or more; no overflow; the chip fits the screen', phone.small.length === 0 && phone.n > 10 && phone.over <= 0 && phone.cardLeft >= 0 && phone.cardRight <= phone.vw, JSON.stringify(phone))
 
   // 20 credentials (Review Focus 4): the real ones plus copies, served from the dev server.
   const source = await (await fetch(`${ORIGIN}/src/content/certifications.ts`)).text()
@@ -3084,17 +3129,17 @@ groups.set('wallet', async () => {
     return { sideCards: cards.length, texts: texts.length, loud: texts.filter((x) => x.o > 0.35).slice(0, 4), shapes }
   })()`)
   check('wallet: the text of side cards is at 35% opacity or less and their shapes stay', side.sideCards > 0 && side.texts > 0 && side.loud.length === 0 && side.shapes.length > 0 && side.shapes.every(Boolean), JSON.stringify(side))
-  // A phone: after jumping to Certifications the current card's controls are on screen, whole.
+  // A phone: after jumping to Certifications the side chip buttons are on screen, whole.
   await open({ width: 390, height: 844, mobile: true })
   await b.evaluate(`location.hash = '#certifications'`)
   await b.evaluate(STILL)
   const walletPhone = await b.evaluate(`(async () => {
     await ${SETTLE}
-    const box = (a) => { const q = a.getBoundingClientRect(); return { top: Math.round(q.top), bottom: Math.round(q.bottom), w: Math.round(q.width), h: Math.round(q.height), fs: parseFloat(getComputedStyle(a).fontSize) } }
-    const flip = box(${WALLET}.querySelector('[data-wallet-flip-current]')), steps = [...${WALLET}.querySelectorAll('[data-wallet-step]')].map(box)
-    return { vh: innerHeight, flip, steps, docX: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+    const box = (a) => { const q = a.getBoundingClientRect(); return { top: Math.round(q.top), bottom: Math.round(q.bottom), left: Math.round(q.left), right: Math.round(q.right), w: Math.round(q.width), h: Math.round(q.height) } }
+    const steps = [...${WALLET}.querySelectorAll('[data-wallet-side]')].map(box)
+    return { vw: innerWidth, vh: innerHeight, steps, docX: document.documentElement.scrollWidth - document.documentElement.clientWidth }
   })()`)
-  check('wallet: at 390x844 after jumping to #certifications Prev, Flip and Next are on screen and 44 px or more', [walletPhone.flip, ...walletPhone.steps].every((x) => x.top >= 0 && x.bottom <= walletPhone.vh && x.h >= 44 && x.w >= 44) && walletPhone.steps.length === 2 && walletPhone.docX <= 0, JSON.stringify(walletPhone))
+  check('wallet: at 390x844 after jumping to #certifications both side chip buttons are on screen (at least 44 px of them visible) and 44 px or more', walletPhone.steps.length === 2 && walletPhone.steps.every((x) => Math.min(x.bottom, walletPhone.vh) - Math.max(x.top, 0) >= 44 && x.left >= 0 && x.right <= walletPhone.vw && x.h >= 44 && x.w >= 44) && walletPhone.docX <= 0, JSON.stringify(walletPhone))
   await b.send('Network.setCacheDisabled', { cacheDisabled: false })
 })
 
@@ -3126,8 +3171,9 @@ groups.set('stack', async () => {
     await act('profile open', `document.querySelector('[data-dossier] button[aria-expanded]').click()`)
     await act('profile close', `document.querySelector('[data-dossier] button[aria-expanded]').click()`)
     for (let i = 0; i < 3; i++) await act(`wallet filter ${i}`, `document.querySelectorAll('[data-wallet-filter]')[${i}].click()`)
-    await act('wallet flip', `document.querySelector('[data-wallet-flip-current]').click()`)
-    await act('wallet flip back', `document.querySelector('[data-wallet-flip-current]').click()`)
+    await act('wallet flip', `document.querySelector('[data-wallet-card][aria-hidden="false"] [data-wallet-front]').click()`)
+    await act('wallet flip back', `document.querySelector('[data-wallet-card][aria-hidden="false"] [data-wallet-back]').click()`)
+    await act('wallet side chips', `document.querySelector('[data-wallet-side="next"]').click(); document.querySelector('[data-wallet-side="prev"]').click()`)
     await act('comms channels', `document.getElementById('contact').scrollIntoView({ behavior: 'instant' }); await new Promise((r) => setTimeout(r, 2500)); for (const c of document.querySelectorAll('[data-term-cmd]')) { c.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })) }`)
     check(`stack (${width}x${height}): no window changes height after Skills chips, the profile drawer, wallet filters and flips, or comms channels`, changed.length === 0, JSON.stringify({ before, changed }))
   }
@@ -3310,11 +3356,11 @@ groups.set('stack', async () => {
   // Badge wallet: it scales no lower than 90%, so text stays 16 px or more and targets 44 px or more; shorter screens use the tall fallback.
   for (const [width, height] of [[1280, 800], [1440, 900]]) {
     await open({ width, height })
-    await b.evaluate(`(async () => { const w = ${WALLET}; ${SHOW('w')}; w.querySelector('[data-wallet-flip-current]').click(); await ${SETTLE} })()`)
+    await b.evaluate(`(async () => { const w = ${WALLET}; ${SHOW('w')}; w.querySelector('[data-wallet-card][aria-hidden="false"] [data-wallet-front]').click(); await ${SETTLE} })()`)
     const fit = await b.evaluate(`(() => {
       const w = ${WALLET}, card = w.querySelector('[data-wallet-card][aria-hidden="false"]'), k = parseFloat(getComputedStyle(card).scale) || 1
       const titles = [...card.querySelectorAll('[class*="title"]')].filter((t) => t.checkVisibility()).map((t) => +(parseFloat(getComputedStyle(t).fontSize) * k).toFixed(1))
-      const targets = [...w.querySelectorAll('[data-wallet-filter], [data-wallet-step], [data-wallet-flip-current], [data-wallet-tick]'), card.querySelector('[data-wallet-verify]')].filter(Boolean).map((t) => { const r = t.getBoundingClientRect(); return { n: t.getAttribute('data-wallet-verify') !== null ? 'verify' : (t.className.match(/\\b\\w*(filter|btn|tick)\\w*/)?.[0] ?? t.tagName), w: Math.round(r.width), h: Math.round(r.height) } })
+      const targets = [...w.querySelectorAll('[data-wallet-filter], [data-wallet-side], [data-wallet-tick]'), card.querySelector('[data-wallet-verify]')].filter(Boolean).map((t) => { const r = t.getBoundingClientRect(); return { n: t.getAttribute('data-wallet-verify') !== null ? 'verify' : (t.className.match(/\\b\\w*(filter|side|tick)\\w*/)?.[0] ?? t.tagName), w: Math.round(r.width), h: Math.round(r.height) } })
       const win = w.closest('[data-window]')
       return { k, titles, small: targets.filter((t) => t.w < 43.5 || t.h < 43.5).slice(0, 4), n: targets.length, winH: win.offsetHeight }
     })()`)
