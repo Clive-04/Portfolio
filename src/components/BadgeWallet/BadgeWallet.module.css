@@ -52,9 +52,11 @@
 
 /* The fan. Side chips sit behind and turn away; only the current chip is reachable. */
 :global(html[data-design="classic"]) .fan {
+  --cw: 300px; /* card width; phones shrink it so each side button keeps 44 px inside the fan */
   position: relative;
   height: 450px;
   perspective: 1400px;
+  user-select: none;
   overflow-x: clip;
   outline: none;
   touch-action: pan-y; /* a horizontal swipe moves the fan; vertical drags still scroll the page */
@@ -78,9 +80,9 @@
   position: absolute;
   left: 50%;
   top: 10px;
-  width: 300px;
+  width: var(--cw);
   height: 420px;
-  margin-left: -150px;
+  margin-left: calc(var(--cw) / -2);
   transform-style: preserve-3d;
   transform: translateX(calc(var(--d) * 62%)) translateZ(calc(var(--a) * -120px)) rotateY(calc(var(--d) * -16deg));
   opacity: calc(1 - var(--a) * 0.3);
@@ -112,6 +114,7 @@
   align-content: start;
   overflow: hidden;
 }
+:global(html[data-design="classic"]) .back { user-select: text; }
 :global(html[data-design="classic"]) .front { background-color: #0a0f12; background-image: linear-gradient(160deg, #0c1418 0%, #0a0f12 55%, #121018 100%); }
 
 /* Holo foil: a static gradient; its highlight follows a mouse pointer only. */
@@ -276,15 +279,15 @@
   top: 10px;
   bottom: 20px;
   z-index: 60;
-  width: 56px;
+  width: min(154px, calc(50% - var(--cw) / 2)); /* the visible part of the neighbor card, up to the fan edge */
   display: grid;
   place-items: center;
   font: 700 1.3rem var(--cp-font-display);
   color: var(--cp-data);
   background: rgb(0 240 255 / 0.04);
 }
-:global(html[data-design="classic"]) .prev { right: calc(50% + 160px); }
-:global(html[data-design="classic"]) .next { left: calc(50% + 160px); }
+:global(html[data-design="classic"]) .prev { right: calc(50% + var(--cw) / 2); }
+:global(html[data-design="classic"]) .next { left: calc(50% + var(--cw) / 2); }
 
 :global(html[data-design="classic"]) .strip {
   display: flex;
@@ -327,16 +330,13 @@
 }
 
 @media (max-width: 40rem) {
-  :global(html[data-design="classic"]) .fan { height: 470px; }
-  :global(html[data-design="classic"]) .card { width: 262px; margin-left: -131px; height: 440px; }
+  :global(html[data-design="classic"]) .fan { height: 470px; --cw: min(262px, calc(100% - 92px)); }
+  :global(html[data-design="classic"]) .card { height: 440px; }
   :global(html[data-design="classic"]) .card {
     transform: translateX(calc(var(--d) * 78%)) translateZ(calc(var(--a) * -160px)) rotateY(calc(var(--d) * -20deg));
   }
   :global(html[data-design="classic"]) .card[data-a="2"] { opacity: 0; pointer-events: none; }
   :global(html[data-design="classic"]) .tick { width: 44px; height: 44px; }
-  :global(html[data-design="classic"]) .side { width: 44px; }
-  :global(html[data-design="classic"]) .prev { right: calc(50% + 134px); }
-  :global(html[data-design="classic"]) .next { left: calc(50% + 134px); }
 }
 
 /* Reduced motion: no 3D, and the faces and chips swap instantly. */

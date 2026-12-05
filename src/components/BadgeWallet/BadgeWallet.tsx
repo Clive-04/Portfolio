@@ -104,10 +104,11 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
   }
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
-    if (step) {
+    swallow.current = false
+    const delta = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    if (delta) {
       e.preventDefault()
-      go(at + step)
+      step(delta)
       fanRef.current?.focus()
     } else if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault()
@@ -133,7 +134,8 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
   // so plain clicks on the buttons stay clicks; any drag (even a short one) swallows the click that follows it.
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     swallow.current = false
-    const skip = !e.isPrimary || (e.pointerType === 'mouse' && (e.button !== 0 || (e.target as HTMLElement).closest('[data-wallet-back]')))
+    // Never from the back face: its text, and the Verify link, stay usable for every pointer type.
+    const skip = !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || (e.target as HTMLElement).closest('[data-wallet-back]')
     drag.current = skip ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
   }
   const onDrag = (e: PointerEvent<HTMLDivElement>) => {
@@ -150,6 +152,7 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
     drag.current = null
     if (!d || !d.moved || d.id !== e.pointerId) return
     swallow.current = true
+    setTimeout(() => { swallow.current = false }, 0) // the click follows pointerup at once; the flag must not outlive the gesture
     const dx = e.clientX - d.x
     if (Math.abs(dx) >= 60) step(dx < 0 ? 1 : -1)
   }
@@ -194,7 +197,8 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
         onPointerDown={onDown}
         onPointerMove={onDrag}
         onPointerUp={onUp}
-        onPointerCancel={() => { drag.current = null }}
+        onPointerCancel={() => { drag.current = null; swallow.current = false }}
+        onLostPointerCapture={(e) => { if (e.target === e.currentTarget) drag.current = null }}
         onClickCapture={(e) => {
           if (!swallow.current) return
           swallow.current = false
