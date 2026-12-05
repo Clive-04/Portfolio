@@ -133,6 +133,12 @@ Clive reviewed the built site after Task 12 step 2 and approved this list on 202
   - The left core stays as built.
   - The right panel is redesigned, after research into cyberware and loadout interfaces (ideas only, no game assets) and 2–3 mockups. Clive picks one.
   - It must show each category, its skills and the projects that use them clearly, and stay content-driven.
+  - **Picked (Clive, 2026-12-05): wiring board (mockup C, improved).**
+    - Skills in a left column, the category's projects in a right column, joined by circuit traces (90° bends, square ports, one vertical lane per skill). Every real link is drawn faint at rest.
+    - Picking a skill lights its traces (one-time draw-in) and its projects and dims the rest; picking a project lights the skills it used. Each skill shows its project count; each project its skill count.
+    - A proof strip under the board shows the project, its team label, the AI-assisted tag when set, its one-line summary, and an "Open gig ›" link that jumps to the archive and focuses that project's shard (the viewer stays closed). When a skill has several projects, small tabs switch between them. The AI-assisted tag shows only while a skill is picked, since it is a fact about that skill.
+    - Phones (≤45rem): no traces; each skill is a row with its count, and the picked row opens its project tags.
+    - Reduced motion: no draw-in. Forced colors: traces use system colors. Project targets ≥44px.
 - **V20. Personnel shard = mockup.**
   - A horizontal timeline with year marks and a tick per credential date.
   - Three record cards under it, built from `src/content` (education, organizations, the current status), with a staggered entrance.

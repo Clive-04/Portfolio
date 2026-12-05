@@ -227,108 +227,179 @@
   white-space: nowrap;
 }
 
-/* ---------- Skill chips ---------- */
-
-:global(html[data-design="classic"]) .chipsWrap {
-  margin-top: 1.15rem;
-}
+/* ---------- Wiring board (spec V19): skills left, projects right, circuit traces between ---------- */
 
 :global(html[data-design="classic"]) .chipsLabel {
-  margin: 0 0 0.6rem;
+  margin: 1.15rem 0 0.6rem;
   font: 600 0.82rem var(--cp-font-data);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cp-text-muted);
 }
 
-:global(html[data-design="classic"]) .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+:global(html[data-design="classic"]) .board {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem minmax(0, 1fr);
+  row-gap: 0.35rem;
 }
 
-:global(html[data-design="classic"]) .chip {
-  all: unset;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.35rem;
-  padding: 0.4rem 0.9rem;
-  font: 600 0.9rem var(--cp-font-body);
-  color: var(--cp-text-primary);
-  background: rgb(7 10 14 / 0.92);
-  border: 1px solid var(--cp-border-strong);
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
-  cursor: pointer;
-  transition: border-color var(--cp-duration-fast), background var(--cp-duration-fast), color var(--cp-duration-fast), box-shadow var(--cp-duration-fast);
-}
-
-:global(html[data-design="classic"]) .chip[aria-pressed="true"] {
-  color: var(--cp-on-action);
-  background: var(--cp-action);
-  border-color: var(--cp-action);
-  box-shadow: 0 0 16px rgb(245 233 0 / 0.35);
-}
-
-:global(html[data-design="classic"]) .chipCount {
-  margin-left: 0.4ch;
-  font-family: var(--cp-font-data);
-  opacity: 0.85;
-}
-
-/* ---------- Real project proof cards ---------- */
-
-:global(html[data-design="classic"]) .proofArea {
-  margin-top: 1.35rem;
-  padding-top: 1.15rem;
-  border-top: 1px solid rgb(0 240 255 / 0.2);
-}
-
-:global(html[data-design="classic"]) .proofHeading {
-  margin: 0 0 0.75rem;
-  font: 500 0.92rem var(--cp-font-body);
+:global(html[data-design="classic"]) .colHead {
+  grid-column: 1;
+  font: 600 0.75rem var(--cp-font-data);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--cp-text-muted);
 }
 
-:global(html[data-design="classic"]) .proofHeading strong {
-  color: var(--cp-data);
-  font-weight: 700;
+:global(html[data-design="classic"]) .colHeadR {
+  grid-column: 3;
 }
 
-:global(html[data-design="classic"]) .proofList {
-  display: grid;
-  gap: 0.65rem;
+:global(html[data-design="classic"]) .wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .trace {
+  fill: none;
+  stroke: var(--cp-border-strong);
+  stroke-width: 1.2;
+}
+
+:global(html[data-design="classic"]) .trace[data-lit] {
+  stroke: var(--cp-action);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 0 3px rgb(245 233 0 / 0.65));
+  animation: traceDraw 420ms var(--cp-ease-glide) backwards;
+}
+
+@keyframes traceDraw {
+  from { stroke-dashoffset: 1; }
+}
+
+:global(html[data-design="classic"]) .col {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-:global(html[data-design="classic"]) .proofCard {
-  padding: 0.8rem 1rem;
+:global(html[data-design="classic"]) .colSkills { grid-column: 1; }
+
+:global(html[data-design="classic"]) .colProjects {
+  grid-column: 3;
+  justify-content: space-around;
+}
+
+:global(html[data-design="classic"]) .node {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.7rem;
+  font: 600 0.9rem var(--cp-font-body);
+  color: var(--cp-text-primary);
+  background: rgb(7 10 14 / 0.94);
+  border: 1px solid var(--cp-border-strong);
+  cursor: pointer;
+  transition: border-color var(--cp-duration-fast), color var(--cp-duration-fast), opacity var(--cp-duration-fast), box-shadow var(--cp-duration-fast);
+}
+
+/* The square port a trace plugs into. */
+:global(html[data-design="classic"]) .node::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  background: rgb(7 10 14);
+  border: 1px solid var(--cp-border-strong);
+}
+
+:global(html[data-design="classic"]) .nodeSkill::after { right: -4px; }
+:global(html[data-design="classic"]) .nodeProject::after { left: -4px; }
+
+:global(html[data-design="classic"]) .nodeProject {
+  min-height: 2.75rem;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+
+:global(html[data-design="classic"]) .nodeCount {
+  font: 500 0.75rem var(--cp-font-data);
+  color: var(--cp-text-muted);
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .node[data-state="sel"] {
+  border-color: var(--cp-action);
+  box-shadow: inset 0 0 0 1px var(--cp-action), 0 0 12px rgb(245 233 0 / 0.2);
+}
+
+:global(html[data-design="classic"]) .node[data-state="lit"] {
+  border-color: rgb(245 233 0 / 0.7);
+}
+
+:global(html[data-design="classic"]) .node[data-state="sel"]::after,
+:global(html[data-design="classic"]) .node[data-state="lit"]::after {
+  background: var(--cp-action);
+  border-color: var(--cp-action);
+  box-shadow: 0 0 6px var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .node[data-state="dim"] {
+  opacity: 0.6;
+}
+
+/* ---------- Proof strip ---------- */
+
+:global(html[data-design="classic"]) .proof {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem 0.9rem;
+  align-items: center;
+  margin-top: 1rem;
+  padding: 0.7rem 0.9rem;
   background: rgb(7 10 14 / 0.92);
   border: 1px solid rgb(0 240 255 / 0.25);
-  border-left: 3px solid var(--cp-data);
-  animation: cardIn 220ms var(--cp-ease-snap) both;
-  animation-delay: calc(var(--i, 0) * 32ms);
+  border-left: 3px solid var(--cp-action);
 }
 
-@keyframes cardIn {
-  from { opacity: 0; transform: translateX(-6px); }
-  to { opacity: 1; transform: none; }
+:global(html[data-design="classic"]) .proofLabel {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: 600 0.75rem var(--cp-font-data);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
 }
 
-:global(html[data-design="classic"]) .proofTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.65rem;
-  flex-wrap: wrap;
+:global(html[data-design="classic"]) .proofMain {
+  min-width: 0;
 }
 
 :global(html[data-design="classic"]) .proofTitle {
+  margin: 0;
   font: 700 1rem var(--cp-font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -336,9 +407,11 @@
 }
 
 :global(html[data-design="classic"]) .proofMeta {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.45rem;
+  margin: 0.1rem 0 0;
   font: 500 0.82rem var(--cp-font-data);
   color: var(--cp-text-muted);
 }
@@ -353,47 +426,129 @@
 }
 
 :global(html[data-design="classic"]) .proofSummary {
-  margin: 0.35rem 0 0;
+  margin: 0.3rem 0 0;
   font-size: 0.9rem;
   line-height: 1.45;
   color: var(--cp-text-primary);
 }
 
-:global(html[data-design="classic"]) .more {
+:global(html[data-design="classic"]) .gig,
+:global(html[data-design="classic"]) .tab,
+:global(html[data-design="classic"]) .tag {
   all: unset;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  margin-top: 0.65rem;
-  min-height: 2.25rem;
-  padding: 0.3rem 0.4rem;
-  font: 700 0.82rem var(--cp-font-data);
-  color: var(--cp-action);
   cursor: pointer;
 }
 
+:global(html[data-design="classic"]) .gig {
+  min-height: 2.75rem;
+  padding: 0.3rem 0.8rem;
+  font: 700 0.85rem var(--cp-font-data);
+  color: var(--cp-action);
+  border: 1px solid rgb(245 233 0 / 0.55);
+}
+
+:global(html[data-design="classic"]) .tabs {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+:global(html[data-design="classic"]) .tab {
+  min-height: 2rem;
+  padding: 0.2rem 0.6rem;
+  font: 600 0.78rem var(--cp-font-data);
+  color: var(--cp-text-muted);
+  border: 1px solid var(--cp-border-strong);
+}
+
+:global(html[data-design="classic"]) .tab[aria-pressed="true"] {
+  color: var(--cp-action);
+  border-color: rgb(245 233 0 / 0.55);
+}
+
 :global(html[data-design="classic"]) .empty {
+  grid-column: 1 / -1;
   margin: 0;
   font: 500 0.85rem var(--cp-font-data);
   color: var(--cp-text-muted);
 }
 
+/* ---------- Phone rows (no traces) ---------- */
+
+:global(html[data-design="classic"]) .rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .rows > li {
+  border-top: 1px solid rgb(0 240 255 / 0.18);
+}
+
+:global(html[data-design="classic"]) .row {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  font: 600 0.95rem var(--cp-font-body);
+  color: var(--cp-text-primary);
+  cursor: pointer;
+}
+
+:global(html[data-design="classic"]) .row[aria-pressed="true"] {
+  background: rgb(245 233 0 / 0.07);
+  box-shadow: inset 3px 0 var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.2rem 0.6rem 0.7rem;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .tag {
+  min-height: 2.75rem;
+  padding: 0.3rem 0.8rem;
+  font: 700 0.85rem var(--cp-font-data);
+  color: var(--cp-action);
+  border: 1px solid rgb(245 233 0 / 0.55);
+}
+
+
 /* ---------- Focus and fine-pointer hover ---------- */
 
 :global(html[data-design="classic"]) .orb:focus-visible,
-:global(html[data-design="classic"]) .chip:focus-visible,
-:global(html[data-design="classic"]) .more:focus-visible {
+:global(html[data-design="classic"]) .node:focus-visible,
+:global(html[data-design="classic"]) .gig:focus-visible,
+:global(html[data-design="classic"]) .tab:focus-visible,
+:global(html[data-design="classic"]) .row:focus-visible,
+:global(html[data-design="classic"]) .tag:focus-visible {
   outline: var(--cp-focus-width) solid var(--cp-focus-color);
   outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   :global(html[data-design="classic"]) .orb:hover,
-  :global(html[data-design="classic"]) .chip:hover {
+  :global(html[data-design="classic"]) .node:hover {
     border-color: var(--cp-data);
     box-shadow: 0 0 14px rgb(0 240 255 / 0.28);
   }
-  :global(html[data-design="classic"]) .more:hover {
+  :global(html[data-design="classic"]) .gig:hover,
+  :global(html[data-design="classic"]) .tab:hover,
+  :global(html[data-design="classic"]) .tag:hover {
     color: var(--cp-action-hover);
   }
 }
@@ -410,12 +565,8 @@
   }
 }
 
-/* Phone: 44px touch targets; the themed slot tag is decoration, so it goes. */
+/* Phone: the themed slot tag is decoration, so it goes. */
 @media (max-width: 45rem) {
-  :global(html[data-design="classic"]) .chip,
-  :global(html[data-design="classic"]) .more {
-    min-height: 2.75rem;
-  }
   :global(html[data-design="classic"]) .slotTag {
     display: none;
   }
@@ -460,12 +611,12 @@
   :global(html[data-design="classic"]) .lockRing,
   :global(html[data-design="classic"]) .spoke,
   :global(html[data-design="classic"]) .orb,
-  :global(html[data-design="classic"]) .chip {
+  :global(html[data-design="classic"]) .node {
     transition: none;
   }
   :global(html[data-design="classic"]) .lockPulse,
   :global(html[data-design="classic"]) .scanSweep,
-  :global(html[data-design="classic"]) .proofCard {
+  :global(html[data-design="classic"]) .trace[data-lit] {
     animation: none;
   }
   :global(html[data-design="classic"]) .orb[aria-pressed="true"] {
@@ -475,7 +626,7 @@
 
 @media (forced-colors: active) {
   :global(html[data-design="classic"]) .holo,
-  :global(html[data-design="classic"]) .proofCard {
+  :global(html[data-design="classic"]) .proof {
     background: Canvas;
     border-color: CanvasText;
     box-shadow: none;
@@ -502,7 +653,11 @@
     width: 100%;
   }
   :global(html[data-design="classic"]) .orb,
-  :global(html[data-design="classic"]) .chip {
+  :global(html[data-design="classic"]) .node,
+  :global(html[data-design="classic"]) .row,
+  :global(html[data-design="classic"]) .gig,
+  :global(html[data-design="classic"]) .tab,
+  :global(html[data-design="classic"]) .tag {
     background: ButtonFace;
     color: ButtonText;
     border-color: ButtonText;
@@ -510,8 +665,27 @@
     clip-path: none;
   }
   :global(html[data-design="classic"]) .orb[aria-pressed="true"],
-  :global(html[data-design="classic"]) .chip[aria-pressed="true"] {
-    border: 2px solid SelectedItem;
+  :global(html[data-design="classic"]) .node[data-state="sel"],
+  :global(html[data-design="classic"]) .row[aria-pressed="true"],
+  :global(html[data-design="classic"]) .tab[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+  :global(html[data-design="classic"]) .node::after {
+    background: ButtonFace;
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+  :global(html[data-design="classic"]) .node[data-state="sel"]::after,
+  :global(html[data-design="classic"]) .node[data-state="lit"]::after {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  :global(html[data-design="classic"]) .trace {
+    stroke: GrayText;
+  }
+  :global(html[data-design="classic"]) .trace[data-lit] {
+    stroke: Highlight;
+    filter: none;
   }
 }
 

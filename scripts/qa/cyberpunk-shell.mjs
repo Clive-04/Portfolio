@@ -2430,16 +2430,23 @@ groups.set('loadout', async () => {
       text: b.textContent.replace(/\\s+/g, ' ').trim(),
       pressed: b.getAttribute('aria-pressed'),
     }))
-    const proof = [...root.querySelectorAll('[data-loadout-pins] [data-pin]')].map((el) => el.dataset.pin)
-    return { sectors, proof }
+    const board = {
+      skills: root.querySelectorAll('[data-loadout-board] [data-skill]').length,
+      projects: [...root.querySelectorAll('[data-loadout-board] [data-project]')].map((el) => el.dataset.project),
+      proof: root.querySelector('[data-loadout-proof]')?.textContent.replace(/\\s+/g, ' ').trim() ?? '',
+    }
+    return { sectors, board }
   })()`)
   const expectedPlain = ['Frontend', 'Backend', 'Databases', 'Testing & quality', 'UI/UX & responsive', 'Tools & AI']
   check(
-    'loadout: six SR10 sectors in order with plain labels and initial project proof cards',
+    "loadout: six SR10 sectors in order with plain labels; the board renders Frontend's 7 skills and 4 projects from content, with a proof strip",
     !!initial &&
       initial.sectors.length === 6 &&
       expectedPlain.every((plain, i) => initial.sectors[i].text === plain) &&
-      initial.proof.length > 0,
+      initial.board.skills === 7 &&
+      JSON.stringify(initial.board.projects) === JSON.stringify(['careertrack', 'pasa-buy', 'pedalya', 'smartfeather']) &&
+      initial.board.proof.includes('HTML & CSS') &&
+      initial.board.proof.includes('Open gig'),
     JSON.stringify(initial),
   )
 
@@ -2465,7 +2472,7 @@ groups.set('loadout', async () => {
     JSON.stringify({ announce: afterSector?.announce }),
   )
 
-  // Selecting a skill shows real project proof cards with summaries and announces a summary.
+  // Selecting a skill lights its projects and traces, dims the rest, and shows the first project in the proof strip.
   const afterSkill = await b.evaluate(`(async () => {
     const root = document.querySelector('#skills [data-loadout]')
     if (!root) return null
@@ -2473,19 +2480,77 @@ groups.set('loadout', async () => {
     await ${SETTLE}
     root.querySelector('[data-skill="JavaScript"]')?.click()
     await ${SETTLE}
-    const pins = [...root.querySelectorAll('[data-loadout-pins] [data-pin]')].map((el) => el.dataset.pin)
-    const summaryText = root.querySelector('[data-loadout-pins]')?.textContent ?? ''
-    const announce = root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? ''
-    return { pins, hasSummaries: summaryText.includes('community errand app') && summaryText.includes('bike-repair'), announce }
+    const proof = root.querySelector('[data-loadout-proof]')
+    return {
+      projects: Object.fromEntries([...root.querySelectorAll('[data-project]')].map((el) => [el.dataset.project, el.dataset.state ?? 'rest'])),
+      pressed: root.querySelector('[data-skill="JavaScript"]').getAttribute('aria-pressed'),
+      traces: root.querySelectorAll('[data-loadout-board] path').length,
+      lit: root.querySelectorAll('[data-loadout-board] path[data-lit]').length,
+      tabs: [...proof.querySelectorAll('[aria-label^="Projects that use"] button')].map((x) => x.textContent.trim()),
+      proof: proof.textContent.replace(/\\s+/g, ' '),
+      announce: root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? '',
+    }
   })()`)
   check(
-    'loadout: selecting a skill displays real project proof summaries and announces a concise summary',
+    'loadout: picking a skill lights its 3 projects and 3 traces (of 13 links), dims the other project, lists tabs, and announces',
     !!afterSkill &&
-      JSON.stringify(afterSkill.pins) === JSON.stringify(['pasa-buy', 'pedalya', 'smartfeather']) &&
-      afterSkill.hasSummaries &&
-      afterSkill.announce.includes('JavaScript'),
+      afterSkill.pressed === 'true' &&
+      JSON.stringify(afterSkill.projects) === JSON.stringify({ careertrack: 'dim', 'pasa-buy': 'lit', pedalya: 'lit', smartfeather: 'lit' }) &&
+      afterSkill.traces === 13 &&
+      afterSkill.lit === 3 &&
+      JSON.stringify(afterSkill.tabs) === JSON.stringify(['Pasa-Buy', 'Pedalya', 'SmartFeather']) &&
+      afterSkill.proof.includes('community errand app') &&
+      afterSkill.announce.includes('JavaScript') &&
+      afterSkill.announce.includes('Pedalya'),
     JSON.stringify(afterSkill),
   )
+
+  // Picking a project lights the skills it used; a tab switches the proof strip.
+  const afterProject = await b.evaluate(`(async () => {
+    const root = document.querySelector('#skills [data-loadout]')
+    root.querySelector('[data-project="careertrack"]').click()
+    await ${SETTLE}
+    const btn = root.querySelector('[data-project="careertrack"]')
+    const out = {
+      skills: Object.fromEntries([...root.querySelectorAll('[data-skill]')].map((el) => [el.dataset.skill, el.dataset.state ?? 'rest'])),
+      pressed: btn.getAttribute('aria-pressed'),
+      name: btn.getAttribute('aria-label'),
+      title: root.querySelector('[data-loadout-proof]').textContent.replace(/\\s+/g, ' '),
+      lit: root.querySelectorAll('[data-loadout-board] path[data-lit]').length,
+      announce: root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? '',
+    }
+    root.querySelector('[data-skill="HTML & CSS"]').click()
+    await ${SETTLE}
+    const tabs = [...root.querySelectorAll('[data-loadout-proof] [role="group"] button')]
+    tabs[2].click()
+    await ${SETTLE}
+    out.tabsAfter = { count: tabs.length, title: root.querySelector('[data-loadout-proof]').textContent.replace(/\\s+/g, ' '), pressed: tabs.map((x) => x.getAttribute('aria-pressed')) }
+    return out
+  })()`)
+  const usedByCareerTrack = ['React', 'Next.js', 'TypeScript', 'HTML & CSS', 'Tailwind CSS']
+  check(
+    'loadout: picking a project lights the 5 skills it used and 5 traces, names it with its skill count, announces, and a tab switches the proof strip',
+    !!afterProject &&
+      afterProject.pressed === 'true' &&
+      afterProject.name === 'CareerTrack, 5 skills' &&
+      Object.entries(afterProject.skills).every(([name, state]) => state === (usedByCareerTrack.includes(name) ? 'lit' : 'dim')) &&
+      afterProject.lit === 5 &&
+      afterProject.title.includes('CareerTrack') &&
+      /CareerTrack: uses 5 skills/.test(afterProject.announce) &&
+      afterProject.tabsAfter.count === 4 &&
+      afterProject.tabsAfter.title.includes('Pedalya') &&
+      afterProject.tabsAfter.pressed.join() === 'false,false,true,false',
+    JSON.stringify(afterProject),
+  )
+
+  // "Open gig": jumps to the archive and focuses that project's shard; the viewer stays closed.
+  await b.evaluate(`document.querySelector('#skills [data-skill="React"]').click()`)
+  await b.evaluate(`document.querySelector('#skills [data-loadout-proof] [data-open-gig]').click()`)
+  await b.evaluate(`${until(`document.activeElement?.dataset.shard === 'careertrack'`)}`)
+  await b.evaluate(STILL)
+  const gig = await b.evaluate(`(() => ({ shard: document.activeElement?.dataset.shard ?? null, top: Math.round(document.getElementById('projects').getBoundingClientRect().top), vh: innerHeight, viewer: ${VIEWER}.open, inView: (() => { const r = document.activeElement.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight })() }))()`)
+  check('loadout: "Open gig" lands on the archive with that project\'s shard focused and in view, viewer closed', gig.shard === 'careertrack' && gig.top < gig.vh / 2 && gig.inView && !gig.viewer, JSON.stringify(gig))
+  await scrollToId('skills')
 
   // Keyboard navigation: arrow keys move between categories on the core.
   await b.evaluate(`document.querySelector('#skills [data-sector="FE"]')?.focus()`)
@@ -2503,7 +2568,7 @@ groups.set('loadout', async () => {
       await ${SETTLE}
       const chips = [...root.querySelectorAll('[data-skill]')]
       const counts = chips.map((c) => Number((c.getAttribute('aria-label').match(/, (\\d+) project/) || [])[1]))
-      const labelsOk = chips.every((c, i) => c.getAttribute('aria-label') === c.dataset.skill + ', ' + counts[i] + (counts[i] === 1 ? ' project' : ' projects') && c.textContent.replace(/\\s+/g, ' ').trim() === c.dataset.skill + ' · ' + counts[i] && c.querySelector('[aria-hidden="true"]'))
+      const labelsOk = chips.every((c, i) => c.getAttribute('aria-label') === c.dataset.skill + ', ' + counts[i] + (counts[i] === 1 ? ' project' : ' projects') && c.querySelector('[aria-hidden="true"]')?.textContent === String(counts[i]) && c.textContent === c.dataset.skill + counts[i])
       const sorted = counts.every((n, i) => i === 0 || counts[i - 1] >= n)
       const topDefault = chips[0].getAttribute('aria-pressed') === 'true' && chips.filter((c) => c.getAttribute('aria-pressed') === 'true').length === 1
       const centerTexts = [...root.querySelectorAll('[data-loadout-die] svg text')].map((t) => t.textContent)
@@ -2512,7 +2577,7 @@ groups.set('loadout', async () => {
     return out
   })()`)
   check(
-    'loadout: every chip shows "name · count" (aria-hidden count, clear name), sorted by count, top-count skill selected by default',
+    'loadout: every skill shows its name and count (aria-hidden count, accessible name "name, N project(s)"), sorted by count, top-count skill selected by default',
     !!polish && polish.length === 6 && polish.every((p) => p.labelsOk && p.sorted && p.topDefault),
     JSON.stringify(polish),
   )
@@ -2542,6 +2607,67 @@ groups.set('loadout', async () => {
     !!phoneTargets && phoneTargets.orbs.length === 6 && phoneTargets.orbs.every((n) => n >= 44) && phoneTargets.chips.length > 0 && phoneTargets.chips.every((n) => n >= 44),
     JSON.stringify(phoneTargets),
   )
+  const phoneRows = await b.evaluate(`(async () => {
+    const root = document.querySelector('#skills [data-loadout]')
+    const rows = [...root.querySelectorAll('[data-skill]')]
+    const first = root.querySelector('[data-skill]').closest('li')
+    const out = {
+      board: !!root.querySelector('[data-loadout-board]'),
+      traces: root.querySelectorAll('svg path[data-lit]').length,
+      rows: rows.length,
+      counts: rows.map((r) => r.getAttribute('aria-label')),
+      tags: [...first.querySelectorAll('[data-open-gig]')].map((x) => [x.dataset.openGig, Math.round(x.getBoundingClientRect().height)]),
+      others: rows.slice(1).filter((r) => r.closest('li').querySelector('[data-open-gig]')).length,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }
+    root.querySelector('[data-open-gig="pedalya"]').click()
+    await ${until(`document.activeElement?.dataset.shard === 'pedalya'`)}
+    out.focus = document.activeElement?.dataset.shard ?? null
+    return out
+  })()`)
+  check(
+    'loadout (390): no traces, one row per skill with its count, the picked row opens 4 project tags (44px) and each is an Open gig jump, no overflow',
+    !!phoneRows && !phoneRows.board && phoneRows.traces === 0 && phoneRows.rows === 7 && phoneRows.counts[0] === 'HTML & CSS, 4 projects' &&
+      phoneRows.tags.length === 4 && phoneRows.tags.every(([, h]) => h >= 44) && phoneRows.others === 0 && phoneRows.overflow <= 0 && phoneRows.focus === 'pedalya',
+    JSON.stringify(phoneRows),
+  )
+
+  // Desktop and tablet widths: the board fits, every link has a trace, targets are 44px, and a pick draws in (not with reduced motion).
+  for (const width of [1280, 900]) {
+    await open({ width, height: 800 })
+    await scrollToId('skills')
+    const fit = await b.evaluate(`(async () => {
+      const root = document.querySelector('#skills [data-loadout]')
+      const body = root.querySelector('[data-loadout-readout] > [data-stack-scroll]')
+      root.querySelector('[data-skill="JavaScript"]').click()
+      await ${SETTLE}
+      const lit = root.querySelector('[data-loadout-board] path[data-lit]')
+      return {
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        bodyOver: body.scrollWidth - body.clientWidth,
+        traces: root.querySelectorAll('[data-loadout-board] path').length,
+        projects: [...root.querySelectorAll('[data-project]')].map((e) => Math.round(e.getBoundingClientRect().height)),
+        draw: lit ? getComputedStyle(lit).animationName : null,
+        proofGig: Math.round(root.querySelector('[data-loadout-proof] [data-open-gig]').getBoundingClientRect().height),
+      }
+    })()`)
+    check(
+      `loadout (${width}): no horizontal overflow, 13 traces, project targets and Open gig are at least 44px, a pick draws in`,
+      fit.overflow <= 0 && fit.bodyOver <= 0 && fit.traces === 13 && fit.projects.length === 4 && fit.projects.every((n) => n >= 44) && fit.proofGig >= 44 && /traceDraw/.test(fit.draw ?? ''),
+      JSON.stringify(fit),
+    )
+  }
+  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  await open()
+  await scrollToId('skills')
+  const still = await b.evaluate(`(async () => {
+    document.querySelector('#skills [data-skill="JavaScript"]').click()
+    await ${SETTLE}
+    const lit = document.querySelector('#skills [data-loadout-board] path[data-lit]')
+    return { name: getComputedStyle(lit).animationName, running: lit.getAnimations().length }
+  })()`)
+  check('loadout: reduced motion has no trace draw-in', still.name === 'none' && still.running === 0, JSON.stringify(still))
+  await b.media([])
   await open()
   await scrollToId('skills')
 
@@ -2553,9 +2679,10 @@ groups.set('loadout', async () => {
     const root = document.querySelector('#skills [data-loadout]')
     if (!root) return null
     const svg = root.querySelector('[data-loadout-die] svg')
-    return { rigSvg: svg ? getComputedStyle(svg).display : null }
+    const lit = root.querySelector('[data-loadout-board] path[data-lit]')
+    return { rigSvg: svg ? getComputedStyle(svg).display : null, traceFilter: lit ? getComputedStyle(lit).filter : null, traceStroke: lit ? getComputedStyle(lit).stroke : null }
   })()`)
-  check('loadout: forced colors hides decorative SVG core', !!forced && forced.rigSvg === 'none', JSON.stringify(forced))
+  check('loadout: forced colors hides the decorative SVG core and draws traces in system colors (no glow, not the yellow)', !!forced && forced.rigSvg === 'none' && forced.traceFilter === 'none' && !!forced.traceStroke && forced.traceStroke !== 'rgb(245, 233, 0)', JSON.stringify(forced))
   await b.media([])
 
   // Backdrop holds still: the photo's box must not follow the panel's height (bug 2026-12-03). At 560 px tall the
@@ -2633,29 +2760,23 @@ groups.set('loadout', async () => {
     const wide10 = await b.evaluate(`(async () => {
       const root = document.querySelector('#skills [data-loadout]')
       if (!root) return null
-      const beforePins = root.querySelectorAll('[data-pin]').length
-      const moreText = root.querySelector('[data-bus-more]')?.textContent.trim() ?? ''
-      const expandedOff = root.querySelector('[data-bus-more]')?.getAttribute('aria-expanded')
-      root.querySelector('[data-bus-more]')?.click()
+      const box = root.querySelector('[data-loadout-board]').getBoundingClientRect()
+      const projects = [...root.querySelectorAll('[data-project]')]
+      const skills = [...root.querySelectorAll('[data-skill]')]
+      root.querySelector('[data-skill]').click()
       await ${SETTLE}
-      const afterPins = root.querySelectorAll('[data-pin]').length
-      const expandedOn = root.querySelector('[data-bus-more]')?.getAttribute('aria-expanded')
-      const announced = root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? ''
-      const collapseText = root.querySelector('[data-bus-more]')?.textContent.trim() ?? ''
-      const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth
-      return { beforePins, moreText, afterPins, collapseText, overflow, expandedOff, expandedOn, announced }
+      return {
+        projects: projects.length,
+        skills: skills.length,
+        traces: root.querySelectorAll('[data-loadout-board] path').length,
+        lit: root.querySelectorAll('[data-loadout-board] path[data-lit]').length,
+        inside: [...projects, ...skills].every((e) => { const r = e.getBoundingClientRect(); return r.left >= box.left - 1 && r.right <= box.right + 1 }),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }
     })()`)
     check(
-      'loadout (10 projects, 40 skills, 1280): proof list caps at 4 then "+6 more projects", expands to 10, no overflow',
-      !!wide10 &&
-        wide10.beforePins === 4 &&
-        wide10.moreText === '+6 more projects' &&
-        wide10.afterPins === 10 &&
-        wide10.collapseText === 'Show fewer' &&
-        wide10.expandedOff === 'false' &&
-        wide10.expandedOn === 'true' &&
-        /^Showing all 10 projects/.test(wide10.announced) &&
-        wide10.overflow <= 0,
+      'loadout (10 projects, 40 skills, 1280): the board grows from content to 8 skills and 10 projects, one trace per link, the top skill lights 10, no overflow',
+      !!wide10 && wide10.projects === 10 && wide10.skills === 8 && wide10.traces > 10 && wide10.lit === 10 && wide10.inside && wide10.overflow <= 0,
       JSON.stringify(wide10),
     )
 
@@ -2664,14 +2785,16 @@ groups.set('loadout', async () => {
     const phone10 = await b.evaluate(`(() => {
       const root = document.querySelector('#skills [data-loadout]')
       if (!root) return null
-      const beforePins = root.querySelectorAll('[data-pin]').length
-      const moreText = root.querySelector('[data-bus-more]')?.textContent.trim() ?? ''
-      const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth
-      return { beforePins, moreText, overflow }
+      return {
+        rows: root.querySelectorAll('[data-skill]').length,
+        tags: root.querySelectorAll('[data-open-gig]').length,
+        board: !!root.querySelector('[data-loadout-board]'),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }
     })()`)
     check(
-      'loadout (10 projects, 40 skills, 375): proof list caps at 3 then "+7 more projects", no overflow',
-      !!phone10 && phone10.beforePins === 3 && phone10.moreText === '+7 more projects' && phone10.overflow <= 0,
+      'loadout (10 projects, 40 skills, 375): 8 rows, the picked row opens 10 project tags, no overflow',
+      !!phone10 && phone10.rows === 8 && phone10.tags === 10 && !phone10.board && phone10.overflow <= 0,
       JSON.stringify(phone10),
     )
   } finally {
@@ -2728,8 +2851,8 @@ groups.set('growth', async () => {
     check('growth: the viewer opens the new project with its own title', opened.open && /Growth Sample/.test(opened.title ?? ''), JSON.stringify(opened))
     await b.evaluate(`${VIEWER}.close()`)
     await scrollToId('skills')
-    const bus = await b.evaluate(`(async () => { document.querySelector('#skills [data-skill="React"]').click(); await ${SETTLE}; return { pin: !!document.querySelector('#skills [data-loadout] [data-pin="growth-sample"]') } })()`)
-    check('growth: the loadout bus lists the new project under the skill that names it (React)', bus.pin, JSON.stringify(bus))
+    const bus = await b.evaluate(`(async () => { document.querySelector('#skills [data-skill="React"]').click(); await ${SETTLE}; const p = document.querySelector('#skills [data-loadout] [data-project="growth-sample"]'); return { project: !!p, lit: p?.dataset.state } })()`)
+    check('growth: the loadout board lists the new project and lights it for the skill that names it (React)', bus.project && bus.lit === 'lit', JSON.stringify(bus))
     await open({ design: 'pixel' })
     const pixel = await b.evaluate(`(() => ({ cards: document.querySelectorAll('#projects li[id^="project-"]').length, fifth: !!document.querySelector('#project-growth-sample') }))()`)
     check('growth: the Pixel page shows 5 project cards, the fifth is the new project', pixel.cards === 5 && pixel.fifth, JSON.stringify(pixel))

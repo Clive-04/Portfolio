@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Project, SkillGroup } from '../../content/types'
 import { loadoutLinks, projectsForSkill } from '../../lib/loadoutLinks'
+import { jumpTo } from '../../lib/sectionStack'
 import { useEntrance } from '../../lib/useEntrance'
 import { ImplantChip } from './ImplantChip'
-import { ProjectBus } from './ProjectBus'
+import { SkillRows } from './SkillRows'
+import { WiringBoard } from './WiringBoard'
 import styles from './Loadout.module.css'
 
 const PHONE_QUERY = '(max-width: 45rem)'
@@ -13,8 +15,11 @@ interface LoadoutProps {
   projects: Project[]
 }
 
-function useProofLimit() {
-  const [compact, setCompact] = useState(() =>
+/** What the board has picked: a skill (by index) or a project (by slug). */
+type Pick = { skill: number } | { project: string }
+
+function usePhone() {
+  const [phone, setPhone] = useState(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia(PHONE_QUERY).matches
       : false,
@@ -23,30 +28,34 @@ function useProofLimit() {
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
     const mq = window.matchMedia(PHONE_QUERY)
-    const onChange = () => setCompact(mq.matches)
+    const onChange = () => setPhone(mq.matches)
     onChange()
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [])
 
-  return compact ? 3 : 4
+  return phone
+}
+
+/** "Open gig": brings the archive to the top and focuses that project's shard in the rack (the viewer stays closed). */
+function openGig(slug: string) {
+  const stacked = jumpTo('projects', { focus: false })
+  document.querySelector<HTMLElement>(`#projects [data-shard="${slug}"]`)?.focus({ preventScroll: stacked })
 }
 
 /**
- * Cyberpunk Loadout (spec V7, SR5, SR10):
- * One uncluttered focal point — the glowing Orbital Cyber-Core (6 plain-English
- * categories) beside a focused Holo Spec Panel. Picking a category shows its
- * skill chips; picking any skill shows real project proof cards (title, role,
- * and 1-line summary from projects.ts).
+ * Cyberpunk Loadout (spec V7, V19): the glowing Orbital Cyber-Core (plain-English categories) beside a wiring
+ * board. A category shows its skills and projects joined by circuit traces; picking a skill or a project lights
+ * its links, and a proof strip shows the project with an "Open gig" jump to the archive.
  */
 export function Loadout({ groups, projects }: LoadoutProps) {
   const sectors = useMemo(() => loadoutLinks(groups, projects), [groups, projects])
   const projectBySlug = useMemo(() => new Map(projects.map((p) => [p.slug, p])), [projects])
 
-  const proofLimit = useProofLimit()
+  const phone = usePhone()
   const [sectorIndex, setSectorIndex] = useState(0)
-  const [skillIndex, setSkillIndex] = useState(0)
-  const [showAllProjects, setShowAllProjects] = useState(false)
+  const [pick, setPick] = useState<Pick>({ skill: 0 })
+  const [tab, setTab] = useState(0)
   const [pulseKey, setPulseKey] = useState(0)
   const [announcement, setAnnouncement] = useState('')
   const chipsRef = useRef<HTMLUListElement | null>(null)
@@ -61,23 +70,28 @@ export function Loadout({ groups, projects }: LoadoutProps) {
 
   const safeSectorIndex = Math.min(sectorIndex, Math.max(0, sectors.length - 1))
   const activeSector = sectors[safeSectorIndex] ?? null
-  const safeSkillIndex = activeSector ? Math.min(skillIndex, Math.max(0, activeSector.skills.length - 1)) : 0
-  const activeSkill = activeSector?.skills[safeSkillIndex] ?? null
+  const skills = useMemo(() => activeSector?.skills ?? [], [activeSector])
+  const skillSlugs = useMemo(() => skills.map((skill) => projectsForSkill(skill, projects)), [skills, projects])
+  const columnProjects = useMemo(
+    () => (activeSector?.projectSlugs ?? []).map((slug) => projectBySlug.get(slug)).filter((p): p is Project => p !== undefined),
+    [activeSector, projectBySlug],
+  )
 
-  const linkedProjects = useMemo(() => {
-    if (!activeSkill) return []
-    return projectsForSkill(activeSkill, projects)
-      .map((slug) => projectBySlug.get(slug))
-      .filter((p): p is Project => p !== undefined)
-  }, [activeSkill, projects, projectBySlug])
+  const selSkill = 'skill' in pick ? Math.min(pick.skill, skills.length - 1) : -1
+  const selProject = 'project' in pick ? pick.project : null
+  const activeSkill = skills[selSkill] ?? null
+  const linked = selSkill >= 0 ? skillSlugs[selSkill] : []
+  const proofSlug = selProject ?? linked[Math.min(tab, linked.length - 1)]
+  const proof = proofSlug ? projectBySlug.get(proofSlug) : undefined
 
-  // After a keyboard-selected category, move focus to its first chip (the new Tab stop).
+  // After a keyboard-selected category, move focus to its first skill (the new Tab stop).
   useEffect(() => {
     if (!focusChipsRef.current) return
     focusChipsRef.current = false
     chipsRef.current?.querySelector('button')?.focus()
   }, [pulseKey])
 
+  const pickKey = selProject ?? `${selSkill}-${tab}`
   useEffect(() => {
     const body = bodyRef.current
     if (!body || typeof ResizeObserver === 'undefined') return
@@ -93,15 +107,15 @@ export function Loadout({ groups, projects }: LoadoutProps) {
       observer.disconnect()
       body.removeEventListener('scroll', check)
     }
-  }, [safeSectorIndex, safeSkillIndex, showAllProjects])
+  }, [safeSectorIndex, pickKey, phone])
 
   function selectSector(index: number, viaKeyboard = false) {
     const sec = sectors[index]
     if (!sec) return
     focusChipsRef.current = viaKeyboard
     setSectorIndex(index)
-    setSkillIndex(0)
-    setShowAllProjects(false)
+    setPick({ skill: 0 })
+    setTab(0)
     setPulseKey((k) => k + 1)
     setAnnouncement(
       `${sec.plain} (${sec.sector}): ${sec.skills.length} ${sec.skills.length === 1 ? 'skill' : 'skills'} used across ${sec.projectSlugs.length} ${sec.projectSlugs.length === 1 ? 'project' : 'projects'}.`,
@@ -109,13 +123,11 @@ export function Loadout({ groups, projects }: LoadoutProps) {
   }
 
   function selectSkill(index: number) {
-    if (!activeSector) return
-    const skill = activeSector.skills[index]
+    const skill = skills[index]
     if (!skill) return
-    const slugs = projectsForSkill(skill, projects)
-    const names = slugs.map((slug) => projectBySlug.get(slug)?.title ?? slug)
-    setSkillIndex(index)
-    setShowAllProjects(false)
+    const names = skillSlugs[index].map((slug) => projectBySlug.get(slug)?.title ?? slug)
+    setPick({ skill: index })
+    setTab(0)
     setPulseKey((k) => k + 1)
     setAnnouncement(
       names.length
@@ -124,12 +136,17 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     )
   }
 
-  function toggleShowAll() {
-    const next = !showAllProjects
-    setShowAllProjects(next)
+  function selectProject(slug: string) {
+    const names = skills.filter((_, i) => skillSlugs[i].includes(slug)).map((skill) => skill.name)
+    setPick({ project: slug })
     setAnnouncement(
-      next ? `Showing all ${linkedProjects.length} projects.` : `Showing the first ${proofLimit} projects.`,
+      `${projectBySlug.get(slug)?.title ?? slug}: uses ${names.length} ${names.length === 1 ? 'skill' : 'skills'}: ${names.join(', ')}.`,
     )
+  }
+
+  function selectTab(index: number) {
+    setTab(index)
+    setAnnouncement(`Showing ${projectBySlug.get(linked[index])?.title ?? ''}.`)
   }
 
   return (
@@ -155,7 +172,7 @@ export function Loadout({ groups, projects }: LoadoutProps) {
           </span>
 
           <div
-            key={`${safeSectorIndex}-${safeSkillIndex}`}
+            key={safeSectorIndex}
             ref={bodyRef}
             className={styles.holoBody}
             data-stack-scroll
@@ -174,43 +191,84 @@ export function Loadout({ groups, projects }: LoadoutProps) {
               <span className={styles.slotTag}>{activeSector.sector}</span>
             </div>
 
-            <div className={styles.chipsWrap}>
-              <p className={styles.chipsLabel}>Pick a skill to see where I used it</p>
-              <ul ref={chipsRef} className={styles.chips} role="group" aria-label={`${activeSector.plain} skills`} data-loadout-skills>
-                {activeSector.skills.map((skill, index) => {
-                  const pressed = index === safeSkillIndex
-                  const count = projectsForSkill(skill, projects).length
-                  return (
-                    <li key={skill.name}>
+            <p className={styles.chipsLabel}>
+              {phone ? 'Pick a skill to see where I used it' : 'Pick a skill or a project to see how they connect'}
+            </p>
+
+            {phone ? (
+              <SkillRows
+                label={activeSector.plain}
+                skills={skills}
+                skillSlugs={skillSlugs}
+                projectBySlug={projectBySlug}
+                selSkill={selSkill}
+                skillsRef={chipsRef}
+                onSkill={selectSkill}
+                onOpenGig={openGig}
+              />
+            ) : (
+              <>
+                <WiringBoard
+                  label={activeSector.plain}
+                  skills={skills}
+                  projects={columnProjects}
+                  skillSlugs={skillSlugs}
+                  selSkill={selSkill}
+                  selProject={selProject}
+                  skillsRef={chipsRef}
+                  onSkill={selectSkill}
+                  onProject={selectProject}
+                />
+
+                <div className={styles.proof} data-loadout-proof>
+                  {proof ? (
+                    <>
+                      <p className={styles.proofLabel}>
+                        {activeSkill ? `${activeSkill.name} · used in ${linked.length}` : 'Project'}
+                      </p>
+                      <div className={styles.proofMain}>
+                        <p className={styles.proofTitle}>{proof.title}</p>
+                        <p className={styles.proofMeta}>
+                          {proof.teamLabel}
+                          {activeSkill?.assisted?.includes(proof.slug) ? (
+                            <span className={styles.aiTag} aria-label="AI-assisted on this project">
+                              AI-assisted
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className={styles.proofSummary}>{proof.summary}</p>
+                      </div>
                       <button
                         type="button"
-                        className={styles.chip}
-                        aria-pressed={pressed}
-                        data-skill={skill.name}
-                        onClick={() => selectSkill(index)}
-                        aria-label={`${skill.name}, ${count} ${count === 1 ? 'project' : 'projects'}`}
+                        className={styles.gig}
+                        data-open-gig={proof.slug}
+                        aria-label={`Open gig, ${proof.title}`}
+                        onClick={() => openGig(proof.slug)}
                       >
-                        {skill.name}
-                        <span className={styles.chipCount} aria-hidden="true">
-                          {' · '}
-                          {count}
-                        </span>
+                        Open gig <span aria-hidden="true">›</span>
                       </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-
-            {activeSkill ? (
-              <ProjectBus
-                skill={activeSkill}
-                projects={linkedProjects}
-                limit={proofLimit}
-                showAll={showAllProjects}
-                onToggleShowAll={toggleShowAll}
-              />
-            ) : null}
+                      {activeSkill && linked.length > 1 ? (
+                        <div className={styles.tabs} role="group" aria-label={`Projects that use ${activeSkill.name}`}>
+                          {linked.map((slug, i) => (
+                            <button
+                              key={slug}
+                              type="button"
+                              className={styles.tab}
+                              aria-pressed={slug === proof.slug}
+                              onClick={() => selectTab(i)}
+                            >
+                              {projectBySlug.get(slug)?.title ?? slug}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </>
+                  ) : (
+                    <p className={styles.empty}>Not linked to a listed project yet.</p>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
       ) : null}
