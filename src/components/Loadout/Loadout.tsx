@@ -56,20 +56,14 @@ export function Loadout({ groups, projects }: LoadoutProps) {
   const phone = usePhone()
   const [sectorIndex, setSectorIndex] = useState(0)
   const [pick, setPick] = useState<Pick>({ skill: 0 })
-  const [tab, setTab] = useState(0)
   const [pulseKey, setPulseKey] = useState(0)
   const [announcement, setAnnouncement] = useState('')
   // A live region skips a repeated string, so a repeat gets a trailing no-break space and is read again.
   const announce = (text: string) => setAnnouncement((prev) => (prev === text ? `${text}\u00a0` : text))
   const chipsRef = useRef<HTMLUListElement | null>(null)
   const focusChipsRef = useRef(false)
-  const bodyRef = useRef<HTMLDivElement | null>(null)
   const layoutRef = useRef<HTMLDivElement>(null)
   const phase = useEntrance(layoutRef)
-  // In the one-window layout (spec V14) the panel scrolls inside; while it does, it is a Tab stop.
-  const [scrolls, setScrolls] = useState(false)
-  // ...and while more of it lies below the edge, a bottom fade says so.
-  const [more, setMore] = useState(false)
 
   const safeSectorIndex = Math.min(sectorIndex, Math.max(0, sectors.length - 1))
   const activeSector = sectors[safeSectorIndex] ?? null
@@ -82,10 +76,6 @@ export function Loadout({ groups, projects }: LoadoutProps) {
 
   const selSkill = 'skill' in pick ? Math.min(pick.skill, skills.length - 1) : -1
   const selProject = 'project' in pick ? pick.project : null
-  const activeSkill = skills[selSkill] ?? null
-  const linked = selSkill >= 0 ? skillSlugs[selSkill] : []
-  const proofSlug = selProject ?? linked[Math.min(tab, linked.length - 1)]
-  const proof = proofSlug ? projectBySlug.get(proofSlug) : undefined
 
   // After a keyboard-selected category, move focus to its first skill (the new Tab stop).
   useEffect(() => {
@@ -94,31 +84,12 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     chipsRef.current?.querySelector('button')?.focus()
   }, [pulseKey])
 
-  const pickKey = selProject ?? `${selSkill}-${tab}`
-  useEffect(() => {
-    const body = bodyRef.current
-    if (!body || typeof ResizeObserver === 'undefined') return
-    const check = () => {
-      setScrolls(body.scrollHeight > body.clientHeight + 1)
-      setMore(body.scrollTop + body.clientHeight < body.scrollHeight - 1)
-    }
-    const observer = new ResizeObserver(check)
-    observer.observe(body)
-    for (const child of body.children) observer.observe(child)
-    body.addEventListener('scroll', check, { passive: true })
-    return () => {
-      observer.disconnect()
-      body.removeEventListener('scroll', check)
-    }
-  }, [safeSectorIndex, pickKey, phone])
-
   function selectSector(index: number, viaKeyboard = false) {
     const sec = sectors[index]
     if (!sec) return
     focusChipsRef.current = viaKeyboard
     setSectorIndex(index)
     setPick({ skill: 0 })
-    setTab(0)
     setPulseKey((k) => k + 1)
     announce(
       `${sec.plain} (${sec.sector}): ${sec.skills.length} ${sec.skills.length === 1 ? 'skill' : 'skills'} used across ${sec.projectSlugs.length} ${sec.projectSlugs.length === 1 ? 'project' : 'projects'}.`,
@@ -130,7 +101,6 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     if (!skill) return
     const names = skillSlugs[index].map((slug) => projectBySlug.get(slug)?.title ?? slug)
     setPick({ skill: index })
-    setTab(0)
     setPulseKey((k) => k + 1)
     announce(
       names.length
@@ -147,10 +117,6 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     )
   }
 
-  function selectTab(index: number) {
-    setTab(index)
-    announce(`Showing ${projectBySlug.get(linked[index])?.title ?? ''}.`)
-  }
 
   return (
     <div ref={layoutRef} className={styles.layout} data-loadout data-phase={phase}>
@@ -176,27 +142,24 @@ export function Loadout({ groups, projects }: LoadoutProps) {
 
           <div
             key={safeSectorIndex}
-            ref={bodyRef}
             className={styles.holoBody}
-            data-stack-scroll
-            data-more={more ? '' : undefined}
-            tabIndex={scrolls ? 0 : undefined}
-            role={scrolls ? 'group' : undefined}
-            aria-label={scrolls ? `${activeSector.plain} details` : undefined}
           >
             {pulseKey > 0 ? <span className={styles.scanSweep} aria-hidden="true" /> : null}
 
             <div className={styles.panelHead}>
-              <div>
-                <h3 className={styles.heading}>{activeSector.plain}</h3>
-                <p className={styles.blurb}>{activeSector.blurb}</p>
-              </div>
+              <h3 className={styles.heading}>{activeSector.plain}</h3>
               <span className={styles.slotTag}>{activeSector.sector}</span>
+              <p className={styles.blurb}>
+                {activeSector.blurb}{' '}
+                <span className={styles.counts}>
+                  {skills.length} {skills.length === 1 ? 'skill' : 'skills'} <span aria-hidden="true">→</span>
+                  <span className="visually-hidden">across</span> {columnProjects.length}{' '}
+                  {columnProjects.length === 1 ? 'project' : 'projects'}
+                </span>
+              </p>
             </div>
 
-            <p className={styles.chipsLabel}>
-              {phone ? 'Pick a skill to see where I used it' : 'Pick a skill or a project to see how they connect'}
-            </p>
+            {phone ? <p className={styles.chipsLabel}>Pick a skill to see where I used it</p> : null}
 
             {phone ? (
               <SkillRows
@@ -211,8 +174,7 @@ export function Loadout({ groups, projects }: LoadoutProps) {
                 onOpenGig={openGig}
               />
             ) : (
-              <>
-                <WiringBoard
+              <WiringBoard
                   label={activeSector.plain}
                   skills={skills}
                   projects={columnProjects}
@@ -223,55 +185,6 @@ export function Loadout({ groups, projects }: LoadoutProps) {
                   onSkill={selectSkill}
                   onProject={selectProject}
                 />
-
-                <div className={styles.proof} data-loadout-proof>
-                  {proof ? (
-                    <>
-                      <p className={styles.proofLabel}>
-                        {activeSkill ? `${activeSkill.name} · used in ${linked.length}` : 'Project'}
-                      </p>
-                      <div className={styles.proofMain}>
-                        <p className={styles.proofTitle}>{proof.title}</p>
-                        <p className={styles.proofMeta}>
-                          {proof.teamLabel}
-                          {activeSkill?.assisted?.includes(proof.slug) ? (
-                            <span className={styles.aiTag}>
-                              AI-assisted
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className={styles.proofSummary}>{proof.summary}</p>
-                      </div>
-                      <button
-                        type="button"
-                        className={styles.gig}
-                        data-open-gig={proof.slug}
-                        aria-label={`Open gig, ${proof.title}`}
-                        onClick={() => openGig(proof.slug)}
-                      >
-                        Open gig <span aria-hidden="true">›</span>
-                      </button>
-                      {activeSkill && linked.length > 1 ? (
-                        <div className={styles.tabs} role="group" aria-label={`Projects that use ${activeSkill.name}`}>
-                          {linked.map((slug, i) => (
-                            <button
-                              key={slug}
-                              type="button"
-                              className={styles.tab}
-                              aria-pressed={slug === proof.slug}
-                              onClick={() => selectTab(i)}
-                            >
-                              {projectBySlug.get(slug)?.title ?? slug}
-                            </button>
-                          ))}
-                        </div>
-                      ) : null}
-                    </>
-                  ) : (
-                    <p className={styles.empty}>Not linked to a listed project yet.</p>
-                  )}
-                </div>
-              </>
             )}
           </div>
         </div>

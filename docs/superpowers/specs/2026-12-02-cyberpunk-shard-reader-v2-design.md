@@ -136,9 +136,10 @@ Clive reviewed the built site after Task 12 step 2 and approved this list on 202
   - **Picked (Clive, 2026-12-05): wiring board (mockup C, improved).**
     - Skills in a left column, the category's projects in a right column, joined by circuit traces (90° bends, square ports, one vertical lane per skill). Every real link is drawn faint at rest.
     - Picking a skill lights its traces (one-time draw-in) and its projects and dims the rest; picking a project lights the skills it used. Each skill shows its project count; each project its skill count.
-    - A proof strip under the board shows the project, its team label, the AI-assisted tag when set, its one-line summary, and an "Open gig ›" link that jumps to the archive and focuses that project's shard (the viewer stays closed). When a skill has several projects, small tabs switch between them. The AI-assisted tag shows only while a skill is picked, since it is a fact about that skill.
-    - Phones (≤45rem): no traces; each skill is a row with its count, and the picked row opens its project tags.
+    - Board only (Clive, 2026-12-05 live review): no proof strip under it. The header holds the category, its themed tag, the blurb and a "N skills → M projects" count. Skill rows are compact (32px, pointer layout); project targets stay ≥44px. The panel shows whole with no inner scroll: one 800px-tall screen at 1200px wide and up, otherwise the Skills window grows. The core column is slimmer (17–19rem) so the board has room.
+    - Phones (≤45rem): no traces; each skill is a row with its count, and the picked row opens its project tags, which jump to the archive and focus that project's shard.
     - Reduced motion: no draw-in. Forced colors: traces use system colors. Project targets ≥44px.
+  - Every Cyberpunk section uses a smaller left gutter (3rem) and a wider column (78rem) where the node rail shows, for more working space (Clive, 2026-12-05); the right edge still clears the rail.
 - **V20. Personnel shard = mockup.**
   - A horizontal timeline with year marks and a tick per credential date.
   - Three record cards under it, built from `src/content` (education, organizations, the current status), with a staggered entrance.

@@ -184,50 +184,22 @@ html[data-design="classic"][data-stack="fit"] main > [data-window] > section:not
 }
 
 /*
- * Skills: the window is exactly one viewport and the panel scrolls inside it, so picking a
- * category or a skill never changes the page height. Side by side layout only (62rem+).
+ * Skills (spec V19, Clive 2026-12-05): no inner scroll. The window is at least one viewport and grows
+ * on short screens, so the panel always shows whole. Side by side layout only (62rem+).
  */
 @media (min-width: 62rem) {
   html[data-design="classic"][data-stack="fit"] main > [data-window]:has([data-loadout]) {
-    height: calc(100vh - var(--stack-inset, 0px));
-    height: calc(100dvh - var(--stack-inset, 0px));
+    min-height: calc(100vh - var(--stack-inset, 0px));
+    min-height: calc(100dvh - var(--stack-inset, 0px));
   }
 
-  html[data-design="classic"][data-stack="fit"] main > [data-window]:has([data-loadout]) > section,
-  html[data-design="classic"][data-stack="fit"] main > [data-window]:has([data-loadout]) > section > div {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    width: 100%;
-    min-height: 0;
+  /* Trimmed edges, so the tallest category still fits one 800px-tall screen. */
+  html[data-design="classic"][data-stack="fit"] main > [data-window]:has([data-loadout]) > section:not(#top) {
+    padding-bottom: 0.5rem;
   }
 
-  html[data-design="classic"][data-stack="fit"] [data-window] [data-loadout] {
-    flex: 1 1 auto;
-    grid-template-rows: minmax(0, 1fr);
-    min-height: 0;
-  }
-
-  html[data-design="classic"][data-stack="fit"] [data-window] [data-loadout-readout] {
-    display: flex;
-    flex-direction: column;
-    align-self: stretch;
-    min-height: 0;
-  }
-
-  html[data-design="classic"][data-stack="fit"] [data-window] [data-loadout-readout] > [data-stack-scroll] {
-    flex: 1 1 auto;
-    min-height: 0;
-    margin-right: -0.75rem;
-    padding-right: 0.75rem;
-    overflow-y: auto;
-    scrollbar-color: var(--cp-data) var(--cp-border-strong);
-    scrollbar-width: thin;
-  }
-
-  /* More of the panel lies below its edge: its bottom fades out (gone once scrolled to the end; this block only exists with motion allowed and colors not forced). */
-  html[data-design="classic"][data-stack="fit"] [data-window] [data-loadout-readout] > [data-stack-scroll][data-more] {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 3.5rem), transparent);
+  html[data-design="classic"][data-stack="fit"] main > [data-window]:has([data-loadout]) > section:not(#top) > div {
+    padding-top: 1.5rem;
   }
 }
 

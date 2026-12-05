@@ -269,11 +269,11 @@ groups.set('smoke', async () => {
 groups.set('nodes', async () => {
   await open()
   // The frame (v2 spec 5.1): one h1, one Sections nav, and no element that scrolls inside the frame
-  // (except the Skills panel, which scrolls inside its window by design, spec V14).
+  // (the Skills panel included: since 2026-12-05 it shows whole, spec V19).
   const frame = await b.evaluate(`({
     h1: document.querySelectorAll('h1').length,
     navs: document.querySelectorAll('nav[aria-label="Sections"]').length,
-    scrollers: [...document.querySelectorAll('body *')].filter((el) => !el.matches('[data-stack-scroll]') && el.checkVisibility() && ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1).map((el) => el.tagName + (el.id ? '#' + el.id : '')),
+    scrollers: [...document.querySelectorAll('body *')].filter((el) => el.checkVisibility() && ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1).map((el) => el.tagName + (el.id ? '#' + el.id : '')),
     docX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   })`)
   check('nodes: one h1, one Sections nav, no element with a scrollbar', frame.h1 === 1 && frame.navs === 1 && frame.scrollers.length === 0 && frame.docX <= 0, JSON.stringify(frame))
@@ -2433,20 +2433,19 @@ groups.set('loadout', async () => {
     const board = {
       skills: root.querySelectorAll('[data-loadout-board] [data-skill]').length,
       projects: [...root.querySelectorAll('[data-loadout-board] [data-project]')].map((el) => el.dataset.project),
-      proof: root.querySelector('[data-loadout-proof]')?.textContent.replace(/\\s+/g, ' ').trim() ?? '',
+      proof: !!root.querySelector('[data-loadout-proof]'),
     }
     return { sectors, board }
   })()`)
   const expectedPlain = ['Frontend', 'Backend', 'Databases', 'Testing & quality', 'UI/UX & responsive', 'Tools & AI']
   check(
-    "loadout: six SR10 sectors in order with plain labels; the board renders Frontend's 7 skills and 4 projects from content, with a proof strip",
+    "loadout: six SR10 sectors in order with plain labels; the board renders Frontend's 7 skills and 4 projects from content, with no proof strip below (Clive 2026-12-05)",
     !!initial &&
       initial.sectors.length === 6 &&
       expectedPlain.every((plain, i) => initial.sectors[i].text === plain) &&
       initial.board.skills === 7 &&
       JSON.stringify(initial.board.projects) === JSON.stringify(['careertrack', 'pasa-buy', 'pedalya', 'smartfeather']) &&
-      initial.board.proof.includes('HTML & CSS') &&
-      initial.board.proof.includes('Open gig'),
+      !initial.board.proof,
     JSON.stringify(initial),
   )
 
@@ -2480,32 +2479,27 @@ groups.set('loadout', async () => {
     await ${SETTLE}
     root.querySelector('[data-skill="JavaScript"]')?.click()
     await ${SETTLE}
-    const proof = root.querySelector('[data-loadout-proof]')
     return {
       projects: Object.fromEntries([...root.querySelectorAll('[data-project]')].map((el) => [el.dataset.project, el.dataset.state ?? 'rest'])),
       pressed: root.querySelector('[data-skill="JavaScript"]').getAttribute('aria-pressed'),
       traces: root.querySelectorAll('[data-loadout-board] path').length,
       lit: root.querySelectorAll('[data-loadout-board] path[data-lit]').length,
-      tabs: [...proof.querySelectorAll('[aria-label^="Projects that use"] button')].map((x) => x.textContent.trim()),
-      proof: proof.textContent.replace(/\\s+/g, ' '),
       announce: root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? '',
     }
   })()`)
   check(
-    'loadout: picking a skill lights its 3 projects and 3 traces (of 13 links), dims the other project, lists tabs, and announces',
+    'loadout: picking a skill lights its 3 projects and 3 traces (of 13 links), dims the other project, and announces',
     !!afterSkill &&
       afterSkill.pressed === 'true' &&
       JSON.stringify(afterSkill.projects) === JSON.stringify({ careertrack: 'dim', 'pasa-buy': 'lit', pedalya: 'lit', smartfeather: 'lit' }) &&
       afterSkill.traces === 13 &&
       afterSkill.lit === 3 &&
-      JSON.stringify(afterSkill.tabs) === JSON.stringify(['Pasa-Buy', 'Pedalya', 'SmartFeather']) &&
-      afterSkill.proof.includes('community errand app') &&
       afterSkill.announce.includes('JavaScript') &&
       afterSkill.announce.includes('Pedalya'),
     JSON.stringify(afterSkill),
   )
 
-  // Picking a project lights the skills it used; a tab switches the proof strip.
+  // Picking a project lights the skills it used and shows it in the proof strip.
   const afterProject = await b.evaluate(`(async () => {
     const root = document.querySelector('#skills [data-loadout]')
     root.querySelector('[data-project="careertrack"]').click()
@@ -2515,42 +2509,22 @@ groups.set('loadout', async () => {
       skills: Object.fromEntries([...root.querySelectorAll('[data-skill]')].map((el) => [el.dataset.skill, el.dataset.state ?? 'rest'])),
       pressed: btn.getAttribute('aria-pressed'),
       name: btn.getAttribute('aria-label'),
-      title: root.querySelector('[data-loadout-proof]').textContent.replace(/\\s+/g, ' '),
       lit: root.querySelectorAll('[data-loadout-board] path[data-lit]').length,
       announce: root.querySelector('[data-loadout-announce]')?.textContent.trim() ?? '',
     }
-    root.querySelector('[data-skill="HTML & CSS"]').click()
-    await ${SETTLE}
-    const tabs = [...root.querySelectorAll('[data-loadout-proof] [role="group"] button')]
-    tabs[2].click()
-    await ${SETTLE}
-    out.tabsAfter = { count: tabs.length, title: root.querySelector('[data-loadout-proof]').textContent.replace(/\\s+/g, ' '), pressed: tabs.map((x) => x.getAttribute('aria-pressed')) }
     return out
   })()`)
   const usedByCareerTrack = ['React', 'Next.js', 'TypeScript', 'HTML & CSS', 'Tailwind CSS']
   check(
-    'loadout: picking a project lights the 5 skills it used and 5 traces, names it with its skill count, announces, and a tab switches the proof strip',
+    'loadout: picking a project lights the 5 skills it used and 5 traces, names it with its skill count, and announces',
     !!afterProject &&
       afterProject.pressed === 'true' &&
       afterProject.name === 'CareerTrack, 5 skills' &&
       Object.entries(afterProject.skills).every(([name, state]) => state === (usedByCareerTrack.includes(name) ? 'lit' : 'dim')) &&
       afterProject.lit === 5 &&
-      afterProject.title.includes('CareerTrack') &&
-      /CareerTrack: uses 5 skills/.test(afterProject.announce) &&
-      afterProject.tabsAfter.count === 4 &&
-      afterProject.tabsAfter.title.includes('Pedalya') &&
-      afterProject.tabsAfter.pressed.join() === 'false,false,true,false',
+      /CareerTrack: uses 5 skills/.test(afterProject.announce),
     JSON.stringify(afterProject),
   )
-
-  // "Open gig": jumps to the archive and focuses that project's shard; the viewer stays closed.
-  await b.evaluate(`document.querySelector('#skills [data-skill="React"]').click()`)
-  await b.evaluate(`document.querySelector('#skills [data-loadout-proof] [data-open-gig]').click()`)
-  await b.evaluate(`${until(`document.activeElement?.dataset.shard === 'careertrack'`)}`)
-  await b.evaluate(STILL)
-  const gig = await b.evaluate(`(() => ({ shard: document.activeElement?.dataset.shard ?? null, top: Math.round(document.getElementById('projects').getBoundingClientRect().top), vh: innerHeight, viewer: ${VIEWER}.open, inView: (() => { const r = document.activeElement.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight })() }))()`)
-  check('loadout: "Open gig" lands on the archive with that project\'s shard focused and in view, viewer closed', gig.shard === 'careertrack' && gig.top < gig.vh / 2 && gig.inView && !gig.viewer, JSON.stringify(gig))
-  await scrollToId('skills')
 
   // Keyboard navigation: arrow keys move between categories on the core.
   await b.evaluate(`document.querySelector('#skills [data-sector="FE"]')?.focus()`)
@@ -2638,7 +2612,7 @@ groups.set('loadout', async () => {
     await scrollToId('skills')
     const fit = await b.evaluate(`(async () => {
       const root = document.querySelector('#skills [data-loadout]')
-      const body = root.querySelector('[data-loadout-readout] > [data-stack-scroll]')
+      const body = root.querySelector('[data-loadout-readout]')
       root.querySelector('[data-skill="JavaScript"]').click()
       await ${SETTLE}
       const lit = root.querySelector('[data-loadout-board] path[data-lit]')
@@ -2648,12 +2622,11 @@ groups.set('loadout', async () => {
         traces: root.querySelectorAll('[data-loadout-board] path').length,
         projects: [...root.querySelectorAll('[data-project]')].map((e) => Math.round(e.getBoundingClientRect().height)),
         draw: lit ? getComputedStyle(lit).animationName : null,
-        proofGig: Math.round(root.querySelector('[data-loadout-proof] [data-open-gig]').getBoundingClientRect().height),
       }
     })()`)
     check(
-      `loadout (${width}): no horizontal overflow, 13 traces, project targets and Open gig are at least 44px, a pick draws in`,
-      fit.overflow <= 0 && fit.bodyOver <= 0 && fit.traces === 13 && fit.projects.length === 4 && fit.projects.every((n) => n >= 44) && fit.proofGig >= 44 && /traceDraw/.test(fit.draw ?? ''),
+      `loadout (${width}): no horizontal overflow, 13 traces, project targets are at least 44px, a pick draws in`,
+      fit.overflow <= 0 && fit.bodyOver <= 1 && fit.traces === 13 && fit.projects.length === 4 && fit.projects.every((n) => n >= 44) && /traceDraw/.test(fit.draw ?? ''),
       JSON.stringify(fit),
     )
   }
@@ -2804,24 +2777,26 @@ groups.set('loadout', async () => {
     await b.send('Network.disable')
   }
 
-  // The panel's project list that runs past the panel: a bottom fade while more is below, gone at the end, still a keyboard Tab stop.
-  await open({ hash: '#skills' })
-  const fade = await b.evaluate(`(async () => {
-    const el = document.querySelector('[data-loadout-readout] > [data-stack-scroll]')
-    const mask = () => getComputedStyle(el).maskImage
-    const start = { scrolls: el.scrollHeight > el.clientHeight + 1, tab: el.tabIndex, more: el.hasAttribute('data-more'), mask: mask() }
-    el.scrollTop = el.scrollHeight; el.dispatchEvent(new Event('scroll')); await ${SETTLE}
-    return { start, end: { more: el.hasAttribute('data-more'), mask: mask() } }
-  })()`)
-  check('loadout: a panel that scrolls fades its bottom edge while more is below, no fade at the end, and stays a Tab stop', fade.start.scrolls && fade.start.tab === 0 && fade.start.more && fade.start.mask !== 'none' && !fade.end.more && fade.end.mask === 'none', JSON.stringify(fade))
-  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
-  await open({ hash: '#skills' })
-  const fadeRm = await b.evaluate(`getComputedStyle(document.querySelector('[data-loadout-readout] > [data-stack-scroll]')).maskImage`)
-  check('loadout: reduced motion has no fade mask', fadeRm === 'none', fadeRm)
-  await b.media([{ name: 'forced-colors', value: 'active' }])
-  await open({ hash: '#skills' })
-  const fadeFc = await b.evaluate(`getComputedStyle(document.querySelector('[data-loadout-readout] > [data-stack-scroll]')).maskImage`)
-  check('loadout: forced colors has no fade mask', fadeFc === 'none', fadeFc)
+  // The panel shows whole, with no inner scroll and only the board (Clive 2026-12-05). At 1280 and 1200 wide it fits one 800px
+  // viewport; narrower, the window grows instead.
+  for (const [width, height, side] of [[1280, 800, true], [1200, 800, true], [1024, 768, false]]) {
+    await open({ width, height, hash: '#skills' })
+    const whole = await b.evaluate(`(() => {
+      const win = document.querySelector('#skills').closest('[data-window]').getBoundingClientRect()
+      const panel = document.querySelector('[data-loadout-readout]')
+      const p = panel.getBoundingClientRect()
+      return {
+        inside: Math.round(p.bottom - win.bottom), win: Math.round(win.height), vh: innerHeight,
+        scrollers: [...panel.querySelectorAll('*')].filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY)).length,
+        proof: !!panel.querySelector('[data-loadout-proof]'),
+      }
+    })()`)
+    check(
+      `loadout (${width}x${height}): the panel shows whole with no inner scroll and no proof strip${side ? ', within one viewport' : ''}`,
+      whole.inside <= 0 && whole.scrollers === 0 && !whole.proof && (!side || whole.win <= whole.vh + 1),
+      JSON.stringify(whole),
+    )
+  }
   await b.media([])
 })
 

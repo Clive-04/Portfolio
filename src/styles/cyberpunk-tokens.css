@@ -295,7 +295,9 @@ html:not([data-design]) {
  */
 @media (min-width: 56rem) and (min-height: 38.01rem) {
   html[data-design="classic"] {
-    --gutter: 4.5rem;
+    /* Wider working space for every section (Clive 2026-12-05): a smaller left gutter and a wider column. */
+    --gutter: 3rem;
+    --content-max: 78rem;
     /* The line's reach from the edge: 20px offset, 44px nodes, and the "NODE 0x" label growing out left of them (about 154px), plus 1rem of room. Section content keeps its right edge left of this. */
     --cp-rail-gutter: 10.75rem;
   }
