@@ -20,7 +20,8 @@ interface WiringBoardProps {
 /** One circuit trace: out of a skill port, 90° bends (small radius) along that skill's own vertical lane, into a project port. */
 function trace(x1: number, y1: number, x2: number, y2: number, lane: number, lanes: number): string {
   const step = Math.max(2, Math.min(8, (x2 - x1 - 20) / lanes))
-  const mx = x1 + 10 + lane * step
+  // shortcut: past ~26 skills the lanes would crowd the project ports, so they clamp there; split the column if that ever happens.
+  const mx = Math.min(x1 + 10 + lane * step, x2 - 6)
   const dy = y2 - y1
   if (Math.abs(dy) < 1) return `M${x1} ${y1}H${x2}`
   const r = Math.min(5, Math.abs(dy) / 2)
@@ -57,20 +58,22 @@ export function WiringBoard({ label, skills, projects, skillSlugs, selSkill, sel
       const box = board.getBoundingClientRect()
       const left = board.querySelectorAll<HTMLElement>('[data-skill]')
       const right = board.querySelectorAll<HTMLElement>('[data-project]')
-      setPaths(
-        links.map(({ s, p }) => {
-          const a = left[s]?.getBoundingClientRect()
-          const b = right[p]?.getBoundingClientRect()
-          if (!a || !b) return ''
-          // The ports stick out 3 px past each button's edge.
-          return trace(a.right - box.left + 3, a.top + a.height / 2 - box.top, b.left - box.left - 3, b.top + b.height / 2 - box.top, s, skills.length)
-        }),
-      )
+      const next = links.map(({ s, p }) => {
+        const a = left[s]?.getBoundingClientRect()
+        const b = right[p]?.getBoundingClientRect()
+        if (!a || !b) return ''
+        // The ports stick out 3 px past each button's edge.
+        return trace(a.right - box.left + 3, a.top + a.height / 2 - box.top, b.left - box.left - 3, b.top + b.height / 2 - box.top, s, skills.length)
+      })
+      // Same geometry: keep the old array, so the board does not re-render.
+      setPaths((prev) => (prev.join('|') === next.join('|') ? prev : next))
     }
     draw()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(draw)
     observer.observe(board)
+    // The columns too: a font swap can move the buttons without resizing the board.
+    for (const list of board.querySelectorAll('ul')) observer.observe(list)
     return () => observer.disconnect()
   }, [links, skills.length])
 

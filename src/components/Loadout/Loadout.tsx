@@ -39,8 +39,9 @@ function usePhone() {
 
 /** "Open gig": brings the archive to the top and focuses that project's shard in the rack (the viewer stays closed). */
 function openGig(slug: string) {
-  const stacked = jumpTo('projects', { focus: false })
-  document.querySelector<HTMLElement>(`#projects [data-shard="${slug}"]`)?.focus({ preventScroll: stacked })
+  // Instant: the focus fix-up that follows would cut a smooth scroll short.
+  const stacked = jumpTo('projects', { focus: false, instant: true })
+  document.querySelector<HTMLElement>(`#projects [data-shard="${CSS.escape(slug)}"]`)?.focus({ preventScroll: stacked })
 }
 
 /**
@@ -58,6 +59,8 @@ export function Loadout({ groups, projects }: LoadoutProps) {
   const [tab, setTab] = useState(0)
   const [pulseKey, setPulseKey] = useState(0)
   const [announcement, setAnnouncement] = useState('')
+  // A live region skips a repeated string, so a repeat gets a trailing no-break space and is read again.
+  const announce = (text: string) => setAnnouncement((prev) => (prev === text ? `${text}\u00a0` : text))
   const chipsRef = useRef<HTMLUListElement | null>(null)
   const focusChipsRef = useRef(false)
   const bodyRef = useRef<HTMLDivElement | null>(null)
@@ -117,7 +120,7 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     setPick({ skill: 0 })
     setTab(0)
     setPulseKey((k) => k + 1)
-    setAnnouncement(
+    announce(
       `${sec.plain} (${sec.sector}): ${sec.skills.length} ${sec.skills.length === 1 ? 'skill' : 'skills'} used across ${sec.projectSlugs.length} ${sec.projectSlugs.length === 1 ? 'project' : 'projects'}.`,
     )
   }
@@ -129,7 +132,7 @@ export function Loadout({ groups, projects }: LoadoutProps) {
     setPick({ skill: index })
     setTab(0)
     setPulseKey((k) => k + 1)
-    setAnnouncement(
+    announce(
       names.length
         ? `${skill.name}: used in ${names.length} ${names.length === 1 ? 'project' : 'projects'}: ${names.join(', ')}.`
         : `${skill.name}: not linked to a listed project yet.`,
@@ -139,14 +142,14 @@ export function Loadout({ groups, projects }: LoadoutProps) {
   function selectProject(slug: string) {
     const names = skills.filter((_, i) => skillSlugs[i].includes(slug)).map((skill) => skill.name)
     setPick({ project: slug })
-    setAnnouncement(
+    announce(
       `${projectBySlug.get(slug)?.title ?? slug}: uses ${names.length} ${names.length === 1 ? 'skill' : 'skills'}: ${names.join(', ')}.`,
     )
   }
 
   function selectTab(index: number) {
     setTab(index)
-    setAnnouncement(`Showing ${projectBySlug.get(linked[index])?.title ?? ''}.`)
+    announce(`Showing ${projectBySlug.get(linked[index])?.title ?? ''}.`)
   }
 
   return (
@@ -201,7 +204,8 @@ export function Loadout({ groups, projects }: LoadoutProps) {
                 skills={skills}
                 skillSlugs={skillSlugs}
                 projectBySlug={projectBySlug}
-                selSkill={selSkill}
+                // A project picked on desktop has no phone row; show the first skill instead.
+                selSkill={Math.max(selSkill, 0)}
                 skillsRef={chipsRef}
                 onSkill={selectSkill}
                 onOpenGig={openGig}
@@ -231,7 +235,7 @@ export function Loadout({ groups, projects }: LoadoutProps) {
                         <p className={styles.proofMeta}>
                           {proof.teamLabel}
                           {activeSkill?.assisted?.includes(proof.slug) ? (
-                            <span className={styles.aiTag} aria-label="AI-assisted on this project">
+                            <span className={styles.aiTag}>
                               AI-assisted
                             </span>
                           ) : null}

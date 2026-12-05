@@ -311,7 +311,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   width: 100%;
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   padding: 0.3rem 0.7rem;
   font: 600 0.9rem var(--cp-font-body);
   color: var(--cp-text-primary);
@@ -459,7 +459,7 @@
 }
 
 :global(html[data-design="classic"]) .tab {
-  min-height: 2rem;
+  min-height: 2.75rem;
   padding: 0.2rem 0.6rem;
   font: 600 0.78rem var(--cp-font-data);
   color: var(--cp-text-muted);
@@ -698,6 +698,8 @@
   :global(html[data-design="classic"]) .layout[data-phase="pre"] .coreSvg > *,
   :global(html[data-design="classic"]) .layout[data-phase="pre"] .orb,
   :global(html[data-design="classic"]) .layout[data-phase="pre"] .holo { opacity: 0; }
+  /* The first lit traces wait for the panel to show, so their draw-in is seen. */
+  :global(html[data-design="classic"]) .layout[data-phase="pre"] .trace[data-lit] { animation-play-state: paused; }
 
   :global(html[data-design="classic"]) .layout[data-phase="go"] :is(.ringInner, .centerTop, .centerSub, .ringMid, .lockRing) {
     transform-box: fill-box;
