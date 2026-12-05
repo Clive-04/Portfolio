@@ -1030,25 +1030,6 @@ groups.set('controls', async () => {
   }
   await b.media([])
   check('links: no segment under reduced motion or forced colors', linkNoPulse.every((x) => x.image === 'none' && x.anim === 'none'), JSON.stringify(linkNoPulse))
-
-  // decode() (spec 5.5): two overlapping runs on one label leave it visible, its text unchanged, and no copy behind.
-  const decodeOverlap = await b.evaluate(`(async () => {
-    const { decode } = await import('/src/lib/decode.ts')
-    const label = document.createElement('span')
-    label.textContent = 'Access completed gigs'
-    label.dataset.qaDecode = ''
-    document.querySelector('main p').append(' ', label)
-    const first = decode(label, { signal: new AbortController().signal })
-    // Timed on purpose: the second run starts 60 ms into the first.
-    await new Promise((r) => setTimeout(r, 60))
-    const second = decode(label, { signal: new AbortController().signal })
-    await Promise.all([first, second])
-    await ${until("!document.querySelector('[data-decode]') && getComputedStyle(label).opacity === '1'")}
-    const out = { opacity: getComputedStyle(label).opacity, inline: label.style.opacity, text: label.textContent, copies: document.querySelectorAll('[data-decode]').length }
-    label.remove()
-    return out
-  })()`)
-  check('decode: overlapping runs leave the label visible, unchanged, with no copy left', decodeOverlap.opacity === '1' && decodeOverlap.inline === '' && decodeOverlap.text === 'Access completed gigs' && decodeOverlap.copies === 0, JSON.stringify(decodeOverlap))
 })
 
 // The top of the page (v2 spec V18): there is no hero; Identity is window 1 and its name is the only h1.

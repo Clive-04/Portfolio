@@ -41,14 +41,17 @@ export function useDeepLink(isCyberpunk: boolean) {
     applied = true
     // A microtask later: StrictMode's second effect pass (development only) must run first, or the section stack's mount anchor
     // re-places the page from the jumped scroll position, measured on the plain layout, and can land one window off.
-    queueMicrotask(() => {
+    const jump = () => {
       // Cyberpunk starts at the top on a load or refresh, so every entrance plays; a #hash still goes to its place.
       if (isCyberpunk && !window.location.hash) window.scrollTo(0, 0)
       // In the Cyberpunk section stack a sticky window counts as already in view, so scroll to its place instead.
       applyDeepLink(window.location.hash, (id) =>
         stackTop(id) === null ? document.getElementById(id) : { scrollIntoView: () => void jumpTo(id, { focus: false, instant: true }) },
       )
-    })
+    }
+    // Pixel has no section stack, so it keeps its jump exactly as before.
+    if (isCyberpunk) queueMicrotask(jump)
+    else jump()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per page load
   }, [])
 }

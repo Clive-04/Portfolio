@@ -125,7 +125,7 @@ html:not([data-design]) {
   --cp-depth-0: 0px;
   --cp-depth-1: 8px; /* raised panel */
   --cp-depth-2: 24px; /* card on hover / acquire */
-  --cp-depth-3: 48px; /* hero foreground plane */
+  --cp-depth-3: 48px; /* foreground plane */
   --cp-tilt-max: 6deg;
   /* Stacking layers. */
   --cp-layer-base: 0;

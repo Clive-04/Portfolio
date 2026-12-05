@@ -54,7 +54,7 @@
 
 /*
  * The dark layer that keeps text at 4.5:1 or better. Strong where the text sits (the header
- * at the top, or the hero's column at the left) and lighter beyond, so more of the photo shows;
+ * at the top, or the text column at the left) and lighter beyond, so more of the photo shows;
  * both opacities per section from content/scenes.ts.
  */
 :global(html[data-design="classic"]) .scrim {

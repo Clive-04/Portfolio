@@ -61,7 +61,7 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
 function copyOf(el: HTMLElement): HTMLElement {
   const copy = el.cloneNode(true) as HTMLElement
   copy.querySelectorAll('.visually-hidden').forEach((n) => n.remove())
-  // Text split into one box per letter (the hero name) becomes plain text in the copy: scrambled glyphs
+  // Text split into one box per letter (the name line) becomes plain text in the copy: scrambled glyphs
   // have different widths, and reflowing letter boxes would count as layout shift.
   if (copy.querySelector('span span')) {
     const flat = copy.textContent ?? ''

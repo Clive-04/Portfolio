@@ -539,6 +539,8 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
   // Fonts settle before measuring, so the lines aim at their real landing spots (bounded: never hold the dive up).
   if (document.fonts?.ready) await Promise.race([document.fonts.ready, wait(300, signal)])
   if (signal.aborted) return aborted()
+  // Identity's entrance may still be playing behind the gate: jump it to its end so nothing is measured mid-move.
+  for (const a of nameTo.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish()
 
   const dockFrame = rectOf(dockPortrait.getBoundingClientRect())
   const dockPhoto = rectOf((dockPortrait.querySelector('img') ?? dockPortrait).getBoundingClientRect())

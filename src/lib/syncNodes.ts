@@ -17,7 +17,10 @@ export function nodeStates(ids: readonly string[], current: string | null): Node
   return ids.map((_, i) => (at === -1 || i > at ? 'upcoming' : i === at ? 'current' : 'passed'))
 }
 
-/** The reader is "at the top" until the page scrolls (the stacked windows pin, so the first section's own top never moves). */
+/**
+ * The reader is "at the top" until the page scrolls (the stacked windows pin, so the first section's own top never moves).
+ * On purpose, no node is current at the very top, even though Identity fills the first screen.
+ */
 export function isAtTop(scrollY: number): boolean {
   return scrollY <= 1
 }

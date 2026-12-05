@@ -26,7 +26,7 @@ export function pickAnchor(tops: readonly Top[], line: number): Top | null {
   return anchor
 }
 
-/** The hero, then every section, in page order. */
+/** The page top (Pixel's #top), then every section, in page order. */
 const PLACE_IDS = ['top', ...sections.map((section) => section.id)]
 
 let held: { anchor: Top | null; refocus: boolean } | null = null
