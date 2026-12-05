@@ -2833,8 +2833,9 @@ groups.set('growth', async () => {
     const bus = await b.evaluate(`(async () => { document.querySelector('#skills [data-skill="React"]').click(); await ${SETTLE}; const p = document.querySelector('#skills [data-loadout] [data-project="growth-sample"]'); return { project: !!p, lit: p?.dataset.state } })()`)
     check('growth: the loadout board lists the new project and lights it for the skill that names it (React)', bus.project && bus.lit === 'lit', JSON.stringify(bus))
     await scrollToId('resume')
-    const crew = await b.evaluate(`(() => ({ cards: document.querySelectorAll('[data-personnel] [data-record]').length, last: [...document.querySelectorAll('[data-personnel] [data-record]')].map((c) => c.textContent).find((t) => /Growth Club/.test(t)) ?? null, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }))()`)
-    check('growth: a new organization in content adds a Personnel card, with no component edit', crew.cards === 4 && /Treasurer/.test(crew.last ?? '') && crew.over <= 0, JSON.stringify(crew))
+    const crew = await b.evaluate(`(async () => ({ want: (await import('/src/content/profile.ts')).profile.affiliations.length + 2, cards: document.querySelectorAll('[data-personnel] [data-record]').length, last: [...document.querySelectorAll('[data-personnel] [data-record]')].map((c) => c.textContent).find((t) => /Growth Club/.test(t)) ?? null, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }))()`)
+    // want = education + every affiliation (the fixture adds one) + "now", read from the served content.
+    check('growth: a new organization in content adds a Personnel card, with no component edit', crew.cards === crew.want && /Treasurer/.test(crew.last ?? '') && crew.over <= 0, JSON.stringify(crew))
     await open({ design: 'pixel' })
     const pixel = await b.evaluate(`(() => ({ cards: document.querySelectorAll('#projects li[id^="project-"]').length, fifth: !!document.querySelector('#project-growth-sample') }))()`)
     check('growth: the Pixel page shows 5 project cards, the fifth is the new project', pixel.cards === 5 && pixel.fifth, JSON.stringify(pixel))
@@ -2853,10 +2854,24 @@ groups.set('personnel', async () => {
   await open({ hash: '#resume' })
   await b.evaluate(`${SETTLE}`)
   // Expected counts and years come from content (served by the dev server), not from this script.
-  const expected = await b.evaluate(`(async () => { const certs = (await import('/src/content/certifications.ts')).certifications, prof = (await import('/src/content/profile.ts')).profile; const dates = certs.filter((c) => c.published !== false && c.issued).map((c) => c.issued).concat(prof.education.years.match(/\\d{4}/)[0], prof.affiliations.map((t) => t.match(/\\d{4}/)?.[0]).filter(Boolean)).sort(); return { ticks: certs.filter((c) => c.published !== false && c.issued).length, first: +dates[0].slice(0, 4), last: +dates.at(-1).slice(0, 4) + 1, records: 1 + prof.affiliations.length + 1 } })()`)
+  const expected = await b.evaluate(`(async () => { const certs = (await import('/src/content/certifications.ts')).certifications, prof = (await import('/src/content/profile.ts')).profile; const dates = certs.filter((c) => c.published !== false && c.issued).map((c) => c.issued).concat(prof.education.years.match(/\\d{4}/)[0], prof.affiliations.map((t) => t.match(/\\d{4}/)?.[0]).filter(Boolean)).sort(); return { ticks: certs.filter((c) => c.published !== false && c.issued).length, first: +dates[0].slice(0, 4), last: +dates.at(-1).slice(0, 4) + 1, records: (await import('/src/lib/tape.ts')).tapeEntries(prof, certs).filter((e) => e.kind !== 'cert-tick'), } })()`)
+  expected.dated = expected.records.filter((e) => /\d{4}/.test(e.date)).length
+  expected.records = expected.records.length
   const shape = await b.evaluate(`(() => { const p = ${PERSONNEL}; return { years: [...p.querySelectorAll('[data-year]')].map((y) => +y.textContent), ticks: p.querySelectorAll('[data-mark=credential]').length, diamonds: p.querySelectorAll('[data-mark=record]').length, cards: p.querySelectorAll('[data-record]').length, ordered: p.querySelector('ol')?.tagName, hidden: p.querySelector('[data-personnel-strip]').getAttribute('aria-hidden'), note: p.querySelector(':scope > p').textContent } })()`)
   check('personnel: year labels run from the earliest year to the year after the latest date', shape.years[0] === expected.first && shape.years.at(-1) === expected.last && shape.years.length === expected.last - expected.first + 1, JSON.stringify({ shape: shape.years, expected }))
   check('personnel: one small tick per dated credential, the strip is decorative, and the note counts them', shape.ticks === expected.ticks && shape.hidden === 'true' && shape.note.includes(`are the ${expected.ticks} credentials`), JSON.stringify({ shape, expected }))
+  check('personnel: one diamond per dated record', shape.diamonds === expected.dated, JSON.stringify({ shape: shape.diamonds, expected: expected.dated }))
+  // Marks are rendered records first, then credentials, each in date order: x must not go backwards within a kind,
+  // and every mark sits between the first and last year labels.
+  const order = await b.evaluate(`(() => { const p = ${PERSONNEL}, x = (e) => parseFloat(e.style.getPropertyValue('--x')), ys = [...p.querySelectorAll('[data-year]')].map(x), ok = (k) => { const xs = [...p.querySelectorAll('[data-mark=' + k + ']')].map(x); return xs.every((v, i) => i === 0 || v >= xs[i - 1]) && xs.every((v) => v >= ys[0] && v <= ys.at(-1)) }; return { record: ok('record'), credential: ok('credential') } })()`)
+  check('personnel: marks are placed by date, inside the year range', order.record && order.credential, JSON.stringify(order))
+  // A fifth card (or a 13th mark) must still land before useEntrance flips to done at 1 s: the delays are capped.
+  const late = await b.evaluate(`(() => { const p = ${PERSONNEL}; p.dataset.phase = 'go'; const end = (e, i) => { e.style.setProperty('--i', i); const cs = getComputedStyle(e); return parseFloat(cs.animationDelay) * 1000 + parseFloat(cs.animationDuration) * 1000 }; const r = { card: end(p.querySelector('[data-record]'), 9), mark: end(p.querySelector('[data-mark]'), 40) }; return r })()`)
+  check('personnel: even with many cards or marks, the entrance ends within 1 s', late.card <= 1000 && late.mark <= 1000, JSON.stringify(late))
+  await open({ hash: '#resume' })
+  await b.evaluate(`${SETTLE}`)
+  const link = await b.evaluate(`${PERSONNEL}.querySelector(':scope > p a')?.getAttribute('href')`)
+  check('personnel: the note links to the Certifications section', link === '#certifications', String(link))
   check('personnel: one card per record, in an ordered list, with at least 16 px body text', shape.cards === expected.records && shape.ordered === 'OL' && await b.evaluate(`[...${PERSONNEL}.querySelectorAll('[data-record] p, [data-record] h3')].every((e) => parseFloat(getComputedStyle(e).fontSize) >= 16)`), JSON.stringify(shape))
   const fit = await b.evaluate(`(() => { const w = document.querySelector('#resume').closest('[data-window]').getBoundingClientRect(), low = Math.max(...[...document.querySelectorAll('#resume *')].map((e) => e.getBoundingClientRect().bottom)); return { win: Math.round(w.height), low: Math.round(low - w.top), vh: innerHeight, over: document.documentElement.scrollWidth - document.documentElement.clientWidth } })()`)
   check('personnel (1280x800): the section fits one window', fit.win <= fit.vh + 1 && fit.low <= fit.win && fit.over <= 0, JSON.stringify(fit))

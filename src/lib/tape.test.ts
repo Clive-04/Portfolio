@@ -1,4 +1,4 @@
-/** Personnel data tape entries (shard reader v2 spec V8). Run with `npm test`. */
+/** Personnel shard entries (shard reader v2 spec V20). Run with `npm test`. */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { certifications } from '../content/certifications.ts'
@@ -23,15 +23,23 @@ describe('tapeEntries', () => {
   it('starts with education and holds the organization', () => {
     assert.equal(entries[0].kind, 'education')
     assert.equal(entries[0].label, profile.education.school)
-    assert.ok(entries.some((e) => e.kind === 'org' && profile.affiliations[0].startsWith(e.label)))
+    assert.equal(entries[0].detail, profile.education.program)
+    assert.equal(entries[0].span, profile.education.years)
+    assert.ok(entries.some((e) => e.kind === 'org' && profile.affiliations[0].includes(e.label)))
   })
 
-  it('makes one tick per dated, published credential, each linking to #certifications', () => {
+  it('splits an affiliation into role and organization on the first ", " only', () => {
+    const orgs = (list: string[]) => tapeEntries({ ...profile, affiliations: list }, []).filter((e) => e.kind === 'org')
+    assert.deepEqual(orgs(['Lead, Acme, Inc. (2024 – 2025)']).map((e) => [e.detail, e.label, e.span, e.date]), [['Lead', 'Acme, Inc.', '2024 – 2025', '2024']])
+    assert.deepEqual(orgs(['Acme Club (2024)']).map((e) => [e.detail, e.label]), [[undefined, 'Acme Club']])
+    assert.deepEqual(orgs(['Acme Club']).map((e) => [e.label, e.span, e.date]), [['Acme Club', undefined, '']])
+  })
+
+  it('makes one tick per dated, published credential', () => {
     const ticks = entries.filter((e) => e.kind === 'cert-tick')
     const expected = certifications.filter((c) => c.published !== false && c.issued)
     assert.equal(ticks.length, expected.length)
-    assert.ok(ticks.length > 0 && ticks.every((t) => t.href === '#certifications'))
-    assert.ok(entries.filter((e) => e.kind !== 'cert-tick').every((e) => e.href === undefined))
+    assert.ok(ticks.length > 0 && ticks.every((t) => t.span === undefined))
   })
 
   it('skips unpublished and undated credentials', () => {

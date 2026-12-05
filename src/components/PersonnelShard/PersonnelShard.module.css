@@ -24,7 +24,7 @@
 
 :global(html[data-design="classic"]) .mark {
   position: absolute;
-  top: 1.95rem;
+  top: calc(1.95rem - var(--lift, 0) * 0.65rem);
   left: var(--x);
   width: 0.5rem;
   height: 0.5rem;
@@ -95,9 +95,14 @@
   font-size: 1rem;
 }
 
+:global(html[data-design="classic"]) .note a {
+  color: var(--cp-data);
+  text-underline-offset: 0.2em;
+}
+
 /*
  * Entrance (spec V16): the line draws, then the marks pop, the year labels fade, then the cards stagger in.
- * data-phase is pre (hidden), go (plays, under 1 s), then done (the plain styles above). Transform and opacity only;
+ * data-phase is pre (hidden), go (plays, under 1 s), then done (the plain styles above); delays are capped so the last card lands by 980 ms, before done at 1 s. Transform and opacity only;
  * reduced motion starts at done, so none of this applies there.
  */
 @media (forced-colors: none) {
@@ -105,9 +110,9 @@
   :global(html[data-design="classic"]) .shard[data-phase="pre"] .line { transform: scaleX(0); }
 
   :global(html[data-design="classic"]) .shard[data-phase="go"] .line { animation: draw 400ms var(--cp-ease-glide) backwards; }
-  :global(html[data-design="classic"]) .shard[data-phase="go"] .mark { animation: pop 250ms var(--cp-ease-glide) calc(300ms + var(--i) * 25ms) backwards; }
+  :global(html[data-design="classic"]) .shard[data-phase="go"] .mark { animation: pop 250ms var(--cp-ease-glide) calc(300ms + min(var(--i), 12) * 25ms) backwards; }
   :global(html[data-design="classic"]) .shard[data-phase="go"] .year { animation: fade 400ms ease-out 350ms backwards; }
-  :global(html[data-design="classic"]) .shard[data-phase="go"] .card { animation: rise 300ms var(--cp-ease-glide) calc(500ms + var(--i) * 100ms) backwards; }
+  :global(html[data-design="classic"]) .shard[data-phase="go"] .card { animation: rise 300ms var(--cp-ease-glide) calc(500ms + min(var(--i), 3) * 60ms) backwards; }
 
   @keyframes draw { from { transform: scaleX(0); } }
   @keyframes pop { from { opacity: 0; scale: 0; } }
