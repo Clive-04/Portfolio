@@ -6,8 +6,8 @@
  * The shard lifts out of the Dive button, lines up over the socket, and locks
  * in; the power pulse runs up the card and triggers the dissolve; the page is
  * revealed through an opening around the card while the frame and identity
- * lines travel to the rail card and the points stream into its portrait; the
- * rail card's lines then reconstruct where the gate lines landed (shard reader
+ * lines travel to Identity's portrait and name lines and the points stream into the portrait; Identity's
+ * lines then reconstruct where the gate lines landed (shard reader
  * spec 5.2). Below 64rem the gate releases in place instead (SR9). React-free: Gate.tsx passes
  * the elements and gets the outcome back.
  *
@@ -23,7 +23,7 @@ export type DiveStep = 'eject' | 'align' | 'insert' | 'pulse' | 'dissolve' | 'ha
 export type DiveResult = 'reformed' | 'dissolved' | 'faded' | 'aborted'
 
 /**
- * Which beats to run (spec §8.2). Where the gate can dock (the rail card, from
+ * Which beats to run (spec §8.2). Where the gate can dock (Identity's portrait, from
  * 64rem) it hands off onto it; otherwise it releases in place (SR9). Reduced
  * motion or no canvas: a fade.
  */
@@ -36,12 +36,12 @@ export function planDive(reducedMotion: boolean, canDock: boolean, hasCanvas: bo
 export interface DiveOptions {
   /** The gate's photo. */
   portrait: HTMLImageElement
-  /** The hero card's portrait box (`[data-dock-target] [data-identity-portrait]`), or null if there is none. */
+  /** Identity's portrait box (`[data-dock-target] [data-identity-portrait]`), or null if there is none. */
   dockPortrait: HTMLElement | null
-  /** The gate's name block and the hero card's (both `[data-identity-name]`). */
+  /** The gate's name block (`[data-identity-name]`), and the dock target holding Identity's name, role and status (`data-identity-part`). */
   nameFrom: HTMLElement
   nameTo: HTMLElement | null
-  /** True where the hero card is the dock target (wide screen, page at the top); false releases in place. */
+  /** True where Identity is the dock target (wide screen, page at the top); false releases in place. */
   canDock: boolean
   /** The 3D shard in the Dive button's port, and the side port on the card it goes into. Null skips the insertion. */
   shard: { el: Element; socket: HTMLElement } | null
@@ -504,10 +504,22 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
   // Handing off: the rail card's portrait and lines wait hidden until the landing, so the gate's copies never sit on
   // top of them. (Mid-page, above, the page is revealed as it is.) Once the landing starts, the reconstruction
   // owns the lines' visibility, and the undo below must not fight it.
-  const dockLines = [...nameTo.children] as HTMLElement[]
+  // The gate's name, role and status lines and the matching lines on the dock target (found by `data-identity-part`).
+  const pairs: Array<{ from: HTMLElement; to: HTMLElement; text: boolean }> = []
+  const gateName = nameFrom.firstElementChild as HTMLElement | null
+  const dockName = nameTo.querySelector<HTMLElement>('[data-identity-part="name"]')
+  if (gateName && dockName) pairs.push({ from: gateName, to: dockName, text: true })
+  for (const part of ['role', 'status']) {
+    const from = nameFrom.querySelector<HTMLElement>(`[data-identity-part="${part}"]`)
+    const to = nameTo.querySelector<HTMLElement>(`[data-identity-part="${part}"]`)
+    if (from && to) pairs.push({ from, to, text: part === 'role' })
+  }
+  const dockLines = pairs.map(({ to }) => to)
   let landed = false
   setStyle(dockPortrait, 'opacity', '0')
   for (const line of dockLines) {
+    // A finished entrance animation (fill: both) would keep the line shown over this inline opacity.
+    line.getAnimations().forEach((a) => a.cancel())
     line.style.opacity = '0'
     undo.push(() => !landed && line.style.removeProperty('opacity'))
   }
@@ -528,15 +540,6 @@ async function dive(opts: DiveOptions, exit: { cleanup: () => void }): Promise<D
   if (document.fonts?.ready) await Promise.race([document.fonts.ready, wait(300, signal)])
   if (signal.aborted) return aborted()
 
-  const pairs: Array<{ from: HTMLElement; to: HTMLElement; text: boolean }> = []
-  const gateName = nameFrom.firstElementChild as HTMLElement | null
-  const dockName = nameTo.firstElementChild as HTMLElement | null
-  if (gateName && dockName) pairs.push({ from: gateName, to: dockName, text: true })
-  for (const part of ['role', 'status']) {
-    const from = nameFrom.querySelector<HTMLElement>(`[data-identity-part="${part}"]`)
-    const to = nameTo.querySelector<HTMLElement>(`[data-identity-part="${part}"]`)
-    if (from && to) pairs.push({ from, to, text: part === 'role' })
-  }
   const dockFrame = rectOf(dockPortrait.getBoundingClientRect())
   const dockPhoto = rectOf((dockPortrait.querySelector('img') ?? dockPortrait).getBoundingClientRect())
   const moves = [

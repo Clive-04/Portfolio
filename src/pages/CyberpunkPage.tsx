@@ -8,7 +8,6 @@ import { ShardRack } from '../components/HoloArchive/ShardRack'
 import { IdentitySection } from '../components/IdentitySection/IdentitySection'
 import { Loadout } from '../components/Loadout/Loadout'
 import { NodeLine } from '../components/NodeLine/NodeLine'
-import { ReaderHero } from '../components/ReaderHero/ReaderHero'
 import { Section } from '../components/Section/Section'
 import { SectionScene, SectionStack } from '../components/SectionScene/SectionScene'
 import { SiteFooter } from '../components/SiteFooter/SiteFooter'
@@ -26,11 +25,9 @@ import styles from '../App.module.css'
 import { ResumeDownload } from './SharedParts'
 
 /**
- * The Cyberpunk design's page (stored as `classic`): the node line and top bar, full-width content, the reader hero
- * (with the hologram card the gate docks onto), then the sections both
- * designs shared, which the Shard Reader sections replace piece by piece,
- * without touching PixelPage. No tech marquee: the Skills section lists the
- * same technologies.
+ * The Cyberpunk design's page (stored as `classic`): the node line and top bar, full-width content, then the six
+ * Shard Reader sections, Identity first (its portrait is where the gate docks), without touching PixelPage. No tech
+ * marquee: the Skills section lists the same technologies.
  */
 export function CyberpunkPage() {
   // Per page, so a page mounted by a design switch observes its own reveal targets.
@@ -47,12 +44,8 @@ export function CyberpunkPage() {
       <NodeLine />
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />
-        {/* The hero and Identity are two windows of the stack (spec V13) that share Identity's photo. */}
+        {/* Identity is window 1 and loads its photo at once. */}
         <SectionStack>
-          <SectionScene id="about" name="top" eager>
-            <ReaderHero />
-          </SectionScene>
-
           <SectionScene id="about" eager>
             <Section id="about" index="01" title="About">
               <IdentitySection profile={profile} />

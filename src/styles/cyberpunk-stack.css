@@ -171,10 +171,6 @@ html[data-design="classic"][data-stack][data-stack-js] [data-stack-edge] {
  * One window per section (V14): where the one-window layout applies, the spacing around each
  * section follows the viewport height. Text and targets keep their sizes.
  */
-html[data-design="classic"][data-stack="fit"] #top {
-  padding-block: clamp(24px, 6dvh, 64px);
-}
-
 html[data-design="classic"][data-stack="fit"] main > [data-window] > section:not(#top) {
   padding-block: 0 clamp(16px, 4dvh, 40px);
 }

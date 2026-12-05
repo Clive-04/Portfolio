@@ -3,7 +3,7 @@ import { isAtTop, scrollProgress } from './syncNodes'
 
 /**
  * Tracks which section is in the middle of the screen, whether the reader is
- * still on the hero, and the page's reading progress.
+ * still at the very top, and the page's reading progress.
  *
  * Progress goes to `onProgress` (typically writing a CSS variable through a
  * ref), never into React state, so scrolling does not re-render the page.
@@ -23,8 +23,7 @@ export function useSectionSync(ids: readonly string[], onProgress?: (progress: n
     function update() {
       frame = 0
       progressRef.current?.(scrollProgress(window.scrollY, document.documentElement.scrollHeight, window.innerHeight))
-      const first = document.getElementById(ids[0])
-      setAtTop(first ? isAtTop(first.getBoundingClientRect().top, window.innerHeight) : true)
+      setAtTop(isAtTop(window.scrollY))
     }
     function onScroll() {
       if (!frame) frame = requestAnimationFrame(update)

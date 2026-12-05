@@ -78,7 +78,7 @@ export function stackTop(id: string): number | null {
   const at = el ? list.findIndex((w) => w.contains(el)) : -1
   if (!el || at < 0) return null
   const win = list[at]
-  // A section a little way into its window (the hero's Identity below it) keeps that offset.
+  // A section a little way into its window (a section nested in its window) keeps that offset.
   const inside = el === win || el.offsetParent !== win ? 0 : el.offsetTop
   const room = window.innerHeight - inset()
   return Math.max(0, flowTops(list)[at] - inset() + Math.min(inside, Math.max(0, win.offsetHeight - room)))

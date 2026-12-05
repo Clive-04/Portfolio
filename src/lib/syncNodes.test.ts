@@ -8,7 +8,7 @@ import { currentNode, isAtTop, nodeStates, scrollProgress, syncLabel } from './s
 const ids = ['about', 'projects', 'skills'] as const
 
 describe('syncNodes', () => {
-  it('has no current node at the hero, even if a section was active before (D11)', () => {
+  it('has no current node at the top of the page, even if a section was active before (D11)', () => {
     assert.equal(currentNode('contact', true), null)
     assert.equal(currentNode('projects', false), 'projects')
     assert.equal(currentNode(null, false), null)
@@ -20,10 +20,11 @@ describe('syncNodes', () => {
     assert.deepEqual(nodeStates(ids, 'unknown'), ['upcoming', 'upcoming', 'upcoming'])
   })
 
-  it('is at the top while the first section starts below mid-screen', () => {
-    assert.equal(isAtTop(500, 800), true)
-    assert.equal(isAtTop(400, 800), false)
-    assert.equal(isAtTop(-50, 800), false)
+  it('is at the top until the page scrolls', () => {
+    assert.equal(isAtTop(0), true)
+    assert.equal(isAtTop(1), true)
+    assert.equal(isAtTop(2), false)
+    assert.equal(isAtTop(800), false)
   })
 
   it('clamps scroll progress to 0..1 and survives short pages', () => {

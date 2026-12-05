@@ -107,7 +107,7 @@ export interface Profile {
   photo?: Screenshot
   /**
    * Cyberpunk design only: the cut-out (transparent) photo used for the
-   * holographic identity card in the entry gate and the hero. Pixel keeps `photo`.
+   * holographic identity card in the entry gate and Identity. Pixel keeps `photo`.
    */
   hologram?: Screenshot
   title: string

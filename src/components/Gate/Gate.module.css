@@ -134,7 +134,7 @@
   gap: var(--space-6);
 }
 
-/* The hero name's typography at a smaller size, so the handoff reads as one object scaling into place (spec §8, R2). */
+/* Identity's name typography at a smaller size, so the handoff reads as one object scaling into place (spec §8, R2). */
 .name {
   margin: 0;
   font-family: var(--cp-font-display);

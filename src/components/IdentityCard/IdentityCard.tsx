@@ -5,11 +5,7 @@ import { usePointerTilt } from './usePointerTilt'
 import styles from './IdentityCard.module.css'
 
 interface IdentityCardProps {
-  /**
-   * `gate`: centered stack in the entry gate. `hero`: the Cyberpunk hero at the top of the page.
-   */
-  variant: 'gate' | 'hero'
-  /** The name: the page's h1 in the hero, plain text in the gate. */
+  /** The name (plain text in the gate). */
   name: ReactNode
   /** Id for the role line (the gate dialog's aria-describedby). */
   roleId?: string
@@ -17,19 +13,16 @@ interface IdentityCardProps {
   materialize?: boolean
   /** When the arrival's text reconstruction starts, in ms after `materialize` turns on. */
   textDelay?: number
-  /** Extra content under the name block (the hero's headline and buttons). */
-  children?: ReactNode
 }
 
 /**
  * Clive's holographic identity card for the Cyberpunk design (stored as
  * `classic`): the cut-out photo as a cyan hologram with scanlines, a
  * wireframe frame and floor light, then name, role, and availability.
- * Shared by the entry gate and the hero, so the gate's card lands on the
- * hero card. Renders only in
+ * Used by the entry gate only; its portrait and lines land on Identity's. Renders only in
  * Cyberpunk; Pixel never uses it.
  */
-export function IdentityCard({ variant, name, roleId, materialize = false, textDelay = 500, children }: IdentityCardProps) {
+export function IdentityCard({ name, roleId, materialize = false, textDelay = 500 }: IdentityCardProps) {
   const tiltRef = useRef<HTMLDivElement>(null)
   const nameRef = useRef<HTMLDivElement>(null)
   usePointerTilt(tiltRef)
@@ -57,10 +50,7 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
   return (
     <div
       className={styles.card}
-      data-variant={variant}
       data-materialize={materialize ? '' : undefined}
-      // The gate's dive lands on the hero card (Gate.tsx looks for this attribute).
-      data-dock-target={variant === 'hero' ? '' : undefined}
     >
       <div className={styles.portrait} data-identity-portrait>
         <div ref={tiltRef} className={styles.tilt}>
@@ -79,36 +69,32 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
               decoding="async"
             />
             <span className={styles.scanlines} data-holo="scan" aria-hidden="true" />
-            {variant === 'gate' && (
-              // The shard port jutting out of the card's left side: a machined block with a slit cut to the shard,
-              // folded flush at rest and extended when the dive starts (spec §9.5, §9.6). The element itself is a
-              // point at the slit's center; the dive measures it and flies the shard inside its world.
-              <span className={styles.sidePort} data-gate-socket data-state="idle" aria-hidden="true">
-                <span className={styles.portMount} />
-                <span className={styles.portGuides} data-gate-guides />
-                <span className={styles.portWorld} data-gate-world>
-                  <span className={styles.portHousing} data-gate-housing>
-                    <span className={`${styles.hFace} ${styles.hTop}`} />
-                    <span className={`${styles.hFace} ${styles.hBottom}`} />
-                    <span className={styles.throat} />
-                    <span className={styles.throatRoof} />
-                    <span className={styles.throatFloor} />
-                    <span className={styles.portEnd}>
-                      <span className={`${styles.endPiece} ${styles.endTop}`} />
-                      <span className={`${styles.endPiece} ${styles.endBottom}`} />
-                      <span className={`${styles.endPiece} ${styles.endLeft}`} />
-                      <span className={`${styles.endPiece} ${styles.endRight}`} />
-                      <span className={styles.portSlot} data-gate-slot />
-                      <span className={styles.portKey} />
-                    </span>
-                    <span className={`${styles.hFace} ${styles.hFront}`}>
-                      <span className={styles.portLight} data-gate-light />
-                    </span>
+            {/* The shard port jutting out of the card's left side: a machined block with a slit cut to the shard, folded flush at rest and extended when the dive starts (spec §9.5, §9.6). The element itself is a point at the slit's center; the dive measures it and flies the shard inside its world. */}
+            <span className={styles.sidePort} data-gate-socket data-state="idle" aria-hidden="true">
+              <span className={styles.portMount} />
+              <span className={styles.portGuides} data-gate-guides />
+              <span className={styles.portWorld} data-gate-world>
+                <span className={styles.portHousing} data-gate-housing>
+                  <span className={`${styles.hFace} ${styles.hTop}`} />
+                  <span className={`${styles.hFace} ${styles.hBottom}`} />
+                  <span className={styles.throat} />
+                  <span className={styles.throatRoof} />
+                  <span className={styles.throatFloor} />
+                  <span className={styles.portEnd}>
+                    <span className={`${styles.endPiece} ${styles.endTop}`} />
+                    <span className={`${styles.endPiece} ${styles.endBottom}`} />
+                    <span className={`${styles.endPiece} ${styles.endLeft}`} />
+                    <span className={`${styles.endPiece} ${styles.endRight}`} />
+                    <span className={styles.portSlot} data-gate-slot />
+                    <span className={styles.portKey} />
+                  </span>
+                  <span className={`${styles.hFace} ${styles.hFront}`}>
+                    <span className={styles.portLight} data-gate-light />
                   </span>
                 </span>
-                <span className={styles.portReadout} data-gate-readout aria-hidden="true" />
               </span>
-            )}
+              <span className={styles.portReadout} data-gate-readout aria-hidden="true" />
+            </span>
           </div>
         </div>
         <span className={styles.floor} data-holo="floor" aria-hidden="true" />
@@ -122,7 +108,6 @@ export function IdentityCard({ variant, name, roleId, materialize = false, textD
           <span className={styles.statusDot} aria-hidden="true" />
           {profile.status}
         </p>
-        {children}
       </div>
     </div>
   )

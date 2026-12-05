@@ -197,10 +197,10 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
   )
 
   return (
-    <div className={styles.dossier} ref={root} data-dossier>
+    <div className={styles.dossier} ref={root} data-dossier data-dock-target>
       <div className={styles.portraitCol} inert={open}>
         {photo && (
-          <figure className={styles.portrait}>
+          <figure className={styles.portrait} data-identity-portrait>
             <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} />
             {['tl', 'tr', 'bl', 'br'].map((corner) => (
               <span key={corner} className={`${styles.bracket} ${styles[corner]}`} data-seq="bracket" style={dl(AT.brackets)} aria-hidden="true" />
@@ -217,15 +217,15 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         <p className={styles.kicker} aria-hidden="true" data-seq="" style={dl(AT.kicker)}>
           Node 01 // Identity shard
         </p>
-        <p className={styles.name} data-seq="" data-name={profile.name} style={dl(AT.name)}>
+        <h1 className={styles.name} data-seq="" data-name={profile.name} data-identity-part="name" style={dl(AT.name)}>
           <span className="visually-hidden">{profile.name}</span>
           <span aria-hidden="true" data-vis="name">
             {profile.name}
           </span>
-        </p>
+        </h1>
         <div className={styles.roleline} data-seq="" style={dl(AT.role)}>
-          <p className={styles.role}>{profile.title}</p>
-          <span className={styles.avail}>{profile.status}</span>
+          <p className={styles.role} data-identity-part="role">{profile.title}</p>
+          <span className={styles.avail} data-identity-part="status">{profile.status}</span>
         </div>
 
         <div className={styles.readouts} role="list">

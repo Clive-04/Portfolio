@@ -60,7 +60,7 @@ export function cameraFor(port: Point, view: { width: number; height: number }, 
   return { zoom, tx: x - port.x, ty: view.height / 2 - port.y }
 }
 
-/** Translate (center to center) and scale that carry a gate region onto its hero counterpart. */
+/** Translate (center to center) and scale that carry a gate region onto its Identity counterpart. */
 export function handoffDelta(from: Rect, to: Rect, scale: number): { dx: number; dy: number; scale: number } {
   return {
     dx: to.left + to.width / 2 - (from.left + from.width / 2),
@@ -69,7 +69,7 @@ export function handoffDelta(from: Rect, to: Rect, scale: number): { dx: number;
   }
 }
 
-/** Scale for a line of text from its font size to the hero's (1 if either is unknown). */
+/** Scale for a line of text from its font size to Identity's (1 if either is unknown). */
 export function textScale(fromFontPx: number, toFontPx: number): number {
   return fromFontPx > 0 && toFontPx > 0 ? toFontPx / fromFontPx : 1
 }

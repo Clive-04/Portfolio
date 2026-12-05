@@ -36,7 +36,7 @@ export function markGateSeen(storage: StorageLike | null): void {
 }
 
 /**
- * The gate docks onto the hero card only on a wide screen (`wide`: the caller's `(min-width: 64rem)` media
+ * The gate docks onto Identity's portrait only on a wide screen (`wide`: the caller's `(min-width: 64rem)` media
  * query, so the line holds at any zoom) with the page at the top (v2 spec 5.1).
  */
 export function canDock(wide: boolean, scrollY: number): boolean {

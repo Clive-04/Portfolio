@@ -126,7 +126,7 @@ export function Gate() {
     else document.getElementById('main')?.focus({ preventScroll: true })
   }, [])
 
-  /** Neural insertion and handoff onto the hero card (or a release in place when not at the top, or below 64rem), per spec §8.2 and v2 §5.1. */
+  /** Neural insertion and handoff onto Identity's portrait (or a release in place when not at the top, or below 64rem), per spec §8.2 and v2 §5.1. */
   const dive = useCallback(() => {
     // A ref, not `phase`: two clicks in one tick both see phase "open" before React re-renders.
     if (diveAbort.current) return
@@ -141,10 +141,10 @@ export function Gate() {
     skipRef.current?.focus({ preventScroll: true })
     void runDive({
       portrait,
-      // The hero card (its own attribute, so the gate dialog's copies never match).
+      // Identity's portrait (the dock target has its own attribute, so the gate dialog's copies never match).
       dockPortrait: document.querySelector<HTMLElement>('[data-dock-target] [data-identity-portrait]'),
       nameFrom,
-      nameTo: document.querySelector<HTMLElement>('[data-dock-target] [data-identity-name]'),
+      nameTo: document.querySelector<HTMLElement>('[data-dock-target]'),
       // Dock only at the top of the page and from 64rem (a media query, not a measured width, so the line holds at any zoom); a deep link or restored scroll releases in place.
       canDock: canDock(!!window.matchMedia?.('(min-width: 64rem)').matches, window.scrollY),
       shard: shardRef.current && socket ? { el: shardRef.current, socket } : null,
@@ -230,7 +230,6 @@ export function Gate() {
         </p>
         <div className={styles.stage} data-gate-stage>
           <IdentityCard
-            variant="gate"
             materialize={ready}
             textDelay={TEXT_DELAY_MS}
             roleId="gate-role"

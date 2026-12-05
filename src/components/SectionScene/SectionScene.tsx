@@ -10,12 +10,10 @@ const QUERIES = ['(pointer: fine)', '(hover: hover)', '(prefers-reduced-motion: 
 
 interface SectionSceneProps {
   id: SectionId
-  /** Load the photo at once (the hero's) instead of lazily. */
+  /** Load the photo at once (Identity's, the first window) instead of lazily. */
   eager?: boolean
-  /** Its place in the stack of windows (1 = the hero), set by SectionStack from its position. */
+  /** Its place in the stack of windows (1 = the first), set by SectionStack from its position. */
   order?: number
-  /** The `data-scene` name when it differs from `id` (the hero shares Identity's photo). */
-  name?: string
   children: ReactNode
 }
 
@@ -26,7 +24,7 @@ interface SectionSceneProps {
  * for touch and never under reduced motion. Each scene is one window of the section stack
  * (spec V13): it sticks while the next rises over it.
  */
-export function SectionScene({ id, eager = false, order = 0, name = id, children }: SectionSceneProps) {
+export function SectionScene({ id, eager = false, order = 0, children }: SectionSceneProps) {
   const scene = scenes[id]
   const root = useRef<HTMLDivElement>(null)
   const photo = useRef<HTMLImageElement>(null)
@@ -77,7 +75,7 @@ export function SectionScene({ id, eager = false, order = 0, name = id, children
   }, [])
 
   return (
-    <div ref={root} className={styles.scene} data-scene={name} data-window={order}>
+    <div ref={root} className={styles.scene} data-scene={id} data-window={order}>
       <div className={styles.backdrop} aria-hidden="true" data-scene-backdrop data-side={scene.side} style={{ '--scene-scrim': scene.scrim, '--scene-light': scene.light } as CSSProperties}>
         <img
           ref={photo}

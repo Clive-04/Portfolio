@@ -7,13 +7,14 @@
 //
 // The checks are split into named groups. `smoke` always runs; add `--only a,b` to run just those
 // groups (plus smoke); every group opens its own page, so each passes alone and in any order.
-//   node scripts/qa/cyberpunk-shell.mjs --only gate,hero
+//   node scripts/qa/cyberpunk-shell.mjs --only gate,top
 //
 // Headless, so animation frames run whether or not any window is visible.
 import { launch, reporter, sleep } from './cdp.mjs'
 import { published, stats } from '../../src/content/derived.ts'
 import { profile } from '../../src/content/profile.ts'
 import { projects } from '../../src/content/projects.ts'
+import { sections } from '../../src/content/sections.ts'
 
 const URL = process.env.QA_URL ?? 'http://localhost:5173/'
 const ORIGIN = new globalThis.URL(URL).origin
@@ -27,7 +28,7 @@ const b = await launch()
 const { check, done, count } = reporter()
 
 // Top-level scratch variables that a group may assign without declaring.
-let p, navs, g
+let navs, g
 
 /** Resolves once the page's finite animations and transitions (the ones that will end) have finished. */
 const SETTLE = `(async () => {
@@ -77,7 +78,8 @@ async function open({ design = 'classic', width = 1280, height = 800, mobile = f
   // A deep link scrolls once, when the app mounts, and the section moves again as images and fonts size
   // themselves: wait for those, then for the scroll to hold still.
   if (hash) {
-    await b.waitFor(`document.readyState === 'complete' && document.fonts.status === 'loaded' && [...document.images].every((i) => i.complete) && scrollY > 0`, 6000)
+    // The first section's own hash (Identity, window 1) stays at the top.
+    await b.waitFor(`document.readyState === 'complete' && document.fonts.status === 'loaded' && [...document.images].every((i) => i.complete) && (scrollY > 0 || '${hash}' === '#${sections[0].id}')`, 6000)
     await settle()
     await b.evaluate(STILL)
   }
@@ -104,8 +106,12 @@ const state = `(() => { const r = ${rail}; return r ? { current: r.querySelector
 const exposedNavs = `[...document.querySelectorAll('nav')].filter((n) => !n.closest('dialog') && getComputedStyle(n).display !== 'none').map((n) => n.getAttribute('aria-label'))`
 const scrollToId = (id) => b.evaluate(`document.getElementById('${id}').scrollIntoView({ behavior: 'instant' }); ${SETTLE}`)
 const toggle = `document.querySelector('header button[aria-controls]')`
-// The dive's landing spot: the hero card (v2 spec 5.1), docked onto at the top of the page from 64rem only.
+// The dive's landing spot: Identity's portrait and name lines (v2 spec V18), docked onto at the top of the page from 64rem only.
 const DOCK = '[data-dock-target]'
+
+// Identity is in view at load now (V18), so its entrance plays behind the gate: a dive check that measures layout or transforms
+// waits for it to be over first (its own layout shift is the identity group's check).
+const ENTRANCE_OVER = `(() => { const d = document.querySelector('[data-dossier]'); return d.dataset.phase === 'go' && [...d.querySelectorAll('[data-vis]')].every((s) => s.textContent === s.previousElementSibling.textContent) && d.getAnimations({ subtree: true }).every((a) => a.playState !== 'running' || !Number.isFinite(a.effect.getComputedTiming().endTime)) })()`
 
 // Real mouse input through CDP, so :hover and pointer events are the browser's own.
 const BTNS = `[...document.querySelectorAll('[data-cp-acquire="button"]')].filter((el) => !el.closest('dialog') && el.checkVisibility())`
@@ -210,8 +216,8 @@ const recordStages = `(() => {
     if (stage === 'dissolve') Object.assign(e, { scale: +scale.toFixed(2) })
     if (stage === 'landing') {
       const a = document.getElementById('gate-name').getBoundingClientRect(), range = document.createRange()
-      const nameEl = document.querySelector('${DOCK} [data-identity-name] > :first-child')
-      // The hero's name is an h1 with a screen-reader copy: measure the visible letters, as the dive does.
+      const nameEl = document.querySelector('${DOCK} [data-identity-part="name"]')
+      // Identity's name is an h1 with a screen-reader copy: measure the visible letters, as the dive does.
       range.selectNodeContents(nameEl.querySelector(':scope > [aria-hidden="true"]') ?? nameEl)
       const h = range.getBoundingClientRect()
       Object.assign(e, { nameDx: Math.abs(a.left + a.width / 2 - (h.left + h.width / 2)), nameDy: Math.abs(a.top + a.height / 2 - (h.top + h.height / 2)) })
@@ -227,20 +233,20 @@ const leftovers = `(() => {
   if (document.querySelector('[data-reconstruct]')) out.push('copies')
   if (document.querySelector('[data-gate-trace]')) out.push('trace')
   for (const a of ['gate', 'dive', 'stage']) if (a in document.documentElement.dataset) out.push('html data-' + a)
-  const parts = [...document.querySelectorAll('main [data-identity-portrait], main [data-identity-name], main [data-identity-name] > *, main h1, ${DOCK} [data-identity-portrait], ${DOCK} [data-identity-name], ${DOCK} [data-identity-name] > *')]
+  const parts = [...document.querySelectorAll('main [data-identity-portrait], main h1, ${DOCK} [data-identity-portrait], ${DOCK} [data-identity-part]')]
   for (const el of parts) {
     for (const prop of ['opacity', 'transform', 'clip-path', 'view-transition-name', 'visibility']) if (el.style.getPropertyValue(prop)) out.push(prop + ' on ' + (el.id || el.tagName))
     if (getComputedStyle(el).opacity !== '1') out.push('hidden ' + (el.id || el.tagName))
   }
   return out
 })()`
-// The hero card after a dive: how many lines its name block has, and any inline style the dive left on it.
+// Identity after a dive: how many docked lines it has (name, role, status), and any inline style the dive left on them or the portrait.
 const railCard = `(() => {
-  const card = document.querySelector('${DOCK}'), block = card?.querySelector('[data-identity-name]')
-  if (!block) return null
+  const card = document.querySelector('${DOCK}'), lines = card ? [...card.querySelectorAll('[data-identity-part]')] : []
+  if (!lines.length) return null
   const inline = []
-  for (const el of [card.querySelector('[data-identity-portrait]'), block, ...block.children]) for (const prop of ['opacity', 'transform', 'clip-path', 'visibility']) if (el.style.getPropertyValue(prop)) inline.push(prop + ' on ' + el.tagName)
-  return { lines: block.children.length, inline }
+  for (const el of [card.querySelector('[data-identity-portrait]'), ...lines]) for (const prop of ['opacity', 'transform', 'clip-path', 'visibility']) if (el.style.getPropertyValue(prop)) inline.push(prop + ' on ' + el.tagName)
+  return { lines: lines.length, inline }
 })()`
 
 // The gate is gone, the page quiet, and the dive's leftovers cleared (or a 10 s cap, so a stuck page fails its check instead of hanging).
@@ -284,7 +290,7 @@ groups.set('nodes', async () => {
   const here = await place()
   check('nodes: a fixed line at the right edge, no menu button', here.pos === 'fixed' && here.right >= 0 && here.right <= 24 && Math.abs(here.mid - here.vh / 2) <= 40 && here.toggle === 'none', JSON.stringify(here))
   let s = await b.evaluate(state)
-  check('nodes: no current node at the hero', s.current === null, JSON.stringify(s))
+  check('nodes: no current node at the top of the page', s.current === null, JSON.stringify(s))
   await scrollToId('skills')
   s = await b.evaluate(state)
   check('nodes: scroll marks passed/current/upcoming', s.states === 'passed,passed,current,upcoming,upcoming,upcoming', s.states)
@@ -477,6 +483,9 @@ groups.set('identity', async () => {
     return { paragraphs, chips, dd: [...document.querySelectorAll('#main dd')].filter((d) => !d.closest('#certifications')).map((d) => d.textContent) }
   })()`)
   check('identity: the About paragraphs and the focus chips show', profile.about.every((t) => identity.paragraphs.includes(t)) && profile.focus.every((c) => identity.chips.includes(c)), JSON.stringify({ n: identity.paragraphs.length, chips: identity.chips }))
+  // V18: no hero. Clive's name in Identity is the page's only h1.
+  const h1s = await b.evaluate(`[...document.querySelectorAll('h1')].map((h) => ({ text: h.textContent.replace(/\\s+/g, ' ').trim(), inDossier: !!h.closest('[data-dossier]'), inAbout: !!h.closest('#about'), part: h.dataset.identityPart }))`)
+  check('identity: exactly one h1 on the page, and it is the Identity name', h1s.length === 1 && h1s[0].inDossier && h1s[0].inAbout && h1s[0].part === 'name' && h1s[0].text.startsWith(profile.name), JSON.stringify(h1s))
   check('identity: no stat value in main outside Certifications (stats live on the rail card only)', !identity.dd.some((d) => stats.some((x) => d === String(x.value))), JSON.stringify({ dd: identity.dd }))
   await open({ width: 320, height: 700, mobile: true })
   const fit = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'); return { dossier: d.scrollWidth - d.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth } })()`)
@@ -564,7 +573,10 @@ groups.set('identity', async () => {
   check('identity: Read full profile starts closed with its panel inert', closed.expanded === 'false' && closed.inert === true && closed.name === 'Read full profile', JSON.stringify(closed))
   check('identity: Read full profile opens the panel (aria-expanded true, not inert) and closes it again', opened.expanded === 'true' && opened.inert === false && opened.name === 'Hide full profile' && closedAgain.expanded === 'false' && closedAgain.inert === true, JSON.stringify({ opened, closedAgain }))
 
-  // Arrival: waits until 30% in view, plays once, finishes within 1.8 s; the real text is in the DOM throughout.
+  // Arrival: waits until 30% in view, plays once, finishes within 3.4 s; the real text is in the DOM throughout.
+  // Identity is window 1 now (V18), in view at load. To test the 30% rule the page is pushed down one viewport for this part (a style added
+  // before the app mounts, as a constructed sheet since the CSP blocks inline styles), the way the old hero window kept Identity below the fold.
+  const pushDown = await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const s = new CSSStyleSheet(); s.replaceSync('main { padding-top: 100vh; }'); document.adoptedStyleSheets = [s] })()` })
   await open()
   const pre = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'), q = d.getBoundingClientRect(); return { phase: d.dataset.phase, textThere: d.textContent.includes(${JSON.stringify(profile.name)}) && ${JSON.stringify(stats.map((x) => String(x.value)))}.every((v) => d.textContent.includes(v)), name: getComputedStyle(d.querySelector('[data-vis="name"]').parentElement).opacity, top: q.top, height: q.height } })()`)
   check('identity: before it is in view the dossier waits (phase pre, pieces hidden) with its real text in the DOM', pre.phase === 'pre' && pre.name === '0' && pre.textThere, JSON.stringify(pre))
@@ -601,6 +613,12 @@ groups.set('identity', async () => {
   const shortPre = await b.evaluate(`document.querySelector('[data-dossier]').dataset.phase`)
   const shortGo = await b.evaluate(`(async () => { const d = document.querySelector('[data-dossier]'); d.scrollIntoView({ block: 'start', behavior: 'instant' }); await ${until("d.dataset.phase === 'go'", 2000)}; await ${SETTLE}; const n = d.querySelector('[data-vis="name"]').parentElement; return { phase: d.dataset.phase, name: getComputedStyle(n).opacity, ratio: Math.round(innerHeight * 100 / d.getBoundingClientRect().height) } })()`)
   check('identity: at 568x320 the dossier is blank until scrolled to, then plays and shows', shortPre === 'pre' && shortGo.phase === 'go' && shortGo.name === '1', JSON.stringify({ shortPre, shortGo }))
+
+  await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: pushDown.identifier })
+  // Identity in view at load (no push): the arrival has started by the time the page is quiet.
+  await open()
+  const atLoad = await b.evaluate(`document.querySelector('[data-dossier]').dataset.phase`)
+  check('identity: at the top of the page (in view at load) the arrival starts at once', atLoad === 'go', atLoad)
 
   // Reduced motion: the final state at once.
   await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
@@ -780,7 +798,8 @@ groups.set('buttons', async () => {
   const btnCount = await b.evaluate(`${BTNS}.length`)
   // light and ghost were only used by the old comms console; the terminal has its own buttons (checked in the comms group).
   const variants = await b.evaluate(`[...new Set(${BTNS}.map((el) => el.className.match(/(primary|secondary|light|ghost)/)?.[1]))]`)
-  check('buttons: every ButtonLink variant in use carries the acquire hook', btnCount >= 4 && ['primary', 'secondary'].every((v) => variants.includes(v)), JSON.stringify({ btnCount, variants }))
+  // The hero's two actions are gone (V18): the page keeps the résumé and Credly links, one of each variant.
+  check('buttons: every ButtonLink variant in use carries the acquire hook', btnCount >= 2 && ['primary', 'secondary'].every((v) => variants.includes(v)), JSON.stringify({ btnCount, variants }))
   const parity = []
   const moved = []
   for (let i = 0; i < btnCount; i++) {
@@ -1032,133 +1051,20 @@ groups.set('controls', async () => {
   check('decode: overlapping runs leave the label visible, unchanged, with no copy left', decodeOverlap.opacity === '1' && decodeOverlap.inline === '' && decodeOverlap.text === 'Access completed gigs' && decodeOverlap.copies === 0, JSON.stringify(decodeOverlap))
 })
 
-groups.set('hero', async () => {
+// The top of the page (v2 spec V18): there is no hero; Identity is window 1 and its name is the only h1.
+groups.set('top', async () => {
   await open()
-  const HERO_ACTS = `[...document.querySelectorAll('main section#top a[data-cp-acquire="button"]')]`
-  const hero = await b.evaluate(`(() => {
-    const top = document.querySelector('main section#top')
+  const top = await b.evaluate(`(() => {
+    const first = document.querySelector('main > [data-window]')
     return {
-      h1: document.querySelectorAll('h1').length, heading: top?.querySelector('h1')?.id ?? null,
-      cards: document.querySelectorAll('main [data-identity-portrait], main [data-identity-name]').length,
+      h1: document.querySelectorAll('h1').length, h1In: document.querySelector('h1')?.closest('#about')?.id ?? null,
+      noHero: document.querySelectorAll('section#top, #hero-heading, [data-hero-label]').length,
+      first: first?.dataset.scene ?? null, firstWindow: first?.dataset.window ?? null,
+      cards: document.querySelectorAll('main [data-identity-portrait]').length,
       marquee: document.querySelectorAll('main [data-companion-anchor="start"]').length,
-      actions: ${HERO_ACTS}.map((a) => ({ href: a.getAttribute('href'), label: a.querySelector('[data-hero-label]')?.textContent, plain: a.querySelector('[data-hero-plain]')?.textContent, shown: a.querySelector('[data-hero-plain]')?.checkVisibility() })),
     }
   })()`)
-  check(
-    'hero: one h1 in #top, the hologram card (portrait and name block) in the hero, no marquee, two themed actions with visible plain words',
-    hero.h1 === 1 && hero.heading === 'hero-heading' && hero.cards === 2 && hero.marquee === 0 &&
-      JSON.stringify(hero.actions.map((a) => [a.href, a.label])) === JSON.stringify([['#projects', 'Access completed gigs'], ['/Clive-Owen-Benito-Resume.pdf', 'Extract personnel shard']]) &&
-      hero.actions[0].plain === 'View projects' && hero.actions[1].plain === 'Download résumé (PDF)' && hero.actions.every((a) => a.shown),
-    JSON.stringify(hero),
-  )
-  // WCAG 2.5.3: the browser's own accessible name contains both visible texts (Chrome applies the
-  // uppercase text-transform to names, and speech input matches regardless of case).
-  await b.send('Accessibility.enable')
-  const linkNames = (await b.send('Accessibility.getFullAXTree')).nodes.filter((n) => n.role?.value === 'link').map((n) => (n.name?.value ?? '').toLowerCase())
-  await b.send('Accessibility.disable')
-  const heroNames = hero.actions.map((a) => linkNames.find((n) => n.includes(a.label?.toLowerCase())) ?? null)
-  check('hero: each accessible name contains its visible label and plain words', heroNames.every((n, i) => n && n.includes(hero.actions[i].label.toLowerCase()) && n.includes(hero.actions[i].plain.toLowerCase())), JSON.stringify(heroNames))
-
-  // Decode (I5): on press, an aria-hidden copy scrambles over the label; the real text never changes; gone within 400 ms.
-  const decodeState = (i) => `(() => {
-    const a = ${HERO_ACTS}[${i}], label = a.querySelector('[data-hero-label]'), copies = [...document.querySelectorAll('[data-decode]')]
-    return { label: label.textContent, opacity: getComputedStyle(label).opacity, inline: label.style.opacity, copies: copies.length, hidden: copies.every((c) => c.getAttribute('aria-hidden') === 'true'), copyText: copies[0]?.textContent ?? null }
-  })()`
-  const heroDecode = []
-  for (let i = 0; i < 2; i++) {
-    p = await btnAt(i, HERO_ACTS)
-    await swallowClick()
-    await mouse('mousePressed', p.x, p.y)
-    // Timed on purpose: the decode copy must be there 60 ms into the press...
-    await sleep(60)
-    const during = await b.evaluate(decodeState(i))
-    await mouse('mouseReleased', p.x, p.y)
-    await mouse('mouseMoved', ...AWAY)
-    // ...and gone within 400 ms of it.
-    await sleep(340)
-    const after = await b.evaluate(decodeState(i))
-    heroDecode.push({ during, after })
-  }
-  check(
-    'hero: press decodes an aria-hidden copy, the real label never changes, gone within 400 ms',
-    heroDecode.every(({ during, after }, i) => during.copies === 1 && during.hidden && during.copyText !== during.label && during.opacity === '0' && during.label === hero.actions[i].label && after.copies === 0 && after.opacity === '1' && after.inline === '' && after.label === hero.actions[i].label),
-    JSON.stringify(heroDecode),
-  )
-  // The copy keeps the label's box while it scrambles (it may wrap like the label, never clips),
-  // and the arrow holds still: samples during the decode, against the same press once it has ended.
-  const steadyState = (i) => `(() => {
-    const a = ${HERO_ACTS}[${i}], label = a.querySelector('[data-hero-label]'), copy = document.querySelector('[data-decode]')
-    const r = (el) => { const q = el.getBoundingClientRect(); return [q.left, q.top, q.width, q.height].map((v) => Math.round(v * 10) / 10) }
-    return { label: r(label), copy: copy ? r(copy) : null, fit: copy ? [copy.scrollWidth, copy.clientWidth, copy.scrollHeight, copy.clientHeight] : null, icon: r([...a.querySelectorAll('svg')].pop()) }
-  })()`
-  const near = (x, y) => !!x && !!y && x.every((v, k) => Math.abs(v - y[k]) <= 1)
-  const steadyDecode = async (where) => {
-    const bad = []
-    for (let i = 0; i < 2; i++) {
-      p = await btnAt(i, HERO_ACTS)
-      await swallowClick()
-      await mouse('mousePressed', p.x, p.y)
-      // Timed from the copy's appearance: a busy page can handle the press a little late.
-      await b.evaluate(`new Promise((r) => { const t = performance.now(); (function poll() { if (document.querySelector('[data-decode]') || performance.now() - t > 400) r(); else requestAnimationFrame(poll) })() })`)
-      const samples = []
-      // Timed on purpose: samples taken at fixed moments of a decode in flight.
-      for (const ms of [120, 40, 35]) {
-        await sleep(ms)
-        samples.push(await b.evaluate(steadyState(i)))
-      }
-      await b.waitFor("!document.querySelector('[data-decode]')", 1500)
-      const settled = await b.evaluate(steadyState(i))
-      await mouse('mouseReleased', p.x, p.y)
-      await mouse('mouseMoved', ...AWAY)
-      await settle()
-      const off = samples.filter((x) => !x.copy || !near(x.copy, x.label) || x.fit[0] > x.fit[1] || x.fit[2] > x.fit[3] || !near(x.icon, settled.icon))
-      if (off.length || settled.copy) bad.push({ i, settled, off })
-    }
-    check(`hero: the decode copy keeps the label's box, never clips, the arrow holds still (${where})`, bad.length === 0, JSON.stringify(bad).slice(0, 900) || 'steady')
-  }
-  await steadyDecode('1280')
-  // Enter decodes too (the keyboard press); the default navigation is held back for the check.
-  await b.evaluate(`window.__hold = (e) => e.preventDefault(); window.addEventListener('click', window.__hold, true); ${HERO_ACTS}[0].focus()`)
-  await b.key('Enter', 13)
-  // Timed on purpose: the decode copy is sampled 60 ms into the key press.
-  await sleep(60)
-  const enterDecode = await b.evaluate(decodeState(0))
-  await b.waitFor("!document.querySelector('[data-decode]')", 1500)
-  await b.evaluate(`window.removeEventListener('click', window.__hold, true); document.activeElement.blur()`)
-  check('hero: Enter decodes the label too', enterDecode.copies === 1 && enterDecode.label === 'Access completed gigs', JSON.stringify(enterDecode))
-  // Only the two hero actions decode: another button's press leaves no copy.
-  const other = await b.evaluate(`${BTNS}.findIndex((el) => !el.closest('section#top'))`)
-  p = await btnAt(other)
-  await swallowClick()
-  await mouse('mousePressed', p.x, p.y)
-  // Timed on purpose: a negative check, sampled where a decode copy would already exist.
-  await sleep(60)
-  const otherCopies = await b.evaluate(`document.querySelectorAll('[data-decode]').length`)
-  await mouse('mouseReleased', p.x, p.y)
-  await mouse('mouseMoved', ...AWAY)
-  check('hero: no other button decodes', other >= 0 && otherCopies === 0, JSON.stringify({ other: p.name, otherCopies }))
-  // Reduced motion: no decode at all.
-  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
-  await open()
-  p = await btnAt(0, HERO_ACTS)
-  await swallowClick()
-  await mouse('mousePressed', p.x, p.y)
-  // Timed on purpose: a negative check, sampled where a decode copy would already exist.
-  await sleep(60)
-  const reducedDecode = await b.evaluate(decodeState(0))
-  await mouse('mouseReleased', p.x, p.y)
-  await mouse('mouseMoved', ...AWAY)
-  await b.media([])
-  check('reduced motion: no decode on the hero actions', reducedDecode.copies === 0 && reducedDecode.opacity === '1', JSON.stringify(reducedDecode))
-  // Stacked, the two hero actions share one width (UI Designer, approved for Task 8); always inside the screen.
-  for (const [width, mobile] of [[1280, false], [900, false], [390, true], [320, true]]) {
-    await open({ width, height: 844, mobile })
-    const acts = await b.evaluate(`${HERO_ACTS}.map((a) => { const q = a.getBoundingClientRect(); return { top: q.top, left: q.left, right: q.right, width: q.width } })`)
-    const stacked = acts.length === 2 && Math.abs(acts[0].top - acts[1].top) > 1
-    check(`hero: at ${width} the actions are inside the screen, one width when stacked`, acts.length === 2 && (!stacked || Math.abs(acts[0].width - acts[1].width) <= 1) && acts.every((r) => r.left >= 0 && r.right <= width), JSON.stringify({ stacked, acts }))
-    if (width === 320) await steadyDecode('320')
-  }
-  await open()
+  check('top: one h1, in Identity; no hero element; Identity is window 1 with the one portrait; no marquee', top.h1 === 1 && top.h1In === 'about' && top.noHero === 0 && top.first === 'about' && top.firstWindow === '1' && top.cards === 1 && top.marquee === 0, JSON.stringify(top))
 
   // The skip link is unchanged by Phase 4 (focused look recorded before Task 5).
   await b.key('Shift', 16)
@@ -1200,42 +1106,40 @@ groups.set('scan', async () => {
   check('scan: Pixel has none', scan.length === 0, JSON.stringify(scan))
 })
 
-// The hero's hologram card (v2 spec 5.1): the gate's dock target. Group id kept as `railcard` for the --only list.
+// Identity is the gate's dock target (v2 spec V18): its portrait and its name, role and status lines. Group id kept as `railcard` for the --only list.
 groups.set('railcard', async () => {
-  for (const width of [1280, 900]) {
+  for (const width of [1280, 900, 600]) {
     await open({ width })
     const rc = await b.evaluate(`(() => {
-      const cards = document.querySelectorAll('${DOCK}'), card = cards[0], block = card?.querySelector('[data-identity-name]')
-      const photo = card?.querySelector('[data-identity-portrait] img'), portrait = card?.querySelector('[data-identity-portrait]')
-      const tilt = portrait?.firstElementChild, h1 = block?.firstElementChild
-      const inline = [card, ...(card?.querySelectorAll('*') ?? [])].filter((el) => el.getAttribute('style') && !el.matches('[class*="letter"]')).map((el) => el.tagName + ':' + el.getAttribute('style'))
+      const cards = document.querySelectorAll('${DOCK}'), card = cards[0]
+      const portrait = card?.querySelector('[data-identity-portrait]'), photo = portrait?.querySelector('img'), nameEl = card?.querySelector('[data-identity-part="name"]'), statusEl = card?.querySelector('[data-identity-part="status"]')
+      const word = (node, from, to) => { const r = document.createRange(); r.setStart(node, from); r.setEnd(node, to); return Math.round(r.getBoundingClientRect().top) }
+      const text = nameEl?.querySelector('[data-vis="name"]')?.firstChild
+      // The name's words grouped into lines by the top of their boxes (the visible copy, not the screen-reader one).
+      const lines = new Map()
+      if (text) for (const m of text.data.matchAll(/\\S+/g)) { const t = word(text, m.index, m.index + m[0].length); lines.set(t, [...(lines.get(t) ?? []), m[0]]) }
+      const stText = statusEl?.lastChild, sr = document.createRange()
+      if (stText) sr.selectNodeContents(stText)
       return {
-        count: cards.length, inHero: !!card && !!card.closest('main section#top'), inRail: !!card?.closest('header'), shown: !!card?.checkVisibility(),
-        lines: block ? [...block.children].map((el) => el.dataset.identityPart ?? el.tagName) : null,
-        h1: h1?.tagName === 'H1' && h1.id === 'hero-heading', h1Count: document.querySelectorAll('h1').length,
-        inline, extras: card ? card.querySelectorAll('[data-rail-facts], [data-gate-shard], [data-shard-core], [data-gate-socket]').length : null,
+        count: cards.length, inIdentity: !!card?.closest('#about'), shown: !!card?.checkVisibility(),
+        parts: card ? [...card.querySelectorAll('[data-identity-part]')].map((el) => el.dataset.identityPart).join() : null,
+        h1: nameEl?.tagName === 'H1', h1Count: document.querySelectorAll('h1').length, portraitCount: card?.querySelectorAll('[data-identity-portrait]').length,
+        extras: card ? card.querySelectorAll('[data-gate-shard], [data-shard-core], [data-gate-socket]').length : null,
         gateHooks: card ? [card, ...card.querySelectorAll('*')].flatMap((el) => [...el.attributes].map((a) => a.name)).filter((n) => n.startsWith('data-gate')) : null,
-        photoH: photo ? photo.getBoundingClientRect().height : null,
-        tilt: tilt ? tilt.style.getPropertyValue('--tilt-x') + tilt.style.getPropertyValue('--tilt-y') : null,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        centerGap: (() => { const p = portrait?.getBoundingClientRect(), c = card?.getBoundingClientRect(); return p && c ? Math.abs((p.left - c.left) - (c.right - p.right)) : null })(),
-        // The name's words grouped into lines by the top of their boxes (the visible copy, not the screen-reader one).
-        nameLines: (() => { const lines = new Map(); for (const w of h1?.querySelectorAll('[aria-hidden="true"] > span') ?? []) { const t = Math.round(w.getBoundingClientRect().top); lines.set(t, [...(lines.get(t) ?? []), w.textContent]) } return [...lines.values()].map((x) => x.join(' ')) })(),
-        statusLines: (() => { const st = block?.querySelector('[data-identity-part="status"]'); if (!st) return null; const r = document.createRange(); r.selectNodeContents(st.lastChild); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size })(),
-        dotInLine: (() => { const st = block?.querySelector('[data-identity-part="status"]'), dot = st?.querySelector('span')?.getBoundingClientRect(), q = st?.getBoundingClientRect(); return !!dot && !!q && dot.top >= q.top && dot.bottom <= q.bottom && Math.abs((dot.top + dot.bottom) / 2 - (q.top + q.bottom) / 2) <= 2 })(),
-        nameH: block?.getBoundingClientRect().height ?? null,
-        beside: (() => { const c = card?.getBoundingClientRect(), t = document.querySelector('#top p[class*="headline"]')?.getBoundingClientRect(); return c && t ? (c.left >= t.right - 1 ? 'right' : c.bottom <= t.top + 1 ? 'above' : 'overlap') : null })(),
+        nameLines: [...lines.values()].map((x) => x.join(' ')),
+        statusLines: stText ? new Set([...sr.getClientRects()].map((q) => Math.round(q.top))).size : null,
+        beside: (() => { const p = portrait?.getBoundingClientRect(), n = nameEl?.getBoundingClientRect(); return p && n ? (p.right <= n.left + 1 ? 'right' : p.bottom <= n.top + 1 ? 'above' : 'overlap') : null })(),
       }
     })()`)
-    check(`hero card at rest (${width}px): one, in the hero, name (h1), role, status, no inline styles`, rc.count === 1 && rc.inHero && !rc.inRail && rc.shown && rc.lines?.join() === 'H1,role,status' && rc.h1 && rc.h1Count === 1 && rc.inline.length === 0, JSON.stringify(rc))
-    check(`hero card (${width}px): no port or shard, no gate hooks, no tilt at rest`, rc.extras === 0 && rc.gateHooks?.length === 0 && rc.tilt === '', JSON.stringify(rc))
-    check(`hero card text wraps cleanly (${width}px): no lone name word, status on one line with its dot`, rc.nameLines?.length > 0 && (rc.nameLines.length === 1 || rc.nameLines.every((l) => l.includes(' '))) && rc.statusLines === 1 && rc.dotInLine, JSON.stringify({ name: rc.nameLines, status: rc.statusLines, dot: rc.dotInLine }))
-    check(`hero card portrait is centered in the card (${width}px)`, rc.centerGap !== null && rc.centerGap <= 2, JSON.stringify({ centerGap: rc.centerGap }))
-    // The card keeps its size when the fonts finish: its box is the same before and after document.fonts.ready, and the name block has its reserved height.
-    const reserve = await b.evaluate(`(async () => { const c = document.querySelector('${DOCK}'), box = () => { const q = c.getBoundingClientRect(); return [q.left, q.top, q.width, q.height].map((v) => Math.round(v * 10) / 10).join() }; const before = box(); await document.fonts.ready; await ${SETTLE}; return { before, after: box(), nameMin: parseFloat(getComputedStyle(c.querySelector('[data-identity-name]')).minHeight) } })()`)
-    check(`hero card reserves its size (${width}px): same box after the fonts are ready, name block min-height 160px`, reserve.before === reserve.after && reserve.nameMin === 160 && rc.nameH >= 160, JSON.stringify({ ...reserve, nameH: rc.nameH }))
-    check(`hero card reserves its size (${width}px): photo 280px tall`, rc.photoH !== null && Math.abs(rc.photoH - 280) <= 1, JSON.stringify({ photoH: rc.photoH }))
-    check(`hero card layout (${width}px): ${width >= 1024 ? 'beside' : 'above'} the copy, no sideways scroll`, rc.beside === (width >= 1024 ? 'right' : 'above') && rc.overflow <= 0, JSON.stringify({ beside: rc.beside, overflow: rc.overflow }))
+    const rest = await b.evaluate(railCard)
+    check(`dock target at rest (${width}px): one, in Identity, name (h1), role, status, no inline styles from the dive`, rc.count === 1 && rc.inIdentity && rc.shown && rc.parts === 'name,role,status' && rc.h1 && rc.h1Count === 1 && rc.portraitCount === 1 && rest?.lines === 3 && rest.inline.length === 0, JSON.stringify({ rc, rest }))
+    check(`dock target (${width}px): no port or shard, no gate hooks`, rc.extras === 0 && rc.gateHooks?.length === 0, JSON.stringify(rc))
+    check(`dock target text wraps cleanly (${width}px): no lone name word, status on one line`, rc.nameLines?.length > 0 && (rc.nameLines.length === 1 || rc.nameLines.every((l) => l.includes(' '))) && rc.statusLines === 1, JSON.stringify({ name: rc.nameLines, status: rc.statusLines }))
+    // The target keeps its size when the fonts finish: its box and its portrait's are the same before and after document.fonts.ready.
+    const reserve = await b.evaluate(`(async () => { const c = document.querySelector('${DOCK}'), p = c.querySelector('[data-identity-portrait]'), box = (el) => { const q = el.getBoundingClientRect(); return [q.left, q.top, q.width, q.height].map((v) => Math.round(v * 10) / 10).join() }; const before = [box(c), box(p)].join('|'); await document.fonts.ready; await ${SETTLE}; return { before, after: [box(c), box(p)].join('|') } })()`)
+    check(`dock target reserves its size (${width}px): same boxes after the fonts are ready`, reserve.before === reserve.after, JSON.stringify(reserve))
+    check(`dock target layout (${width}px): portrait ${width > 720 ? 'beside' : 'above'} the name, no sideways scroll`, rc.beside === (width > 720 ? 'right' : 'above') && rc.overflow <= 0, JSON.stringify({ beside: rc.beside, overflow: rc.overflow }))
   }
 })
 
@@ -1283,12 +1187,13 @@ groups.set('gate', async () => {
   check('switch to pixel from the gate mid-page keeps section and focus', g.design === 'pixel' && !g.dialog && g.skillsInView && (g.focus === 'Switch to Cyberpunk' || g.focus === 'main'), JSON.stringify(g))
 
   await open({ gate: true })
+  await b.waitFor(ENTRANCE_OVER, 8000)
   await b.evaluate(`window.__shift = 0; new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__shift += e.value }).observe({ type: 'layout-shift' })`)
   await b.evaluate(`${gateButton('Dive into the net')}.click()`)
   await b.evaluate(waitGateGone)
   await settle()
-  g = await b.evaluate(`({ ...${gateState}, portrait: getComputedStyle(document.querySelector('${DOCK} [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('${DOCK} [data-identity-name]')).opacity, shift: window.__shift })`)
-  check('dive reforms in the hero card',!g.dialog && !g.canvas && g.portrait === '1' && g.name === '1' && g.focus === 'main' && g.data === null, JSON.stringify(g))
+  g = await b.evaluate(`({ ...${gateState}, portrait: getComputedStyle(document.querySelector('${DOCK} [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('${DOCK} [data-identity-part="name"]')).opacity, shift: window.__shift })`)
+  check('dive reforms in Identity',!g.dialog && !g.canvas && g.portrait === '1' && g.name === '1' && g.focus === 'main' && g.data === null, JSON.stringify(g))
   check('gate: no layout shift', g.shift < 0.01, `CLS ${g.shift.toFixed(4)}`)
 
   await open({ gate: true })
@@ -1327,7 +1232,7 @@ groups.set('gate', async () => {
   await b.media([])
 
   await open({ gate: true })
-  g = await b.evaluate(`(async () => { delete Document.prototype.startViewTransition; ${gateButton('Dive into the net')}.click(); await ${waitGateGone}; await ${SETTLE}; return { vt: typeof document.startViewTransition, portrait: getComputedStyle(document.querySelector('${DOCK} [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('${DOCK} [data-identity-name]')).opacity, ...${gateState} } })()`)
+  g = await b.evaluate(`(async () => { delete Document.prototype.startViewTransition; ${gateButton('Dive into the net')}.click(); await ${waitGateGone}; await ${SETTLE}; return { vt: typeof document.startViewTransition, portrait: getComputedStyle(document.querySelector('${DOCK} [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('${DOCK} [data-identity-part="name"]')).opacity, ...${gateState} } })()`)
   check('reform completes in every browser (no View Transitions)', g.vt === 'undefined' && !g.dialog && !g.canvas && g.portrait === '1' && g.name === '1', JSON.stringify(g))
   for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
     await open({ gate: true, width, height, mobile })
@@ -1360,10 +1265,10 @@ groups.set('gate', async () => {
   }
   await open({ gate: true })
   g = await b.evaluate(`(() => {
-    const gateName = getComputedStyle(document.getElementById('gate-name')), hero = getComputedStyle(document.getElementById('hero-heading'))
+    const gateName = getComputedStyle(document.getElementById('gate-name')), hero = getComputedStyle(document.querySelector('${DOCK} [data-identity-part="name"]'))
     return { gateFamily: gateName.fontFamily, heroFamily: hero.fontFamily, gateCase: gateName.textTransform, heroCase: hero.textTransform, gateWeight: gateName.fontWeight, heroWeight: hero.fontWeight }
   })()`)
-  check('gate name uses the hero name style', g.gateFamily === g.heroFamily && g.gateCase === g.heroCase && g.gateWeight === g.heroWeight, JSON.stringify(g))
+  check("gate name uses Identity's name style", g.gateFamily === g.heroFamily && g.gateCase === g.heroCase && g.gateWeight === g.heroWeight, JSON.stringify(g))
   await open({ gate: true, design: 'pixel' })
   g = await b.evaluate(`(async () => {
     const log = { copies: 0, visibleCopies: 0, textMutations: 0 }
@@ -1393,23 +1298,24 @@ groups.set('dive', async () => {
   for (const [width, height, mobile] of [[1280, 800, false], [390, 844, true]]) {
     await open({ gate: true, width, height, mobile })
     if (width === 1280) {
-      // A real pointer sweep across the hero card (under the gate): the card must stay flat, so the dive measures it true.
+      await b.waitFor(ENTRANCE_OVER, 8000)
+      // A real pointer sweep across Identity's portrait (under the gate): it must stay put and flat, so the dive measures it true.
       const box = await b.evaluate(`(() => { const r = document.querySelector('${DOCK} [data-identity-portrait]').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height } })()`)
       for (let i = 0; i <= 6; i++) await mouse('mouseMoved', box.x + (box.w * i) / 6, box.y + (box.h * i) / 6)
       // Timed on purpose: a negative check, so it waits long enough for a tilt to show if one were wrongly applied.
       await sleep(400)
-      const flat = await b.evaluate(`(() => { const t = document.querySelector('${DOCK} [data-identity-portrait]').firstElementChild; return { x: t.style.getPropertyValue('--tilt-x'), y: t.style.getPropertyValue('--tilt-y'), transform: getComputedStyle(t).transform } })()`)
-      check('hero card stays flat while the gate is up (pointer sweep)', flat.x === '' && flat.y === '' && (flat.transform === 'none' || flat.transform === 'matrix(1, 0, 0, 1, 0, 0)' || /^matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)$/.test(flat.transform)), JSON.stringify(flat))
+      const flat = await b.evaluate(`(() => { const p = document.querySelector('${DOCK} [data-identity-portrait]'), r = p.getBoundingClientRect(); return { moved: Math.abs(r.left - ${box.x}) + Math.abs(r.top - ${box.y}) + Math.abs(r.width - ${box.w}) + Math.abs(r.height - ${box.h}), transforms: [p, p.querySelector('img')].map((t) => getComputedStyle(t).transform).filter((t) => t !== 'none' && !/^matrix\\(1, 0, 0, 1, 0, 0\\)$/.test(t)) } })()`)
+      check("Identity's portrait stays put and flat while the gate is up (pointer sweep)", flat.moved <= 0.5 && flat.transforms.length === 0, JSON.stringify(flat))
     }
     await b.evaluate(recordStages)
-    // Continuity: every animation frame shows identity text somewhere (gate line, reconstruction copy, or hero card line).
+    // Continuity: every animation frame shows identity text somewhere (gate line, reconstruction copy, or Identity's name line).
     g = await b.evaluate(`(async () => {
       const seen = (el) => !!el && el.isConnected && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
       let frames = 0, blank = 0, running = true
       ;(function sample() {
         if (!running) return
         frames++
-        const any = seen(document.getElementById('gate-name')) || [...document.querySelectorAll('[data-reconstruct]')].some(seen) || seen(document.querySelector('${DOCK} [data-identity-name] > :first-child'))
+        const any = seen(document.getElementById('gate-name')) || [...document.querySelectorAll('[data-reconstruct]')].some(seen) || seen(document.querySelector('${DOCK} [data-identity-part="name"]'))
         if (!any) blank++
         requestAnimationFrame(sample)
       })();
@@ -1425,10 +1331,10 @@ groups.set('dive', async () => {
       check('shard is drawn above the Dive button as it leaves', at('eject').onTop === true && at('align').onTop === true, JSON.stringify({ eject: at('eject').onTop, align: at('align').onTop }))
       check('approach keyframes share one matrix type', at('align').kinds?.length > 0 && at('align').kinds.every((k) => k === '3d'), JSON.stringify(at('align')))
       check('zoom pushes in for the insertion and returns before the dissolve', at('insert').scale >= 1.6 && at('insert').scale <= 1.8 && at('dissolve').scale === 1, JSON.stringify({ insert: at('insert').scale, dissolve: at('dissolve').scale }))
-      check('no blank frame between gate and hero card', g.frames > 30 && g.blank === 0, JSON.stringify({ frames: g.frames, blank: g.blank }))
+      check('no blank frame between gate and Identity', g.frames > 30 && g.blank === 0, JSON.stringify({ frames: g.frames, blank: g.blank }))
       check('dive leaves nothing behind', g.leftovers.length === 0 && g.focus === 'main', JSON.stringify({ leftovers: g.leftovers, focus: g.focus }))
-      check('dive ends on the hero card: three name lines, no inline opacity or transform, focus on #main', g.card?.lines === 3 && g.card.inline.length === 0 && g.focus === 'main', JSON.stringify({ card: g.card, focus: g.focus }))
-      check('handoff lands on the hero card name', at('landing').nameDx <= 2 && at('landing').nameDy <= 2, JSON.stringify(at('landing')))
+      check('dive ends on Identity: three docked lines (name, role, status), no inline opacity or transform, focus on #main', g.card?.lines === 3 && g.card.inline.length === 0 && g.focus === 'main', JSON.stringify({ card: g.card, focus: g.focus }))
+      check("handoff lands on Identity's name", at('landing').nameDx <= 2 && at('landing').nameDy <= 2, JSON.stringify(at('landing')))
     } else {
       // Below 64rem the gate dissolves where it is (SR9).
       check(`narrow screens release in place (${width}px)`, g.stages.at(-1)?.stage === 'release' && g.leftovers.length === 0 && g.focus === 'main', JSON.stringify({ stages: g.stages.map((x) => x.stage), leftovers: g.leftovers, focus: g.focus }))
@@ -1448,7 +1354,7 @@ groups.set('dive', async () => {
     g = await b.evaluate(`(async () => { ${gateButton('Dive into the net')}.click(); await ${untilGateGone}; return { stages: window.__stages.map((x) => x.stage), leftovers: ${leftovers}, card: ${railCard}, focus: document.activeElement.id } })()`)
     const docks = width >= 1024
     const ends = g.stages.slice(docks ? -2 : -1).join(',')
-    check(`dive at ${width}px ${docks ? 'docks onto the hero card' : 'releases in place'}, leaving nothing behind`, ends === (docks ? 'handoff,landing' : 'release') && g.leftovers.length === 0 && g.card?.lines === 3 && g.card.inline.length === 0 && g.focus === 'main', JSON.stringify(g))
+    check(`dive at ${width}px ${docks ? 'docks onto Identity' : 'releases in place'}, leaving nothing behind`, ends === (docks ? 'handoff,landing' : 'release') && g.leftovers.length === 0 && g.card?.lines === 3 && g.card.inline.length === 0 && g.focus === 'main', JSON.stringify(g))
   }
 
   // Skip (Esc) at every beat: the gate closes at once and leaves nothing behind.
@@ -1626,21 +1532,21 @@ groups.set('shard', async () => {
 
 groups.set('gate-fixes', async () => {
   await open({ gate: false, width: 900 })
-  const heroY = await b.evaluate(`(() => { const c = document.getElementById('top').getBoundingClientRect(); return Math.round(c.top + scrollY + c.height * 0.6) })()`)
-  await b.evaluate(`window.scrollTo({ top: ${heroY}, behavior: 'instant' }); sessionStorage.clear(); history.scrollRestoration = 'auto'`)
+  const identityY = await b.evaluate(`(() => { const c = document.getElementById('about').getBoundingClientRect(); return Math.round(c.top + scrollY + c.height * 0.6) })()`)
+  await b.evaluate(`window.scrollTo({ top: ${identityY}, behavior: 'instant' }); sessionStorage.clear(); history.scrollRestoration = 'auto'`)
   await settle()
   await reload({ gated: true })
   g = await b.evaluate(`(async () => {
     const d = ${GATE}
     if (!d) return { gate: false }
     const seen = []
-    new MutationObserver(() => { if (d.dataset.stage === 'release') seen.push({ portrait: getComputedStyle(document.querySelector('${DOCK} [data-identity-portrait]')).opacity, name: getComputedStyle(document.getElementById('hero-heading')).opacity }) }).observe(d, { attributes: true, attributeFilter: ['data-stage'] });
+    new MutationObserver(() => { if (d.dataset.stage === 'release') seen.push({ portrait: getComputedStyle(document.querySelector('${DOCK} [data-identity-portrait]')).opacity, name: getComputedStyle(document.querySelector('${DOCK} [data-identity-part="name"]')).opacity }) }).observe(d, { attributes: true, attributeFilter: ['data-stage'] });
     ${gateButton('Dive into the net')}.click()
     await ${untilGateGone}
     const later = { portrait: getComputedStyle(document.querySelector('${DOCK} [data-identity-portrait]')).opacity }
     return { gate: true, seen, later }
   })()`)
-  check('mid-page release keeps a partly visible hero visible', g.gate && g.seen.length > 0 && g.seen.every((x) => x.portrait === '1' && x.name === '1'), JSON.stringify(g))
+  check('mid-page release keeps a partly visible Identity visible', g.gate && g.seen.length > 0 && g.seen.every((x) => x.portrait === '1' && x.name === '1'), JSON.stringify(g))
 
   // The gate shown over a mid-page position (Review Focus 1; the gate never shows with a section hash): it releases in place, no dock.
   await open({ gate: true })
@@ -1653,9 +1559,9 @@ groups.set('gate-fixes', async () => {
     await ${untilGateGone}
     return { gate: true, y0, y: Math.round(scrollY), stages: window.__stages.map((x) => x.stage).filter((x) => x === 'handoff' || x === 'landing' || x === 'release').join(','), card: ${railCard}, leftovers: ${leftovers}, focus: document.activeElement.id }
   })()`)
-  check('gate over a mid-page scroll at Projects: releases in place, no dock, hero card whole', g.gate && g.y0 > 0 && g.y === g.y0 && g.stages === 'release' && g.card?.lines === 3 && g.card.inline.length === 0 && g.leftovers.length === 0 && g.focus === 'main', JSON.stringify(g))
+  check('gate over a mid-page scroll at Projects: releases in place, no dock, Identity whole', g.gate && g.y0 > 0 && g.y === g.y0 && g.stages === 'release' && g.card?.lines === 3 && g.card.inline.length === 0 && g.leftovers.length === 0 && g.focus === 'main', JSON.stringify(g))
 
-  // The gate over a mid-page scroll: the gate releases in place (it docks only from the top, v2 spec 5.1) and the hero card is left whole.
+  // The gate over a mid-page scroll: the gate releases in place (it docks only from the top, v2 spec 5.1) and Identity is left whole.
   await open({ gate: true })
   await scrollBehindGate(await b.evaluate(`Math.round(document.getElementById('projects').getBoundingClientRect().top + scrollY)`))
   await b.evaluate(recordStages)
@@ -1665,7 +1571,7 @@ groups.set('gate-fixes', async () => {
     await ${untilGateGone}
     return { gate: true, stages: window.__stages.map((x) => x.stage).slice(-1).join(','), card: ${railCard}, leftovers: ${leftovers}, focus: document.activeElement.id }
   })()`)
-  check('mid-scroll dive releases in place and leaves the hero card whole', g.gate && g.stages === 'release' && g.card?.lines === 3 && g.card.inline.length === 0 && g.leftovers.length === 0 && g.focus === 'main', JSON.stringify(g))
+  check('mid-scroll dive releases in place and leaves Identity whole', g.gate && g.stages === 'release' && g.card?.lines === 3 && g.card.inline.length === 0 && g.leftovers.length === 0 && g.focus === 'main', JSON.stringify(g))
 
   // An unexpected error mid-dive still closes the gate and undoes everything.
   await open({ gate: true })
@@ -2402,9 +2308,9 @@ const sceneLoaded = (id) => `(() => { const i = ${sceneImg(id)}; return !!i && i
 groups.set('scenes', async () => {
   await open()
   const shape = await b.evaluate(`${SCENES}.map((s) => { const d = s.querySelector(':scope > [data-scene-backdrop]'), i = d?.querySelector('img'); return { id: s.dataset.scene, hidden: d?.getAttribute('aria-hidden'), alt: i?.getAttribute('alt'), imgs: d?.querySelectorAll('img').length, behind: !!d && getComputedStyle(d).zIndex === '-1' } })`)
-  // Seven: the hero is its own window of the stack (spec V13), sharing Identity's photo.
-  check('scenes: seven backdrops (the hero, then the six sections), each aria-hidden with one empty-alt photo behind the content', shape.length === 7 && shape[0].id === 'top' && shape.every((x) => x.hidden === 'true' && x.alt === '' && x.imgs === 1 && x.behind), JSON.stringify(shape))
-  check("scenes: the hero's and Identity's (the same) photo is eager, the rest lazy", await b.evaluate(`${SCENES}.every((s) => s.querySelector('img').loading === (['top', 'about'].includes(s.dataset.scene) ? 'eager' : 'lazy'))`))
+  // Six (V18: no hero): one per section, Identity first.
+  check('scenes: six backdrops (Identity first, then the other five sections), each aria-hidden with one empty-alt photo behind the content', shape.length === 6 && shape[0].id === 'about' && shape.length === sections.length && shape.every((x, i) => x.id === sections[i].id) && shape.every((x) => x.hidden === 'true' && x.alt === '' && x.imgs === 1 && x.behind), JSON.stringify(shape))
+  check("scenes: Identity's photo (the first window) is eager, the rest lazy", await b.evaluate(`${SCENES}.every((s) => s.querySelector('img').loading === (s.dataset.scene === 'about' ? 'eager' : 'lazy'))`))
 
   // Under 64rem only the photos in or near the viewport have loaded; scrolling brings the next in.
   // Cache off: a photo already in memory would count as loaded the moment it is asked for.
@@ -2413,7 +2319,7 @@ groups.set('scenes', async () => {
   await open({ width: 600, height: 800 })
   await settle()
   const top = await b.evaluate(`({ about: ${sceneLoaded('about')}, certifications: ${sceneLoaded('certifications')}, contact: ${sceneLoaded('contact')} })`)
-  check('scenes: at the top of a narrow page the hero photo is loaded and the far ones are not', top.about && !top.certifications && !top.contact, JSON.stringify(top))
+  check('scenes: at the top of a narrow page the first window photo is loaded and the far ones are not', top.about && !top.certifications && !top.contact, JSON.stringify(top))
   // The windows above stay stuck under the one on top (spec V13), so the far-off photo to check is below.
   await b.evaluate(`document.querySelector('header [data-node-line] a[data-node="resume"]').click(); ${until(sceneLoaded('resume'), 4000)}`)
   const bottom = await b.evaluate(`({ resume: ${sceneLoaded('resume')}, contact: ${sceneLoaded('contact')} })`)
@@ -2513,20 +2419,20 @@ groups.set('scenes', async () => {
   await open()
   await mouse('mouseMoved', 1270, 790)
   await sleep(150)
-  const drift = await b.evaluate(`(() => { const i = ${sceneImg('top')}; return { x: parseFloat(i.style.getPropertyValue('--scene-x')), y: parseFloat(i.style.getPropertyValue('--scene-y')) } })()`)
+  const drift = await b.evaluate(`(() => { const i = ${sceneImg('about')}; return { x: parseFloat(i.style.getPropertyValue('--scene-x')), y: parseFloat(i.style.getPropertyValue('--scene-y')) } })()`)
   check('scenes: a fine pointer drifts the photo by 1 to 8 px at most', Math.abs(drift.x) > 1 && Math.abs(drift.x) <= 8 && Math.abs(drift.y) <= 8, JSON.stringify(drift))
   await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   await open()
   await mouse('mouseMoved', 1270, 790)
   await sleep(150)
-  const still = await b.evaluate(`(() => { const i = ${sceneImg('top')}; return { x: i.style.getPropertyValue('--scene-x'), tf: getComputedStyle(i).transform } })()`)
+  const still = await b.evaluate(`(() => { const i = ${sceneImg('about')}; return { x: i.style.getPropertyValue('--scene-x'), tf: getComputedStyle(i).transform } })()`)
   check('scenes: reduced motion leaves the photo still', still.x === '' && (still.tf === 'none' || still.tf === 'matrix(1, 0, 0, 1, 0, 0)'), JSON.stringify(still))
 
   // Forced colors: no photo, plain Canvas.
   await b.media([{ name: 'forced-colors', value: 'active' }])
   await open()
   const forced = await b.evaluate(`${SCENES}.map((s) => { const d = s.querySelector('[data-scene-backdrop]'); return { display: getComputedStyle(d).display, painted: d.getClientRects().length } })`)
-  check('scenes: forced colors shows no photo', forced.length === 7 && forced.every((x) => x.display === 'none' && x.painted === 0), JSON.stringify(forced))
+  check('scenes: forced colors shows no photo', forced.length === sections.length && forced.every((x) => x.display === 'none' && x.painted === 0), JSON.stringify(forced))
   await b.media([])
 })
 
@@ -3157,7 +3063,7 @@ groups.set('stack', async () => {
   for (const [width, height] of [[1280, 800], [1440, 900]]) {
     await open({ width, height })
     const st = await b.evaluate(winState)
-    check(`stack (${width}x${height}): seven sticky windows (hero, then the six sections), each exactly one viewport tall (Certifications is tall below ${WALLET_FIT} px)`, st.length === 7 && st[0].id === 'top' && st.every((w) => w.sticky && (Math.abs(w.h - height) <= 1 || (w.id === 'certifications' && height < WALLET_FIT && w.h > height))), JSON.stringify(st.map((w) => w.id + ':' + w.h)))
+    check(`stack (${width}x${height}): six sticky windows (Identity first, then the other five sections), each exactly one viewport tall (Certifications is tall below ${WALLET_FIT} px)`, st.length === 6 && st.length === sections.length && st.every((w, i) => w.id === sections[i].id) && st.every((w) => w.sticky && (Math.abs(w.h - height) <= 1 || (w.id === 'certifications' && height < WALLET_FIT && w.h > height))), JSON.stringify(st.map((w) => w.id + ':' + w.h)))
     const before = await heights()
     const changed = []
     const act = async (label, js) => {
@@ -3198,9 +3104,9 @@ groups.set('stack', async () => {
   // A ninth, tenth... window needs no CSS or order edit: its timelines come from its place in the page.
   await open()
   const extra = await b.evaluate(`(async () => {
-    const ws = ${WINS}, last = ws.at(-1), clone = last.cloneNode(true)
+    const ws = ${WINS}, total = ws.length, last = ws.at(-1), clone = last.cloneNode(true)
     clone.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'))
-    clone.setAttribute('data-window', '8')
+    clone.setAttribute('data-window', String(total + 1))
     // No remeasure yet: a window the stack has not named a timeline for must stay plain, never vanish.
     last.parentElement.append(clone)
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
@@ -3209,24 +3115,24 @@ groups.set('stack', async () => {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
     const now = [...document.querySelectorAll('main > [data-window]')]
     let y = now[0].parentElement.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(now[0].parentElement).paddingTop)
-    for (const w of now.slice(0, 6)) y += w.offsetHeight + (parseFloat(getComputedStyle(w).marginBottom) || 0)
-    const seventh = now[6], hold = parseFloat(getComputedStyle(seventh).marginBottom) || 0
+    for (const w of now.slice(0, total - 1)) y += w.offsetHeight + (parseFloat(getComputedStyle(w).marginBottom) || 0)
+    const seventh = now[total - 1], hold = parseFloat(getComputedStyle(seventh).marginBottom) || 0
     scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
     const rest = { opacity: getComputedStyle(seventh).opacity, top: Math.round(seventh.getBoundingClientRect().top), scale: new DOMMatrix(getComputedStyle(seventh).transform).a }
     scrollTo({ top: y + hold + 300, behavior: 'instant' }); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-    const rising = { opacity: getComputedStyle(seventh).opacity, scale: +new DOMMatrix(getComputedStyle(seventh).transform).a.toFixed(3), eighthTop: Math.round(now[7].getBoundingClientRect().top), edge: +getComputedStyle(now[7].querySelector('[data-stack-edge]')).opacity }
-    return { n: now.length, unmatched, rest, rising }
+    const rising = { opacity: getComputedStyle(seventh).opacity, scale: +new DOMMatrix(getComputedStyle(seventh).transform).a.toFixed(3), eighthTop: Math.round(now[total].getBoundingClientRect().top), edge: +getComputedStyle(now[total].querySelector('[data-stack-edge]')).opacity }
+    return { n: now.length, total, unmatched, rest, rising }
   })()`)
-  check('stack: an eighth window works with no per-window CSS (the seventh stays visible, then recedes as the eighth rises); an unnamed timeline leaves a window plain', extra.n === 8 && extra.unmatched.opacity === '1' && extra.rest.opacity === '1' && extra.rest.top === 0 && extra.rest.scale === 1 && +extra.rising.opacity > 0 && extra.rising.scale < 0.99 && extra.rising.eighthTop > 0 && extra.rising.eighthTop < 800, JSON.stringify(extra))
+  check('stack: an added window works with no per-window CSS (the last real one stays visible, then recedes as the added one rises); an unnamed timeline leaves a window plain', extra.n === extra.total + 1 && extra.unmatched.opacity === '1' && extra.rest.opacity === '1' && extra.rest.top === 0 && extra.rest.scale === 1 && +extra.rising.opacity > 0 && extra.rising.scale < 0.99 && extra.rising.eighthTop > 0 && extra.rising.eighthTop < 800, JSON.stringify(extra))
 
   // The outgoing window recedes as the next rises; the scroll is the browser's own.
   await open()
   const s0 = await b.evaluate(winState)
-  const mid = await goTo(s0[3].flow - 400)
-  const fx = await b.evaluate(`(() => { const w = ${WINS}[2], m = new DOMMatrix(getComputedStyle(w).transform); return { scale: +m.a.toFixed(3), filter: getComputedStyle(w).filter, veil: +getComputedStyle(w.querySelector('[data-stack-veil]')).opacity, rising: Math.round(${WINS}[3].getBoundingClientRect().top) } })()`)
-  const rest = await goTo(s0[2].flow)
-  const calm = await b.evaluate(`(() => { const w = ${WINS}[2], m = new DOMMatrix(getComputedStyle(w).transform); return { scale: m.a, veil: +getComputedStyle(w.querySelector('[data-stack-veil]')).opacity, top: Math.round(w.getBoundingClientRect().top) } })()`)
-  check('stack: as Skills rises, Projects recedes (smaller, dimmer, veiled) and is untouched while it holds on top', fx.scale < 0.99 && fx.scale >= 0.9 && /brightness/.test(fx.filter) && fx.veil > 0.2 && fx.rising > 0 && fx.rising < 800 && calm.scale === 1 && calm.veil === 0 && calm.top === 0, JSON.stringify({ fx, calm, mid: mid[3].top, rest: rest[2].top }))
+  const mid = await goTo(s0[2].flow - 400)
+  const fx = await b.evaluate(`(() => { const w = ${WINS}[1], m = new DOMMatrix(getComputedStyle(w).transform); return { scale: +m.a.toFixed(3), filter: getComputedStyle(w).filter, veil: +getComputedStyle(w.querySelector('[data-stack-veil]')).opacity, rising: Math.round(${WINS}[2].getBoundingClientRect().top) } })()`)
+  const rest = await goTo(s0[1].flow)
+  const calm = await b.evaluate(`(() => { const w = ${WINS}[1], m = new DOMMatrix(getComputedStyle(w).transform); return { scale: m.a, veil: +getComputedStyle(w.querySelector('[data-stack-veil]')).opacity, top: Math.round(w.getBoundingClientRect().top) } })()`)
+  check('stack: as Skills rises, Projects recedes (smaller, dimmer, veiled) and is untouched while it holds on top', fx.scale < 0.99 && fx.scale >= 0.9 && /brightness/.test(fx.filter) && fx.veil > 0.2 && fx.rising > 0 && fx.rising < 800 && calm.scale === 1 && calm.veil === 0 && calm.top === 0, JSON.stringify({ fx, calm, mid: mid[2].top, rest: rest[1].top }))
   const native = await b.evaluate(`(() => {
     const evs = [new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }), new Event('touchmove', { bubbles: true, cancelable: true }), new Event('touchstart', { bubbles: true, cancelable: true })]
     const t = document.querySelector('#projects'); return evs.map((e) => { t.dispatchEvent(e); return e.defaultPrevented })
@@ -3280,10 +3186,14 @@ groups.set('stack', async () => {
     if (!ok(r) || r.hash !== '#' + id) jumps.push({ id, ...r })
   }
   check('stack: node-line jumps land on their window, on top and uncovered, with the hash set (both directions)', jumps.length === 0, JSON.stringify(jumps))
-  await b.evaluate(`document.querySelector('#top a[href="#projects"]').click()`)
+  // Back to top (the footer link, an in-page link that is not on the node line) returns to Identity, window 1, at scrollY 0.
+  await b.evaluate(`document.querySelector('footer a[href="#top"]').click()`)
   await b.evaluate(STILL)
-  const hero = await b.evaluate(landed('projects'))
-  check('stack: the hero\'s View projects lands on Projects', ok(hero), JSON.stringify(hero))
+  const backTop = await b.evaluate(`(() => ({ ...${landed(sections[0].id)}, y: Math.round(scrollY) }))()`)
+  check('stack: Back to top lands on Identity, window 1, at scrollY 0', ok(backTop) && backTop.i === 0 && backTop.y === 0, JSON.stringify(backTop))
+  await open({ hash: '#about' })
+  const deepAbout = await b.evaluate(landed('about'))
+  check('stack: a fresh load at /#about lands on Identity (window 1, on top)', ok(deepAbout) && deepAbout.i === 0, JSON.stringify(deepAbout))
   await open({ hash: '#contact' })
   const deep = await b.evaluate(landed('contact'))
   check('stack: a fresh load at /#contact lands on Comms', ok(deep), JSON.stringify(deep))
@@ -3291,19 +3201,16 @@ groups.set('stack', async () => {
   const deep2 = await b.evaluate(landed('resume'))
   check('stack: a fresh load at /#resume lands on Personnel', ok(deep2), JSON.stringify(deep2))
 
-  // V15: a refresh with no hash starts at the top and replays the first window's entrance; a #hash reload still lands there.
+  // V15, V18: a refresh with no hash starts at the top, on Identity (window 1, in view), and its entrance plays again; a #hash reload still lands there.
   await open()
   await b.evaluate(`history.scrollRestoration = 'auto'`)
-  const idFlow = (await b.evaluate(winState)).find((w) => w.id === 'about').flow
-  await goTo(idFlow)
+  const awayFlow = (await b.evaluate(winState)).find((w) => w.id === 'projects').flow
+  await goTo(awayFlow)
   await settle()
   const before = await b.evaluate(`({ y: Math.round(scrollY), phase: document.querySelector('[data-dossier]').dataset.phase })`)
   await reload()
-  const after = await b.evaluate(`({ y: Math.round(scrollY), restoration: history.scrollRestoration, phase: document.querySelector('[data-dossier]').dataset.phase })`)
-  await goTo(idFlow)
-  await settle()
-  const replayed = await b.evaluate(`document.querySelector('[data-dossier]').dataset.phase`)
-  check('stack: a refresh with no hash starts at scrollY 0 and the Identity entrance plays again when it rises', before.y > 0 && before.phase === 'go' && after.y === 0 && after.restoration === 'manual' && after.phase === 'pre' && replayed === 'go', JSON.stringify({ before, after, replayed }))
+  const after = await b.evaluate(`({ y: Math.round(scrollY), restoration: history.scrollRestoration, phase: document.querySelector('[data-dossier]').dataset.phase, identityTop: Math.round(document.getElementById('about').getBoundingClientRect().top), first: document.querySelector('main > [data-window]').querySelector('section[id]').id, h1: document.querySelector('h1')?.closest('#about') !== null })`)
+  check('stack: a refresh with no hash starts at scrollY 0 on Identity and its entrance plays again', before.y > 0 && before.phase === 'go' && after.y === 0 && after.restoration === 'manual' && after.phase === 'go' && after.first === 'about' && after.identityTop >= 0 && after.identityTop < 400 && after.h1, JSON.stringify({ before, after }))
   await open({ hash: '#contact' })
   await reload()
   const reContact = await b.evaluate(landed('contact'))
@@ -3372,8 +3279,8 @@ groups.set('stack', async () => {
     await b.evaluate('scrollTo({ top: 0, behavior: "instant" })')
     const layers = await b.evaluate(`(async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const ws = ${WINS}; return { js: document.documentElement.hasAttribute('data-stack-js'), layered: ws.map((w, i) => ({ i, tf: getComputedStyle(w).transform, f: getComputedStyle(w).filter })).filter((x) => x.tf !== 'none' || x.f !== 'none') } })()`)
     const s2 = await b.evaluate(winState)
-    await goTo(s2[3].flow - 400)
-    const mid2 = await b.evaluate(`(() => { const w = ${WINS}[2]; return { tf: getComputedStyle(w).transform !== 'none', f: getComputedStyle(w).filter !== 'none' } })()`)
+    await goTo(s2[2].flow - 400)
+    const mid2 = await b.evaluate(`(() => { const w = ${WINS}[1]; return { tf: getComputedStyle(w).transform !== 'none', f: getComputedStyle(w).filter !== 'none' } })()`)
     await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: off.identifier })
     check('stack: without scroll-driven animations, an unscrolled window has transform none and filter none; the receding one gets both', layers.js && layers.layered.length === 0 && mid2.tf && mid2.f, JSON.stringify({ layers, mid2 }))
   }

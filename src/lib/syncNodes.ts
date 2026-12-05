@@ -6,7 +6,7 @@
 
 export type NodeState = 'passed' | 'current' | 'upcoming'
 
-/** No node is current while the reader is on the hero, even if a section was active before. */
+/** No node is current while the page is at its very top, even if a section was active before (there is no hero: Identity fills the first screen). */
 export function currentNode(activeId: string | null, atTop: boolean): string | null {
   return atTop ? null : activeId
 }
@@ -17,9 +17,9 @@ export function nodeStates(ids: readonly string[], current: string | null): Node
   return ids.map((_, i) => (at === -1 || i > at ? 'upcoming' : i === at ? 'current' : 'passed'))
 }
 
-/** The reader is "at the top" while the first section still starts below the middle of the screen. */
-export function isAtTop(firstSectionTop: number, viewportHeight: number): boolean {
-  return firstSectionTop > viewportHeight * 0.5
+/** The reader is "at the top" until the page scrolls (the stacked windows pin, so the first section's own top never moves). */
+export function isAtTop(scrollY: number): boolean {
+  return scrollY <= 1
 }
 
 /** How far down the page the reader is, from 0 to 1 (0 when the page does not scroll). */

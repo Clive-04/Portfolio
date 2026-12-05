@@ -12,29 +12,6 @@
   text-align: center;
 }
 
-/*
- * The hero's card (v2 spec 5.1): the gate's dock target. Stacked like the gate's, with a fixed photo
- * height so a late photo or font can't shift the card the dive measures.
- */
-.card[data-variant="hero"] {
-  width: min(100%, 22rem);
-  justify-self: center;
-}
-
-.card[data-variant="hero"] .photo {
-  height: 280px;
-}
-
-/* Reserves two name lines, the role and the status, so a late font swap can't move the dive's name line. */
-.card[data-variant="hero"] .nameBlock {
-  min-height: 10rem;
-  align-content: start;
-}
-
-.card[data-variant="hero"] .status {
-  white-space: nowrap;
-}
-
 /* Three layers so tilt (pointer) and swing (arrival) never fight over `transform`. */
 .portrait {
   position: relative;
