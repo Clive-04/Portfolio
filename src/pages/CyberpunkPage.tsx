@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { BadgeWallet } from '../components/BadgeWallet/BadgeWallet'
-import { DataTape } from '../components/DataTape/DataTape'
+import { PersonnelShard } from '../components/PersonnelShard/PersonnelShard'
 import { CommsConsole } from '../components/CommsConsole/CommsConsole'
 import { HoloViewer } from '../components/HoloArchive/HoloViewer'
 import { ShardRack } from '../components/HoloArchive/ShardRack'
@@ -90,7 +90,7 @@ export function CyberpunkPage() {
           <SectionScene id="resume">
             <Section id="resume" index="04" title="Résumé">
               <div data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '0ms' } as CSSProperties}>
-                <DataTape />
+                <PersonnelShard />
               </div>
               <ResumeDownload />
             </Section>

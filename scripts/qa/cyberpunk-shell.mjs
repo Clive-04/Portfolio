@@ -2805,18 +2805,22 @@ groups.set('growth', async () => {
   // A fifth project and one skill that lists it, served from the dev server only (never shipped content).
   const projSrc = await (await fetch(`${ORIGIN}/src/content/projects.ts`)).text()
   const skillSrc = await (await fetch(`${ORIGIN}/src/content/skills.ts`)).text()
+  const profSrc = await (await fetch(`${ORIGIN}/src/content/profile.ts`)).text()
+  const club = profSrc + `
+;profile.affiliations.push('Treasurer, Growth Club (2026 – present)')
+`
   const fifth = projSrc + `\n;projects.push({ ...projects[0], slug: 'growth-sample', title: 'Growth Sample' })\n`
   const skills5 = skillSrc + `\n;skillGroups[0].skills[0].projects.push('growth-sample')\n`
   const stop = b.onEvent((m) => {
     if (m.method !== 'Fetch.requestPaused') return
     const { requestId, request } = m.params
-    const body = /\/src\/content\/projects\.ts/.test(request.url) ? fifth : /\/src\/content\/skills\.ts/.test(request.url) ? skills5 : null
+    const body = /\/src\/content\/projects\.ts/.test(request.url) ? fifth : /\/src\/content\/skills\.ts/.test(request.url) ? skills5 : /\/src\/content\/profile\.ts/.test(request.url) ? club : null
     if (body) b.send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }, { name: 'Cache-Control', value: 'no-store' }], body: Buffer.from(body).toString('base64') })
     else b.send('Fetch.continueRequest', { requestId })
   })
   await b.send('Network.enable')
   await b.send('Network.setCacheDisabled', { cacheDisabled: true })
-  await b.send('Fetch.enable', { patterns: [{ urlPattern: '*/src/content/projects.ts*', requestStage: 'Request' }, { urlPattern: '*/src/content/skills.ts*', requestStage: 'Request' }] })
+  await b.send('Fetch.enable', { patterns: [{ urlPattern: '*/src/content/projects.ts*', requestStage: 'Request' }, { urlPattern: '*/src/content/skills.ts*', requestStage: 'Request' }, { urlPattern: '*/src/content/profile.ts*', requestStage: 'Request' }] })
   try {
     await open({ width: 1280, height: 800 })
     await scrollToId('projects')
@@ -2828,6 +2832,9 @@ groups.set('growth', async () => {
     await scrollToId('skills')
     const bus = await b.evaluate(`(async () => { document.querySelector('#skills [data-skill="React"]').click(); await ${SETTLE}; const p = document.querySelector('#skills [data-loadout] [data-project="growth-sample"]'); return { project: !!p, lit: p?.dataset.state } })()`)
     check('growth: the loadout board lists the new project and lights it for the skill that names it (React)', bus.project && bus.lit === 'lit', JSON.stringify(bus))
+    await scrollToId('resume')
+    const crew = await b.evaluate(`(() => ({ cards: document.querySelectorAll('[data-personnel] [data-record]').length, last: [...document.querySelectorAll('[data-personnel] [data-record]')].map((c) => c.textContent).find((t) => /Growth Club/.test(t)) ?? null, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }))()`)
+    check('growth: a new organization in content adds a Personnel card, with no component edit', crew.cards === 4 && /Treasurer/.test(crew.last ?? '') && crew.over <= 0, JSON.stringify(crew))
     await open({ design: 'pixel' })
     const pixel = await b.evaluate(`(() => ({ cards: document.querySelectorAll('#projects li[id^="project-"]').length, fifth: !!document.querySelector('#project-growth-sample') }))()`)
     check('growth: the Pixel page shows 5 project cards, the fifth is the new project', pixel.cards === 5 && pixel.fifth, JSON.stringify(pixel))
@@ -2839,77 +2846,26 @@ groups.set('growth', async () => {
   }
 })
 
-// ---------- Personnel data tape (shard reader v2 spec V8) ----------
-const TAPE = `document.querySelector('[data-tape]')`
-const tapeNow = `(() => { const t = ${TAPE}, r = t.querySelector('input[type=range]'), h = t.querySelector('[data-tape-head]'); const hb = h.getBoundingClientRect(); return { value: r.value, text: r.getAttribute('aria-valuetext'), head: hb.left + hb.width / 2, trans: getComputedStyle(h).transitionDuration, current: [...t.querySelectorAll('[data-tape-mark]')].findIndex((m) => m.getAttribute('aria-current') === 'true'), read: t.querySelector('[data-tape-read]').textContent } })()`
-const markCenter = (i) => `(() => { const r = ${TAPE}.querySelectorAll('[data-tape-mark]')[${i}].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`
+// ---------- Personnel shard (shard reader v2 spec V20) ----------
+const PERSONNEL = `document.querySelector('[data-personnel]')`
 
-groups.set('tape', async () => {
+groups.set('personnel', async () => {
   await open({ hash: '#resume' })
-  const shape = await b.evaluate(`(() => { const t = ${TAPE}, marks = [...t.querySelectorAll('[data-tape-mark]')], ticks = [...t.querySelectorAll('[data-tape-tick]')]; return { marks: marks.map((m) => m.getAttribute('aria-label')), ticks: ticks.map((a) => a.getAttribute('href')), tickLabels: ticks.map((a) => a.getAttribute('aria-label')), min: t.querySelector('input[type=range]').max } })()`)
-  check('tape: marks come from content (education, organization, now), the slider spans them', shape.marks.length >= 3 && Number(shape.min) === shape.marks.length - 1 && /FEU/.test(shape.marks[0]) && /^Now:/.test(shape.marks.at(-1)), JSON.stringify(shape.marks))
-  check('tape: every credential tick links to #certifications and names its date and credential', shape.ticks.length > 0 && shape.ticks.every((h) => h === '#certifications') && shape.tickLabels.every((l) => /\d{4}: .+See it in Certifications/.test(l)), JSON.stringify(shape.ticks))
-  const first = await b.evaluate(tapeNow)
-  check('tape: the slider has an aria-valuetext naming the entry', /FEU/.test(first.text) && first.value === '0' && first.current === 0, JSON.stringify(first))
-
-  // Arrow keys on the slider move the playhead.
-  await b.evaluate(`${TAPE}.querySelector('input[type=range]').focus()`)
-  await b.key('Shift', 16)
-  await b.key('ArrowRight', 39)
-  await b.evaluate(SETTLE)
-  const right = await b.evaluate(tapeNow)
-  check('tape: ArrowRight moves the playhead to the next entry and updates the value text', right.value === '1' && right.current === 1 && right.head > first.head && right.text !== first.text, JSON.stringify(right))
-
-  // A real click on a mark moves the playhead onto it.
-  const last = await b.evaluate(`${TAPE}.querySelectorAll('[data-tape-mark]').length - 1`)
-  const at = await b.evaluate(markCenter(last))
-  await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'left', clickCount: 1 })
-  await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'left', clickCount: 1 })
-  await b.evaluate(SETTLE)
-  const clicked = await b.evaluate(tapeNow)
-  check('tape: clicking a mark moves the playhead onto it and the slider follows', clicked.current === last && Number(clicked.value) === last && Math.abs(clicked.head - at.x) < 3 && /^Now: /.test(clicked.text), JSON.stringify({ clicked, at }))
-
-  const facts = await b.evaluate(`document.querySelector('[data-tape-summary]')?.textContent ?? ''`)
-  check('tape: the compact list shows the degree, years and organization role without interaction', /BS Information Technology/.test(facts) && /2023 – present/.test(facts) && /Member, Alliance of Information Technology Students/.test(facts) && /2025 – present/.test(facts) && /internship/.test(facts), facts)
-  check('tape: the compact list is at least 13 px and lists no credentials', await b.evaluate(`(() => { const u = document.querySelector('[data-tape-summary]'); return parseFloat(getComputedStyle(u).fontSize) >= 13 && u.children.length === document.querySelectorAll('[data-tape-mark]').length })()`))
-  check('tape: after a mark click the playhead glides (transition above 0)', clicked.trans !== '0s' && parseFloat(clicked.trans) >= 0.2 && parseFloat(clicked.trans) <= 0.32, clicked.trans)
-
-  // Dragging follows the pointer continuously (many small steps), and the playhead moves by transform, not left.
-  await open({ hash: '#resume' })
-  const rr = await b.evaluate(`(() => { const r = ${TAPE}.querySelector('input[type=range]').getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width } })()`)
-  await b.evaluate(`window.__xs = []; window.__remount = 0; window.__dl = ${TAPE}.querySelector('[data-tape-read]'); (function f() { window.__xs.push(+${TAPE}.querySelector('[data-tape-head]').getBoundingClientRect().left.toFixed(1)); if (${TAPE}.querySelector('[data-tape-read]') !== window.__dl) window.__remount++; window.__raf = requestAnimationFrame(f) })()`)
-  await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: rr.x + 10, y: rr.y, button: 'left', clickCount: 1 })
-  for (let i = 0; i <= 30; i++) { await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rr.x + 10 + ((rr.w - 20) * i) / 30, y: rr.y, button: 'left' }); await sleep(16) }
-  const distinct = await b.evaluate(`new Set(window.__xs).size`)
-  // Hold the pointer between entries, past any glide: a continuous scrub rests between the marks, not on one.
-  await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rr.x + 10 + (rr.w - 20) * 0.7, y: rr.y, button: 'left' })
-  await sleep(450)
-  const rest = await b.evaluate(`(() => { const hb = ${TAPE}.querySelector('[data-tape-head]').getBoundingClientRect(), c = hb.left + hb.width / 2; return Math.min(...[...${TAPE}.querySelectorAll('[data-tape-mark]')].map((m) => { const r = m.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - c) })) })()`)
-  await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: rr.x + rr.w - 10, y: rr.y, button: 'left', clickCount: 1 })
-  await sleep(450)
-  const drag = await b.evaluate(`(() => { cancelAnimationFrame(window.__raf); const h = ${TAPE}.querySelector('[data-tape-head]'), marks = [...${TAPE}.querySelectorAll('[data-tape-mark]')], hb = h.getBoundingClientRect(), v = Number(${TAPE}.querySelector('input[type=range]').value), last = marks[Math.round(v)].getBoundingClientRect(); return { remount: window.__remount, prop: getComputedStyle(h).transitionProperty, snapped: Math.abs(hb.left + hb.width / 2 - (last.left + last.width / 2)) < 3, value: ${TAPE}.querySelector('input[type=range]').value } })()`)
-  check('tape: dragging moves the playhead in many small steps, not only at slot boundaries', distinct >= 12 && rest > 8, 'distinct x: ' + distinct + ', rest gap to nearest mark: ' + rest)
-  check('tape: after release the playhead snaps onto the nearest entry and the slider holds a whole value', drag.snapped && Number.isInteger(Number(drag.value)), JSON.stringify(drag))
-  check('tape: the playhead animates transform (not left) and the readout is not remounted while scrubbing', drag.prop === 'transform' && drag.remount === 0, JSON.stringify(drag))
-  // A tick click jumps to Certifications.
-  await b.evaluate(`${TAPE}.querySelector('[data-tape-tick]').click()`)
-  await b.waitFor(`location.hash === '#certifications'`, 3000)
-  check('tape: a tick click goes to #certifications', await b.evaluate(`location.hash === '#certifications'`))
-
-  // Reduced motion: the playhead lands on the entry at once.
-  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
-  await open({ hash: '#resume' })
-  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
-  const mid = await b.evaluate(markCenter(1))
-  await b.evaluate(`${TAPE}.querySelectorAll('[data-tape-mark]')[1].click()`)
-  const jumped = await b.evaluate(`new Promise((r) => requestAnimationFrame(() => r(${tapeNow})))`)
-  check('tape: under reduced motion the playhead jumps straight to the entry (no transition)', parseFloat(jumped.trans) < 0.001 && jumped.current === 1 && Math.abs(jumped.head - mid.x) < 3, JSON.stringify({ jumped, mid }))
-
-  // Phones: every tap target is 44 px or more, nothing overflows the page.
-  await b.media([])
-  await open({ width: 375, height: 800, mobile: true, hash: '#resume' })
-  const phone = await b.evaluate(`(() => { const t = ${TAPE}, items = [...t.querySelectorAll('[data-tape-mark], [data-tape-tick]')].map((e) => e.getBoundingClientRect()); const r = t.querySelector('input[type=range]').getBoundingClientRect(); return { small: items.filter((x) => x.width < 43.5 || x.height < 43.5).length, n: items.length, range: r.height, over: document.documentElement.scrollWidth - document.documentElement.clientWidth } })()`)
-  check('tape (375): marks, ticks and slider are 44 px or more, and the page does not overflow', phone.small === 0 && phone.n > 3 && phone.range >= 44 && phone.over <= 0, JSON.stringify(phone))
+  await b.evaluate(`${SETTLE}`)
+  // Expected counts and years come from content (served by the dev server), not from this script.
+  const expected = await b.evaluate(`(async () => { const certs = (await import('/src/content/certifications.ts')).certifications, prof = (await import('/src/content/profile.ts')).profile; const dates = certs.filter((c) => c.published !== false && c.issued).map((c) => c.issued).concat(prof.education.years.match(/\\d{4}/)[0], prof.affiliations.map((t) => t.match(/\\d{4}/)?.[0]).filter(Boolean)).sort(); return { ticks: certs.filter((c) => c.published !== false && c.issued).length, first: +dates[0].slice(0, 4), last: +dates.at(-1).slice(0, 4) + 1, records: 1 + prof.affiliations.length + 1 } })()`)
+  const shape = await b.evaluate(`(() => { const p = ${PERSONNEL}; return { years: [...p.querySelectorAll('[data-year]')].map((y) => +y.textContent), ticks: p.querySelectorAll('[data-mark=credential]').length, diamonds: p.querySelectorAll('[data-mark=record]').length, cards: p.querySelectorAll('[data-record]').length, ordered: p.querySelector('ol')?.tagName, hidden: p.querySelector('[data-personnel-strip]').getAttribute('aria-hidden'), note: p.querySelector(':scope > p').textContent } })()`)
+  check('personnel: year labels run from the earliest year to the year after the latest date', shape.years[0] === expected.first && shape.years.at(-1) === expected.last && shape.years.length === expected.last - expected.first + 1, JSON.stringify({ shape: shape.years, expected }))
+  check('personnel: one small tick per dated credential, the strip is decorative, and the note counts them', shape.ticks === expected.ticks && shape.hidden === 'true' && shape.note.includes(`are the ${expected.ticks} credentials`), JSON.stringify({ shape, expected }))
+  check('personnel: one card per record, in an ordered list, with at least 16 px body text', shape.cards === expected.records && shape.ordered === 'OL' && await b.evaluate(`[...${PERSONNEL}.querySelectorAll('[data-record] p, [data-record] h3')].every((e) => parseFloat(getComputedStyle(e).fontSize) >= 16)`), JSON.stringify(shape))
+  const fit = await b.evaluate(`(() => { const w = document.querySelector('#resume').closest('[data-window]').getBoundingClientRect(), low = Math.max(...[...document.querySelectorAll('#resume *')].map((e) => e.getBoundingClientRect().bottom)); return { win: Math.round(w.height), low: Math.round(low - w.top), vh: innerHeight, over: document.documentElement.scrollWidth - document.documentElement.clientWidth } })()`)
+  check('personnel (1280x800): the section fits one window', fit.win <= fit.vh + 1 && fit.low <= fit.win && fit.over <= 0, JSON.stringify(fit))
+  for (const width of [900, 390]) {
+    await open({ width, height: 800, mobile: width < 600, hash: '#resume' })
+    await b.evaluate(`${SETTLE}`)
+    const over = await b.evaluate(`({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, cols: new Set([...${PERSONNEL}.querySelectorAll('[data-record]')].map((c) => Math.round(c.getBoundingClientRect().left))).size })`)
+    check(`personnel (${width}): no horizontal overflow${width < 600 ? ' and the cards stack in one column' : ''}`, over.over <= 0 && (width >= 600 || over.cols === 1), JSON.stringify(over))
+  }
 })
 
 // ---------- Holo badge wallet (shard reader v2 spec V9) ----------
@@ -3157,9 +3113,8 @@ groups.set('stack', async () => {
     for (let i = 0; i < 3; i++) await act(`wallet filter ${i}`, `document.querySelectorAll('[data-wallet-filter]')[${i}].click()`)
     await act('wallet flip', `document.querySelector('[data-wallet-flip-current]').click()`)
     await act('wallet flip back', `document.querySelector('[data-wallet-flip-current]').click()`)
-    for (let i = 0; i < 3; i++) await act(`tape mark ${i}`, `document.querySelectorAll('[data-tape-mark]')[${i}].click()`)
     await act('comms channels', `document.getElementById('contact').scrollIntoView({ behavior: 'instant' }); await new Promise((r) => setTimeout(r, 2500)); for (const c of document.querySelectorAll('[data-term-cmd]')) { c.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })) }`)
-    check(`stack (${width}x${height}): no window changes height after Skills chips, the profile drawer, wallet filters and flips, tape marks or comms channels`, changed.length === 0, JSON.stringify({ before, changed }))
+    check(`stack (${width}x${height}): no window changes height after Skills chips, the profile drawer, wallet filters and flips, or comms channels`, changed.length === 0, JSON.stringify({ before, changed }))
   }
 
   // The profile drawer: an in-section overlay; Esc closes it and focus returns to its button.
@@ -3364,9 +3319,9 @@ groups.set('stack', async () => {
     check('stack: without scroll-driven animations, an unscrolled window has transform none and filter none; the receding one gets both', layers.js && layers.layered.length === 0 && mid2.tf && mid2.f, JSON.stringify({ layers, mid2 }))
   }
 
-  // Section entrances (v2 spec V16): Gig Archive, Cyberware Loadout and Verified Credentials.
+  // Section entrances (v2 spec V16): Gig Archive, Cyberware Loadout, Personnel shard and Verified Credentials.
   // Each plays once at 30% in view (pre, then go, then done within 1.2 s), never replays, and is final at once under reduced motion.
-  const ENTRANCES = [['archive', '[data-rack]', 'projects'], ['loadout', '[data-loadout]', 'skills'], ['wallet', '[data-wallet]', 'certifications']]
+  const ENTRANCES = [['archive', '[data-rack]', 'projects'], ['loadout', '[data-loadout]', 'skills'], ['wallet', '[data-wallet]', 'certifications'], ['personnel', '[data-personnel]', 'resume']]
   const running = (sel) => `document.querySelector('${sel}').getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline && a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)).length`
   await open()
   const wins = await b.evaluate(winState)
