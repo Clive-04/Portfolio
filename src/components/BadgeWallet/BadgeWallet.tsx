@@ -233,6 +233,7 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
                 <button
                   type="button"
                   className={`${styles.face} ${styles.front}`}
+                  {...(design === 'classic' ? { 'data-cp-chamfer': '' } : {})}
                   inert={on}
                   aria-pressed={on}
                   data-wallet-front
@@ -260,6 +261,7 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
                 </button>
                 <div
                   className={`${styles.face} ${styles.back}`}
+                  {...(design === 'classic' ? { 'data-cp-chamfer': '' } : {})}
                   inert={!on}
                   tabIndex={-1}
                   role="group"

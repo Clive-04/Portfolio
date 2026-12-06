@@ -107,7 +107,8 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   border: 1px solid var(--cp-data-dim);
-  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+  --cp-notch-a: 22px;
+  --cp-notch-b: 22px;
   padding: 1.1rem;
   display: grid;
   gap: 0.5rem;

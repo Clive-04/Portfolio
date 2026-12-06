@@ -155,19 +155,19 @@
   align-items: center;
   min-height: 44px;
   padding-right: var(--space-3);
-  border-left: 3px solid transparent;
   color: var(--cp-text-primary);
   text-decoration: none;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 4px 100%, 0 calc(100% - 4px));
 }
 
-/* "You are here": a yellow edge on raised carbon (the red node code stays at 4.69:1 over it). */
+/* "You are here": a raised chamfered row in bold (the red node code stays at 4.69:1 over it). */
 :global(html[data-design="classic"]) .node[aria-current="location"] {
-  border-left-color: var(--cp-action);
   background: var(--cp-surface-raised);
+  font-weight: 700;
 }
 
-:global(html[data-design="classic"]) .node[data-state="passed"] {
-  border-left-color: var(--cp-structure-dim);
+:global(html[data-design="classic"]) .node:focus-visible {
+  outline-offset: -3px;
 }
 
 :global(html[data-design="classic"]) .dot {
@@ -352,7 +352,7 @@
     justify-content: flex-end;
     min-width: 44px;
     padding-right: 0;
-    border-left: 0;
+    clip-path: none; /* the rail tooltips sit outside the box */
     background: none;
   }
 
@@ -495,7 +495,8 @@
 /* Windows High Contrast: system colors, the current node keeps a solid mark, no glow. */
 @media (forced-colors: active) {
   :global(html[data-design="classic"]) .node[aria-current="location"] {
-    border-left-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 
   :global(html[data-design="classic"]) .dot i,

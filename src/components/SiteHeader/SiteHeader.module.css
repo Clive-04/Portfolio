@@ -743,8 +743,8 @@
     margin: 0;
     padding: var(--space-3) var(--space-4);
     border: 0;
-    border-left: 3px solid transparent;
     border-radius: 0;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 4px 100%, 0 calc(100% - 4px));
     background: none;
     color: var(--cp-text-primary);
     box-shadow: none;
@@ -757,11 +757,16 @@
     color: var(--cp-text-primary);
   }
 
-  /* Current row: a yellow edge on raised carbon (no yellow tint: the red node code stays at 4.69:1). */
+  /* Current row: raised carbon in bold (no yellow tint: the red node code stays at 4.69:1). */
   :global(html[data-design="classic"]) .link[aria-current="location"],
   :global(html[data-design="classic"]) .cta[aria-current="location"] {
-    border-left-color: var(--cp-action);
     background: var(--cp-surface-raised);
+    font-weight: 700;
+  }
+
+  :global(html[data-design="classic"]) .link:focus-visible,
+  :global(html[data-design="classic"]) .cta:focus-visible {
+    outline-offset: -3px;
   }
 
   :global(html[data-design="classic"]) .nodeCode {

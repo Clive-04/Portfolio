@@ -115,3 +115,32 @@ html[data-design="classic"][data-gate="open"] {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
+
+/*
+ * Chamfer (spec 7.1): --cp-clip-corner resolves --cp-notch on html, so a child
+ * cannot resize it. This writes the polygon on the element itself instead:
+ * --cp-notch-a is the top-right cut, --cp-notch-b the bottom-left. Tactical
+ * buttons cut 8/4. Anything clipped keeps its frame inside the box (inset
+ * outline or a background fill), because a border would be cut on the diagonals.
+ */
+html[data-design="classic"] :is([data-cp-chamfer], [data-cp-acquire="control"]) {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cp-notch-a, var(--cp-notch))) 0,
+    100% var(--cp-notch-a, var(--cp-notch)),
+    100% 100%,
+    var(--cp-notch-b, 6px) 100%,
+    0 calc(100% - var(--cp-notch-b, 6px))
+  );
+}
+
+html[data-design="classic"] [data-cp-acquire="control"] {
+  --cp-notch-a: 8px;
+  --cp-notch-b: 4px;
+}
+
+@media (forced-colors: active) {
+  html[data-design="classic"] [data-cp-acquire="control"] {
+    --_cp-frame: CanvasText;
+  }
+}
