@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Keyboard
 import type { Certification, CredentialKind } from '../../content/types'
 import { cpHooks } from '../../lib/cpHooks'
 import { useEntrance } from '../../lib/useEntrance'
+import { dampen, pointerTilt } from '../../lib/tilt'
 import { usePreferences } from '../../lib/usePreferences'
+import { dealOrder, shouldFlash } from '../../lib/wallet'
 import styles from './BadgeWallet.module.css'
 
 const KIND_LABEL: Record<CredentialKind, string> = { certification: 'Certifications', 'course-badge': 'Course badges' }
@@ -10,6 +12,14 @@ const KIND_ONE: Record<CredentialKind, string> = { certification: 'Certification
 
 /** The middle chip, so the fan spreads to both sides. */
 const middle = (n: number) => Math.max(0, Math.floor((n - 1) / 2))
+
+/** The card leans toward a fine pointer by at most this many degrees. */
+const TILT_MAX = 6
+/** Cards past this deal rank are off-screen, so their delay stops growing (keeps the deal inside 980 ms). */
+const DEAL_RANK_MAX = 6
+
+/** Kept outside the component: it is read only in event handlers, never while rendering. */
+const clock = () => performance.now()
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -49,6 +59,12 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
   const focusNext = useRef<string | null>(null)
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null)
   const swallow = useRef(false)
+  // The last switch: the leading card, its travel direction, and whether it gets the flash and beam.
+  const [lead, setLead] = useState<{ to: number; dir: number; flash: boolean } | null>(null)
+  const lastSwitch = useRef(-Infinity)
+  // Which way the front card last turned, so the lift and foil sweep play on a toggle but not on load.
+  const [turn, setTurn] = useState<'on' | 'off' | null>(null)
+  const tiltRef = useRef({ now: { x: 0, y: 0 }, to: { x: 0, y: 0 }, raf: 0, el: null as HTMLElement | null })
 
   const all = useMemo(() => [...items].sort(byNewest), [items])
   const kinds = useMemo(() => (Object.keys(KIND_LABEL) as CredentialKind[]).filter((k) => all.some((c) => c.kind === k)), [all])
@@ -74,14 +90,25 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
     return () => seen.disconnect()
   }, [near, hasList])
 
+  useEffect(() => () => cancelAnimationFrame(tiltRef.current.raf), [])
+  // Each card's place in the center-out deal (0 = the front card).
+  const dealRank = useMemo(() => { const r: number[] = []; dealOrder(list.length, at).forEach((c, k) => { r[c] = k }); return r }, [list.length, at])
+
   if (list.length === 0) return null
 
   const go = (i: number) => {
-    setCur((i + list.length) % list.length)
+    const to = (i + list.length) % list.length
+    const now = clock()
+    if (to !== at) setLead({ to, dir: Math.sign(i - at), flash: shouldFlash(lastSwitch.current, now) })
+    lastSwitch.current = now
+    resetTilt()
+    setCur(to)
     setFlipped(false)
+    setTurn(null)
   }
   const flip = () => {
     const on = !flipped
+    setTurn(on ? 'on' : 'off')
     // A chip without a Verify link has nothing to land on, so focus goes to its back face.
     focusNext.current = !on ? '[data-wallet-front]' : list[at].verificationUrl ? '[data-wallet-verify]' : '[data-wallet-back]'
     setFlipped(on)
@@ -99,6 +126,8 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
   }
   const pick = (k: CredentialKind | 'all') => {
     setKind(k)
+    setLead(null)
+    setTurn(null)
     setCur(middle(all.filter((c) => k === 'all' || c.kind === k).length))
     setFlipped(false)
   }
@@ -123,11 +152,49 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
     }
   }
 
-  // The holo highlight follows a mouse only; touch and reduced motion hold still.
+  // Tilt: a mouse (fine pointer with hover) leans the card up to TILT_MAX degrees, eased by rAF, and the foil sheen
+  // slides with it. Touch and reduced motion hold still. Only transforms are written (the card's own `rotate`, so
+  // the faces keep their place in the card's 3D context and stay clickable), so nothing repaints.
+  const tiltOn = () => design === 'classic' && window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches
+  const paintTilt = () => {
+    const t = tiltRef.current
+    if (!t.el) return
+    t.now = { x: dampen(t.now.x, t.to.x, 0.15), y: dampen(t.now.y, t.to.y, 0.15) }
+    const deg = Math.hypot(t.now.x, t.now.y)
+    t.el.style.rotate = deg < 0.001 ? '' : `${t.now.x} ${t.now.y} 0 ${deg}deg`
+    t.el.querySelector<HTMLElement>('[data-wallet-sheen]')!.style.transform = `translateX(${(t.now.y / TILT_MAX) * 10}%)`
+    t.raf = Math.abs(t.to.x - t.now.x) + Math.abs(t.to.y - t.now.y) > 0.02 ? requestAnimationFrame(paintTilt) : 0
+  }
+  /** Lets go of the card: it and the sheen ease back to rest over 400 ms (a transition, so no rAF is needed). */
+  const resetTilt = () => {
+    const t = tiltRef.current
+    cancelAnimationFrame(t.raf)
+    t.raf = 0
+    t.now = { x: 0, y: 0 }
+    t.to = { x: 0, y: 0 }
+    if (t.el) {
+      t.el.removeAttribute('data-tilting')
+      t.el.style.rotate = ''
+      const sheen = t.el.querySelector<HTMLElement>('[data-wallet-sheen]')!
+      sheen.style.transition = 'transform 400ms var(--cp-ease-glide)'
+      sheen.style.transform = ''
+    }
+    t.el = null
+  }
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const r = e.currentTarget.getBoundingClientRect()
-    e.currentTarget.style.setProperty('--hx', `${Math.round(((e.clientX - r.left) / r.width) * 100)}%`)
+    if (e.pointerType !== 'mouse' || !tiltOn()) return
+    const t = tiltRef.current
+    if (t.el !== e.currentTarget) {
+      resetTilt()
+      t.el = e.currentTarget
+      t.el.setAttribute('data-tilting', '')
+      t.el.querySelector<HTMLElement>('[data-wallet-sheen]')!.style.transition = 'none'
+    }
+    const { rx, ry } = pointerTilt(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect(), TILT_MAX)
+    // Both axes at full lean would tip 8.5 degrees at a corner: keep the total within TILT_MAX.
+    const k = Math.min(1, TILT_MAX / (Math.hypot(rx, ry) || 1))
+    t.to = { x: rx * k, y: ry * k }
+    if (!t.raf) t.raf = requestAnimationFrame(paintTilt)
   }
 
   // Swipe or drag: a horizontal drag of 60 px or more moves one step. Capture starts only once a drag is under way,
@@ -221,14 +288,18 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
             <div
               key={c.name}
               className={`${styles.card} ${c.kind === 'course-badge' ? styles.badge : ''}`}
-              style={{ '--d': d, '--a': a, '--i': i, zIndex: 50 - a } as CSSProperties}
+              style={{ '--d': d, '--a': a, '--i': i, '--k': Math.min(dealRank[i], DEAL_RANK_MAX), zIndex: 50 - a } as CSSProperties}
               data-a={Math.min(a, 3)}
               data-flipped={on ? '' : undefined}
+              data-turn={here && turn ? turn : undefined}
+              data-lead={here && lead?.to === i ? (lead.dir > 0 ? 'next' : 'prev') : undefined}
               data-wallet-card
               aria-hidden={!here}
               inert={!here}
               onPointerMove={onMove}
+              onPointerLeave={resetTilt}
             >
+              <span className={styles.shadow} aria-hidden="true" />
               <div className={styles.inner} data-wallet-inner>
                 <button
                   type="button"
@@ -258,6 +329,12 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
                   <span className={styles.meta}>{c.issuer} · {when(c.issued)}</span>
                   <span className={styles.kind} data-wallet-kind>{KIND_ONE[c.kind]}</span>
                   <span className={styles.cue} aria-hidden="true" data-wallet-cue>Flip for details ⟲</span>
+                  {design === 'classic' && <span className={styles.sheen} aria-hidden="true" data-wallet-sheen />}
+                  {design === 'classic' && here && lead?.to === i && lead.flash && (
+                    <span className={styles.fx} aria-hidden="true" data-wallet-fx>
+                      <i /><i /><i /><i /><b />
+                    </span>
+                  )}
                 </button>
                 <div
                   className={`${styles.face} ${styles.back}`}

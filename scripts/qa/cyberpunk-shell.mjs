@@ -3030,15 +3030,49 @@ groups.set('wallet', async () => {
   const filtered = await b.evaluate(walletNow)
   check('wallet: filtering to Course badges leaves only those and re-centers on the middle one', filtered.n === badges && filtered.cur === mid(badges) && new RegExp(`^${pad2(mid(badges) + 1)} / ${pad2(badges)}\\b`).test(filtered.count), JSON.stringify(filtered))
 
-  // Motion: transform and opacity only, ease-out, within 220 to 350 ms; 3D on.
+  // Motion: cards 220 to 350 ms ease-out; the flip turn 420 ms (spec 7.5); 3D on.
   await b.evaluate(`${WALLET}.querySelectorAll('[data-wallet-filter]')[0].click()`)
   const motion = await b.evaluate(`(() => { const c = ${WALLET}.querySelector('[data-wallet-card]'), i = c.querySelector('[data-wallet-inner]'), f = ${WALLET}.querySelector('[data-wallet-fan]'); const cs = getComputedStyle(c), is = getComputedStyle(i); return { card: cs.transitionProperty, cardMs: cs.transitionDuration, cardEase: cs.transitionTimingFunction, inner: is.transitionProperty, innerMs: is.transitionDuration, innerEase: is.transitionTimingFunction, persp: getComputedStyle(f).perspective } })()`)
   const ms = (s) => s.split(',').map((x) => parseFloat(x) * (x.includes('ms') ? 1 : 1000))
-  check('wallet: cards and the flip animate only transform and opacity, 220 to 350 ms, ease-out', /^transform, opacity$/.test(motion.card) && motion.inner === 'transform' && ms(motion.cardMs).every((x) => x >= 220 && x <= 350) && ms(motion.innerMs).every((x) => x >= 220 && x <= 350) && /cubic-bezier\(0\.22, 1, 0\.36, 1\)/.test(motion.cardEase + motion.innerEase) && motion.persp !== 'none', JSON.stringify(motion))
+  check('wallet: cards animate only transform, opacity and the tilt rotate (220 to 400 ms, ease-out); the flip turns over 420 ms with cubic-bezier(0.45,0,0.2,1)', /^transform, opacity, rotate$/.test(motion.card) && motion.inner === 'transform' && ms(motion.cardMs).every((x) => x >= 220 && x <= 400) && /cubic-bezier\(0\.22, 1, 0\.36, 1\)/.test(motion.cardEase) && ms(motion.innerMs).every((x) => x === 420) && /cubic-bezier\(0\.45, 0, 0\.2, 1\)/.test(motion.innerEase) && motion.persp !== 'none', JSON.stringify(motion))
+  // Deal (spec 7.5): forcing the entrance phase shows every card's animation ends by 980 ms, center out at a 70 ms stagger.
+  const deal = await b.evaluate(`(() => { const w = ${WALLET}, prev = w.getAttribute('data-phase'); w.setAttribute('data-phase', 'go'); const cards = [...w.querySelectorAll('[data-wallet-card]')]; const t = cards.map((c) => { const a = c.getAnimations().find((x) => /deal/.test(x.animationName)); const ct = a?.effect.getComputedTiming(); return a ? { d: Math.round(ct.delay), end: Math.round(ct.endTime), ease: a.effect.getKeyframes()[0].easing } : null }); const cur = cards.findIndex((c) => c.getAttribute('aria-hidden') !== 'true'); const kf = cards[cur].getAnimations().find((x) => /deal/.test(x.animationName))?.effect.getKeyframes()[0]; w.setAttribute('data-phase', prev); cards.forEach((c) => c.getAnimations().forEach((x) => x.cancel())); return { t, cur, kf: kf && { rotate: kf.rotate, opacity: kf.opacity } } })()`)
+  check('wallet: the deal starts at the front card (0 ms), then 70 ms per card in center-out order (left first), 560 ms each, all landed by 980 ms, rotate from -6deg', deal.t.every((x) => x && x.end <= 980 && x.end - x.d === 560 && /cubic-bezier\(0\.34, ?1\.35, ?0\.64, ?1\)/.test(x.ease)) && deal.t[deal.cur].d === 0 && deal.t[deal.cur - 1].d === 70 && deal.t[deal.cur + 1].d === 140 && deal.t[deal.cur - 2].d === 210 && deal.t[deal.cur + 2].d === 280 && deal.kf?.rotate === '-6deg' && deal.kf.opacity === '0', JSON.stringify(deal))
+  // Flip (spec 7.5): the card lifts 40 px at 1.03, the shadow is its own layer that animates opacity only, the foil sweeps.
   await b.evaluate(`${WALLET}.querySelector('[data-wallet-card][aria-hidden="false"] [data-wallet-front]').click()`)
-  await sleep(500)
+  await sleep(120)
+  const lift = await b.evaluate(`(() => { const c = ${WALLET}.querySelector('[data-wallet-card]:not([aria-hidden="true"])'); const names = (el) => el.getAnimations().map((a) => ({ n: a.animationName, props: [...new Set(a.effect.getKeyframes().flatMap((k) => Object.keys(k)))].filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)), kf: a.effect.getKeyframes().map((k) => ({ t: k.translate, s: k.scale })) })); const sh = c.querySelector('[class*="shadow"]'); return { inner: names(c.querySelector('[data-wallet-inner]')).filter((x) => /lift/.test(x.n)), shadow: names(sh).filter((x) => /shadow/i.test(x.n)), sheen: names(c.querySelector('[data-wallet-sheen]')).filter((x) => /sweep/.test(x.n)).length, shadowHidden: sh.getAttribute('aria-hidden') } })()`)
+  check('wallet: a flip lifts the card (translateZ 40px, scale 1.03), sweeps the foil, and the separate shadow animates opacity only', lift.inner.length === 1 && lift.inner[0].kf.some((k) => /40px/.test(k.t ?? '') && k.s === '1.03') && lift.shadow.length === 1 && lift.shadow[0].props.join() === 'opacity' && lift.sheen === 1 && lift.shadowHidden === 'true', JSON.stringify(lift))
+  await sleep(600)
   const turned = await b.evaluate(`getComputedStyle(${WALLET}.querySelector('[data-wallet-card]:not([aria-hidden="true"]) [data-wallet-inner]')).transform`)
   check('wallet: the flip is a 3D turn (matrix3d) in normal motion', /^matrix3d/.test(turned), turned)
+  // Switch (spec 7.5): the arriving card leans 2deg; a flash (4 edge lines and a beam of at most 0.3 opacity) plays unless the switch follows within 250 ms.
+  await b.evaluate(`${WALLET}.querySelectorAll('[data-wallet-filter]')[0].click()`)
+  await b.evaluate(`${WALLET}.querySelector('[data-wallet-fan]').focus()`)
+  await sleep(400)
+  await b.key('ArrowRight', 39)
+  await sleep(60)
+  const sw = await b.evaluate(`(() => { const c = ${WALLET}.querySelector('[data-wallet-card]:not([aria-hidden="true"])'), fx = c.querySelector('[data-wallet-fx]'); const lead = c.getAnimations().find((a) => /lead/i.test(a.animationName)); const beam = fx?.querySelector('b').getAnimations()[0], line = fx?.querySelector('i').getAnimations()[0]; return { lead: c.getAttribute('data-lead'), rotate: lead?.effect.getKeyframes()[0].rotate, lines: fx?.querySelectorAll('i').length, ms: line?.effect.getComputedTiming().duration, beamMs: beam?.effect.getComputedTiming().duration, beamPeak: beam && Math.max(...beam.effect.getKeyframes().map((k) => +(k.opacity ?? 0))) } })()`)
+  check('wallet: a switch leans the arriving card 2deg toward its travel and plays the flash (4 lines of 60 ms) and the beam (380 ms, peak 0.3)', sw.lead === 'next' && sw.rotate === '2deg' && sw.lines === 4 && sw.ms === 60 && sw.beamMs === 380 && sw.beamPeak === 0.3, JSON.stringify(sw))
+  // Held ArrowRight: 10 repeats 30 ms apart move 10 steps and flash at most once (plan review focus 3).
+  await b.key('Home', 36)
+  await sleep(400)
+  await b.evaluate(`window.__flashes = 0; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches('[data-wallet-fx]') || n.querySelector('[data-wallet-fx]'))) window.__flashes++ }).observe(${WALLET}, { childList: true, subtree: true })`)
+  for (let i = 0; i < 10; i++) { await b.key('ArrowRight', 39); await sleep(30) }
+  await sleep(100)
+  const held = await b.evaluate(`({ ...${walletNow}, flashes: window.__flashes })`)
+  check('wallet: a held ArrowRight (10 repeats at 30 ms) moves 10 steps with at most one flash', held.cur === Math.min(10, n - 1) && held.flashes <= 1, JSON.stringify(held))
+  await b.evaluate(`${WALLET}.querySelectorAll('[data-wallet-filter]')[0].click()`)
+  // Tilt (spec 7.5): a fine pointer leans the card at most 6deg and moves a 200%-wide sheen by transform; leaving eases it back. No --hx repaint.
+  await sleep(400)
+  const wBox = await b.evaluate(`(() => { const q = ${WALLET}.querySelector('[data-wallet-card]:not([aria-hidden="true"])').getBoundingClientRect(), f = ${WALLET}.querySelector('[data-wallet-card]:not([aria-hidden="true"]) [data-wallet-front]'); return { x: q.left, y: q.top, w: q.width, h: q.height, fine: matchMedia('(hover: hover) and (pointer: fine)').matches, sheenW: f.querySelector('[data-wallet-sheen]').getBoundingClientRect().width } })()`)
+  await mouse('mouseMoved', wBox.x + wBox.w * 0.95, wBox.y + wBox.h * 0.1)
+  await sleep(500)
+  const wTilt = await b.evaluate(`(() => { const c = ${WALLET}.querySelector('[data-wallet-card]:not([aria-hidden="true"])'), sh = c.querySelector('[data-wallet-sheen]').style.transform; const m = c.style.rotate.split(' ').map(parseFloat); return { rotate: c.style.rotate, sh, rx: m[0], ry: m[1], deg: m[3], tilting: c.hasAttribute('data-tilting'), hx: c.style.getPropertyValue('--hx') } })()`)
+  await mouse('mouseMoved', wBox.x + wBox.w * 0.5, wBox.y - 200)
+  await sleep(700)
+  const wRest = await b.evaluate(`(() => { const c = ${WALLET}.querySelector('[data-wallet-card]:not([aria-hidden="true"])'); return { rotate: c.style.rotate, sh: c.querySelector('[data-wallet-sheen]').style.transform, tilting: c.hasAttribute('data-tilting'), dur: getComputedStyle(c).transitionDuration, prop: getComputedStyle(c).transitionProperty } })()`)
+  check('wallet: a fine pointer tilts the card up to 6deg in total, shifts a 200%-wide sheen by transform (no --hx), and releasing eases back over 400 ms', wBox.fine && Math.abs(wBox.sheenW / wBox.w - 2) < 0.1 && wTilt.deg > 3 && wTilt.deg <= 6.001 && wTilt.rx > 0 && wTilt.ry > 0 && wTilt.tilting && wTilt.sh.startsWith("translateX") && !wTilt.hx && wRest.rotate === '' && wRest.sh === '' && !wRest.tilting && wRest.dur.includes("0.4s") && /rotate/.test(wRest.prop), JSON.stringify({ wBox, wTilt, wRest }))
   const chrome = await b.evaluate(`(() => { const w = ${WALLET}; const t = [...w.querySelectorAll('[data-wallet-tick]')]; const r = w.querySelector('[data-wallet-fan]').getBoundingClientRect(); return { ticks: t.length, current: t.filter((x) => x.getAttribute('aria-current') === 'true').length, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, fan: r.width } })()`)
   check('wallet: an index strip has one tick per credential, one marked current; no horizontal overflow', chrome.ticks === n && chrome.current === 1 && chrome.over <= 0, JSON.stringify(chrome))
 
@@ -3065,7 +3099,7 @@ groups.set('wallet', async () => {
 
   // Review round: text on the back, centered Verify, Esc from Prev/Next, role on the back, hover brackets.
   await b.evaluate(`${WALLET}.querySelector('[data-wallet-card][aria-hidden="false"] [data-wallet-front]').click()`)
-  await sleep(450)
+  await sleep(650) // the flip is 520 ms now (100 ms lift + 420 ms turn)
   const backGeo = await b.evaluate(`(() => { const c = ${WALLET}.querySelector('[data-wallet-card][aria-hidden="false"]'), k = c.querySelector('[data-wallet-back]'), v = c.querySelector('[data-wallet-verify]'), kr = k.getBoundingClientRect(), vr = v.getBoundingClientRect(); return { dx: Math.abs((vr.left + vr.width / 2) - (kr.left + kr.width / 2)), h: vr.height, role: k.getAttribute('role'), label: k.getAttribute('aria-label'), text: k.textContent, help: document.querySelector('[data-wallet-help]')?.textContent ?? '' } })()`)
   check('wallet: the Verify link is centered on the back (within 2 px) and at least 44 px tall', backGeo.dx <= 2 && backGeo.h >= 43.5, JSON.stringify(backGeo))
   check('wallet: the back has no flip-back instruction line, and a role and a name', !/flip back/i.test(backGeo.text) && backGeo.role === 'group' && /details/i.test(backGeo.label ?? '') && backGeo.help.length < 80, JSON.stringify(backGeo))
@@ -3077,7 +3111,7 @@ groups.set('wallet', async () => {
     const rest = await b.evaluate(`(() => { const s = getComputedStyle(${WALLET}.querySelector('${sel}'), '::before'); return { op: s.opacity, kind: ${WALLET}.querySelector('${sel}').getAttribute('data-cp-acquire') } })()`)
     await mouse('mouseMoved', r.x, r.y)
     await sleep(250)
-    const over = await b.evaluate(`(() => { const s = getComputedStyle(${WALLET}.querySelector('${sel}'), '::before'); return { op: s.opacity, mask: s.maskImage !== 'none' || s.webkitMaskImage !== 'none' } })()`)
+    const over = await b.evaluate(`(() => { const s = getComputedStyle(${WALLET}.querySelector('${sel}'), '::before'); return { op: s.opacity, mask: s.maskImage !== 'none' || s.webkitMaskImage !== 'none', hov: ${WALLET}.querySelector('${sel}').matches(':hover'), at: (() => { const q = ${WALLET}.querySelector('${sel}').getBoundingClientRect(); const e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return e?.tagName + '.' + e?.className })() } })()`)
     return { rest, over }
   }
   const hFilter = await hov('[data-wallet-filter]')
