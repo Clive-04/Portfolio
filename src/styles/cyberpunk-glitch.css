@@ -80,11 +80,94 @@ html[data-design="classic"] [data-scene][data-glitch="lite"] > [data-stack-edge]
   100% { transform: none; }
 }
 
+/*
+ * Full-viewport RGB slice-tear glitch-cut curtain (Clive 2026-12-06):
+ * Plays for 260 ms around an instant section cut so wheel/trackpad navigation
+ * feels like glitching directly into the next section instead of scrolling.
+ * Compositor-only (transform, opacity, clip-path); cyan/magenta/crimson only, never white.
+ */
+html[data-design="classic"] [data-glitch-curtain] {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  opacity: 0;
+}
+
+html[data-design="classic"] [data-glitch-curtain]::before,
+html[data-design="classic"] [data-glitch-curtain]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+html[data-design="classic"] [data-glitch-curtain]::before {
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 240 255 / 0.14) 0 2px, transparent 2px 6px),
+    linear-gradient(
+      180deg,
+      transparent 0 12%,
+      rgb(0 240 255 / 0.34) 12% 20%,
+      transparent 20% 42%,
+      rgb(255 48 79 / 0.32) 42% 52%,
+      transparent 52% 72%,
+      rgb(0 240 255 / 0.28) 72% 82%,
+      transparent 82%
+    );
+}
+
+html[data-design="classic"] [data-glitch-curtain]::after {
+  background: linear-gradient(
+    180deg,
+    rgb(4 7 9 / 0.72) 0 32%,
+    rgb(255 0 200 / 0.24) 32% 38%,
+    rgb(4 7 9 / 0.78) 38% 68%,
+    rgb(0 240 255 / 0.26) 68% 74%,
+    rgb(4 7 9 / 0.72) 74% 100%
+  );
+}
+
+html[data-design="classic"][data-glitch-cut] [data-glitch-curtain] {
+  animation: cp-cut-flash 260ms steps(1) both;
+}
+
+html[data-design="classic"][data-glitch-cut="down"] [data-glitch-curtain]::before {
+  animation: cp-cut-tear-down 260ms steps(1) both;
+}
+
+html[data-design="classic"][data-glitch-cut="up"] [data-glitch-curtain]::before {
+  animation: cp-cut-tear-up 260ms steps(1) both;
+}
+
+@keyframes cp-cut-flash {
+  0% { opacity: 0.75; }
+  33% { opacity: 1; }
+  66% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+
+@keyframes cp-cut-tear-down {
+  0% { transform: translateX(10px) skewX(-2deg); clip-path: inset(0 0 40% 0); }
+  33% { transform: translateX(-14px) skewX(3deg); clip-path: inset(18% 0 18% 0); }
+  66% { transform: translateX(6px); clip-path: inset(42% 0 0 0); }
+  100% { transform: none; clip-path: none; }
+}
+
+@keyframes cp-cut-tear-up {
+  0% { transform: translateX(-10px) skewX(2deg); clip-path: inset(40% 0 0 0); }
+  33% { transform: translateX(14px) skewX(-3deg); clip-path: inset(18% 0 18% 0); }
+  66% { transform: translateX(-6px); clip-path: inset(0 0 42% 0); }
+  100% { transform: none; clip-path: none; }
+}
+
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   html[data-design="classic"] [data-scene][data-glitch] [data-scene-backdrop],
   html[data-design="classic"] [data-scene][data-glitch] [data-scene-backdrop]::after,
   html[data-design="classic"] [data-scene][data-glitch] h2,
-  html[data-design="classic"] [data-scene][data-glitch] > [data-stack-edge] {
+  html[data-design="classic"] [data-scene][data-glitch] > [data-stack-edge],
+  html[data-design="classic"][data-glitch-cut] [data-glitch-curtain],
+  html[data-design="classic"][data-glitch-cut] [data-glitch-curtain]::before {
     animation: none;
+    display: none;
   }
 }

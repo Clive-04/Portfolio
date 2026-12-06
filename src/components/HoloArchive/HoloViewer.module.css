@@ -60,6 +60,7 @@
 }
 
 :global(html[data-design="classic"]) .hudTop {
+  justify-content: space-between;
   border-bottom: 1px solid rgb(0 240 255 / 0.28);
 }
 
@@ -69,28 +70,162 @@
   border-top: 1px solid rgb(0 240 255 / 0.28);
 }
 
-:global(html[data-design="classic"]) .title {
-  flex: 1;
+:global(html[data-design="classic"]) .switcherWrap {
+  position: relative;
   min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  font: 700 1.15rem var(--cp-font-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
-:global(html[data-design="classic"]) .title small {
-  margin-right: 0.625rem;
-  color: var(--cp-structure);
-  font: 600 0.8125rem var(--cp-font-data);
-  letter-spacing: 0.14em;
+:global(html[data-design="classic"]) .title {
+  margin: 0;
+  font: 700 1.05rem var(--cp-font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 :global(html[data-design="classic"]) .title:focus-visible {
   outline: 1px dashed rgb(0 240 255 / 0.6);
   outline-offset: 4px;
+}
+
+:global(html[data-design="classic"]) .switcherBtn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 0.9rem;
+  border: 1px solid rgb(0 240 255 / 0.42);
+  background: rgb(6 14 22 / 0.88);
+  color: var(--cp-text);
+  font: 700 1rem var(--cp-font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transition: border-color 160ms var(--cp-ease-snap), background-color 160ms var(--cp-ease-snap);
+}
+
+:global(html[data-design="classic"]) .switcherBtn:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: 2px;
+}
+
+:global(html[data-design="classic"]) .switcherGig {
+  color: var(--cp-structure);
+  font: 700 0.75rem var(--cp-font-data);
+  letter-spacing: 0.14em;
+  flex-shrink: 0;
+}
+
+:global(html[data-design="classic"]) .switcherName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .switcherStep {
+  color: var(--cp-data);
+  font: 600 0.75rem var(--cp-font-data);
+  letter-spacing: 0.12em;
+  flex-shrink: 0;
+}
+
+:global(html[data-design="classic"]) .drawer {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  left: 0;
+  z-index: 20;
+  min-width: min(320px, 86vw);
+  display: grid;
+  gap: 2px;
+  padding: 0.35rem;
+  border: 1px solid rgb(0 240 255 / 0.45);
+  background: rgb(5 12 20 / 0.96);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.72), 0 0 22px rgb(0 240 255 / 0.16);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+
+:global(html[data-design="classic"]) .drawerItem {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  color: var(--cp-text);
+  font: 600 0.875rem var(--cp-font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+}
+
+:global(html[data-design="classic"]) .drawerItem[data-active] {
+  border-left-color: var(--cp-action);
+  background: rgb(0 240 255 / 0.12);
+}
+
+:global(html[data-design="classic"]) .drawerItem:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: -2px;
+}
+
+:global(html[data-design="classic"]) .drawerGig {
+  color: var(--cp-structure);
+  font: 700 0.75rem var(--cp-font-data);
+  letter-spacing: 0.12em;
+}
+
+:global(html[data-design="classic"]) .drawerTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .drawerKind {
+  color: var(--cp-text-muted);
+  font: 600 0.6875rem var(--cp-font-data);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+:global(html[data-design="classic"]) .topRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-shrink: 0;
+}
+
+:global(html[data-design="classic"]) .closeBtn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid rgb(255 42 60 / 0.65);
+  background: rgb(255 42 60 / 0.14);
+  color: var(--cp-text);
+  font: 700 0.75rem var(--cp-font-data);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: background-color 160ms var(--cp-ease-snap), border-color 160ms var(--cp-ease-snap);
+}
+
+:global(html[data-design="classic"]) .closeBtn:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: 2px;
 }
 
 /* The panel tabs (V24): the one control strip left. Roving tabindex, arrows move it. */
@@ -170,6 +305,20 @@
     box-shadow: 0 0 14px rgb(0 240 255 / 0.45);
     filter: brightness(1.15);
   }
+
+  :global(html[data-design="classic"]) .switcherBtn:hover {
+    border-color: var(--cp-data);
+    background: rgb(0 240 255 / 0.14);
+  }
+
+  :global(html[data-design="classic"]) .drawerItem:hover {
+    background: rgb(0 240 255 / 0.14);
+  }
+
+  :global(html[data-design="classic"]) .closeBtn:hover {
+    border-color: var(--cp-structure);
+    background: rgb(255 42 60 / 0.28);
+  }
 }
 
 :global(html[data-design="classic"]) .readout {
@@ -187,10 +336,15 @@
 
 :global(html[data-design="classic"]) .keys {
   margin: 0;
-  text-transform: none;
-  letter-spacing: 0.06em;
-  white-space: normal;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
   text-align: right;
+}
+
+@media (max-width: 48rem) {
+  :global(html[data-design="classic"]) .keys {
+    display: none;
+  }
 }
 
 /* "Link stable" once the panels lock in. */
@@ -929,6 +1083,21 @@
   }
 
   :global(html[data-design="classic"]) .ix[aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  :global(html[data-design="classic"]) .switcherBtn,
+  :global(html[data-design="classic"]) .drawer,
+  :global(html[data-design="classic"]) .closeBtn {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    clip-path: none;
+  }
+
+  :global(html[data-design="classic"]) .drawerItem[data-active] {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;

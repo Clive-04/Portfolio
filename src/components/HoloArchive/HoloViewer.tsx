@@ -94,6 +94,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   // The set a switch leaves behind, sinking into the cone while the new one rises.
   const [leaving, setLeaving] = useState<{ slug: string; front: number } | null>(null)
   const [link, setLink] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
   // With no motion there is no assembly to wait for.
   const stable = link || (open && window.matchMedia(STILL).matches)
   // The motes belong to one open: counted when it starts, and gone when it ends or in the flat view.
@@ -398,6 +399,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     setAnnounce('')
     setLeaving(null)
     setLink(false)
+    setDrawerOpen(false)
     // The next open starts again at panel 1.
     setView((old) => ({ ...old, front: 0 }))
     tilt(0, 0)
@@ -422,6 +424,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
 
   function switchTo(index: number) {
     if (runRef.current?.kind === 'close') return
+    setDrawerOpen(false)
     const target = projects[(index + projects.length) % projects.length]
     titleRef.current?.focus()
     if (target.slug === slug) return
@@ -436,6 +439,12 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
 
   function onKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.key === 'Escape' && drawerOpen) {
+      event.preventDefault()
+      event.stopPropagation()
+      setDrawerOpen(false)
+      return
+    }
     const target = event.target as Element
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault()
@@ -457,6 +466,10 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
       return
     }
     const hit = event.target
+    if (drawerOpen && hit instanceof Element && !hit.closest('[data-holo-switcher]')) {
+      setDrawerOpen(false)
+      return
+    }
     if (hit === dialogRef.current || hit === stageRef.current || hit === sceneRef.current || hit === hudTopRef.current || hit === hudBottomRef.current) close()
   }
 
@@ -511,12 +524,59 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
       {/* Our own backdrop, so the blur and dim fade on the same timeline as the rest. */}
       <div ref={veilRef} className={styles.veil} aria-hidden="true" data-veil />
       <div ref={hudTopRef} className={styles.hudTop}>
-        <h2 ref={titleRef} id="holo-viewer-title" className={styles.title} tabIndex={-1}>
-          <small>{gig(at)}</small> {project.title}
-        </h2>
-        <p id="holo-viewer-keys" className={`${styles.readout} ${styles.keys}`}>
-          Arrow keys: panels. Page Up and Page Down: projects. Esc: close.
-        </p>
+        <div className={styles.switcherWrap} data-holo-switcher>
+          <h2 ref={titleRef} id="holo-viewer-title" className={styles.title} tabIndex={-1}>
+            <button
+              type="button"
+              className={styles.switcherBtn}
+              aria-haspopup="menu"
+              aria-expanded={drawerOpen}
+              aria-label={`${gig(at)} ${project.title}, project ${at + 1} of ${projects.length}. Switch project`}
+              onClick={() => setDrawerOpen((was) => !was)}
+            >
+              <small className={styles.switcherGig}>{gig(at)}</small>
+              <span className={styles.switcherName}>{project.title}</span>
+              <span className={styles.switcherStep} aria-hidden="true">
+                {String(at + 1).padStart(2, '0')}/{String(projects.length).padStart(2, '0')} ▾
+              </span>
+            </button>
+          </h2>
+          {drawerOpen && (
+            <div className={styles.drawer} role="menu" aria-label="Switch project">
+              {projects.map((item, i) => (
+                <button
+                  key={item.slug}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={i === at}
+                  className={styles.drawerItem}
+                  data-active={i === at ? '' : undefined}
+                  onClick={() => switchTo(i)}
+                >
+                  <span className={styles.drawerGig}>{gig(i)}</span>
+                  <span className={styles.drawerTitle}>{item.title}</span>
+                  <span className={styles.drawerKind}>{item.status === 'completed' ? 'DONE' : 'WIP'}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className={styles.topRight}>
+          <p id="holo-viewer-keys" className={`${styles.readout} ${styles.keys}`}>
+            <span aria-hidden="true">FRESNEL PROJECTION // <b>{stable ? 'LOCKED' : 'SYNC'}</b></span>
+            <span className="visually-hidden">
+              Arrow keys: panels. Page Up and Page Down: projects. Esc: close.
+            </span>
+          </p>
+          <button
+            type="button"
+            className={styles.closeBtn}
+            aria-label="Close hologram viewer"
+            onClick={close}
+          >
+            <span aria-hidden="true">ESC</span> <span aria-hidden="true">✕</span>
+          </button>
+        </div>
       </div>
 
       <div

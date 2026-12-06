@@ -18,6 +18,7 @@ import { profile } from '../content/profile'
 import { projects } from '../content/projects'
 import { skillGroups } from '../content/skills'
 import { useInterfaceSounds } from '../lib/useInterfaceSounds'
+import { useGlitchDeck } from '../lib/useGlitchDeck'
 import { useReveal } from '../lib/useReveal'
 import { useSectionStack } from '../lib/sectionStack'
 import { useSpotlight } from '../lib/useSpotlight'
@@ -36,12 +37,15 @@ export function CyberpunkPage() {
   useInterfaceSounds()
   // One section per window: each scene sticks while the next rises over it (spec V13, V14).
   useSectionStack()
+  // Desktop wheel/trackpad glitch-cuts directly between sections instead of visual scrolling.
+  useGlitchDeck()
   // The open hologram viewer, and the shard that opened it (focus returns there on close).
   const [viewer, setViewer] = useState<{ slug: string; from: HTMLElement } | null>(null)
 
   return (
     <>
       <NodeLine />
+      <div data-glitch-curtain aria-hidden="true" />
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />
         {/* Identity is window 1 and loads its photo at once. */}
