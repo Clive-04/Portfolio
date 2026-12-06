@@ -318,6 +318,7 @@
   margin: 0;
   font-family: var(--cp-font-data);
   font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
   letter-spacing: var(--cp-tracking-telemetry);
   color: var(--cp-text-primary);
 }
