@@ -1,29 +1,24 @@
 /*
- * Cyberpunk's Secure comms (shard reader spec V10): a terminal handshake. Cyberpunk only.
- * Motion is a one-shot reveal (typed log lines, then Open and Copy fade in), so nothing moves unprompted.
+ * Cyberpunk's Secure Comms CLI (FUI v6 spec 7.7). Cyberpunk only, scoped to html[data-design="classic"].
+ * Chamfered panel (12/6), no corner ticks, text nodes only, reduced motion prints at once.
  */
 
 :global(html[data-design="classic"]) .term {
+  --cp-notch-a: 12px;
+  --cp-notch-b: 6px;
+  --cp-chamfer-frame: var(--cp-border-strong);
   position: relative;
   max-width: 56rem;
-  font: 500 var(--text-sm) / 1.7 var(--cp-font-data);
+  font: 500 var(--text-sm) / 1.65 var(--cp-font-data);
   background: var(--cp-surface-panel);
-  border: 1px solid var(--cp-border-subtle);
-  border-top: 2px solid var(--cp-structure);
+  border: 1px solid transparent;
 }
 
-/* Corner ticks. */
-:global(html[data-design="classic"]) .term::before,
-:global(html[data-design="classic"]) .term::after {
-  content: "";
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  pointer-events: none;
-  border: 0 solid var(--cp-data);
+:global(html[data-design="classic"]) .term:focus-within {
+  --cp-chamfer-frame: var(--cp-data);
+  outline: 2px solid var(--cp-data);
+  outline-offset: -3px;
 }
-:global(html[data-design="classic"]) .term::before { top: -2px; left: -1px; border-width: 2px 0 0 2px; }
-:global(html[data-design="classic"]) .term::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
 
 :global(html[data-design="classic"]) .bar {
   display: flex;
@@ -41,7 +36,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px dashed var(--cp-border-control);
 }
 
@@ -54,43 +49,105 @@
   align-items: center;
   min-height: 44px;
   padding: 0 var(--space-4);
-  border: 1px solid transparent; /* the frame is drawn by the control layer (cyberpunk-interactions.css) */
+  border: 1px solid transparent;
   background: var(--cp-void);
   color: var(--cp-text-primary);
   font: 600 var(--text-sm) var(--cp-font-data);
   white-space: pre;
 }
-:global(html[data-design="classic"]) .cmd > span { color: var(--cp-action); }
-:global(html[data-design="classic"]) .cmd[aria-current="true"] { color: var(--cp-action); box-shadow: inset 0 -2px var(--cp-action); }
+
+:global(html[data-design="classic"]) .cmd[aria-current="true"] {
+  color: var(--cp-action);
+  box-shadow: inset 0 -2px var(--cp-action);
+}
 
 :global(html[data-design="classic"]) .log {
   display: grid;
   align-content: start;
-  gap: var(--space-1);
+  gap: var(--space-2);
   padding: var(--space-4);
-  min-height: 14rem;
+  min-height: 12rem;
 }
 
+:global(html[data-design="classic"]) .echo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+:global(html[data-design="classic"]) .prompt {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+:global(html[data-design="classic"]) .user { color: var(--cp-data); }
+:global(html[data-design="classic"]) .path { color: var(--cp-text-muted); }
+:global(html[data-design="classic"]) .sigil { color: var(--cp-action); margin-left: 0.15rem; }
+
 :global(html[data-design="classic"]) .ln {
-  display: block;
-  justify-self: start;
-  white-space: pre-wrap;
+  color: var(--cp-text-primary);
   overflow-wrap: anywhere;
 }
-/* A typed line is exactly as wide as its text (monospace), so each clip-path step reveals one character. */
-:global(html[data-design="classic"]) .type {
-  width: fit-content;
-  max-width: 100%;
+
+/* Two-column grid: [OK] / [ERR] / [INFO] token, then message or channel row. */
+:global(html[data-design="classic"]) .row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.5rem;
 }
-:global(html[data-design="classic"]) .dim { color: var(--cp-text-muted); }
-:global(html[data-design="classic"]) .ok { color: var(--cp-data); }
-:global(html[data-design="classic"]) .addr { font-size: var(--text-lg); color: var(--cp-text-primary); }
+
+:global(html[data-design="classic"]) .tok {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .err .tok { color: var(--cp-structure); }
+:global(html[data-design="classic"]) .info .tok { color: var(--cp-action); }
+
+:global(html[data-design="classic"]) .msg {
+  color: var(--cp-text-primary);
+  overflow-wrap: anywhere;
+}
+
+:global(html[data-design="classic"]) .channelRow {
+  align-items: center;
+  padding: 0.35rem 0;
+  border-top: 1px solid rgb(255 255 255 / 0.06);
+}
+
+:global(html[data-design="classic"]) .channelBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem var(--space-3);
+  min-width: 0;
+}
+
+:global(html[data-design="classic"]) .channelLabel {
+  min-width: 4.5rem;
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .addr {
+  flex: 1 1 12rem;
+  color: var(--cp-text-primary);
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
 
 :global(html[data-design="classic"]) .acts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-2);
 }
 
 :global(html[data-design="classic"]) .btn {
@@ -101,15 +158,53 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid transparent; /* the frame is drawn by the control layer */
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
   background: var(--cp-void);
   color: var(--cp-text-primary);
   font: 700 var(--text-xs) var(--cp-font-display);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-:global(html[data-design="classic"]) .primary { background: var(--cp-action); color: var(--cp-on-action); --cp-control-frame: transparent; }
+
+:global(html[data-design="classic"]) .primary {
+  background: var(--cp-action);
+  color: var(--cp-on-action);
+  --cp-control-frame: transparent;
+}
+
+:global(html[data-design="classic"]) .promptBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--cp-border-subtle);
+  background: rgb(4 7 9 / 0.65);
+}
+
+:global(html[data-design="classic"]) .input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--cp-text-primary);
+  font: 500 1rem / 1.4 var(--cp-font-data);
+  outline: none;
+}
+
+:global(html[data-design="classic"]) .input::placeholder {
+  color: var(--cp-text-muted);
+  opacity: 0.75;
+}
+
+:global(html[data-design="classic"]) .caret {
+  flex: none;
+  width: 0.55rem;
+  height: 1.1rem;
+  background: var(--cp-action);
+}
 
 :global(html[data-design="classic"]) .cmd:focus-visible,
 :global(html[data-design="classic"]) .btn:focus-visible {
@@ -120,41 +215,71 @@
 :global(html[data-design="classic"]) .status {
   min-height: 1.7em;
   margin: 0;
-  padding: 0 var(--space-4) var(--space-4);
+  padding: 0 var(--space-4) var(--space-3);
   font-size: var(--text-xs);
   color: var(--cp-data);
 }
 
-/* The handshake types out: each line is revealed one character at a time, left to right. The full text is in the DOM already. */
-@keyframes type {
+:global(html[data-design="classic"]) .type {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Stepped clip-path reveal; full text is in the DOM from frame 1. */
+@keyframes cliType {
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
 }
-/* Open and Copy stay hidden (and out of the tab order) until their fade-in starts; visibility flips as the animation begins. */
-@keyframes settle {
-  from { opacity: 0; transform: translateY(4px); visibility: hidden; }
-  to { opacity: 1; transform: none; visibility: visible; }
+
+@keyframes cliFade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }
+
+/* Block caret blinks 530/530ms three times after typing, then stays solid. */
+@keyframes caretBlink {
+  0%, 49.9% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
 :global(html[data-design="classic"]) .play .type {
-  animation: type var(--t) steps(var(--n), end) var(--d) both;
+  animation: cliType var(--t) steps(var(--n), end) var(--d) both;
 }
-:global(html[data-design="classic"]) .play .acts {
-  animation: settle 200ms var(--cp-ease-glide) var(--d) both;
+
+:global(html[data-design="classic"]) .play .row {
+  animation: cliFade 140ms var(--cp-ease-glide) var(--d) both;
+}
+
+:global(html[data-design="classic"]) .caretBlink {
+  animation: caretBlink 1060ms steps(1, end) var(--d, 0ms) 3;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :global(html[data-design="classic"]) .play .ln { animation: none; }
+  :global(html[data-design="classic"]) .play .type,
+  :global(html[data-design="classic"]) .play .row,
+  :global(html[data-design="classic"]) .caretBlink {
+    animation: none;
+  }
 }
 
 @media (forced-colors: active) {
-  :global(html[data-design="classic"]) .term,
+  :global(html[data-design="classic"]) .term {
+    --cp-chamfer-frame: CanvasText;
+  }
   :global(html[data-design="classic"]) .cmd,
-  :global(html[data-design="classic"]) .btn { border-color: CanvasText; }
-  :global(html[data-design="classic"]) .term::before,
-  :global(html[data-design="classic"]) .term::after { display: none; }
+  :global(html[data-design="classic"]) .btn {
+    border-color: CanvasText;
+  }
+  :global(html[data-design="classic"]) .caret {
+    display: none;
+  }
 }
 
-/* On a phone the address drops a size, so it stays on one line and the typing steps stay one character each. */
 @media (max-width: 30rem) {
-  :global(html[data-design="classic"]) .addr { font-size: var(--text-base); }
+  :global(html[data-design="classic"]) .row {
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+  }
+  :global(html[data-design="classic"]) .promptBar {
+    flex-wrap: wrap;
+  }
 }

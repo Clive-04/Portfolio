@@ -1637,103 +1637,70 @@ groups.set('comms', async () => {
   const pixelHrefs = await b.evaluate(`[...document.getElementById('contact').querySelectorAll('a')].map((a) => a.getAttribute('href'))`)
   await open()
   const TERM = `document.querySelector('#contact [data-term]')`
-  // The real address and links are in the DOM from the start (email is open before anything is run).
-  const initial = await b.evaluate(`(() => { const t = ${TERM}; return { has: !!t, addr: t?.querySelector('[data-term-addr]')?.textContent.trim(), open: t?.querySelector('[data-term-open]')?.getAttribute('href'), copy: !!t?.querySelector('[data-term-copy]') } })()`)
-  check('comms: email address, Open and Copy are in the DOM before any command runs', initial.has && /^[^@\s]+@[^@\s]+$/.test(initial.addr ?? '') && initial.open === 'mailto:' + initial.addr && initial.copy, JSON.stringify(initial))
 
-  const channels = await b.evaluate(`[...${TERM}.querySelectorAll('[data-term-cmd]')].map((c) => c.dataset.termCmd)`)
-  check('comms: four channel commands', channels.join() === 'email,github,linkedin,resume', channels.join())
+  // Starts pre-run with `all`: all 4 channels (including email, Open, Copy) are in the DOM from frame 1.
+  const initial = await b.evaluate(`(() => { const t = ${TERM}, rows = [...t.querySelectorAll('[data-term-channel]')], emailRow = t.querySelector('[data-term-channel="email"]'); return { has: !!t, chamfer: t?.getAttribute('data-cp-chamfer'), channels: rows.map((r) => r.dataset.termChannel), addr: emailRow?.querySelector('[data-term-addr]')?.textContent.trim(), open: emailRow?.querySelector('[data-term-open]')?.getAttribute('href'), copy: !!emailRow?.querySelector('[data-term-copy]') } })()`)
+  check('comms: starts pre-run with all 4 channels, chamfered panel, email Open and Copy in DOM', initial.has && initial.chamfer === 'frame' && initial.channels.join() === 'email,github,linkedin,resume' && /^[^@\s]+@[^@\s]+$/.test(initial.addr ?? '') && initial.open === 'mailto:' + initial.addr && initial.copy, JSON.stringify(initial))
 
-  // Running a channel: handshake, then the real address and link in the DOM at once (the animation is visual only); hrefs match Pixel.
+  const chips = await b.evaluate(`[...${TERM}.querySelectorAll('[data-term-cmd]')].map((c) => c.dataset.termCmd)`)
+  check('comms: six quick-command chips (email, github, linkedin, resume, all, clear)', chips.join() === 'email,github,linkedin,resume,all,clear', chips.join())
+
+  // Running each channel chip renders only that channel with matching Pixel href (and résumé PDF without Copy).
   const runs = []
-  for (const c of channels) {
+  for (const c of ['email', 'github', 'linkedin', 'resume']) {
     await b.evaluate(`${TERM}.querySelector('[data-term-cmd="${c}"]').click()`)
-    runs.push(await b.evaluate(`(() => { const t = ${TERM}, a = t.querySelector('[data-term-addr]'), o = t.querySelector('[data-term-open]'); return { c: '${c}', addr: a?.textContent.trim(), href: o?.getAttribute('href'), pressed: t.querySelector('[data-term-cmd="${c}"]').getAttribute('aria-current'), log: t.querySelector('[data-term-log]').textContent.replace(/\\s+/g, ' '), copy: !!t.querySelector('[data-term-copy]'), vis: getComputedStyle(a).visibility } })()`))
+    runs.push(await b.evaluate(`(() => { const t = ${TERM}, row = t.querySelector('[data-term-channel="${c}"]'), a = row?.querySelector('[data-term-addr]'), o = row?.querySelector('[data-term-open]'); return { c: '${c}', count: t.querySelectorAll('[data-term-channel]').length, addr: a?.textContent.trim(), href: o?.getAttribute('href'), pressed: t.querySelector('[data-term-cmd="${c}"]').getAttribute('aria-current'), copy: !!row?.querySelector('[data-term-copy]') } })()`))
   }
   const resume = runs.find((r) => r.c === 'resume')
-  check('comms: each channel prints a handshake then its real address; Open hrefs match Pixel (the résumé is the PDF)', runs.every((r) => r.addr && r.pressed === 'true' && /SYN/.test(r.log) && /channel open/i.test(r.log) && r.vis === 'visible' && (r.c === 'resume' || pixelHrefs.includes(r.href))) && resume.href.endsWith('.pdf') && !resume.copy, JSON.stringify(runs))
+  check('comms: each channel chip shows its real address and matching Pixel href', runs.every((r) => r.count === 1 && r.addr && r.pressed === 'true' && (r.c === 'resume' || pixelHrefs.includes(r.href))) && resume.href.endsWith('.pdf') && !resume.copy, JSON.stringify(runs))
 
-  // Copy confirms on screen and in a polite live region.
+  // Free typing: unknown command prints [ERR] with help hint and renders text nodes only (never HTML).
+  await b.evaluate(`(() => { const inp = ${TERM}.querySelector('[data-term-input]'); inp.focus(); const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; setter.call(inp, '<b>rm -rf /</b>'); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.form.requestSubmit() })()`)
+  const errOut = await b.evaluate(`(() => { const r = ${TERM}.querySelector('[data-term-row="err"]'); return { text: r?.textContent ?? '', hasBold: !!r?.querySelector('b') } })()`)
+  check('comms: unknown command prints [ERR] with help hint as text only (no HTML)', errOut.text.includes('[ERR]') && /help/i.test(errOut.text) && !errOut.hasBold, JSON.stringify(errOut))
+
+  // Clear empties the log; `all` restores all 4 channels.
+  await b.evaluate(`${TERM}.querySelector('[data-term-cmd="clear"]').click()`)
+  const cleared = await b.evaluate(`${TERM}.querySelectorAll('[data-term-channel], [data-term-row]').length`)
+  await b.evaluate(`${TERM}.querySelector('[data-term-cmd="all"]').click()`)
+  const restored = await b.evaluate(`${TERM}.querySelectorAll('[data-term-channel]').length`)
+  check('comms: clear empties output and all restores all 4 channels', cleared === 0 && restored === 4, JSON.stringify({ cleared, restored }))
+
+  // Copy confirms on screen and in a polite live region, repeats cleanly, and handles blocked clipboard.
   await b.evaluate(`${TERM}.querySelector('[data-term-cmd="github"]').click()`)
   await b.evaluate(`Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true }); ${TERM}.querySelector('[data-term-copy]').click()`)
   await sleep(250)
   const copied = await b.evaluate(`(() => { const s = ${TERM}.querySelector('[data-term-status]'); return { text: s.textContent.trim(), live: s.getAttribute('aria-live'), shown: s.getBoundingClientRect().height > 0 } })()`)
   check('comms: Copy confirms on screen and in a polite live region', /copied/i.test(copied.text) && copied.live === 'polite' && copied.shown, JSON.stringify(copied))
 
-  // Repeat feedback: a second Copy clears the status and sets it again (so it is announced again), and it resets after about 3 s.
   await b.evaluate(`window.__seen = []; const s = ${TERM}.querySelector('[data-term-status]'); new MutationObserver(() => window.__seen.push(s.textContent)).observe(s, { childList: true, characterData: true, subtree: true }); ${TERM}.querySelector('[data-term-copy]').click()`)
   await sleep(300)
   const seen = await b.evaluate('window.__seen')
   check('comms: a repeat Copy clears the status, then confirms again', seen.includes('') && /copied/i.test(seen.at(-1) ?? ''), JSON.stringify(seen))
   await sleep(3300)
   check('comms: the status resets after about 3 s', (await b.evaluate(`${TERM}.querySelector('[data-term-status]').textContent`)) === '', 'still set')
-  // Clipboard failure path.
+
   await b.evaluate(`Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) }, configurable: true }); ${TERM}.querySelector('[data-term-copy]').click()`)
   await sleep(300)
   const blocked = await b.evaluate(`${TERM}.querySelector('[data-term-status]').textContent`)
   check('comms: a blocked clipboard says so and shows the text to select', /blocked/i.test(blocked) && /github.com/.test(blocked), blocked)
 
-  // Typing cadence: mid-reveal the visible fraction of the address line tracks elapsed time (within 15%), and each line is one line tall.
-  const cadence = await b.evaluate(`new Promise((resolve) => {
-    const t = ${TERM}; t.querySelector('[data-term-cmd="linkedin"]').click()
-    const a = t.querySelector('[data-term-addr]'), n = a.textContent.length
-    const t0 = performance.now()
-    const tick = () => {
-      if (performance.now() - t0 > 3000) return resolve({ timeout: true })
-      const an = a.getAnimations().find((x) => /type/.test(x.animationName))
-      if (!an) return setTimeout(tick, 4)
-      const tm = an.effect.getTiming(), p = (an.currentTime - tm.delay) / tm.duration
-      if (p < 0.4) return setTimeout(tick, 4)
-      const m = getComputedStyle(a).clipPath.replace('inset(', '').replace(')', '').split(' ')[1]
-      const open = t.querySelector('[data-term-open]')
-      resolve({ p, shown: m ? 1 - parseFloat(m) / 100 : null, n, clip: getComputedStyle(a).clipPath, openVis: getComputedStyle(open).visibility, fit: [...t.querySelectorAll('[data-term-log] > span:not(:last-child)')].map((l) => { const r = document.createRange(); r.selectNodeContents(l); return Math.round(l.getBoundingClientRect().width - r.getBoundingClientRect().width) }), lines: [...t.querySelectorAll('[data-term-log] > span:not(:last-child)')].map((l) => Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight))) })
-    }
-    tick()
-  })`)
-  check('comms: typing reveals about one character per step (visible fraction tracks time within 15%)', cadence.shown !== null && Math.abs(cadence.shown - Math.min(1, cadence.p)) <= 0.15 && cadence.fit.length === 4 && cadence.fit.every((d) => d <= 2) && cadence.lines.every((n) => n === 1), JSON.stringify(cadence))
-  // Open and Copy are not focus targets before their reveal starts.
-  const early = await b.evaluate(`new Promise((resolve) => {
-    const t = ${TERM}; t.querySelector('[data-term-cmd="github"]').click()
-    const o = t.querySelector('[data-term-open]'); o.focus()
-    resolve({ vis: getComputedStyle(o).visibility, focused: document.activeElement === o })
-  })`)
-  check('comms: Open and Copy are hidden and unfocusable until their reveal starts', early.vis === 'hidden' && !early.focused, JSON.stringify(early))
-  await sleep(1500)
-  const late = await b.evaluate(`(() => { const o = ${TERM}.querySelector('[data-term-open]'); o.focus(); return { vis: getComputedStyle(o).visibility, focused: document.activeElement === o } })()`)
-  check('comms: Open is visible and focusable after the reveal', late.vis === 'visible' && late.focused, JSON.stringify(late))
+  // Touch targets >= 44px, input font-size >= 16px (1rem), and acquire hooks on buttons/links.
+  const ctl = await b.evaluate(`(() => { const t = ${TERM}, inp = t.querySelector('[data-term-input]'); return { controls: [...t.querySelectorAll('button, a')].map((e) => ({ h: Math.round(e.getBoundingClientRect().height), acquire: e.getAttribute('data-cp-acquire') })), inputFont: parseFloat(getComputedStyle(inp).fontSize), inputLabel: inp.getAttribute('aria-label') } })()`)
+  check('comms: controls are at least 44px with acquire hooks and input is >= 16px with aria-label', ctl.controls.length >= 8 && ctl.controls.every((x) => x.h >= 44 && x.acquire) && ctl.inputFont >= 16 && ctl.inputLabel === 'Command', JSON.stringify(ctl))
 
-  // Brackets: the bracket-corner hover really draws on the channel buttons and on Open and Copy.
-  const brackets = []
-  for (const sel of ['[data-term-cmd="email"]', '[data-term-open]', '[data-term-copy]']) {
-    await b.evaluate(`${TERM}.querySelector('${sel}').scrollIntoView({ block: 'center', behavior: 'instant' })`)
-    await b.evaluate(STILL)
-    const r = await b.evaluate(`(() => { const r = ${TERM}.querySelector('${sel}').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
-    await mouse('mouseMoved', r.x, r.y)
-    await sleep(350)
-    brackets.push({ sel, ...(await b.evaluate(`(() => { const el = ${TERM}.querySelector('${sel}'), c = getComputedStyle(el, '::before'); return { pos: c.position, w: parseFloat(c.width), h: parseFloat(c.height), op: c.opacity, mask: c.maskImage !== 'none' || c.webkitMaskImage !== 'none' } })()`)) })
-  }
-  await mouse('mouseMoved', ...AWAY)
-  check('comms: the bracket hover draws on every channel button, Open and Copy', brackets.every((x) => x.pos === 'absolute' && x.w > 0 && x.h > 0 && x.op === '1' && x.mask), JSON.stringify(brackets))
-
-  // Touch targets and bracket hover hooks.
-  const ctl = await b.evaluate(`[...${TERM}.querySelectorAll('button, a')].map((e) => ({ h: Math.round(e.getBoundingClientRect().height), acquire: e.getAttribute('data-cp-acquire') }))`)
-  check('comms: controls are at least 44px tall and use the bracket hover', ctl.length >= 6 && ctl.every((x) => x.h >= 44 && x.acquire), JSON.stringify(ctl))
-
-  // Reduced motion: nothing animates, the sequence prints at once.
+  // Reduced motion: nothing animates, prints at once.
   await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   await open()
   await b.evaluate(`${TERM}.querySelector('[data-term-cmd="linkedin"]').click()`)
   const rm = await b.evaluate(`[...${TERM}.querySelectorAll('[data-term-log] > *')].map((l) => { const cs = getComputedStyle(l); return cs.animationName + '|' + cs.opacity })`)
-  check('comms: reduced motion prints at once', rm.length >= 5 && rm.every((x) => x === 'none|1'), JSON.stringify(rm))
+  check('comms: reduced motion prints at once', rm.length >= 3 && rm.every((x) => x === 'none|1'), JSON.stringify(rm))
   await b.media([])
-  // On a phone every typed line (the longest address too) still fits on one line, so one step is one character.
+
+  // Phone width 360px: no horizontal overflow.
   await open({ width: 360, height: 780, mobile: true })
-  const phone = []
-  for (const c of ['email', 'github', 'linkedin', 'resume']) {
-    await b.evaluate(`${TERM}.querySelector('[data-term-cmd="${c}"]').click()`)
-    phone.push(...(await b.evaluate(`[...${TERM}.querySelectorAll('[data-term-log] > span:not(:last-child)')].map((l) => Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight)))`)))
-  }
-  check('comms: on a 360px phone every typed line fits on one line', phone.length === 16 && phone.every((n) => n === 1), JSON.stringify(phone))
+  const over = await b.evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
+  check('comms: no horizontal overflow on a 360px phone', over <= 0, String(over))
 })
 
 // ---------- Gig archive: the shard rack, page emitter and conduits (v2 spec V6a, V6f): Task 5 ----------

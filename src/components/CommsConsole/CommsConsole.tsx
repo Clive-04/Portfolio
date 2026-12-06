@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
 import { email } from '../../content/derived'
 import { profile } from '../../content/profile'
+import { runCommand, typeDelays, type CliResult } from '../../lib/cli'
 import { cpHooks } from '../../lib/cpHooks'
 import { usePreferences } from '../../lib/usePreferences'
 import styles from './CommsConsole.module.css'
@@ -9,11 +10,9 @@ const { github, linkedin, resume } = profile.links
 
 interface Channel {
   id: string
-  /** Plain-English button label. */
+  /** Plain-English label. */
   label: string
-  /** The themed command echoed in the log, beside the plain label. */
-  command: string
-  /** The real address shown after the handshake. */
+  /** The real address shown in the channel row. */
   addr: string
   href: string
   open: string
@@ -29,29 +28,48 @@ const bare = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 /** The channels, all from src/content. The email is assembled at render time (derived.ts), never a build-time string. */
 function channels(): Channel[] {
   const list: Channel[] = []
-  if (email) list.push({ id: 'email', label: 'Email', command: 'ping email', addr: email, href: `mailto:${email}`, open: 'Write email', external: false, download: false, copy: email })
-  if (github.href) list.push({ id: 'github', label: github.label, command: 'ping github', addr: bare(github.href), href: github.href, open: `Open ${github.label}`, external: true, download: false, copy: github.href })
-  if (linkedin.href) list.push({ id: 'linkedin', label: linkedin.label, command: 'ping linkedin', addr: bare(linkedin.href), href: linkedin.href, open: `Open ${linkedin.label}`, external: true, download: false, copy: linkedin.href })
-  if (resume.href) list.push({ id: 'resume', label: 'Résumé', command: 'pull résumé', addr: resume.href.split('/').pop() ?? resume.href, href: resume.href, open: resume.label, external: false, download: true })
+  if (email) list.push({ id: 'email', label: 'Email', addr: email, href: `mailto:${email}`, open: 'Write email', external: false, download: false, copy: email })
+  if (github.href) list.push({ id: 'github', label: github.label, addr: bare(github.href), href: github.href, open: `Open ${github.label}`, external: true, download: false, copy: github.href })
+  if (linkedin.href) list.push({ id: 'linkedin', label: linkedin.label, addr: bare(linkedin.href), href: linkedin.href, open: `Open ${linkedin.label}`, external: true, download: false, copy: linkedin.href })
+  if (resume.href) list.push({ id: 'resume', label: 'Résumé', addr: resume.href.split('/').pop() ?? resume.href, href: resume.href, open: resume.label, external: false, download: true })
   return list
 }
 
+const TOKEN: Record<Exclude<CliResult['kind'], 'clear'>, string> = {
+  ok: '[OK]',
+  err: '[ERR]',
+  info: '[INFO]',
+}
+
+const PROMPT_PAUSE_MS = 120
+const OUTPUT_CHAR_MS = 4
+const LINE_GAP_MS = 60
+const MAX_SEQUENCE_MS = 1100
+
 /**
- * Cyberpunk's Secure comms (shard reader spec V10): a terminal. Running a channel prints a short
- * handshake, then the real address with Open and Copy. Email is open from the start, so the real
- * address and links are in the DOM before anything runs. The handshake is a one-shot CSS reveal:
- * each line types out through a stepped clip-path, then Open and Copy fade in. The text is in the DOM
- * from the first frame, and reduced motion prints it at once.
+ * Cyberpunk's Secure Comms CLI (FUI v6 spec 7.7): interactive `clive@netrunner:~$` console with
+ * quick-command chips, free typing, session history, and text-node-only output. Starts pre-run
+ * with `all` so every channel is usable on the first frame.
  */
 export function CommsConsole() {
   const { design } = usePreferences()
   const list = channels()
-  const [shown, setShown] = useState({ id: list[0]?.id, run: 0 })
+  const ids = list.map((c) => c.id)
+
+  const [entry, setEntry] = useState<{ cmd: string; result: CliResult; run: number }>(() => ({
+    cmd: 'all',
+    result: runCommand('all', ids),
+    run: 0,
+  }))
+  const [settled, setSettled] = useState(true)
+  const [input, setInput] = useState('')
+  const [history, setHistory] = useState<string[]>([])
+  const [histIdx, setHistIdx] = useState(-1)
   const [status, setStatus] = useState('')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
-  const channel = list.find((c) => c.id === shown.id)
-  if (!channel) return null
+
+  if (list.length === 0) return null
 
   /** Clear, then set on the next tick, so a repeat message is announced again; it fades out after about 3 s. */
   const say = (text: string) => {
@@ -63,9 +81,53 @@ export function CommsConsole() {
     }, 60)
   }
 
-  const run = (c: Channel) => {
-    setShown((s) => ({ id: c.id, run: s.run + 1 }))
-    say(`${c.label} channel open.`)
+  const execute = (raw: string) => {
+    const trimmed = raw.trim()
+    const res = runCommand(raw, ids)
+    setEntry((prev) => ({ cmd: trimmed || 'help', result: res, run: prev.run + 1 }))
+    setSettled(false)
+    if (trimmed) {
+      setHistory((h) => (h[h.length - 1] === trimmed ? h : [...h, trimmed]))
+    }
+    setHistIdx(-1)
+    setInput('')
+
+    if (res.kind === 'clear') {
+      say('Console cleared.')
+    } else if (res.kind === 'err') {
+      say(res.lines[0] ?? 'Unknown command.')
+    } else if (res.channels && res.channels.length === 1) {
+      const ch = list.find((c) => c.id === res.channels?.[0])
+      say(ch ? `${ch.label} channel open.` : res.lines[0] ?? '')
+    } else {
+      say(res.lines[0] ?? '')
+    }
+  }
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    execute(input)
+  }
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowUp') {
+      if (history.length === 0) return
+      e.preventDefault()
+      const next = histIdx < 0 ? history.length - 1 : Math.max(0, histIdx - 1)
+      setHistIdx(next)
+      setInput(history[next])
+    } else if (e.key === 'ArrowDown') {
+      if (histIdx < 0) return
+      e.preventDefault()
+      const next = histIdx + 1
+      if (next >= history.length) {
+        setHistIdx(-1)
+        setInput('')
+      } else {
+        setHistIdx(next)
+        setInput(history[next])
+      }
+    }
   }
 
   const copy = async (c: Channel) => {
@@ -78,65 +140,194 @@ export function CommsConsole() {
     }
   }
 
-  const code = `CH-${String(list.indexOf(channel) + 1).padStart(2, '0')}`
+  // Compute typing timings so the full sequence always finishes within MAX_SEQUENCE_MS (1100 ms).
+  const activeChannels = (entry.result.channels ?? [])
+    .map((id) => list.find((c) => c.id === id))
+    .filter((c): c is Channel => Boolean(c))
 
-  // Each line is as wide as its text, so a stepped clip-path reveals one character per step; the next line starts when it ends.
-  const texts = [`> ${channel.command}`, `  SYN → ${code} … ACK`, `  channel open: ${channel.label}`, channel.addr]
-  let at = 0
-  const typed = texts.map((text) => {
-    const duration = text.length * 9
-    const style = { '--n': text.length, '--t': `${duration}ms`, '--d': `${at}ms` } as CSSProperties
-    at += duration + 40
-    return style
-  })
-  const actsStyle = { '--d': `${at}ms` } as CSSProperties
+  const cmdMs = typeDelays(entry.cmd, entry.run + 1).reduce((a, b) => a + b, 0)
+  const rawStarts: number[] = []
+  const rawDurs: number[] = []
+  let cursor = PROMPT_PAUSE_MS + cmdMs + LINE_GAP_MS
+  for (const line of entry.result.lines) {
+    const dur = Math.max(40, line.length * OUTPUT_CHAR_MS)
+    rawStarts.push(cursor)
+    rawDurs.push(dur)
+    cursor += dur + LINE_GAP_MS
+  }
+  const chStarts: number[] = []
+  const chDurs: number[] = []
+  for (const ch of activeChannels) {
+    const dur = Math.max(40, ch.addr.length * OUTPUT_CHAR_MS)
+    chStarts.push(cursor)
+    chDurs.push(dur)
+    cursor += dur + LINE_GAP_MS
+  }
+  const scale = cursor > MAX_SEQUENCE_MS ? MAX_SEQUENCE_MS / cursor : 1
+  const scaledCmdDelay = Math.round(PROMPT_PAUSE_MS * scale)
+  const scaledCmdDur = Math.max(30, Math.round(cmdMs * scale))
+  const totalMs = Math.round(cursor * scale)
+
+  const chips = [...ids, 'all', 'clear']
+  const play = entry.run > 0 && !settled
 
   return (
-    <div className={styles.term} data-term data-reveal>
+    <div
+      className={styles.term}
+      data-term
+      data-cp-chamfer="frame"
+      data-reveal
+      onPointerDown={() => {
+        if (!settled) setSettled(true)
+      }}
+      onKeyDownCapture={() => {
+        if (!settled) setSettled(true)
+      }}
+    >
       <div className={styles.bar} aria-hidden="true">
-        <span>comms ~ channels</span>
+        <span>clive@netrunner ~ secure comms</span>
         <span>{list.length} channels</span>
       </div>
-      <div className={styles.cmds} role="group" aria-label="Channels">
-        {list.map((c) => (
-          <button key={c.id} type="button" className={styles.cmd} aria-current={c.id === channel.id ? 'true' : undefined} data-term-cmd={c.id} onClick={() => run(c)} {...cpHooks(design, 'control')}>
-            <span aria-hidden="true">&gt; </span>
-            {c.label}
-          </button>
+
+      <div className={styles.cmds} role="group" aria-label="Quick commands">
+        {chips.map((id) => {
+          const isCurrent = entry.cmd === id && entry.result.kind !== 'clear'
+          return (
+            <button
+              key={id}
+              type="button"
+              className={styles.cmd}
+              aria-current={isCurrent ? 'true' : undefined}
+              data-term-cmd={id}
+              onClick={() => execute(id)}
+              {...cpHooks(design, 'control')}
+            >
+              {id}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className={`${styles.log} ${play ? styles.play : ''}`} key={entry.run} data-term-log>
+        {entry.result.kind !== 'clear' && (
+          <div className={styles.echo} data-term-echo>
+            <span className={styles.prompt} aria-hidden="true">
+              <span className={styles.user}>clive@netrunner</span>
+              <span className={styles.path}>:~</span>
+              <span className={styles.sigil}>$</span>
+            </span>
+            <span
+              className={`${styles.ln} ${styles.type}`}
+              style={
+                {
+                  '--n': Math.max(1, entry.cmd.length),
+                  '--t': `${scaledCmdDur}ms`,
+                  '--d': `${scaledCmdDelay}ms`,
+                } as CSSProperties
+              }
+            >
+              {entry.cmd}
+            </span>
+          </div>
+        )}
+
+        {entry.result.kind !== 'clear' &&
+          (() => {
+            const kind = entry.result.kind
+            return entry.result.lines.map((line, i) => (
+              <div
+                key={`${i}-${line}`}
+                className={`${styles.row} ${styles[kind]}`}
+                data-term-row={kind}
+                style={
+                  {
+                    '--n': Math.max(1, line.length),
+                    '--t': `${Math.max(30, Math.round(rawDurs[i] * scale))}ms`,
+                    '--d': `${Math.round(rawStarts[i] * scale)}ms`,
+                  } as CSSProperties
+                }
+              >
+                <span className={styles.tok}>{TOKEN[kind]}</span>
+                <span className={`${styles.msg} ${styles.type}`}>{line}</span>
+              </div>
+            ))
+          })()}
+
+        {activeChannels.map((ch, i) => (
+          <div
+            key={ch.id}
+            className={`${styles.row} ${styles.channelRow}`}
+            data-term-channel={ch.id}
+            style={
+              {
+                '--n': Math.max(1, ch.addr.length),
+                '--t': `${Math.max(30, Math.round(chDurs[i] * scale))}ms`,
+                '--d': `${Math.round(chStarts[i] * scale)}ms`,
+              } as CSSProperties
+            }
+          >
+            <span className={styles.tok}>[OK]</span>
+            <div className={styles.channelBody}>
+              <span className={styles.channelLabel}>{ch.label}</span>
+              <span className={`${styles.addr} ${styles.type}`} data-term-addr>
+                {ch.addr}
+              </span>
+              <span className={styles.acts}>
+                <a
+                  className={`${styles.btn} ${styles.primary}`}
+                  href={ch.href}
+                  data-term-open
+                  {...(ch.external && { target: '_blank', rel: 'noopener noreferrer' })}
+                  {...(ch.download && { download: true })}
+                  {...cpHooks(design, 'control')}
+                >
+                  {ch.open}
+                  {ch.external && <span className="visually-hidden"> (opens in a new tab)</span>}
+                </a>
+                {ch.copy && (
+                  <button
+                    type="button"
+                    className={styles.btn}
+                    data-term-copy
+                    onClick={() => copy(ch)}
+                    {...cpHooks(design, 'control')}
+                  >
+                    Copy<span className="visually-hidden"> {ch.label} address</span>
+                  </button>
+                )}
+              </span>
+            </div>
+          </div>
         ))}
       </div>
-      <div className={`${styles.log} ${shown.run > 0 ? styles.play : ''}`} key={shown.run} data-term-log>
-        <span className={`${styles.ln} ${styles.type}`} style={typed[0]} aria-hidden="true">
-          {texts[0]}
+
+      <form className={styles.promptBar} onSubmit={handleSubmit}>
+        <span className={styles.prompt} aria-hidden="true">
+          <span className={styles.user}>clive@netrunner</span>
+          <span className={styles.path}>:~</span>
+          <span className={styles.sigil}>$</span>
         </span>
-        <span className={`${styles.ln} ${styles.type} ${styles.dim}`} style={typed[1]} aria-hidden="true">
-          {texts[1]}
-        </span>
-        <span className={`${styles.ln} ${styles.type} ${styles.ok}`} style={typed[2]}>
-          {texts[2]}
-        </span>
-        <span className={`${styles.ln} ${styles.type} ${styles.addr}`} style={typed[3]} data-term-addr>
-          {texts[3]}
-        </span>
-        <span className={`${styles.ln} ${styles.acts}`} style={actsStyle}>
-          <a
-            className={`${styles.btn} ${styles.primary}`}
-            href={channel.href}
-            data-term-open
-            {...(channel.external && { target: '_blank', rel: 'noopener noreferrer' })}
-            {...(channel.download && { download: true })}
-            {...cpHooks(design, 'control')}
-          >
-            {channel.open}
-            {channel.external && <span className="visually-hidden"> (opens in a new tab)</span>}
-          </a>
-          {channel.copy && (
-            <button type="button" className={styles.btn} data-term-copy onClick={() => copy(channel)} {...cpHooks(design, 'control')}>
-              Copy<span className="visually-hidden"> {channel.label} address</span>
-            </button>
-          )}
-        </span>
-      </div>
+        <input
+          type="text"
+          className={styles.input}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          aria-label="Command"
+          placeholder="type email, github, all, help..."
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          data-term-input
+        />
+        <span
+          className={`${styles.caret} ${play ? styles.caretBlink : ''}`}
+          style={{ '--d': `${totalMs}ms` } as CSSProperties}
+          aria-hidden="true"
+          data-caret
+        />
+      </form>
+
       <p className={styles.status} aria-live="polite" data-term-status>
         {status}
       </p>
