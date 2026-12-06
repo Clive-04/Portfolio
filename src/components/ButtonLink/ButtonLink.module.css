@@ -436,11 +436,22 @@
 
 /* ---------- Secondary and ghost: an outlined frame that turns yellow (I2) ---------- */
 
+:global(html[data-design="classic"]) .primary > [data-cp-layer="base"] {
+  background:
+    repeating-linear-gradient(-45deg, #000 0 3px, var(--cp-action) 3px 6px) left / 6px 100% no-repeat,
+    var(--cp-action);
+}
+
 :global(html[data-design="classic"]) .secondary,
 :global(html[data-design="classic"]) .ghost,
 :global(html[data-design="classic"]) .secondary:hover,
 :global(html[data-design="classic"]) .ghost:hover {
-  color: var(--cp-text-primary);
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .secondary > [data-cp-layer="base"] {
+  background: rgb(0 240 255 / 0.08);
+  border-color: rgb(0 240 255 / 0.55);
 }
 
 :global(html[data-design="classic"]) .secondary,

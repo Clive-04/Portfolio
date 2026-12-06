@@ -46,7 +46,14 @@
   border: 1px solid transparent; /* the frame is drawn by the control layer (cyberpunk-interactions.css) */
   background: rgb(5 6 8 / 0.85);
 }
-:global(html[data-design="classic"]) .filter[aria-pressed="true"] { --cp-control-frame: var(--cp-data); color: var(--cp-data); }
+:global(html[data-design="classic"]) .filter[aria-pressed="true"] {
+  --cp-control-frame: transparent;
+  padding-left: 1.05rem;
+  background:
+    repeating-linear-gradient(-45deg, #000 0 3px, var(--cp-action) 3px 6px) left / 6px 100% no-repeat,
+    var(--cp-action);
+  color: var(--cp-on-action);
+}
 :global(html[data-design="classic"]) .filter:focus-visible,
 :global(html[data-design="classic"]) .side:focus-visible,
 :global(html[data-design="classic"]) .verify:focus-visible,

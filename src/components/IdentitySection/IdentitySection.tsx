@@ -180,8 +180,8 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
 
           <div className={styles.specs} role="list" aria-label="Specs" data-specs>
             <div className={styles.spec} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + 3 * STEP.readout)}>
-              <span className={styles.label}>Location &amp; time</span>
-              <span className={`${styles.value} ${styles.sm}`}>
+              <span className={styles.label}>Location · Live time</span>
+              <span className={`${styles.value} ${styles.sm} ${styles.monoCyan}`}>
                 {profile.location} ·{' '}
                 <span className="visually-hidden">{time.replace(/:\d{2}(?= )/, '')}</span>
                 <span aria-hidden="true" data-clock className={styles.clock}>
@@ -194,7 +194,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
               <span className={styles.label}>Base</span>
               <span className={`${styles.value} ${styles.sm}`}>{profile.education.short ?? profile.education.school}</span>
             </div>
-            <div className={`${styles.spec} ${styles.specWide}`} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + 5 * STEP.readout)}>
+            <div className={styles.spec} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + 5 * STEP.readout)}>
               <span className={styles.label}>Stack focus</span>
               <ul role="list" className={`${styles.value} ${styles.sm} ${styles.focus}`}>
                 {profile.focus.map((item) => (
@@ -219,6 +219,8 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         <div className={styles.more} data-seq="" style={dl(AT.more)}>
           <button ref={opener} type="button" inert={pre} aria-expanded={open} aria-controls={fullId} onClick={() => setOpen((v) => !v)} {...cpHooks(design, 'control')}>
             {open ? 'Hide full profile' : 'Full profile'}
+            <span aria-hidden="true" className={styles.btnArrow}>↗</span>
+            <span aria-hidden="true" className={styles.btnCode}>BIO</span>
           </button>
         </div>
       </div>

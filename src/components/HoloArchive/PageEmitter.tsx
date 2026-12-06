@@ -78,7 +78,9 @@ export function PageEmitter({ ref, primed, active = false, onInspect }: PageEmit
               <strong className={styles.previewTitle}>{primed.project.title}</strong>
               <span className={styles.previewSub}>{primed.project.summary}</span>
             </div>
-            <span className={styles.inspectTag}>Inspect ↗</span>
+            <span className={styles.inspectTag} data-cp-chamfer>
+              Inspect ↗ <span className={styles.inspectCode}>HOLO</span>
+            </span>
           </div>
         </div>
       </div>

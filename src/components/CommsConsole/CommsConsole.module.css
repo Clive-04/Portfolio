@@ -106,7 +106,7 @@
 /* Two-column grid: [OK] / [ERR] / [INFO] token, then message or channel row. */
 :global(html[data-design="classic"]) .row {
   display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
+  grid-template-columns: 6.2rem minmax(0, 1fr);
   align-items: baseline;
   gap: 0.5rem;
 }
@@ -127,8 +127,13 @@
 
 :global(html[data-design="classic"]) .channelRow {
   align-items: center;
-  padding: 0.35rem 0;
-  border-top: 1px solid rgb(255 255 255 / 0.06);
+  padding: 0.45rem 0.75rem;
+  background: rgb(14 22 30 / 0.88);
+  border: 1px solid rgb(0 240 255 / 0.24);
+}
+
+:global(html[data-design="classic"]) .channelTok {
+  color: var(--cp-structure);
 }
 
 :global(html[data-design="classic"]) .channelBody {
@@ -179,7 +184,10 @@
 }
 
 :global(html[data-design="classic"]) .primary {
-  background: var(--cp-action);
+  padding-left: 1.05rem;
+  background:
+    repeating-linear-gradient(-45deg, #000 0 3px, var(--cp-action) 3px 6px) left / 6px 100% no-repeat,
+    var(--cp-action);
   color: var(--cp-on-action);
   --cp-control-frame: transparent;
 }

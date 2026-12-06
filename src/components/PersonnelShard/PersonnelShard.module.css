@@ -23,10 +23,10 @@
 
 :global(html[data-design="classic"]) .line {
   position: absolute;
-  inset: 1.9rem 0 auto;
-  height: 3px;
-  background: var(--cp-data);
-  box-shadow: 0 0 10px rgb(0 240 255 / 0.6);
+  inset: 1.9rem 0.6rem auto;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cp-structure), var(--cp-data), var(--cp-action));
+  box-shadow: 0 0 10px rgb(0 240 255 / 0.45);
   transform-origin: left;
 }
 
@@ -49,14 +49,12 @@
 
 :global(html[data-design="classic"]) .mark {
   position: absolute;
-  top: calc(1.95rem - var(--lift, 0) * 0.65rem);
+  top: calc(1.1rem - var(--lift, 0) * 0.45rem);
   left: var(--x);
-  width: 0.5rem;
-  height: 0.5rem;
-  margin: -0.25rem 0 0 -0.25rem;
-  transform: rotate(45deg);
-  border: 2px solid var(--cp-data);
-  background: var(--cp-void);
+  width: 2px;
+  height: 0.85rem;
+  margin: 0 0 0 -1px;
+  background: var(--cp-data);
 }
 
 :global(html[data-design="classic"]) .mark::after {
@@ -70,12 +68,14 @@
 }
 
 :global(html[data-design="classic"]) .mark.main {
-  width: 1.25rem;
-  height: 1.25rem;
-  margin: -0.625rem 0 0 -0.625rem;
-  border-color: var(--cp-action);
+  top: 1.9rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin: -0.425rem 0 0 -0.425rem;
+  transform: rotate(45deg);
+  border: 2px solid var(--cp-action);
   background: var(--cp-action);
-  box-shadow: 0 0 14px rgb(245 233 0 / 0.55);
+  box-shadow: 0 0 14px rgb(245 233 0 / 0.65);
   transition: transform 160ms var(--cp-ease-snap);
 }
 
@@ -117,8 +117,8 @@
   --cp-notch-a: 12px;
   --cp-notch-b: 6px;
   --cp-chamfer-frame: var(--cp-border-strong);
-  padding: 0.9rem;
-  background: var(--cp-surface-panel);
+  padding: 1rem 1.1rem;
+  background: rgb(9 13 18 / 0.9);
   border: 1px solid transparent;
 }
 
@@ -127,20 +127,25 @@
   outline-offset: -3px;
 }
 
-:global(html[data-design="classic"]) .card[data-current="true"] {
-  --cp-chamfer-frame: var(--cp-action);
-}
-
-/* Yellow notch tick on the current role card (top-right chamfer edge). */
-:global(html[data-design="classic"]) .card[data-current="true"]::before {
+:global(html[data-design="classic"]) .card::before {
   content: "";
   position: absolute;
   top: 0;
-  right: 0;
-  width: 14px;
-  height: 14px;
-  background: var(--cp-action);
+  left: 0;
+  width: 34px;
+  height: 2px;
+  background: var(--cp-structure);
   pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .card[data-current="true"] {
+  --cp-chamfer-frame: rgb(245 233 0 / 0.55);
+}
+
+/* Yellow top-left bar on the current role card (v6 mockup). */
+:global(html[data-design="classic"]) .card[data-current="true"]::before {
+  width: 52px;
+  background: var(--cp-action);
 }
 
 :global(html[data-design="classic"]) .cardHead {

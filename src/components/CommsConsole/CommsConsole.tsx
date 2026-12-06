@@ -267,9 +267,8 @@ export function CommsConsole() {
               } as CSSProperties
             }
           >
-            <span className={styles.tok}>[OK]</span>
+            <span className={`${styles.tok} ${styles.channelTok}`}>[{ch.label.toUpperCase()}]</span>
             <div className={styles.channelBody}>
-              <span className={styles.channelLabel}>{ch.label}</span>
               <span className={`${styles.addr} ${styles.type}`} data-term-addr>
                 {ch.addr}
               </span>

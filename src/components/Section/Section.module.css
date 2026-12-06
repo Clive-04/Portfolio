@@ -249,25 +249,35 @@
   display: block;
 }
 
-:global(html[data-design="classic"]) .title {
-  position: relative;
-  padding-bottom: var(--space-4);
+:global(html[data-design="classic"]) .header {
+  margin-bottom: var(--space-6);
 }
 
-/* A short red keyline under the heading. */
+:global(html[data-design="classic"]) .title {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid rgb(255 48 79 / 0.32);
+}
+
+/* Thick crimson accent segment on the left of the hairline red rule (v6 mockup). */
 :global(html[data-design="classic"]) .title::after {
   content: "";
   position: absolute;
   left: 0;
-  bottom: 0;
-  width: 56px;
-  height: 2px;
+  bottom: -1px;
+  width: 84px;
+  height: 3px;
   background: var(--cp-structure);
 }
 
 :global(html[data-design="classic"]) .cyberTitle {
+  display: inline;
   font-family: var(--cp-font-display);
-  font-size: var(--text-3xl);
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
   font-weight: var(--weight-bold);
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -275,7 +285,8 @@
 }
 
 :global(html[data-design="classic"]) .plainTitle {
-  margin-top: var(--space-1);
+  display: inline;
+  margin-top: 0;
   font-family: var(--cp-font-body);
   font-size: var(--text-lg);
   font-weight: var(--weight-medium);

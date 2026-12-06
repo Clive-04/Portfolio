@@ -356,14 +356,26 @@
 }
 
 :global(html[data-design="classic"]) .inspectTag {
+  --cp-notch-a: 8px;
+  --cp-notch-b: 4px;
   display: inline-flex;
   align-items: center;
-  padding: 0.45rem 0.85rem;
-  background: var(--cp-action);
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem 0.5rem 1.05rem;
+  background:
+    repeating-linear-gradient(-45deg, #000 0 3px, var(--cp-action) 3px 6px) left / 6px 100% no-repeat,
+    var(--cp-action);
   color: var(--cp-on-action);
   font: 700 0.75rem var(--cp-font-display);
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+:global(html[data-design="classic"]) .inspectCode {
+  padding-left: 0.5rem;
+  border-left: 1px solid currentColor;
+  font: 600 0.68rem var(--cp-font-data);
+  opacity: 0.75;
 }
 
 :global(html[data-design="classic"]) .previewChips {
