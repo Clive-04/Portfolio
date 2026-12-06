@@ -150,7 +150,6 @@ export function Loadout({ groups, projects }: LoadoutProps) {
               <h3 className={styles.heading}>{activeSector.plain}</h3>
               <span className={styles.slotTag}>{activeSector.sector}</span>
               <p className={styles.blurb}>
-                {activeSector.blurb}{' '}
                 <span className={styles.counts}>
                   {skills.length} {skills.length === 1 ? 'skill' : 'skills'} <span aria-hidden="true">→</span>
                   <span className="visually-hidden">across</span> {columnProjects.length}{' '}

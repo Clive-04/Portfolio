@@ -1,23 +1,15 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { CYBER_PROFILE_TAG } from '../../content/cyberpunk'
-import { courseBadges, examCertifications, stats } from '../../content/derived'
-import { projects } from '../../content/projects'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { CYBER_PROFILE_TAG, IDENTITY_DIRECTIVES } from '../../content/cyberpunk'
+import { stats } from '../../content/derived'
 import type { Profile } from '../../content/types'
 import { countUp } from '../../lib/countUp'
 import { decodeFrame } from '../../lib/decode'
-import { CLOCK_ZONE, useManilaTime } from '../../lib/useManilaTime'
+import { useManilaTime } from '../../lib/useManilaTime'
 import styles from './IdentitySection.module.css'
 
 interface IdentitySectionProps {
   profile: Profile
 }
-
-// Provisional copy (spec V12): three short lines; the full profile sits behind "Read full profile".
-const BIO_LINES = [
-  'Interfaces first, then the APIs and databases behind them.',
-  'Strongest on the frontend, growing into full-stack.',
-  'Small, documented steps: confirm, build, test, record.',
-]
 
 /** Arrival timings (ms from the section entering view), 1.6x the first pace so it can be watched. The last piece finishes by about 2.7 s. */
 const AT = { kicker: 192, name: 288, brackets: 608, id: 832, role: 896, readouts: 1024, bio: 1696, more: 2304 }
@@ -49,57 +41,11 @@ function animate(stops: Stops, ms: number, frame: (t: number) => void, settle: (
 }
 
 /**
- * Cyberpunk's Identity section (shard reader spec V4, V5): the dossier. Who and status first, then
- * seven readouts that each reveal a context line on hover or focus, then three short lines, with the
- * full profile one click away. The arrival plays once at 30% in view; every piece's real text is in
- * the DOM from the start, so the animation is visual only. Reduced motion shows the final state.
+ * Cyberpunk's Identity section (shard reader spec V4, V5 + FUI v6 spec 7.8): the dossier.
+ * Who and status first, then a 2-tier console (telemetry: projects, credentials, live apps;
+ * spec strip: Manila · live PHT, school, stack focus), then 3 crisp directives, with the
+ * full profile one click away.
  */
-/** Speed and start pause of the detail ticker (spec: about 40-60 px/s, about 0.8 s hold). */
-const TICKER = { speed: 50, hold: 0.8 }
-
-/**
- * The small detail line. Text that fits stays still. Longer text gets a second, aria-hidden copy and the
- * distance of one loop as CSS variables; the stylesheet scrolls it (transform only) while the item is hovered or focused.
- */
-function Ticker({ text }: { text: string }) {
-  const box = useRef<HTMLSpanElement>(null)
-  const track = useRef<HTMLSpanElement>(null)
-  const copy = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    const el = box.current
-    const tr = track.current
-    const first = copy.current
-    if (!el || !tr || !first) return
-    const measure = () => {
-      const over = first.offsetWidth > el.clientWidth
-      if (over) {
-        const dist = first.offsetWidth + (parseFloat(getComputedStyle(tr).columnGap) || 0)
-        const dur = TICKER.hold + dist / TICKER.speed
-        el.style.setProperty('--dist', `${dist}px`)
-        el.style.setProperty('--dur', `${dur}s`)
-        el.style.setProperty('--hold', `${(TICKER.hold / dur) * 100}%`)
-      }
-      if (over) el.dataset.flow = ''
-      else delete el.dataset.flow
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    void document.fonts?.ready.then(measure)
-    return () => ro.disconnect()
-  }, [text])
-  return (
-    <span className={styles.context} ref={box}>
-      <span className={styles.track} ref={track}>
-        <span ref={copy}>{text}</span>
-        <span aria-hidden="true" className={styles.dup}>
-          {text}
-        </span>
-      </span>
-    </span>
-  )
-}
-
 export function IdentitySection({ profile }: IdentitySectionProps) {
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -140,7 +86,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         })
         bioEls.forEach((span, i) => {
           later(stops, AT.bio + i * STEP.bio, () =>
-            animate(stops, 416, (t) => (span.textContent = decodeFrame(BIO_LINES[i], t)), () => (span.textContent = BIO_LINES[i])),
+            animate(stops, 416, (t) => (span.textContent = decodeFrame(IDENTITY_DIRECTIVES[i], t)), () => (span.textContent = IDENTITY_DIRECTIVES[i])),
           )
         })
       },
@@ -154,7 +100,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
       setPre(false)
       nameEl.textContent = profile.name
       counts.forEach((span) => (span.textContent = span.dataset.count ?? ''))
-      bioEls.forEach((span, i) => (span.textContent = BIO_LINES[i]))
+      bioEls.forEach((span, i) => (span.textContent = IDENTITY_DIRECTIVES[i]))
     }
   }, [profile.name])
 
@@ -180,13 +126,6 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
     return () => query.removeEventListener('change', settle)
   }, [])
 
-  const readout = (label: string, value: ReactNode, context: string, index: number, wide = false) => (
-    <div className={`${styles.ro} ${wide ? styles.wide : ''}`} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + index * STEP.readout)}>
-      <span className={styles.label}>{label}</span>
-      {value}
-      <Ticker text={context} />
-    </div>
-  )
   const counted = (n: number) => (
     <span className={styles.value}>
       <span className="visually-hidden">{n}</span>
@@ -228,50 +167,45 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
           <span className={styles.avail} data-identity-part="status">{profile.status}</span>
         </div>
 
-        <div className={styles.readouts} role="list">
-          {readout('Location', <span className={`${styles.value} ${styles.sm}`}>{profile.location}</span>, `Based in ${profile.location} · live local time next`, 0)}
-          {readout(
-            'Local time',
-            <span className={`${styles.value} ${styles.sm}`}>
-              {/* The seconds tick is visual only; the spoken time stays at the minute. */}
-              <span className="visually-hidden">{time.replace(/:d{2}(?= )/, '')}</span>
-              <span aria-hidden="true" data-clock className={styles.clock}>
-                {time || ' '}
+        <div className={styles.console}>
+          <div className={styles.telemetry} role="list" aria-label="Telemetry" data-telemetry>
+            {[projectStat, credentials, live].map((stat, i) => (
+              <div key={stat.label} className={styles.ro} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + i * STEP.readout)}>
+                <span className={styles.label}>{stat.label}</span>
+                {counted(stat.value)}
+              </div>
+            ))}
+          </div>
+
+          <div className={styles.specs} role="list" aria-label="Specs" data-specs>
+            <div className={styles.spec} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + 3 * STEP.readout)}>
+              <span className={styles.label}>Location &amp; time</span>
+              <span className={`${styles.value} ${styles.sm}`}>
+                {profile.location} ·{' '}
+                <span className="visually-hidden">{time.replace(/:\d{2}(?= )/, '')}</span>
+                <span aria-hidden="true" data-clock className={styles.clock}>
+                  {time || '\u00a0'}
+                </span>{' '}
+                <small>PHT</small>
               </span>
-              <small>PHT</small>
-            </span>,
-            `${CLOCK_ZONE} · live`,
-            1,
-          )}
-          {readout(
-            'Stack focus',
-            <ul role="list" className={`${styles.value} ${styles.sm} ${styles.focus}`}>
-              {profile.focus.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>,
-            profile.lookingFor,
-            2,
-            true,
-          )}
-          {readout(projectStat.label, counted(projectStat.value), projects.map((project) => project.title).join(' · '), 3)}
-          {readout(
-            credentials.label,
-            counted(credentials.value),
-            `${examCertifications.length} certifications · ${courseBadges.length} course badges`,
-            4,
-          )}
-          {readout(live.label, counted(live.value), projects.filter((project) => project.links.live).map((project) => project.title).join(' · '), 5)}
-          {readout(
-            'Base',
-            <span className={`${styles.value} ${styles.sm}`}>{profile.education.short ?? profile.education.school}</span>,
-            `${profile.education.program} · ${profile.education.years}`,
-            6,
-          )}
+            </div>
+            <div className={styles.spec} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + 4 * STEP.readout)}>
+              <span className={styles.label}>Base</span>
+              <span className={`${styles.value} ${styles.sm}`}>{profile.education.short ?? profile.education.school}</span>
+            </div>
+            <div className={`${styles.spec} ${styles.specWide}`} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + 5 * STEP.readout)}>
+              <span className={styles.label}>Stack focus</span>
+              <ul role="list" className={`${styles.value} ${styles.sm} ${styles.focus}`}>
+                {profile.focus.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
 
         <ul role="list" className={styles.bio}>
-          {BIO_LINES.map((line, i) => (
+          {IDENTITY_DIRECTIVES.map((line, i) => (
             <li key={line} data-n={`0${i + 1}`} data-seq="" style={dl(AT.bio + i * STEP.bio)}>
               <span className="visually-hidden">{line}</span>
               <span aria-hidden="true" data-vis="bio">
@@ -283,7 +217,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
 
         <div className={styles.more} data-seq="" style={dl(AT.more)}>
           <button ref={opener} type="button" inert={pre} aria-expanded={open} aria-controls={fullId} onClick={() => setOpen((v) => !v)}>
-            {open ? 'Hide full profile' : 'Read full profile'}
+            {open ? 'Hide full profile' : 'Full profile'}
           </button>
         </div>
       </div>

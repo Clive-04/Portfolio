@@ -4,7 +4,9 @@
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { CYBER_PROFILE_TAG, cyberStatus, nodeCode } from './cyberpunk.ts'
+import { CYBER_PROFILE_TAG, IDENTITY_DIRECTIVES, cyberStatus, nodeCode, personnelLegend } from './cyberpunk.ts'
+import { published, stats } from './derived.ts'
+import { projects } from './projects.ts'
 import { sections, sectionCyber } from './sections.ts'
 
 describe('Cyberpunk vocabulary', () => {
@@ -38,5 +40,28 @@ describe('Cyberpunk vocabulary', () => {
     assert.equal(nodeCode(0), 'NODE 01')
     assert.equal(nodeCode(5), 'NODE 06')
     assert.equal(CYBER_PROFILE_TAG, 'CLV-04 // NETRUNNER PROFILE')
+  })
+
+  it('keeps Identity directives to exactly 3 lines of at most 7 words each', () => {
+    assert.equal(IDENTITY_DIRECTIVES.length, 3)
+    for (const line of IDENTITY_DIRECTIVES) {
+      const words = line.trim().split(/\s+/).length
+      assert.ok(words <= 7, `directive too long (${words} words): "${line}"`)
+    }
+  })
+
+  it('keeps the Personnel legend to one line of at most 12 words', () => {
+    const legend = personnelLegend(published.length)
+    assert.ok(!legend.includes('\n'))
+    const words = legend.trim().split(/\s+/).length
+    assert.ok(words <= 12, `legend too long (${words} words): "${legend}"`)
+    assert.ok(legend.includes(String(published.length)))
+  })
+
+  it('derives telemetry counts from content rather than literals', () => {
+    const [projStat, credStat, liveStat] = stats
+    assert.equal(projStat.value, projects.length)
+    assert.equal(credStat.value, published.length)
+    assert.equal(liveStat.value, projects.filter((p) => p.links.live).length)
   })
 })

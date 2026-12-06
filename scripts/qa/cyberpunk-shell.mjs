@@ -491,78 +491,26 @@ groups.set('identity', async () => {
   const fit = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'); return { dossier: d.scrollWidth - d.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth } })()`)
   check('identity: the dossier fits at 320px with no sideways scroll', fit.dossier <= 0 && fit.page <= 0, JSON.stringify(fit))
 
-  // The seven readouts: each is reached by Tab and shows its context line on focus.
+  // 2-tier console (spec 7.8): 3 telemetry tiles + 3 spec-strip items, reached by Tab in order, then Full profile.
   await open()
   await b.evaluate(`(() => { const f = document.querySelector('[data-dossier] figure'); f.scrollIntoView({ block: 'center', behavior: 'instant' }); f.tabIndex = -1; f.focus(); return ${SETTLE} })()`)
   await b.evaluate(`${until("document.querySelector('[data-dossier]').dataset.phase === 'go'")}`)
   const order = []
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 7; i++) {
     await b.key('Tab', 9)
-    await b.evaluate(`new Promise((r) => setTimeout(r, 120)).then(() => ${until("document.getAnimations().every((a) => a.transitionProperty !== 'opacity' || a.playState !== 'running')", 1500)})`)
-    order.push(await b.evaluate(`(() => { const a = document.activeElement, items = [...document.querySelectorAll('[data-dossier] [role="listitem"]')], i = items.indexOf(a); return { i, label: a.firstElementChild?.textContent ?? null, shown: i >= 0 ? getComputedStyle(a.lastElementChild).opacity : null, others: items.filter((x) => x !== a).map((x) => getComputedStyle(x.lastElementChild).opacity), name: a.textContent.slice(0, 40) } })()`))
+    order.push(await b.evaluate(`(() => { const a = document.activeElement, items = [...document.querySelectorAll('[data-dossier] [role="listitem"]')], i = items.indexOf(a); return { i, label: a.firstElementChild?.textContent ?? null, name: a.textContent.slice(0, 40) } })()`))
   }
-  const seven = order.slice(0, 7)
-  check('identity: seven readouts, each reached by Tab in order', seven.every((x, k) => x.i === k), JSON.stringify(seven.map((x) => x.label)))
-  check('identity: a focused readout shows its context line and the other six stay hidden', seven.every((x) => x.shown === '1' && x.others.every((o) => o === '0')), JSON.stringify(seven.map((x) => [x.shown, x.others.join('')])))
-  // V17: the clock ticks with seconds (no reload) and hides its ticking text from screen readers; focus grows the detail.
-  const clockOf = `(() => { const ro = document.querySelectorAll('[data-dossier] [role="listitem"]')[1]; const v = ro.querySelector('[data-clock]'); return { text: v?.textContent ?? '', hidden: v?.getAttribute('aria-hidden'), tabular: v ? getComputedStyle(v).fontVariantNumeric : '', hasSr: !!ro.querySelector('.visually-hidden') } })()`
+  const six = order.slice(0, 6)
+  check('identity: 2-tier console (3 telemetry + 3 spec items), each reached by Tab in order', six.every((x, k) => x.i === k), JSON.stringify(six.map((x) => x.label)))
+  // V17: the clock ticks with seconds (no reload) and hides its ticking text from screen readers.
+  const clockOf = `(() => { const v = document.querySelector('[data-dossier] [data-clock]'), ro = v?.closest('[role="listitem"]'); return { text: v?.textContent ?? '', hidden: v?.getAttribute('aria-hidden'), tabular: v ? getComputedStyle(v).fontVariantNumeric : '', hasSr: !!ro?.querySelector('.visually-hidden') } })()`
   const clock1 = await b.evaluate(clockOf)
   await b.evaluate(`new Promise((r) => setTimeout(r, 1100))`)
   const clock2 = await b.evaluate(clockOf)
   check('identity: the local time shows hh:mm:ss, ticks within 1.1 s, is aria-hidden per second and tabular', /^\d\d:\d\d:\d\d [AP]M$/.test(clock1.text) && clock1.text !== clock2.text && clock1.hidden === 'true' && clock1.hasSr && /tabular/.test(clock1.tabular), JSON.stringify({ clock1, clock2 }))
-  // Details are a ticker: long text scrolls (translateX only) while hovered or focused, short text holds still, leaving resets.
-  const probe = `(async (how) => {
-    const items = [...document.querySelectorAll('[data-dossier] [role="listitem"]')]
-    const flows = items.map((x) => x.lastElementChild.hasAttribute('data-flow'))
-    const it = items[how === 'short' ? 1 : flows.indexOf(true)], c = it.lastElementChild, tr = c.firstElementChild
-    const snap = () => items.map((x) => { const q = x.getBoundingClientRect(); return q.top + ',' + q.height }).join()
-    const before = snap(), q = it.getBoundingClientRect()
-    return { it: items.indexOf(it), flow: c.hasAttribute('data-flow'), x: q.left + q.width / 2, y: q.top + q.height / 2, before }
-  })`
-  const sample = `(async (idx, before) => {
-    const it = document.querySelectorAll('[data-dossier] [role="listitem"]')[idx], c = it.lastElementChild, tr = c.firstElementChild
-    const tx = () => { const m = getComputedStyle(tr).transform; return m === 'none' ? 0 : parseFloat(m.slice(m.indexOf('(') + 1).split(',')[4]) }
-    await ${until("getComputedStyle(c).opacity === '1'", 2000)}
-    await new Promise((r) => setTimeout(r, 1200)); const a = tx()
-    await new Promise((r) => setTimeout(r, 500)); const bx = tx()
-    const items = [...document.querySelectorAll('[data-dossier] [role="listitem"]')]
-    const cs = getComputedStyle(c), rgb = (v) => (v.match(/[\\d.]+/g) || []).slice(0, 3).map(Number)
-    const lin = (n) => { n /= 255; return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4) }
-    const lum = (v) => { const [r, g, b] = rgb(v); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) }
-    let bgEl = c, bg = 'rgba(0, 0, 0, 0)'; while (bgEl && !(bg !== 'rgba(0, 0, 0, 0)' && parseFloat((bg.match(/[\\d.]+/g) || [])[3] ?? 1) >= 0.5)) { bg = getComputedStyle(bgEl).backgroundColor; bgEl = bgEl.parentElement }
-    const l1 = lum(cs.color), l2 = lum(bg), ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
-    return { a, b: bx, size: parseFloat(cs.fontSize), ratio: Math.round(ratio * 10) / 10, running: tr.getAnimations().length, props: [...new Set(tr.getAnimations().flatMap((n) => n.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((p) => !['offset', 'easing', 'composite', 'computedOffset'].includes(p)))))].join(), shift: before !== items.map((x) => { const q = x.getBoundingClientRect(); return q.top + ',' + q.height }).join() }
-  })`
-  const longP = await b.evaluate(`${probe}('long')`)
-  // At this width every detail overflows, so a short one is made by giving the line room (the observer re-measures).
-  await b.evaluate(`(() => { const c = document.querySelectorAll('[data-dossier] [role="listitem"]')[1].lastElementChild; c.style.width = '400px' })()`)
-  await b.evaluate(`new Promise((r) => setTimeout(r, 200))`)
-  const shortP = await b.evaluate(`${probe}('short')`)
-  await b.evaluate(`document.activeElement.blur()`)
-  await mouse('mouseMoved', longP.x, longP.y)
-  const hovLong = await b.evaluate(`${sample}(${longP.it}, ${JSON.stringify(longP.before)})`)
-  await mouse('mouseMoved', ...AWAY)
-  await b.evaluate(`new Promise((r) => setTimeout(r, 350))`)
-  const leftLong = await b.evaluate(`(() => { const tr = document.querySelectorAll('[data-dossier] [role="listitem"]')[${longP.it}].lastElementChild.firstElementChild; return { tf: getComputedStyle(tr).transform, running: tr.getAnimations().length } })()`)
-  await b.evaluate(`document.querySelectorAll('[data-dossier] [role="listitem"]')[${longP.it}].focus({ preventScroll: true })`)
-  const focLong = await b.evaluate(`${sample}(${longP.it}, ${JSON.stringify(longP.before)})`)
-  await b.evaluate(`document.activeElement.blur()`)
-  await b.evaluate(`new Promise((r) => setTimeout(r, 350))`)
-  const blurLong = await b.evaluate(`(() => { const tr = document.querySelectorAll('[data-dossier] [role="listitem"]')[${longP.it}].lastElementChild.firstElementChild; return { tf: getComputedStyle(tr).transform, running: tr.getAnimations().length } })()`)
-  const rate = (r) => Math.abs(r.b - r.a) / 0.5
-  check('identity: hover on a long detail scrolls it (translateX only, about 40 to 60 px/s), 14 px or more, 4.5:1, no layout shift', longP.flow && hovLong.a !== hovLong.b && hovLong.b < hovLong.a && rate(hovLong) >= 30 && rate(hovLong) <= 70 && hovLong.props === 'transform' && hovLong.size >= 14 && hovLong.ratio >= 4.5 && !hovLong.shift, JSON.stringify({ longP: longP.it, hovLong }))
-  check('identity: focus scrolls a long detail too', focLong.a !== focLong.b && focLong.size >= 14 && !focLong.shift, JSON.stringify(focLong))
-  check('identity: leaving or blurring resets the ticker and stops its animation', leftLong.tf === 'none' && leftLong.running === 0 && blurLong.tf === 'none' && blurLong.running === 0, JSON.stringify({ leftLong, blurLong }))
-  await mouse('mouseMoved', shortP.x, shortP.y)
-  const hovShort = await b.evaluate(`${sample}(${shortP.it}, ${JSON.stringify(shortP.before)})`)
-  await mouse('mouseMoved', ...AWAY)
-  await b.evaluate(`document.querySelectorAll('[data-dossier] [role="listitem"]')[1].lastElementChild.style.width = ''`)
-  check('identity: a short detail does not move', !shortP.flow && hovShort.a === 0 && hovShort.b === 0 && hovShort.running === 0 && hovShort.size >= 14, JSON.stringify({ shortP: shortP.it, hovShort }))
-  const dupHidden = await b.evaluate(`[...document.querySelectorAll('[data-dossier] [role="listitem"]')].every((x) => { const t = x.lastElementChild.firstElementChild; return t.children.length === 2 && t.children[1].getAttribute('aria-hidden') === 'true' && t.children[0].getAttribute('aria-hidden') === null })`)
-  check('identity: the loop copy is aria-hidden and the real text appears once', dupHidden === true)
-  check('identity: after the seven readouts Tab reaches "Read full profile"', order[7].i === -1 && order[7].name === 'Read full profile', JSON.stringify(order[7]))
+  check('identity: after the 2-tier console Tab reaches "Full profile"', order[6].i === -1 && order[6].name === 'Full profile', JSON.stringify(order[6]))
 
-  // Read full profile: aria-expanded toggles and the panel is inert while closed.
+  // Full profile: aria-expanded toggles and the panel is inert while closed.
   const full = () => b.evaluate(`(() => { const btn = document.querySelector('[data-dossier] button[aria-expanded]'), panel = document.getElementById(btn.getAttribute('aria-controls')); return { expanded: btn.getAttribute('aria-expanded'), name: btn.textContent, inert: panel.inert } })()`)
   const toggleFull = () => b.evaluate(`document.querySelector('[data-dossier] button[aria-expanded]').click()`)
   const closed = await full()
@@ -570,8 +518,8 @@ groups.set('identity', async () => {
   const opened = await full()
   await toggleFull()
   const closedAgain = await full()
-  check('identity: Read full profile starts closed with its panel inert', closed.expanded === 'false' && closed.inert === true && closed.name === 'Read full profile', JSON.stringify(closed))
-  check('identity: Read full profile opens the panel (aria-expanded true, not inert) and closes it again', opened.expanded === 'true' && opened.inert === false && opened.name === 'Hide full profile' && closedAgain.expanded === 'false' && closedAgain.inert === true, JSON.stringify({ opened, closedAgain }))
+  check('identity: Full profile starts closed with its panel inert', closed.expanded === 'false' && closed.inert === true && closed.name === 'Full profile', JSON.stringify(closed))
+  check('identity: Full profile opens the panel (aria-expanded true, not inert) and closes it again', opened.expanded === 'true' && opened.inert === false && opened.name === 'Hide full profile' && closedAgain.expanded === 'false' && closedAgain.inert === true, JSON.stringify({ opened, closedAgain }))
 
   // Arrival: waits until 30% in view, plays once, finishes within 3.4 s; the real text is in the DOM throughout.
   // Identity is window 1 now (V18), in view at load. To test the 30% rule the page is pushed down one viewport for this part (a style added
@@ -625,8 +573,6 @@ groups.set('identity', async () => {
   await open()
   const still = await b.evaluate(`(() => { const d = document.querySelector('[data-dossier]'); return { phase: d.dataset.phase ?? null, hidden: [...d.querySelectorAll('[data-seq]')].filter((x) => getComputedStyle(x).opacity !== '1').length, anims: d.getAnimations({ subtree: true }).length, counts: [...d.querySelectorAll('[data-count]')].map((c) => c.textContent).join(), clip: getComputedStyle(d.querySelector('img')).clipPath } })()`)
   check('identity: reduced motion shows the final state at once (no phase, nothing hidden, no animation)', still.phase === null && still.hidden === 0 && still.anims === 0 && still.counts === stats.map((x) => x.value).join() && still.clip === 'none', JSON.stringify(still))
-  const detRm = await b.evaluate(`(() => [...document.querySelectorAll('[data-dossier] [role="listitem"]')].map((it) => { const c = it.lastElementChild, tr = c.firstElementChild, cs = getComputedStyle(c), t = getComputedStyle(tr), d = getComputedStyle(tr.lastElementChild); return { size: parseFloat(cs.fontSize), op: cs.opacity, ws: t.whiteSpace, anims: tr.getAnimations({ subtree: true }).length, tf: t.transform, dup: d.display, fits: c.scrollWidth <= c.clientWidth + 1, mask: cs.maskImage || cs.webkitMaskImage || 'none' } }))()`)
-  check('identity: reduced motion: every detail wraps at 14 px or more, fully readable, with no animation and no mask', detRm.every((x) => x.size >= 14 && x.op === '1' && x.ws === 'normal' && x.anims === 0 && x.tf === 'none' && x.dup === 'none' && x.fits && x.mask === 'none'), JSON.stringify(detRm[0]))
   await b.media([])
 
   // The portrait keeps natural color: no filter or overlay tints it red, and its pixels are not red-dominant.
@@ -2915,7 +2861,7 @@ groups.set('personnel', async () => {
   expected.records = expected.records.length
   const shape = await b.evaluate(`(() => { const p = ${PERSONNEL}; return { years: [...p.querySelectorAll('[data-year]')].map((y) => +y.textContent), ticks: p.querySelectorAll('[data-mark=credential]').length, diamonds: p.querySelectorAll('[data-mark=record]').length, cards: p.querySelectorAll('[data-record]').length, ordered: p.querySelector('ol')?.tagName, hidden: p.querySelector('[data-personnel-strip]').getAttribute('aria-hidden'), note: p.querySelector(':scope > p').textContent } })()`)
   check('personnel: year labels run from the earliest year to the year after the latest date', shape.years[0] === expected.first && shape.years.at(-1) === expected.last && shape.years.length === expected.last - expected.first + 1, JSON.stringify({ shape: shape.years, expected }))
-  check('personnel: one small tick per dated credential, the strip is decorative, and the note counts them', shape.ticks === expected.ticks && shape.hidden === 'true' && shape.note.includes(`are the ${expected.ticks} credentials`), JSON.stringify({ shape, expected }))
+  check('personnel: one small tick per dated credential, the strip is decorative, and the note counts them', shape.ticks === expected.ticks && shape.hidden === 'true' && shape.note.includes(`${expected.ticks} dated credentials`), JSON.stringify({ shape, expected }))
   check('personnel: one diamond per dated record', shape.diamonds === expected.dated, JSON.stringify({ shape: shape.diamonds, expected: expected.dated }))
   // Marks are rendered records first, then credentials, each in date order: x must not go backwards within a kind,
   // and every mark sits between the first and last year labels.

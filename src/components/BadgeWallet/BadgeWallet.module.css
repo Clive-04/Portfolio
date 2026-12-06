@@ -15,8 +15,20 @@
   flex-wrap: wrap;
   gap: 0.6rem 1rem;
   align-items: center;
+  min-width: 0;
 }
-:global(html[data-design="classic"]) .filters { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+:global(html[data-design="classic"]) .filters { display: flex; flex-wrap: wrap; gap: 0.4rem; max-width: 100%; }
+@media (min-width: 52rem) {
+  :global(html[data-design="classic"]) .bar { flex-wrap: nowrap; }
+  :global(html[data-design="classic"]) .filters { flex: none; }
+  :global(html[data-design="classic"]) .count {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 
 :global(html[data-design="classic"]) .filter {
   all: unset;

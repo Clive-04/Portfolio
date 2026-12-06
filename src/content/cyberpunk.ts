@@ -20,3 +20,15 @@ export const cyberStatus: Record<ProjectStatus, string> = {
 export function nodeCode(position: number): string {
   return `NODE ${String(position + 1).padStart(2, '0')}`
 }
+
+/** Three crisp Identity directives (spec 7.8: <= 7 words each). */
+export const IDENTITY_DIRECTIVES = [
+  'Interfaces first, then APIs and databases.',
+  'Frontend specialist growing into full-stack.',
+  'Small documented steps: confirm, build, test.',
+] as const
+
+/** One-line Personnel timeline legend (spec 7.8: <= 12 words). */
+export function personnelLegend(count: number): string {
+  return `${count} dated ${count === 1 ? 'credential' : 'credentials'} marked on the timeline.`
+}

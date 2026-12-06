@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { certifications } from '../../content/certifications'
+import { personnelLegend } from '../../content/cyberpunk'
 import { profile } from '../../content/profile'
 import { decodeFrame } from '../../lib/decode'
 import { byTime, igniteDelay } from '../../lib/scanner'
@@ -12,7 +13,6 @@ const time = (e: TapeEntry) => {
   const t = e.date ? Date.parse(e.date.length <= 4 ? `${e.date}-01-01` : e.date) : NaN
   return Number.isFinite(t) ? t : null
 }
-const month = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 const YEAR_DECODE_MS = 240
 
@@ -172,8 +172,8 @@ export function PersonnelShard() {
       </ol>
       {tickTimes.length > 0 && (
         <p className={styles.note}>
-          The small ticks on the line are the {tickTimes.length} {tickTimes.length === 1 ? 'credential' : 'credentials'}, dated from {month(Math.min(...tickTimes))} to {month(Math.max(...tickTimes))}.{' '}
-          <a href="#certifications">See them in Certifications</a>
+          {personnelLegend(tickTimes.length)}{' '}
+          <a href="#certifications">Certifications</a>
         </p>
       )}
     </div>

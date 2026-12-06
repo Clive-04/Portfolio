@@ -58,7 +58,6 @@ export function CyberpunkPage() {
               index="02"
               tone="band"
               title="Selected projects"
-              intro="What I built, who I built it with, and how it was tested. Open any case study for the full story."
             >
               <ShardRack onOpen={(slug, from) => setViewer({ slug, from })} openSlug={viewer?.slug} />
               <HoloViewer
@@ -81,7 +80,6 @@ export function CyberpunkPage() {
               id="skills"
               index="03"
               title="Skills"
-              intro="Pick a category to see each skill and the projects that show it."
             >
               <Loadout groups={skillGroups} projects={projects} />
             </Section>
@@ -102,7 +100,6 @@ export function CyberpunkPage() {
               index="05"
               tone="band"
               title="Certifications"
-              intro="Every entry links to a public page where anyone can verify it."
             >
               {/* The filter, its counts and the full Credly profile share one row, above the wallet. */}
               <div data-reveal>
@@ -124,7 +121,6 @@ export function CyberpunkPage() {
               index="06"
               tone="ink"
               title="Let’s work together"
-              intro="Email is the fastest way to reach me. You can also find me on LinkedIn and GitHub."
             >
               <CommsConsole />
             </Section>

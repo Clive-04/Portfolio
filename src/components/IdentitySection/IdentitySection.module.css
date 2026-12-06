@@ -150,26 +150,54 @@
   background: var(--cp-on-action);
 }
 
-/* Readouts: big and glanceable; the context line shows on hover or focus (always on touch). */
-:global(html[data-design="classic"]) .readouts {
+/* Two-tier console (spec 7.8): telemetry counts row + compact spec strip. */
+:global(html[data-design="classic"]) .console {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: var(--space-6) 0 0;
+  gap: 0.6rem;
+  margin: var(--space-5) 0 0;
+}
+
+:global(html[data-design="classic"]) .telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 1px 0 0 1px;
 }
 
-:global(html[data-design="classic"]) .ro {
+:global(html[data-design="classic"]) .specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  padding: 1px 0 0 1px;
+}
+
+:global(html[data-design="classic"]) .ro,
+:global(html[data-design="classic"]) .spec {
   position: relative;
-  min-height: 112px;
   margin: -1px 0 0 -1px;
-  padding: 14px 14px 34px;
+  padding: 12px 14px;
   background: rgb(10 13 16 / 0.94);
   border: 1px solid var(--cp-border-strong);
   outline: none;
   transition: background var(--cp-duration-fast);
 }
 
-:global(html[data-design="classic"]) .wide { grid-column: span 2; }
+:global(html[data-design="classic"]) .ro:focus-visible,
+:global(html[data-design="classic"]) .spec:focus-visible {
+  outline: 2px solid var(--cp-data);
+  outline-offset: -3px;
+}
+
+:global(html[data-design="classic"]) .specWide {
+  grid-column: span 2;
+}
+
+@media (max-width: 40rem) {
+  :global(html[data-design="classic"]) .telemetry {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  :global(html[data-design="classic"]) .specWide {
+    grid-column: span 1;
+  }
+}
 
 :global(html[data-design="classic"]) .label {
   display: block;

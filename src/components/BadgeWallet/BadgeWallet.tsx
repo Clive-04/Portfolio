@@ -247,11 +247,11 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
             ))}
           </div>
         )}
+        <p className={styles.count} aria-live="polite" data-wallet-count>
+          {pad(at + 1)} <small>/ {pad(list.length)} · {current.name}</small>
+        </p>
         {extra}
       </div>
-      <p className={styles.count} aria-live="polite" data-wallet-count>
-        {pad(at + 1)} <small>/ {pad(list.length)} · {current.name}</small>
-      </p>
 
       <div
         ref={fanRef}
