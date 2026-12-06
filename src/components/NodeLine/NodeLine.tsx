@@ -4,6 +4,7 @@ import { email } from '../../content/derived'
 import { profile } from '../../content/profile'
 import { sections } from '../../content/sections'
 import { currentNode, nodeStates, syncLabel } from '../../lib/syncNodes'
+import { useSectionGlitch } from '../../lib/useSectionGlitch'
 import { useSectionSync } from '../../lib/useSectionSync'
 import { DisplayControls } from '../DisplayControls/DisplayControls'
 import { Icon } from '../Icon/Icon'
@@ -34,6 +35,8 @@ export function NodeLine() {
     rootRef.current?.style.setProperty('--cp-progress', String(progress))
     if (readoutRef.current) readoutRef.current.textContent = syncLabel(progress)
   })
+  // The hook sets the glitch attributes itself; the tracker reacts here (Task 3).
+  useSectionGlitch(activeId, atTop, () => {})
   const current = currentNode(activeId, atTop)
   const states = nodeStates(sectionIds, current)
 

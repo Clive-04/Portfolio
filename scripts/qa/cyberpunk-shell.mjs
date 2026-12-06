@@ -3468,6 +3468,83 @@ groups.set('stack', async () => {
   check('stack: no horizontal overflow at 320 px', over <= 0, String(over))
 })
 
+// ---------- Section arrival glitch (FUI v6 spec 7.2, Task 2) ----------
+groups.set('glitch', async () => {
+  // Counts each time a scene gains data-glitch, and tracks the lowest opacity of text in a glitching scene.
+  const WATCH = `(() => {
+    window.__gl = []; window.__minOp = 1
+    new MutationObserver((ms) => { for (const m of ms) { const v = m.target.getAttribute('data-glitch'); if (v && !m.oldValue) window.__gl.push({ id: m.target.dataset.scene, v, dir: m.target.dataset.glitchDir }) } })
+      .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-glitch'], attributeOldValue: true });
+    (function loop() { for (const s of document.querySelectorAll('[data-scene][data-glitch]')) for (const t of s.querySelectorAll('h2, p')) { let el = t; while (el && el !== s) { window.__minOp = Math.min(window.__minOp, Number(getComputedStyle(el).opacity)); el = el.parentElement } } requestAnimationFrame(loop) })()
+  })()`
+  const winAt = (i) => b.evaluate(`scrollTo({ top: (${winState})[${i}].flow, behavior: 'instant' })`)
+  const log = () => b.evaluate('window.__gl.length')
+  /** A fresh page whose entrances have played (so opacity checks see only the glitch), parked at the top. */
+  async function prepared(extra = {}) {
+    await open(extra)
+    for (let i = 1; i < sections.length; i++) {
+      await winAt(i)
+      await sleep(250)
+    }
+    await sleep(1500)
+    await b.evaluate(`scrollTo({ top: 0, behavior: 'instant' })`)
+    await sleep(800)
+    await b.evaluate(WATCH)
+  }
+
+  await prepared()
+  await winAt(1)
+  await sleep(800)
+  await winAt(2)
+  await sleep(800)
+  const down = await b.evaluate('({ log: window.__gl, minOp: window.__minOp })')
+  check('glitch: scrolling two sections down fires two glitches, on the arriving sections, direction down', down.log.length === 2 && down.log[0].id === sections[1].id && down.log[1].id === sections[2].id && down.log.every((x) => x.dir === 'down'), JSON.stringify(down))
+  check('glitch: text opacity stays 1 throughout', down.minOp === 1, String(down.minOp))
+  const idle = await b.evaluate(`document.querySelectorAll('[data-glitch]').length`)
+  check('glitch: the attributes are gone after 300 ms', idle === 0, String(idle))
+
+  await sleep(700)
+  const before = await log()
+  for (const i of [3, 2, 3, 2]) {
+    await winAt(i)
+    await sleep(120)
+  }
+  await sleep(900)
+  const wobble = (await log()) - before
+  check('glitch: a wobble between two sections fires at most once', wobble <= 1, String(wobble))
+
+  await winAt(1)
+  await sleep(300)
+  await winAt(0)
+  await sleep(900)
+  const atTop = await log()
+  await b.evaluate(`scrollTo({ top: 0, behavior: 'instant' })`)
+  await sleep(900)
+  check('glitch: the top never fires', (await log()) === atTop, String(atTop))
+
+  await prepared()
+  await b.evaluate(`document.querySelector('header [data-node="contact"]').click()`)
+  await sleep(2500)
+  const jump = await b.evaluate('window.__gl')
+  check('glitch: a node jump from Identity to Contact fires one glitch, on Contact', jump.length === 1 && jump[0].id === 'contact', JSON.stringify(jump))
+
+  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  await open()
+  await b.evaluate(WATCH)
+  for (const s of sections.slice(1, 4)) {
+    await b.evaluate(`document.getElementById('${s.id}').scrollIntoView({ behavior: 'instant' })`)
+    await sleep(800)
+  }
+  check('glitch: reduced motion fires none', (await log()) === 0, String(await log()))
+  await b.media([])
+
+  await open({ design: 'pixel' })
+  await b.evaluate(WATCH)
+  await b.evaluate(`document.getElementById('${sections[2].id}').scrollIntoView({ behavior: 'instant' })`)
+  await sleep(800)
+  check('glitch: Pixel fires none', (await log()) === 0, String(await log()))
+})
+
 // ---------- Run ----------
 const order = ['smoke', ...[...groups.keys()].filter((k) => k !== 'smoke' && (!only || only.includes(k)))]
 const unknown = (only ?? []).filter((k) => !groups.has(k))

@@ -1,0 +1,90 @@
+/*
+ * Section arrival glitch (FUI v6 spec 7.2). useSectionGlitch sets data-glitch on the arriving
+ * [data-scene] for 300 ms: "1" is the desktop glitch, "lite" moves only the heading and the stack edge.
+ * Only transform, translate, opacity and clip-path animate; text opacity never drops. The hook never
+ * sets the attribute under reduced motion or forced colors; the queries here are a second guard.
+ */
+
+/* Desktop: the photo backdrop slips in three hard frames (0, 100, 200 ms). */
+html[data-design="classic"] [data-scene][data-glitch="1"] [data-scene-backdrop] {
+  animation: cp-glitch-slip 300ms steps(1) both;
+}
+
+@keyframes cp-glitch-slip {
+  0% { clip-path: inset(0 0 42% 0); transform: translateX(6px); }
+  33.3% { clip-path: inset(38% 0 0 0); transform: translateX(-4px); }
+  66.6% { clip-path: inset(0 0 0 0); transform: translateX(2px); }
+  100% { clip-path: none; transform: none; }
+}
+
+/* One decorative band overlay: cyan and magenta, never white, 0.25 opacity at most. */
+html[data-design="classic"] [data-scene][data-glitch="1"] [data-scene-backdrop]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0 14%,
+    rgb(0 240 255 / 0.22) 14% 22%,
+    transparent 22% 48%,
+    rgb(255 0 200 / 0.2) 48% 55%,
+    transparent 55% 76%,
+    rgb(0 240 255 / 0.18) 76% 82%,
+    transparent 82%
+  );
+  animation: cp-glitch-bands 300ms steps(1) both;
+}
+
+html[data-design="classic"] [data-scene][data-glitch="1"][data-glitch-dir="up"] [data-scene-backdrop]::after {
+  animation-name: cp-glitch-bands-up;
+}
+
+@keyframes cp-glitch-bands {
+  0% { transform: translateY(-9%); }
+  33.3% { transform: translateY(6%); }
+  66.6% { transform: translateY(-2%); }
+  100% { transform: none; opacity: 0; }
+}
+
+@keyframes cp-glitch-bands-up {
+  0% { transform: translateY(9%); }
+  33.3% { transform: translateY(-6%); }
+  66.6% { transform: translateY(2%); }
+  100% { transform: none; opacity: 0; }
+}
+
+/* The heading jitters 3, -2, 0 px (`translate`, so it never fights an entrance's transform). */
+html[data-design="classic"] [data-scene][data-glitch="1"] h2 {
+  animation: cp-glitch-h2 180ms steps(1) both;
+}
+
+html[data-design="classic"] [data-scene][data-glitch="lite"] h2 {
+  animation: cp-glitch-h2 200ms steps(1) both;
+}
+
+/* Lite: the arrival edge line jolts sideways too. */
+html[data-design="classic"] [data-scene][data-glitch="lite"] > [data-stack-edge] {
+  animation: cp-glitch-edge 200ms steps(1) both;
+}
+
+@keyframes cp-glitch-h2 {
+  0% { translate: 3px 0; }
+  50% { translate: -2px 0; }
+  100% { translate: 0 0; }
+}
+
+@keyframes cp-glitch-edge {
+  0% { transform: translateX(6px); }
+  50% { transform: translateX(-4px); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  html[data-design="classic"] [data-scene][data-glitch] [data-scene-backdrop],
+  html[data-design="classic"] [data-scene][data-glitch] [data-scene-backdrop]::after,
+  html[data-design="classic"] [data-scene][data-glitch] h2,
+  html[data-design="classic"] [data-scene][data-glitch] > [data-stack-edge] {
+    animation: none;
+  }
+}

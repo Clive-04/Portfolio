@@ -87,6 +87,27 @@ export function stackTop(id: string): number | null {
 /** True while a jump focuses its target, so the focus check does not cut the scroll short. */
 let jumping = false
 
+/** True from a jump until its scroll ends, so the section glitch waits for the destination (separate from `jumping`, which is about focus). */
+let scrolling = false
+let stopScrolling: (() => void) | null = null
+
+export const isJumping = () => scrolling
+
+/** Marks a programmatic jump. It clears on `scrollend`, or after 1 s where that event is missing or never comes (no movement). */
+export function markJumping(on: boolean) {
+  stopScrolling?.()
+  stopScrolling = null
+  scrolling = on
+  if (!on) return
+  const off = () => markJumping(false)
+  const timer = setTimeout(off, 1000)
+  window.addEventListener('scrollend', off, { once: true })
+  stopScrolling = () => {
+    clearTimeout(timer)
+    window.removeEventListener('scrollend', off)
+  }
+}
+
 /**
  * Brings the element with this id to the top of the stack (sticky boxes break native anchors, so every jump
  * comes through here: links, a deep link, Back and a hand-edited hash). Returns false when the stack is off or
@@ -95,6 +116,7 @@ let jumping = false
 export function jumpTo(id: string, { focus = true, instant = false } = {}): boolean {
   const top = stackTop(id)
   if (top === null) return false
+  markJumping(true)
   window.scrollTo(instant ? { top, behavior: 'instant' } : { top })
   if (focus) {
     const target = document.getElementById(id)!
