@@ -6,38 +6,19 @@ interface ImplantChipProps {
   sectors: LoadoutSector[]
   /** Index of the active skill category. */
   selectedIndex: number
-  /** Monotonic counter incremented on selection changes to trigger one-shot lock pulse. */
+  /** Monotonic counter incremented on selection changes. */
   pulseKey: number
   /** `viaKeyboard` is true when the click came from Enter or Space. */
   onSelect: (index: number, viaKeyboard: boolean) => void
 }
 
-const CX = 210
-const CY = 210
-const RADIUS = 152
-
 /**
- * Clean, roomy Orbital Cyber-Core: six plain-English category nodes orbiting a
- * glowing holographic telemetry center. Selecting a node smoothly rotates the
- * target-lock arc and fires a one-shot pulse (zero perpetual motion).
+ * Cyberpunk Loadout sector selector (v6 mockup layout): a vertical stack of chamfered
+ * category buttons with skill counts, yellow active state, and Arrow/Home/End navigation.
  */
-export function ImplantChip({ sectors, selectedIndex, pulseKey, onSelect }: ImplantChipProps) {
+export function ImplantChip({ sectors, selectedIndex, onSelect }: ImplantChipProps) {
   const btnRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const count = Math.max(1, sectors.length)
   const hintId = useId()
-
-  const points = sectors.map((_, i) => {
-    const angleDeg = -90 + (i * 360) / count
-    const rad = (angleDeg * Math.PI) / 180
-    return {
-      x: CX + RADIUS * Math.cos(rad),
-      y: CY + RADIUS * Math.sin(rad),
-      angleDeg,
-    }
-  })
-
-  const active = sectors[selectedIndex] ?? sectors[0]
-  const lockAngle = points[selectedIndex] ? points[selectedIndex].angleDeg + 90 : 0
 
   function onKeyDown(index: number, event: KeyboardEvent<HTMLButtonElement>) {
     if (sectors.length === 0) return
@@ -52,67 +33,35 @@ export function ImplantChip({ sectors, selectedIndex, pulseKey, onSelect }: Impl
   }
 
   return (
-    <div className={styles.coreWrap} data-loadout-die>
-      <div className={styles.coreStage}>
-        <svg className={styles.coreSvg} viewBox="0 0 420 420" aria-hidden="true">
-          <g className={styles.lockRing} style={{ transform: `rotate(${lockAngle}deg)` }}>
-            <circle cx={CX} cy={CY} r={RADIUS} className={styles.ringOuter} />
-            <path d="M 176 54 A 156 156 0 0 1 244 54" className={styles.lockArc} />
-          </g>
-
-          <circle cx={CX} cy={CY} r="96" className={styles.ringMid} />
-
-          {points.map((pt, i) => (
-            <line
-              key={sectors[i].sector}
-              x1={CX}
-              y1={CY}
-              x2={pt.x}
-              y2={pt.y}
-              className={styles.spoke}
-              data-on={i === selectedIndex ? 'true' : undefined}
-            />
-          ))}
-
-          {pulseKey > 0 ? <circle key={pulseKey} cx={CX} cy={CY} r="58" className={styles.lockPulse} /> : null}
-
-          <circle cx={CX} cy={CY} r="58" className={styles.ringInner} />
-          <text x={CX} y={CY + 6} className={styles.centerTop}>
-            {active ? active.projectSlugs.length : ''}
-          </text>
-          <text x={CX} y={CY + 26} className={styles.centerSub}>
-            {active ? (active.projectSlugs.length === 1 ? 'PROJECT' : 'PROJECTS') : ''}
-          </text>
-        </svg>
-
-        <p id={hintId} className="visually-hidden">
-          Choosing a category shows its skills and the projects they were used in.
-        </p>
-        <div className={styles.orbLayer} role="group" aria-label="Skill categories" aria-describedby={hintId}>
-          {sectors.map((item, index) => {
-            const pt = points[index]
-            const left = `${((pt.x / 420) * 100).toFixed(1)}%`
-            const top = `${((pt.y / 420) * 100).toFixed(1)}%`
-            const pressed = index === selectedIndex
-            return (
-              <button
-                key={item.sector}
-                ref={(el) => {
-                  btnRefs.current[index] = el
-                }}
-                type="button"
-                className={styles.orb}
-                style={{ left, top, '--i': index } as CSSProperties}
-                aria-pressed={pressed}
-                data-sector={item.code}
-                onClick={(event) => onSelect(index, event.detail === 0)}
-                onKeyDown={(event) => onKeyDown(index, event)}
-              >
-                {item.plain}
-              </button>
-            )
-          })}
-        </div>
+    <div className={styles.coreWrap} data-loadout-die data-cp-chamfer="frame">
+      <p id={hintId} className="visually-hidden">
+        Choosing a category shows its skills and the projects they were used in.
+      </p>
+      <div className={styles.sectorList} role="group" aria-label="Skill categories" aria-describedby={hintId}>
+        {sectors.map((item, index) => {
+          const pressed = index === selectedIndex
+          return (
+            <button
+              key={item.sector}
+              ref={(el) => {
+                btnRefs.current[index] = el
+              }}
+              type="button"
+              className={styles.orb}
+              style={{ '--i': index } as CSSProperties}
+              aria-pressed={pressed}
+              data-sector={item.code}
+              data-cp-chamfer="frame"
+              onClick={(event) => onSelect(index, event.detail === 0)}
+              onKeyDown={(event) => onKeyDown(index, event)}
+            >
+              <span>{item.plain}</span>
+              <span className={styles.sectorCount} aria-hidden="true">
+                {item.skills.length}
+              </span>
+            </button>
+          )
+        })}
       </div>
     </div>
   )

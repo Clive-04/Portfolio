@@ -12,8 +12,12 @@ export interface PageEmitterHandle {
 
 interface PageEmitterProps {
   ref?: Ref<PageEmitterHandle>
-  /** The shard being hovered or focused: its ghost preview shows and the emitter primes. */
-  primed?: { project: Project; index: number }
+  /** The project shown in the emitter deck preview (defaults to the first project at rest). */
+  primed: { project: Project; index: number }
+  /** True when a shard is actively hovered, focused, or open. */
+  active?: boolean
+  /** Clicking the preview card opens the hologram viewer for the shown project. */
+  onInspect?: () => void
 }
 
 const liveSites = projects.filter((project) => project.links.live).length
@@ -24,7 +28,7 @@ const liveSites = projects.filter((project) => project.links.live).length
  * decoration: the shards beside it carry every name, so all of it is hidden
  * from assistive technology.
  */
-export function PageEmitter({ ref, primed }: PageEmitterProps) {
+export function PageEmitter({ ref, primed, active = false, onInspect }: PageEmitterProps) {
   const coreRef = useRef<HTMLElement>(null)
 
   useImperativeHandle(ref, () => ({
@@ -42,40 +46,57 @@ export function PageEmitter({ ref, primed }: PageEmitterProps) {
     },
   }))
 
-  const shot = primed?.project.screenshots[0]
-  const code = primed ? String(primed.index + 1).padStart(2, '0') : ''
+  const shot = primed.project.screenshots[0]
+  const code = String(primed.index + 1).padStart(2, '0')
+  const chips = primed.project.stack.slice(0, 6)
 
   return (
-    <div className={styles.dock} data-emitter data-cp-chamfer="frame" data-primed={primed ? '' : undefined} aria-hidden="true">
-      <span className={`${styles.readout} ${styles.readoutTl}`}>
-        <b>{projects.length}</b> cartridges · <b>{liveSites}</b> live {liveSites === 1 ? 'app' : 'apps'}
-      </span>
-      <span className={`${styles.readout} ${styles.readoutTr}`}>
-        <i className={styles.dot} />
-        Optical emitter: {primed ? 'primed' : 'standby'}
-      </span>
-      <div className={styles.preview} data-preview aria-hidden="true">
-        {primed && (
-          <div key={primed.project.slug} className={styles.previewFlicker} data-cp-chamfer="frame">
-            <span className={styles.previewLabel}>
-              GIG {code} // PREVIEW
-            </span>
+    <div className={styles.dock} data-emitter data-cp-chamfer="frame" data-primed={active ? '' : undefined}>
+      <div className={styles.dockTop} aria-hidden="true">
+        <span className={styles.readout}>
+          <b>{projects.length}</b> cartridges · <b>{liveSites}</b> live {liveSites === 1 ? 'app' : 'apps'}
+        </span>
+        <span className={styles.readout}>
+          <i className={styles.dot} />
+          Optical emitter: {active ? 'primed' : 'ready'}
+        </span>
+      </div>
+      <div className={styles.preview} data-preview>
+        <div
+          key={primed.project.slug}
+          className={styles.previewFlicker}
+          data-cp-chamfer="frame"
+          onClick={onInspect}
+          aria-hidden="true"
+        >
+          <div className={styles.previewMedia}>
+            <span className={styles.previewLabel}>GIG {code} // PREVIEW</span>
             {shot && <img src={shot.src} alt="" width={shot.width} height={shot.height} decoding="async" />}
-            <div className={styles.previewMeta}>
+          </div>
+          <div className={styles.previewMeta}>
+            <div>
               <strong className={styles.previewTitle}>{primed.project.title}</strong>
               <span className={styles.previewSub}>{primed.project.summary}</span>
             </div>
+            <span className={styles.inspectTag}>Inspect ↗</span>
           </div>
-        )}
+        </div>
       </div>
-      <div className={styles.emitter}>
-        <i className={`${styles.ring} ${styles.ringFar}`} />
-        <i className={`${styles.ring} ${styles.ringNear}`} />
-        <i className={styles.base} />
-        <i ref={coreRef} className={styles.core} data-emitter-core />
+      <div className={styles.emitterStage} aria-hidden="true">
+        <div className={styles.emitter}>
+          <i className={`${styles.ring} ${styles.ringFar}`} />
+          <i className={`${styles.ring} ${styles.ringNear}`} />
+          <i className={styles.base} />
+          <i ref={coreRef} className={styles.core} data-emitter-core />
+        </div>
       </div>
-      <span className={`${styles.readout} ${styles.readoutHint}`}>Pick a gig shard (a project) to open it.</span>
-      <span className={`${styles.readout} ${styles.readoutBr}`}>EMT · {projects.length} ports</span>
+      <div className={styles.previewChips} aria-hidden="true">
+        {chips.map((tech) => (
+          <span key={tech.name} className={styles.previewChip}>
+            {tech.name}
+          </span>
+        ))}
+      </div>
     </div>
   )
 }

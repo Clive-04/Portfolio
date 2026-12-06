@@ -219,18 +219,32 @@
   --cp-notch-b: 10px;
   --cp-chamfer-frame: rgb(0 240 255 / 0.34);
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   container-type: inline-size;
-  min-height: 27.5rem;
-  background: radial-gradient(ellipse 80% 55% at 50% 94%, rgb(0 240 255 / 0.18), rgb(6 10 14 / 0.84) 68%);
+  padding: 1rem 1.25rem;
+  background: radial-gradient(ellipse 80% 55% at 50% 94%, rgb(0 240 255 / 0.2), rgb(6 10 14 / 0.86) 68%);
   border: 1px solid transparent;
-  --ex: 50%;
-  --ey: 70%;
+}
+
+:global(html[data-design="classic"]) .dockTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:global(html[data-design="classic"]) .emitterStage {
+  position: relative;
+  height: 3.25rem;
+  display: grid;
+  place-items: center;
 }
 
 :global(html[data-design="classic"]) .emitter {
-  position: absolute;
-  left: var(--ex);
-  top: var(--ey);
+  position: relative;
   width: 0;
   height: 0;
 }
@@ -242,80 +256,68 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #5f7a80;
-  box-shadow: 0 0 8px rgb(0 240 255 / 0.25);
+  background: #c9fbff;
+  box-shadow: 0 0 12px 3px var(--cp-data), 0 0 26px 6px rgb(0 240 255 / 0.3);
   transition: background 200ms, box-shadow 200ms;
 }
 
 :global(html[data-design="classic"]) .ring {
   position: absolute;
-  border: 1px solid rgb(0 240 255 / 0.3);
+  border: 1px solid rgb(0 240 255 / 0.45);
   border-radius: 50%;
   transition: border-color 200ms;
 }
-:global(html[data-design="classic"]) .ringNear { left: -90px; top: -20px; width: 180px; height: 40px; }
-:global(html[data-design="classic"]) .ringFar { left: -170px; top: -38px; width: 340px; height: 76px; border-style: dashed; border-color: rgb(0 240 255 / 0.18); }
+:global(html[data-design="classic"]) .ringNear { left: -90px; top: -14px; width: 180px; height: 28px; }
+:global(html[data-design="classic"]) .ringFar { left: -145px; top: -22px; width: 290px; height: 44px; border-style: dashed; border-color: rgb(0 240 255 / 0.22); }
 
 :global(html[data-design="classic"]) .base {
   position: absolute;
   left: -46px;
-  top: 12px;
+  top: 8px;
   width: 92px;
-  height: 10px;
+  height: 8px;
   border: 1px solid rgb(0 240 255 / 0.35);
   border-top: 0;
-  background: linear-gradient(rgb(0 240 255 / 0.12), transparent);
+  background: linear-gradient(rgb(0 240 255 / 0.14), transparent);
 }
 
 :global(html[data-design="classic"]) .dock[data-primed] .core {
-  background: #c9fbff;
-  box-shadow: 0 0 12px 3px var(--cp-data), 0 0 32px 8px rgb(0 240 255 / 0.3);
+  background: #fff;
+  box-shadow: 0 0 14px 4px var(--cp-data), 0 0 36px 10px rgb(0 240 255 / 0.4);
 }
-:global(html[data-design="classic"]) .dock[data-primed] .ringNear { border-color: rgb(0 240 255 / 0.75); }
+:global(html[data-design="classic"]) .dock[data-primed] .ringNear { border-color: rgb(0 240 255 / 0.85); }
 
-/* Hologram preview card: crisp Fresnel-rimmed screenshot above the emitter while a shard is hovered or focused. */
+/* Hologram preview card: always visible in the Emitter Deck (v6 mockup), clickable to inspect. */
 :global(html[data-design="classic"]) .preview {
-  position: absolute;
-  left: var(--ex);
-  top: var(--ey);
-  width: min(26rem, 86%);
-  transform: translate(-50%, calc(-100% - 30px));
-  opacity: 0.96;
-  pointer-events: none;
+  width: 100%;
 }
 
 :global(html[data-design="classic"]) .previewFlicker {
   --cp-notch-a: 12px;
   --cp-notch-b: 6px;
-  --cp-chamfer-frame: rgb(0 240 255 / 0.72);
+  --cp-chamfer-frame: rgb(0 240 255 / 0.65);
   position: relative;
-  background: rgb(4 14 22 / 0.92);
+  cursor: pointer;
+  background: rgb(4 16 24 / 0.92);
   border: 1px solid transparent;
-  box-shadow: inset 0 0 24px rgb(0 240 255 / 0.22);
-  animation: flicker 280ms steps(1) both;
+  box-shadow: inset 0 0 24px rgb(0 240 255 / 0.2);
+  animation: flicker 240ms steps(1) both;
 }
 
-:global(html[data-design="classic"]) .previewFlicker::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  width: 70%;
-  height: 30px;
-  transform: translateX(-50%);
-  background: linear-gradient(0deg, rgb(0 240 255 / 0.28), transparent);
-  clip-path: polygon(44% 100%, 56% 100%, 100% 0, 0 0);
+:global(html[data-design="classic"]) .previewMedia {
+  position: relative;
+  overflow: hidden;
 }
 
 :global(html[data-design="classic"]) .previewLabel {
   position: absolute;
-  top: 8px;
-  left: 10px;
+  top: 10px;
+  left: 12px;
   z-index: 2;
-  padding: 2px 8px;
+  padding: 3px 9px;
   background: rgb(4 8 12 / 0.9);
   border: 1px solid rgb(0 240 255 / 0.5);
-  font: 700 0.7rem var(--cp-font-data);
+  font: 700 0.72rem var(--cp-font-data);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cp-data);
@@ -325,65 +327,77 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 25 / 12;
+  aspect-ratio: 25 / 11;
   object-fit: cover;
-  border-bottom: 1px solid rgb(0 240 255 / 0.45);
+  border-bottom: 1px solid rgb(0 240 255 / 0.42);
 }
 
 :global(html[data-design="classic"]) .previewMeta {
-  display: grid;
-  gap: 2px;
-  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 12px 15px;
 }
 
 :global(html[data-design="classic"]) .previewTitle {
-  font: 700 1rem / 1.15 var(--cp-font-display);
+  display: block;
+  font: 800 1.15rem / 1.15 var(--cp-font-display);
   color: var(--cp-text-primary);
 }
 
 :global(html[data-design="classic"]) .previewSub {
-  font-size: 0.82rem;
+  display: block;
+  margin-top: 2px;
+  font-size: 0.85rem;
   color: var(--cp-text-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  max-width: 44ch;
+}
+
+:global(html[data-design="classic"]) .inspectTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.85rem;
+  background: var(--cp-action);
+  color: var(--cp-on-action);
+  font: 700 0.75rem var(--cp-font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+:global(html[data-design="classic"]) .previewChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+:global(html[data-design="classic"]) .previewChip {
+  padding: 2px 9px;
+  background: rgb(0 240 255 / 0.1);
+  border: 1px solid rgb(0 240 255 / 0.35);
+  color: var(--cp-data);
+  font: 600 0.72rem var(--cp-font-data);
 }
 
 @keyframes flicker {
-  0% { opacity: 0.3; }
-  25% { opacity: 1.25; }
-  50% { opacity: 0.45; }
-  75% { opacity: 1.1; }
+  0% { opacity: 0.4; }
+  40% { opacity: 1; }
+  70% { opacity: 0.72; }
   100% { opacity: 1; }
 }
 
 :global(html[data-design="classic"]) .readout {
-  position: absolute;
-  font: 600 0.8125rem var(--cp-font-data);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font: 600 0.78rem var(--cp-font-data);
   letter-spacing: var(--cp-tracking-telemetry);
   text-transform: uppercase;
   color: var(--cp-text-muted);
   white-space: nowrap;
 }
-:global(html[data-design="classic"]) .readout b { color: var(--cp-data); font-weight: 600; }
-:global(html[data-design="classic"]) .readoutTl { left: 1.15rem; top: 0.75rem; }
-:global(html[data-design="classic"]) .readoutTr { right: 1.25rem; top: 0.75rem; }
-:global(html[data-design="classic"]) .readoutBr { right: 1.15rem; bottom: 0.7rem; }
-:global(html[data-design="classic"]) .readoutHint {
-  left: var(--ex);
-  top: calc(var(--ey) + 34px);
-  transform: translateX(-50%);
-  letter-spacing: 0.08em;
-  text-transform: none;
-  font-weight: 500;
-  color: var(--cp-text-primary);
-  /* Wraps inside the dock: half its width never passes the dock's right edge. */
-  width: max-content;
-  max-width: calc(2 * (100% - var(--ex)) - 1rem);
-  text-align: center;
-  white-space: normal;
-}
+:global(html[data-design="classic"]) .readout b { color: var(--cp-data); font-weight: 700; }
 
 :global(html[data-design="classic"]) .dot {
   display: inline-block;

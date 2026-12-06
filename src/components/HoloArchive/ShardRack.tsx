@@ -187,7 +187,12 @@ export function ShardRack({ onOpen, openSlug }: ShardRackProps) {
           )
         })}
       </ol>
-      <PageEmitter ref={emitterRef} primed={primed >= 0 ? { project: projects[primed], index: primed } : undefined} />
+      <PageEmitter
+        ref={emitterRef}
+        primed={{ project: projects[lit >= 0 ? lit : 0], index: lit >= 0 ? lit : 0 }}
+        active={lit >= 0}
+        onInspect={() => pick(lit >= 0 ? lit : 0)}
+      />
       <svg
         ref={tracesRef}
         className={styles.traces}

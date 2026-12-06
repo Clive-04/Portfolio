@@ -157,9 +157,6 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
       </div>
 
       <div inert={open}>
-        <p className={styles.kicker} aria-hidden="true" data-seq="" style={dl(AT.kicker)}>
-          Node 01 // Identity shard
-        </p>
         <h1 className={styles.name} data-seq="" data-name={profile.name} data-identity-part="name" style={dl(AT.name)}>
           <span className="visually-hidden">{profile.name}</span>
           <span aria-hidden="true" data-vis="name">

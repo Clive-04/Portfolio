@@ -109,31 +109,68 @@
   inset: 0;
 }
 
+:global(html[data-design="classic"]) .layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  max-width: 68rem;
+}
+
+:global(html[data-design="classic"]) .coreWrap {
+  --cp-notch-a: 12px;
+  --cp-notch-b: 6px;
+  --cp-chamfer-frame: var(--cp-border-strong);
+  padding: 0.75rem;
+  background: rgb(7 10 14 / 0.9);
+  border: 1px solid transparent;
+}
+
+:global(html[data-design="classic"]) .sectorList {
+  display: grid;
+  gap: 0.5rem;
+}
+
 :global(html[data-design="classic"]) .orb {
   all: unset;
   box-sizing: border-box;
-  position: absolute;
-  transform: translate(-50%, -50%);
-  min-width: 7.25rem;
-  padding: 0.55rem 0.85rem;
-  text-align: center;
-  font: 700 0.84rem / 1.15 var(--cp-font-display);
+  --cp-notch-a: 8px;
+  --cp-notch-b: 4px;
+  --cp-chamfer-frame: var(--cp-border-strong);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  font: 700 0.85rem / 1.15 var(--cp-font-display);
   letter-spacing: 0.04em;
-  color: var(--cp-text-primary);
-  background: rgb(8 12 16 / 0.96);
-  border: 1px solid var(--cp-border-strong);
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
-  white-space: nowrap;
+  color: var(--cp-text-muted);
+  background: rgb(16 22 28 / 0.94);
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: border-color var(--cp-duration-fast), background var(--cp-duration-fast), box-shadow var(--cp-duration-fast), transform var(--cp-duration-fast) var(--cp-ease-snap);
+  transition: transform 150ms var(--cp-ease-snap), color 150ms, background 150ms;
+}
+
+:global(html[data-design="classic"]) .orb:hover {
+  transform: translateX(4px);
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .orb:focus-visible {
+  outline: 2px solid var(--cp-data);
+  outline-offset: -3px;
 }
 
 :global(html[data-design="classic"]) .orb[aria-pressed="true"] {
-  color: var(--cp-on-action);
-  background: var(--cp-data);
-  border-color: var(--cp-data);
-  box-shadow: 0 0 22px rgb(0 240 255 / 0.45);
-  transform: translate(-50%, -50%) scale(1.05);
+  --cp-chamfer-frame: var(--cp-action);
+  color: var(--cp-action);
+  background: rgb(245 233 0 / 0.12);
+}
+
+:global(html[data-design="classic"]) .sectorCount {
+  font: 600 0.75rem var(--cp-font-data);
+  color: var(--cp-data);
 }
 
 /* ---------- Right: Calm Holo Spec Panel ---------- */
