@@ -22,6 +22,9 @@
   }
   root.setAttribute('data-design', design)
   root.setAttribute('data-color-theme', theme)
+  // Each design has its own "C" favicon; src/lib/preferences.ts swaps it on a live switch.
+  var icon = document.querySelector('link[rel="icon"]')
+  if (icon) icon.setAttribute('href', design === 'classic' ? '/favicon-cyber.svg' : '/favicon-pixel.svg')
 
   // Cyberpunk entry gate: cover the page until React opens the gate, so the
   // site never flashes before it. Same rule as shouldShowGate in

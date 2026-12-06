@@ -155,7 +155,12 @@ describe('public/theme-init.js', () => {
       },
     }
     const fakeWindow = { matchMedia: () => ({ matches: false }), sessionStorage: fakeSession, location: { hash } }
-    const fakeDocument = { documentElement: { setAttribute: (name: string, value: string) => void (attributes[name] = value) } }
+    // The favicon's href is recorded as the 'icon' key, next to the <html> attributes.
+    const icon = { setAttribute: (_name: string, value: string) => void (attributes.icon = value) }
+    const fakeDocument = {
+      documentElement: { setAttribute: (name: string, value: string) => void (attributes[name] = value) },
+      querySelector: (selector: string) => (selector === 'link[rel="icon"]' ? icon : null),
+    }
     const fakeStorage = { getItem: (key: string) => saved[key] ?? null }
     new Function('window', 'document', 'localStorage', script)(fakeWindow, fakeDocument, fakeStorage)
     return attributes
@@ -180,6 +185,12 @@ describe('public/theme-init.js', () => {
   it('applies a saved classic (Cyberpunk) or pixel choice before the first paint', () => {
     assert.equal(runInit({ [STORAGE_KEYS.design]: 'classic' })['data-design'], 'classic')
     assert.equal(runInit({ [STORAGE_KEYS.design]: 'pixel' })['data-design'], 'pixel')
+  })
+
+  it('picks the favicon that matches the design before the first paint', () => {
+    assert.equal(runInit({ [STORAGE_KEYS.design]: 'classic' }).icon, '/favicon-cyber.svg')
+    assert.equal(runInit({ [STORAGE_KEYS.design]: 'pixel' }).icon, '/favicon-pixel.svg')
+    assert.equal(runInit({}).icon, '/favicon-pixel.svg')
   })
 
   it('accepts only classic and pixel; anything else falls back to the default', () => {

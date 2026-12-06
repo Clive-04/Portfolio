@@ -107,4 +107,8 @@ export function loadPreferences(storage: StorageLike | null, prefersDark: boolea
 export function applyToDocument(root: HTMLElement, prefs: Pick<Preferences, 'design' | 'colorTheme'>) {
   root.dataset.design = prefs.design
   root.dataset.colorTheme = prefs.colorTheme
+  // Same favicon choice as public/theme-init.js, kept in step on a live design switch.
+  root.ownerDocument
+    ?.querySelector('link[rel="icon"]')
+    ?.setAttribute('href', prefs.design === 'classic' ? '/favicon-cyber.svg' : '/favicon-pixel.svg')
 }
