@@ -3,8 +3,10 @@ import { CYBER_PROFILE_TAG, IDENTITY_DIRECTIVES } from '../../content/cyberpunk'
 import { stats } from '../../content/derived'
 import type { Profile } from '../../content/types'
 import { countUp } from '../../lib/countUp'
+import { cpHooks } from '../../lib/cpHooks'
 import { decodeFrame } from '../../lib/decode'
 import { useManilaTime } from '../../lib/useManilaTime'
+import { usePreferences } from '../../lib/usePreferences'
 import styles from './IdentitySection.module.css'
 
 interface IdentitySectionProps {
@@ -47,6 +49,7 @@ function animate(stops: Stops, ms: number, frame: (t: number) => void, settle: (
  * full profile one click away.
  */
 export function IdentitySection({ profile }: IdentitySectionProps) {
+  const { design } = usePreferences()
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   /** True while the arrival waits: the readouts and the button are not focusable yet. */
@@ -137,7 +140,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
 
   return (
     <div className={styles.dossier} ref={root} data-dossier data-dock-target>
-      <div className={styles.portraitCol} inert={open}>
+      <div className={styles.portraitCol} inert={open} data-cp-chamfer="frame">
         {photo && (
           <figure className={styles.portrait} data-identity-portrait>
             <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} />
@@ -148,7 +151,8 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
           </figure>
         )}
         <p className={styles.idline} aria-hidden="true" data-seq="" style={dl(AT.id)}>
-          {CYBER_PROFILE_TAG}
+          <span>{CYBER_PROFILE_TAG}</span>
+          <span className={styles.verified}>● VERIFIED</span>
         </p>
       </div>
 
@@ -168,11 +172,11 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         </div>
 
         <div className={styles.console}>
-          <div className={styles.telemetry} role="list" aria-label="Telemetry" data-telemetry>
+          <div className={styles.telemetry} role="list" aria-label="Telemetry" data-telemetry data-cp-chamfer="frame">
             {[projectStat, credentials, live].map((stat, i) => (
               <div key={stat.label} className={styles.ro} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + i * STEP.readout)}>
-                <span className={styles.label}>{stat.label}</span>
                 {counted(stat.value)}
+                <span className={styles.label}>{stat.label}</span>
               </div>
             ))}
           </div>
@@ -216,7 +220,7 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         </ul>
 
         <div className={styles.more} data-seq="" style={dl(AT.more)}>
-          <button ref={opener} type="button" inert={pre} aria-expanded={open} aria-controls={fullId} onClick={() => setOpen((v) => !v)}>
+          <button ref={opener} type="button" inert={pre} aria-expanded={open} aria-controls={fullId} onClick={() => setOpen((v) => !v)} {...cpHooks(design, 'control')}>
             {open ? 'Hide full profile' : 'Full profile'}
           </button>
         </div>

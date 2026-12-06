@@ -185,13 +185,13 @@ export function CommsConsole() {
       }}
     >
       <div className={styles.bar} aria-hidden="true">
-        <span>clive@netrunner ~ secure comms</span>
-        <span>{list.length} channels</span>
+        <span className={styles.barPath}>C:\CLV-04\COMMS&gt;</span>
+        <span>SHELL // {list.length} DIRECT CHANNELS</span>
       </div>
 
       <div className={styles.cmds} role="group" aria-label="Quick commands">
         {chips.map((id) => {
-          const isCurrent = entry.cmd === id && entry.result.kind !== 'clear'
+          const isCurrent = entry.cmd.toLowerCase() === id && entry.result.kind !== 'clear'
           return (
             <button
               key={id}
@@ -202,6 +202,7 @@ export function CommsConsole() {
               onClick={() => execute(id)}
               {...cpHooks(design, 'control')}
             >
+              <span className={styles.cmdPrefix} aria-hidden="true">&gt; </span>
               {id}
             </button>
           )
@@ -326,6 +327,9 @@ export function CommsConsole() {
           aria-hidden="true"
           data-caret
         />
+        <button type="submit" className={`${styles.btn} ${styles.primary}`} {...cpHooks(design, 'control')}>
+          Run <span aria-hidden="true">↵</span>
+        </button>
       </form>
 
       <p className={styles.status} aria-live="polite" data-term-status>

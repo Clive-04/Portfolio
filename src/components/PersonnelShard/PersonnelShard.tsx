@@ -114,7 +114,7 @@ export function PersonnelShard() {
   return (
     <div ref={root} className={styles.shard} data-personnel data-phase={phase}>
       {marks.length > 0 && (
-        <div className={styles.strip} aria-hidden="true" data-personnel-strip>
+        <div className={styles.strip} aria-hidden="true" data-personnel-strip data-cp-chamfer="frame">
           <i className={styles.line} />
           <span className={styles.scanTrack} aria-hidden="true">
             <i className={styles.scanner} data-scanner />
@@ -162,7 +162,12 @@ export function PersonnelShard() {
             >
               <div className={styles.cardHead}>
                 <span className={styles.span}>{r.span ?? r.date}</span>
-                {isCurrent && <span className={styles.activeTag}>ACTIVE</span>}
+                <span className={styles.cardMeta}>
+                  {isCurrent && <span className={styles.activeTag}>ACTIVE</span>}
+                  <span className={styles.recIdx} aria-hidden="true">
+                    REC // {String(i + 1).padStart(2, '0')}
+                  </span>
+                </span>
               </div>
               <h3>{r.label}</h3>
               {r.detail && <p>{r.detail}</p>}

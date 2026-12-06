@@ -74,12 +74,33 @@
   opacity: 0;
 }
 
+:global(html[data-design="classic"]) .portraitCol {
+  --cp-notch-a: 12px;
+  --cp-notch-b: 6px;
+  --cp-chamfer-frame: rgb(0 240 255 / 0.45);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 12px;
+  background: rgb(6 10 14 / 0.88);
+  border: 1px solid transparent;
+}
+
 :global(html[data-design="classic"]) .idline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 8px;
   margin: var(--space-2) 0 0;
-  font: 600 0.75rem var(--cp-font-data);
-  letter-spacing: 0.16em;
+  font: 600 0.7rem var(--cp-font-data);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--cp-text-muted);
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .verified {
+  color: var(--cp-action);
+  white-space: nowrap;
 }
 
 /* Who and status */
@@ -150,34 +171,54 @@
   background: var(--cp-on-action);
 }
 
-/* Two-tier console (spec 7.8): telemetry counts row + compact spec strip. */
+/* Two-tier console (spec 7.8 + v6 visual): chamfered cyan telemetry bar + dashed-red spec strip. */
 :global(html[data-design="classic"]) .console {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.75rem;
+  min-width: 0;
   margin: var(--space-5) 0 0;
 }
 
 :global(html[data-design="classic"]) .telemetry {
+  --cp-notch-a: 12px;
+  --cp-notch-b: 6px;
+  --cp-chamfer-frame: rgb(0 240 255 / 0.36);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 1px 0 0 1px;
+  background: rgb(5 8 12 / 0.88);
+  border: 1px solid transparent;
+}
+
+:global(html[data-design="classic"]) .ro {
+  position: relative;
+  min-width: 0;
+  padding: 12px 10px;
+  border-right: 1px solid rgb(169 181 189 / 0.16);
+  outline: none;
+  transition: background var(--cp-duration-fast);
+}
+
+:global(html[data-design="classic"]) .ro:last-child {
+  border-right: 0;
+}
+
+:global(html[data-design="classic"]) .ro:hover {
+  background: rgb(0 240 255 / 0.1);
 }
 
 :global(html[data-design="classic"]) .specs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  padding: 1px 0 0 1px;
+  gap: 0.6rem 1rem;
+  padding: 11px 14px;
+  background: rgb(8 12 17 / 0.88);
+  border: 1px dashed rgb(255 48 79 / 0.42);
 }
 
-:global(html[data-design="classic"]) .ro,
 :global(html[data-design="classic"]) .spec {
   position: relative;
-  margin: -1px 0 0 -1px;
-  padding: 12px 14px;
-  background: rgb(10 13 16 / 0.94);
-  border: 1px solid var(--cp-border-strong);
+  padding: 2px 0;
   outline: none;
-  transition: background var(--cp-duration-fast);
 }
 
 :global(html[data-design="classic"]) .ro:focus-visible,
@@ -193,6 +234,12 @@
 @media (max-width: 40rem) {
   :global(html[data-design="classic"]) .telemetry {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  :global(html[data-design="classic"]) .ro {
+    padding: 10px 6px;
+  }
+  :global(html[data-design="classic"]) .ro .label {
+    letter-spacing: 0.08em;
   }
   :global(html[data-design="classic"]) .specWide {
     grid-column: span 1;
@@ -334,19 +381,30 @@
 
 :global(html[data-design="classic"]) .bio li::before {
   content: attr(data-n);
-  font: 600 0.7rem var(--cp-font-data);
+  padding: 1px 5px;
+  border: 1px solid rgb(255 48 79 / 0.45);
+  background: rgb(4 6 9 / 0.85);
+  font: 700 0.7rem var(--cp-font-data);
   letter-spacing: 0.14em;
   color: var(--cp-signal-red);
 }
 
-:global(html[data-design="classic"]) .more { margin-top: 14px; }
+:global(html[data-design="classic"]) .more {
+  margin-top: 16px;
+  padding-inline: 6px;
+}
 
 :global(html[data-design="classic"]) .more > button {
   all: unset;
   box-sizing: border-box;
-  min-height: 28px;
-  padding: 8px 0;
-  font: 700 0.74rem var(--cp-font-display);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  background: rgb(0 240 255 / 0.1);
+  font: 700 0.78rem var(--cp-font-display);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--cp-data);
@@ -357,9 +415,6 @@
   outline: var(--cp-focus-width) solid var(--cp-focus-color);
   outline-offset: var(--cp-focus-offset);
 }
-
-:global(html[data-design="classic"]) .more > button::after { content: " ▾"; }
-:global(html[data-design="classic"]) .more > button[aria-expanded="true"]::after { content: " ▴"; }
 
 :global(html[data-design="classic"]) .drawer {
   position: absolute;

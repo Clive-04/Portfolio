@@ -22,14 +22,21 @@
 
 :global(html[data-design="classic"]) .bar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
-  border-bottom: 1px solid var(--cp-border-subtle);
+  background: rgb(16 23 32 / 0.94);
+  border-bottom: 1px solid rgb(0 240 255 / 0.28);
   font-size: var(--text-xs);
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .barPath {
+  color: var(--cp-data);
+  font-weight: 700;
 }
 
 :global(html[data-design="classic"]) .cmds {
@@ -50,10 +57,14 @@
   min-height: 44px;
   padding: 0 var(--space-4);
   border: 1px solid transparent;
-  background: var(--cp-void);
-  color: var(--cp-text-primary);
-  font: 600 var(--text-sm) var(--cp-font-data);
+  background: rgb(0 240 255 / 0.08);
+  color: var(--cp-data);
+  font: 700 var(--text-sm) var(--cp-font-data);
   white-space: pre;
+}
+
+:global(html[data-design="classic"]) .cmdPrefix {
+  color: var(--cp-action);
 }
 
 :global(html[data-design="classic"]) .cmd[aria-current="true"] {

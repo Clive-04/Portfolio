@@ -132,14 +132,7 @@ export function Loadout({ groups, projects }: LoadoutProps) {
       />
 
       {activeSector ? (
-        <div className={styles.holo} data-loadout-readout>
-          <span className={styles.ticks} aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-
+        <div className={styles.holo} data-loadout-readout data-cp-chamfer="frame">
           <div
             key={safeSectorIndex}
             className={styles.holoBody}

@@ -46,21 +46,25 @@ export function PageEmitter({ ref, primed }: PageEmitterProps) {
   const code = primed ? String(primed.index + 1).padStart(2, '0') : ''
 
   return (
-    <div className={styles.dock} data-emitter data-primed={primed ? '' : undefined} aria-hidden="true">
+    <div className={styles.dock} data-emitter data-cp-chamfer="frame" data-primed={primed ? '' : undefined} aria-hidden="true">
       <span className={`${styles.readout} ${styles.readoutTl}`}>
-        <b>{projects.length}</b> shards · <b>{liveSites}</b> live {liveSites === 1 ? 'site' : 'sites'}
+        <b>{projects.length}</b> cartridges · <b>{liveSites}</b> live {liveSites === 1 ? 'app' : 'apps'}
       </span>
       <span className={`${styles.readout} ${styles.readoutTr}`}>
         <i className={styles.dot} />
-        Emitter: {primed ? 'primed' : 'standby'}
+        Optical emitter: {primed ? 'primed' : 'standby'}
       </span>
       <div className={styles.preview} data-preview aria-hidden="true">
         {primed && (
-          <div key={primed.project.slug} className={styles.previewFlicker}>
+          <div key={primed.project.slug} className={styles.previewFlicker} data-cp-chamfer="frame">
             <span className={styles.previewLabel}>
-              Preview · GIG {code} · {primed.project.title}
+              GIG {code} // PREVIEW
             </span>
             {shot && <img src={shot.src} alt="" width={shot.width} height={shot.height} decoding="async" />}
+            <div className={styles.previewMeta}>
+              <strong className={styles.previewTitle}>{primed.project.title}</strong>
+              <span className={styles.previewSub}>{primed.project.summary}</span>
+            </div>
           </div>
         )}
       </div>
