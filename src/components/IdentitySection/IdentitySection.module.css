@@ -443,86 +443,180 @@
 }
 
 :global(html[data-design="classic"]) .drawer {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 7;
-  display: grid;
-  place-items: start center;
-  background: rgb(5 6 8 / 0.82);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 250ms;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
 }
 
-:global(html[data-design="classic"]) .drawerOpen {
-  opacity: 1;
-  pointer-events: auto;
+:global(html[data-design="classic"]) .drawer[open] {
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 28px rgb(0 240 255 / 0.24));
+}
+
+:global(html[data-design="classic"]) .drawer::backdrop {
+  background: rgb(3 6 10 / 0.84);
+  backdrop-filter: blur(8px);
 }
 
 :global(html[data-design="classic"]) .drawerPanel {
+  --cp-notch-a: 18px;
+  --cp-notch-b: 12px;
+  --cp-chamfer-frame: var(--cp-data);
   display: flex;
   flex-direction: column;
   width: min(720px, 100%);
-  max-height: 100%;
-  background: linear-gradient(160deg, rgb(0 240 255 / 0.12), rgb(12 15 18 / 0.97) 40%);
-  border: 1px solid var(--cp-data);
-  box-shadow: 0 0 30px rgb(0 240 255 / 0.3);
-  translate: 0 16px;
-  transition: translate 300ms var(--cp-ease-glide);
+  max-height: min(84dvh, 640px);
+  background: linear-gradient(168deg, #0d1822 0%, #070c12 42%, #05080d 100%);
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgb(0 240 255 / 0.3);
+  animation: drawerIn 240ms var(--cp-ease-glide) both;
 }
 
-:global(html[data-design="classic"]) .drawerOpen .drawerPanel { translate: 0 0; }
+@keyframes drawerIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
 
 :global(html[data-design="classic"]) .drawerBar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 6px 8px 6px 16px;
-  border-bottom: 1px solid var(--cp-border-strong);
+  padding: 14px 16px 14px 20px;
+  background: #0a131c;
+  border-bottom: 1px solid rgb(0 240 255 / 0.32);
+}
+
+:global(html[data-design="classic"]) .drawerHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+:global(html[data-design="classic"]) .drawerKicker {
+  font: 700 0.68rem var(--cp-font-data);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cp-structure);
 }
 
 :global(html[data-design="classic"]) .drawerBar h3 {
   margin: 0;
-  font: 700 1rem var(--cp-font-display);
-  letter-spacing: 0.1em;
+  font: 800 1.2rem var(--cp-font-display);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--cp-text-primary);
 }
 
-:global(html[data-design="classic"]) .drawerBar button {
+:global(html[data-design="classic"]) .drawerClose {
   all: unset;
   box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   min-width: 44px;
-  min-height: 44px;
-  padding: 0 12px;
+  min-height: 40px;
+  padding: 0 14px;
+  background: rgb(0 240 255 / 0.1);
+  border: 1px solid rgb(0 240 255 / 0.55);
   font: 700 0.74rem var(--cp-font-display);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--cp-data);
   cursor: pointer;
+  transition: background-color 140ms, color 140ms, border-color 140ms;
 }
 
-:global(html[data-design="classic"]) .drawerBar button:focus-visible,
+:global(html[data-design="classic"]) .drawerEsc {
+  padding-left: 0.5rem;
+  border-left: 1px solid currentColor;
+  font: 600 0.65rem var(--cp-font-data);
+  opacity: 0.78;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .drawerClose:hover {
+    background: var(--cp-action);
+    border-color: var(--cp-action);
+    color: var(--cp-on-action);
+  }
+}
+
+:global(html[data-design="classic"]) .drawerClose:focus-visible,
 :global(html[data-design="classic"]) .fullBody:focus-visible {
   outline: var(--cp-focus-width) solid var(--cp-focus-color);
-  outline-offset: calc(-1 * var(--cp-focus-width));
+  outline-offset: 2px;
 }
 
 :global(html[data-design="classic"]) .fullBody {
   min-height: 0;
   overflow-y: auto;
-  padding: 14px 18px 8px;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px 22px;
   scrollbar-color: var(--cp-data) var(--cp-border-strong);
   scrollbar-width: thin;
 }
 
-:global(html[data-design="classic"]) .fullBody p {
-  max-width: 68ch;
-  margin: 0 0 10px;
+:global(html[data-design="classic"]) .fullPara {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font: 400 0.98rem / 1.65 var(--cp-font-body);
   color: var(--cp-text-primary);
 }
 
-:global(html[data-design="classic"]) .fullBody .fine { color: var(--cp-text-muted); }
+:global(html[data-design="classic"]) .paraIndex {
+  padding: 1px 6px;
+  border: 1px solid rgb(0 240 255 / 0.38);
+  background: rgb(0 240 255 / 0.08);
+  font: 700 0.68rem var(--cp-font-data);
+  letter-spacing: 0.12em;
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .fullMeta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px dashed rgb(255 48 79 / 0.42);
+}
+
+:global(html[data-design="classic"]) .metaBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: rgb(10 17 24 / 0.9);
+  border: 1px solid rgb(0 240 255 / 0.24);
+}
+
+:global(html[data-design="classic"]) .metaLabel {
+  font: 700 0.64rem var(--cp-font-data);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .metaVal {
+  font: 500 0.88rem / 1.45 var(--cp-font-body);
+  color: var(--cp-text-primary);
+}
 
 /* Arrival: hidden before it plays (data-phase="pre"), animated when it does ("go"). */
 :global(html[data-design="classic"]) .dossier[data-phase="pre"] [data-seq] { opacity: 0; }
@@ -572,7 +666,7 @@
   :global(html[data-design="classic"]) .ro::after,
   :global(html[data-design="classic"]) .context,
   :global(html[data-design="classic"]) .drawer,
-  :global(html[data-design="classic"]) .drawerPanel { transition: none; }
+  :global(html[data-design="classic"]) .drawerPanel { transition: none; animation: none; }
 }
 
 @media (forced-colors: active) {

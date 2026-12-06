@@ -327,9 +327,78 @@
   }
 }
 
+:global(html[data-design="classic"]) .standby {
+  display: grid;
+  gap: 0.65rem;
+}
+
+:global(html[data-design="classic"]) .standby code {
+  padding: 0.08rem 0.35rem;
+  border: 1px solid rgb(0 240 255 / 0.32);
+  background: rgb(0 240 255 / 0.08);
+  color: var(--cp-data);
+  font-family: var(--cp-font-data);
+  font-size: 0.88em;
+}
+
+:global(html[data-design="classic"]) .consoleBody {
+  overflow: hidden;
+}
+
+/*
+ * Two-stage entrance when `#contact` enters view (finishes inside DONE_MS = 1000ms):
+ * Stage 1 (0..525ms): top bar + quick-command buttons pop in staggered left-to-right.
+ * Stage 2 (340..800ms): command prompt log & input chassis unroll downward from under the buttons.
+ */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :global(html[data-design="classic"]) .term[data-phase="pre"] .bar,
+  :global(html[data-design="classic"]) .term[data-phase="pre"] .cmd,
+  :global(html[data-design="classic"]) .term[data-phase="pre"] .consoleBody {
+    opacity: 0;
+  }
+
+  :global(html[data-design="classic"]) .term[data-phase="go"] .bar {
+    animation: commsBarIn 220ms var(--cp-ease-glide) backwards;
+  }
+
+  :global(html[data-design="classic"]) .term[data-phase="go"] .cmd {
+    animation: commsCmdIn 240ms cubic-bezier(0.16, 1, 0.3, 1) calc(60ms + min(var(--i, 0), 8) * 45ms) backwards;
+  }
+
+  :global(html[data-design="classic"]) .term[data-phase="go"] .consoleBody {
+    animation: commsDrawerDown 460ms cubic-bezier(0.16, 1, 0.3, 1) 340ms backwards;
+  }
+
+  @keyframes commsBarIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes commsCmdIn {
+    0% { opacity: 0; transform: translateY(-10px) scale(0.92); }
+    100% { opacity: 1; transform: none; }
+  }
+
+  @keyframes commsDrawerDown {
+    0% {
+      opacity: 0;
+      clip-path: inset(0 0 100% 0);
+      transform: translateY(-14px);
+    }
+    25% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+      clip-path: inset(0 0 0 0);
+      transform: none;
+    }
+  }
+}
+
 @media (max-width: 30rem) {
   :global(html[data-design="classic"]) .row {
-    grid-template-columns: 3.75rem minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr);
   }
   :global(html[data-design="classic"]) .promptBar {
     flex-wrap: wrap;

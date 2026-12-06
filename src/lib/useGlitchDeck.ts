@@ -6,9 +6,9 @@ const IDS: readonly string[] = ['top', ...sections.map((s) => s.id)]
 const WHEEL_THRESHOLD = 20
 const CUT_MID_MS = 110
 const CUT_TOTAL_MS = 420
-const LINK_MID_MS = 180
-const LINK_TOTAL_MS = 460
-const COOLDOWN_MS = 500
+const LINK_MID_MS = 230
+const LINK_TOTAL_MS = 580
+const COOLDOWN_MS = 600
 export const GLITCH_CUT_EVENT = 'cp:glitch-cut'
 
 /**
@@ -63,6 +63,7 @@ function currentSectionIndex(): number {
 
 function deckEnabled(): boolean {
   if (document.documentElement.dataset.design !== 'classic') return false
+  if (document.documentElement.dataset.neuralDive) return false
   if (!fits({ w: window.innerWidth, h: window.innerHeight })) return false
   if (
     window.matchMedia('(prefers-reduced-motion: reduce)').matches ||

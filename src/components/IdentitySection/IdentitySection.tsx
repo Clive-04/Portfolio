@@ -9,6 +9,8 @@ import { useManilaTime } from '../../lib/useManilaTime'
 import { usePreferences } from '../../lib/usePreferences'
 import styles from './IdentitySection.module.css'
 
+export const IDENTITY_REPLAY_EVENT = 'cp:identity-replay'
+
 interface IdentitySectionProps {
   profile: Profile
 }
@@ -53,8 +55,14 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   /** True while the arrival waits: the readouts and the button are not focusable yet. */
-  const [pre, setPre] = useState(false)
+  const [pre, setPre] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      'IntersectionObserver' in window &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
   const fullId = useId()
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
   const closer = useRef<HTMLButtonElement>(null)
   const time = useManilaTime({ seconds: true })
@@ -62,72 +70,111 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
   const [projectStat, credentials, live] = stats
 
   // Hide the pieces before paint (counts seeded at 0, so no number flashes its final value first), then
-  // play the arrival once. It starts at 30% in view, or sooner on a screen too short to ever show 30%.
+  // play the arrival when `#about` enters view — and ALWAYS replay cleanly when `IDENTITY_REPLAY_EVENT` fires
+  // (e.g. clicking "Dive into the net" from Hero Intro).
   useLayoutEffect(() => {
     const el = root.current
-    if (!el || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!el || !('IntersectionObserver' in window)) return
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (query.matches) return
+
     const counts = [...el.querySelectorAll<HTMLElement>('[data-count]')]
     const nameEl = el.querySelector<HTMLElement>('[data-vis="name"]')!
     const bioEls = [...el.querySelectorAll<HTMLElement>('[data-vis="bio"]')]
-    el.dataset.phase = 'pre'
-    setPre(true)
-    counts.forEach((span) => (span.textContent = '0'))
     const stops: Stops = []
-    const need = Math.min(0.3, (0.9 * window.innerHeight) / Math.max(1, el.getBoundingClientRect().height))
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= need - 0.001)) return
-        io.disconnect()
-        el.dataset.phase = 'go'
-        setPre(false)
-        animate(stops, 960, (t) => (nameEl.textContent = decodeFrame(profile.name, t)), () => (nameEl.textContent = profile.name))
-        counts.forEach((span, i) => {
-          const to = Number(span.dataset.count)
-          later(stops, COUNT_FROM + i * STEP.count, () =>
-            animate(stops, 512, (t) => (span.textContent = String(countUp(to, t))), () => (span.textContent = String(to))),
-          )
-        })
-        bioEls.forEach((span, i) => {
-          later(stops, AT.bio + i * STEP.bio, () =>
-            animate(stops, 416, (t) => (span.textContent = decodeFrame(IDENTITY_DIRECTIVES[i], t)), () => (span.textContent = IDENTITY_DIRECTIVES[i])),
-          )
-        })
-      },
-      { threshold: [Math.max(0.01, need - 0.001), need] },
-    )
-    io.observe(el)
-    return () => {
-      io.disconnect()
-      stops.forEach((stop) => stop())
+
+    const stopRunning = () => {
+      while (stops.length) stops.pop()!()
+    }
+
+    const settleFinal = () => {
+      stopRunning()
       delete el.dataset.phase
       setPre(false)
       nameEl.textContent = profile.name
       counts.forEach((span) => (span.textContent = span.dataset.count ?? ''))
       bioEls.forEach((span, i) => (span.textContent = IDENTITY_DIRECTIVES[i]))
     }
+
+    const playArrival = () => {
+      if (query.matches) {
+        settleFinal()
+        return
+      }
+      stopRunning()
+      // Reset to pre-state and force a style flush so CSS arrival keyframes restart from frame 0.
+      el.dataset.phase = 'pre'
+      counts.forEach((span) => (span.textContent = '0'))
+      void el.offsetWidth
+      el.dataset.phase = 'go'
+      setPre(false)
+      animate(stops, 960, (t) => (nameEl.textContent = decodeFrame(profile.name, t)), () => (nameEl.textContent = profile.name))
+      counts.forEach((span, i) => {
+        const to = Number(span.dataset.count)
+        later(stops, COUNT_FROM + i * STEP.count, () =>
+          animate(stops, 512, (t) => (span.textContent = String(countUp(to, t))), () => (span.textContent = String(to))),
+        )
+      })
+      bioEls.forEach((span, i) => {
+        later(stops, AT.bio + i * STEP.bio, () =>
+          animate(stops, 416, (t) => (span.textContent = decodeFrame(IDENTITY_DIRECTIVES[i], t)), () => (span.textContent = IDENTITY_DIRECTIVES[i])),
+        )
+      })
+    }
+
+    el.dataset.phase = 'pre'
+    counts.forEach((span) => (span.textContent = '0'))
+    const need = Math.min(0.3, (0.9 * window.innerHeight) / Math.max(1, el.getBoundingClientRect().height))
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= need - 0.001)) return
+        io.disconnect()
+        playArrival()
+      },
+      { threshold: [Math.max(0.01, need - 0.001), need] },
+    )
+    io.observe(el)
+
+    const onReplay = () => {
+      io.disconnect()
+      playArrival()
+    }
+    const onReducedChange = () => {
+      if (query.matches) {
+        io.disconnect()
+        settleFinal()
+      }
+    }
+    window.addEventListener(IDENTITY_REPLAY_EVENT, onReplay)
+    query.addEventListener('change', onReducedChange)
+
+    return () => {
+      io.disconnect()
+      window.removeEventListener(IDENTITY_REPLAY_EVENT, onReplay)
+      query.removeEventListener('change', onReducedChange)
+      settleFinal()
+    }
   }, [profile.name])
 
-  // The drawer takes focus when it opens; closing it (Close, Esc) hands focus back to "Read full profile".
-  // That button is inert while the drawer is open, so focus returns once the page has re-rendered.
+  // Native <dialog> opened via showModal() provides top-layer isolation, built-in focus trapping,
+  // full-document inertness, Escape handling, and global.css scroll locking.
   const wasOpen = useRef(false)
   useEffect(() => {
-    if (open) closer.current?.focus({ preventScroll: true })
-    else if (wasOpen.current) opener.current?.focus({ preventScroll: true })
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (open) {
+      if (!dialog.open) dialog.showModal()
+      closer.current?.focus({ preventScroll: true })
+    } else {
+      if (dialog.open) dialog.close()
+      if (wasOpen.current) opener.current?.focus({ preventScroll: true })
+    }
     wasOpen.current = open
   }, [open])
+
   function close() {
     setOpen(false)
   }
-
-  // Reduced motion can switch on while the page is open: show the final state at once.
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const settle = () => {
-      if (query.matches && root.current) delete root.current.dataset.phase
-    }
-    query.addEventListener('change', settle)
-    return () => query.removeEventListener('change', settle)
-  }, [])
 
   const counted = (n: number) => (
     <span className={styles.value}>
@@ -229,37 +276,52 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         </div>
       </div>
 
-      {/* The full profile opens as a drawer over the dossier, so the section never changes height (spec V14). */}
-      <div
+      {/* Full Profile opens as a native top-layer <dialog> with built-in focus trap, full-page inertness, and scroll lock. */}
+      <dialog
+        ref={dialogRef}
         id={fullId}
-        className={`${styles.drawer} ${open ? styles.drawerOpen : ''}`}
-        inert={!open}
+        className={styles.drawer}
+        aria-labelledby={`${fullId}-title`}
         data-profile-drawer
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            close()
-          }
+        onCancel={(event) => {
+          event.preventDefault()
+          close()
+        }}
+        onClick={(event) => {
+          if (event.target === dialogRef.current) close()
         }}
       >
-        <div className={styles.drawerPanel} role="region" aria-labelledby={`${fullId}-title`}>
+        <div className={styles.drawerPanel} data-cp-chamfer="frame">
           <div className={styles.drawerBar}>
-            <h3 id={`${fullId}-title`}>Full profile</h3>
-            <button ref={closer} type="button" onClick={close}>
-              Close
+            <div className={styles.drawerHead}>
+              <span className={styles.drawerKicker} aria-hidden="true">CLV-04 // EXTENDED DOSSIER</span>
+              <h3 id={`${fullId}-title`}>Full profile</h3>
+            </div>
+            <button ref={closer} type="button" className={styles.drawerClose} onClick={close}>
+              <span>Close</span>
+              <span className={styles.drawerEsc} aria-hidden="true">ESC</span>
             </button>
           </div>
           <div className={styles.fullBody} tabIndex={0}>
-            {profile.about.map((paragraph) => (
-              <p key={paragraph.slice(0, 24)}>{paragraph}</p>
+            {profile.about.map((paragraph, index) => (
+              <p key={paragraph.slice(0, 24)} className={styles.fullPara}>
+                <span className={styles.paraIndex} aria-hidden="true">0{index + 1}</span>
+                <span>{paragraph}</span>
+              </p>
             ))}
-            <p className={styles.fine}>
-              {profile.affiliations.join(' · ')} · Looking for: {profile.lookingFor.charAt(0).toLowerCase()}
-              {profile.lookingFor.slice(1)}
-            </p>
+            <div className={styles.fullMeta}>
+              <div className={styles.metaBlock}>
+                <span className={styles.metaLabel}>Affiliation</span>
+                <span className={styles.metaVal}>{profile.affiliations.join(' · ')}</span>
+              </div>
+              <div className={styles.metaBlock}>
+                <span className={styles.metaLabel}>Looking for</span>
+                <span className={styles.metaVal}>{profile.lookingFor}</span>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      </dialog>
     </div>
   )
 }

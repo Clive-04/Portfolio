@@ -429,15 +429,15 @@
   to { transform: scaleX(0.18); opacity: 0; }
 }
 
-/* ---------- True 3D Machined Neural Socket & Forged 3D Shard (`preserve-3d`) ---------- */
+/* ---------- True 3D Cyberpunk 2077 Neural Port / Connector & Forged Biochip (`preserve-3d`) ---------- */
 
 :global(html[data-design="classic"]) .socketWrap {
   grid-area: 1 / 1;
   position: relative;
   display: grid;
   place-items: center;
-  width: 240px;
-  height: 96px;
+  width: 300px;
+  height: 120px;
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
@@ -449,25 +449,25 @@
   visibility: visible;
 }
 
-/* Exact center of the machined slit mouth; housing grows right (+X), forged shard enters from left (-X). */
+/* Exact center of the machined slit mouth; connector grows right (+X), forged Biochip enters from left (-X). */
 :global(html[data-design="classic"]) .socketAnchor {
   position: relative;
   width: 0;
   height: 0;
-  transform: translateX(-34px);
+  transform: translateX(-56px);
   transform-style: preserve-3d;
 }
 
-/* Shared 3D world tilted toward the viewer so the open 26x7 machined slit and interior throat read clearly. */
+/* Shared 3D world tilted toward the viewer so the open 38x11 gold-toothed slit and clamping jaws read clearly. */
 :global(html[data-design="classic"]) .portWorld {
   position: absolute;
   left: 0;
   top: 0;
   transform-style: preserve-3d;
-  transform: rotateY(36deg) rotateX(-10deg) scale(1.32);
+  transform: rotateY(32deg) rotateX(-11deg) scale(1.12);
 }
 
-/* Forged 6-faced 3D Shard mounted inside `.portWorld` (animated via WAAPI from button center into slit). */
+/* Forged 6-faced 3D Biochip Shard mounted inside `.portWorld` (animated via WAAPI from button center into slit). */
 :global(html[data-design="classic"]) .flightShard {
   position: absolute;
   left: 0;
@@ -483,7 +483,7 @@
   top: 0;
   opacity: 0;
   transform-style: preserve-3d;
-  transform-origin: 48px 0;
+  transform-origin: 76px 0;
   transform: scaleX(0.12) rotateY(-18deg);
   transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease-out;
 }
@@ -498,85 +498,94 @@
   backface-visibility: hidden;
 }
 
-/* Brushed gunmetal front bezel (translateZ(+7px)): naturally occludes the 5px shard in 3D space */
-:global(html[data-design="classic"]) .hFront {
+:global(html[data-design="classic"]) .plateSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Receptor Armor Chassis (X = 0..68, Y = -27..+27, Z = -10..+10) */
+:global(html[data-design="classic"]) .chassisFront {
   left: 0;
-  top: -17px;
-  width: 44px;
-  height: 34px;
-  transform: translateZ(7px);
-  border-radius: 2px 0 0 2px;
+  top: -27px;
+  width: 68px;
+  height: 54px;
+  transform: translateZ(10px);
+  clip-path: polygon(0 3px, 3px 0, 62px 0, 68px 6px, 68px 48px, 62px 54px, 3px 54px, 0 51px);
+}
+
+:global(html[data-design="classic"]) .chassisBack {
+  left: 0;
+  top: -27px;
+  width: 68px;
+  height: 54px;
+  transform: translateZ(-10px) rotateY(180deg);
+  background: #090d11;
+}
+
+:global(html[data-design="classic"]) .chassisTop {
+  left: 0;
+  top: -10px;
+  width: 68px;
+  height: 20px;
+  transform: translateY(-27px) rotateX(90deg);
   background:
-    linear-gradient(90deg, rgb(255 255 255 / 0.18), transparent 22%, transparent 80%, rgb(0 0 0 / 0.35)),
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 2px),
-    linear-gradient(#64727c, #313c44 22%, #1b2228 78%, #0d1316);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.34), inset 0 -1px 0 rgb(0 0 0 / 0.65);
+    repeating-linear-gradient(90deg, transparent 0 10px, rgb(5 8 10 / 0.65) 10px 13px) 32px 4px / 30px 12px no-repeat,
+    linear-gradient(90deg, #ff304f 0 3px, #687885 3px 42%, #2c3740 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
 }
 
-:global(html[data-design="classic"]) .hFront::before,
-:global(html[data-design="classic"]) .hFront::after {
-  content: "";
-  position: absolute;
-  right: 6px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #a2afb7, #283036 70%);
-  box-shadow: 0 0 0 0.5px #0a0f12;
-}
-
-:global(html[data-design="classic"]) .hFront::before { top: 5px; }
-:global(html[data-design="classic"]) .hFront::after { bottom: 5px; }
-
-:global(html[data-design="classic"]) .hTop {
+:global(html[data-design="classic"]) .chassisBottom {
   left: 0;
-  top: -7px;
-  width: 44px;
-  height: 14px;
-  transform: translateY(-17px) rotateX(90deg);
-  background: linear-gradient(90deg, #74828b, #3e4951);
+  top: -10px;
+  width: 68px;
+  height: 20px;
+  transform: translateY(27px) rotateX(-90deg);
+  background: linear-gradient(90deg, #12181d, #06090c);
 }
 
-:global(html[data-design="classic"]) .hBottom {
-  left: 0;
-  top: -7px;
-  width: 44px;
-  height: 14px;
-  transform: translateY(17px) rotateX(-90deg);
-  background: #0a0f12;
+:global(html[data-design="classic"]) .chassisRight {
+  left: 58px;
+  top: -27px;
+  width: 20px;
+  height: 54px;
+  transform: rotateY(90deg);
+  background: linear-gradient(180deg, #2b363f, #10161b 70%, #070a0d);
 }
 
-/* Interior glowing throat inside the machined slit */
-:global(html[data-design="classic"]) .throat {
+/* Recessed gold-toothed insertion throat (X = 0..64, Y = -19..+19, Z = -5.5..+5.5) */
+:global(html[data-design="classic"]) .throatBack {
   position: absolute;
   left: 0;
-  top: -13px;
-  width: 42px;
-  height: 26px;
-  transform: translateZ(-3.5px);
-  background: linear-gradient(90deg, #020405, #03090c 48%, rgb(0 240 255 / 0.6) 78%, #ccfaff);
+  top: -19px;
+  width: 64px;
+  height: 38px;
+  transform: translateZ(-5.5px);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 3px, rgb(236 192 59 / 0.72) 3px 5.5px) 4px 5px / 14px 28px no-repeat,
+    linear-gradient(90deg, #020406 0%, #050d12 45%, rgb(0 240 255 / 0.52) 78%, #d4fcff 100%);
 }
 
 :global(html[data-design="classic"]) .throatRoof,
 :global(html[data-design="classic"]) .throatFloor {
   position: absolute;
   left: 0;
-  top: -3.5px;
-  width: 42px;
-  height: 7px;
+  top: -5.5px;
+  width: 64px;
+  height: 11px;
 }
 
 :global(html[data-design="classic"]) .throatRoof {
-  transform: translateY(-13px) rotateX(90deg);
-  background: linear-gradient(90deg, #010203, rgb(0 240 255 / 0.32));
+  transform: translateY(-19px) rotateX(90deg);
+  background: linear-gradient(90deg, #04070a, rgb(0 240 255 / 0.35));
 }
 
 :global(html[data-design="classic"]) .throatFloor {
-  transform: translateY(13px) rotateX(-90deg);
-  background: linear-gradient(90deg, #000, rgb(0 240 255 / 0.25));
+  transform: translateY(19px) rotateX(-90deg);
+  background: linear-gradient(90deg, #020406, rgb(236 192 59 / 0.22) 35%, rgb(0 240 255 / 0.28));
 }
 
-/* Outer machined end plate built around the open 26x7 slit */
+/* Machined slit mouth end-plate around open 38x11 aperture (X = 0, rotateY(-90deg)) */
 :global(html[data-design="classic"]) .portEnd {
   position: absolute;
   left: 0;
@@ -587,190 +596,354 @@
 
 :global(html[data-design="classic"]) .endPiece {
   position: absolute;
-  background: linear-gradient(#536069, #242d34 60%, #151b1f);
+  background: linear-gradient(180deg, #54636f, #222b33 58%, #10161b);
   backface-visibility: hidden;
 }
 
-:global(html[data-design="classic"]) .endTop { left: -7px; top: -17px; width: 14px; height: 4px; }
-:global(html[data-design="classic"]) .endBottom { left: -7px; top: 13px; width: 14px; height: 4px; }
-:global(html[data-design="classic"]) .endLeft { left: -7px; top: -13px; width: 3.5px; height: 26px; }
-:global(html[data-design="classic"]) .endRight { left: 3.5px; top: -13px; width: 3.5px; height: 26px; }
+:global(html[data-design="classic"]) .endTop       { left: -10px; top: -27px; width: 20px; height: 8px; }
+:global(html[data-design="classic"]) .endBottom    { left: -10px; top: 19px;  width: 20px; height: 8px; }
+:global(html[data-design="classic"]) .endBackWall  { left: -10px; top: -19px; width: 4.5px; height: 38px; }
+:global(html[data-design="classic"]) .endFrontWall { left: 5.5px; top: -19px; width: 4.5px; height: 38px; }
 
-:global(html[data-design="classic"]) .portSlot {
+:global(html[data-design="classic"]) .portSlotRim {
   position: absolute;
-  left: -3.5px;
-  top: -13px;
-  width: 7px;
-  height: 26px;
-  border-radius: 1px;
-  box-shadow:
-    0 0 0 1px #2a3238,
-    0 -1px 0 1px #c2cfd6,
-    0 1px 0 1px #05080a,
-    0 0 6px 1px rgb(0 240 255 / 0.68);
-  transform: translateZ(0.2px);
+  left: -5.5px;
+  top: -19px;
+  width: 11px;
+  height: 38px;
+  transform: translateZ(0.3px);
   backface-visibility: hidden;
+  box-shadow:
+    inset 0 0 0 1px rgb(236 192 59 / 0.55),
+    0 0 0 1.2px #1c242b,
+    0 0 8px 1px rgb(0 240 255 / 0.65);
   transition: box-shadow 160ms;
 }
 
-:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .portSlot {
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .portSlotRim {
   box-shadow:
-    0 0 0 1px #2a3238,
-    0 -1px 0 1px #f5e900,
-    0 1px 0 1px #05080a,
-    0 0 10px 2px rgb(245 233 0 / 0.85);
+    inset 0 0 0 1px #f5e900,
+    0 0 0 1.2px #f5e900,
+    0 0 12px 2px rgb(245 233 0 / 0.85);
 }
 
 :global(html[data-design="classic"]) .portKey {
   position: absolute;
-  left: -1.5px;
-  top: -17px;
-  width: 3px;
-  height: 2.5px;
+  left: -2px;
+  top: -25px;
+  width: 4px;
+  height: 5px;
   background: var(--cp-action);
-  transform: translateZ(0.3px);
+  box-shadow: 0 0 6px rgb(245 233 0 / 0.75);
+  transform: translateZ(0.5px);
 }
 
-/* Status LED on gunmetal front bezel: crimson open -> amber seating -> cyan locked */
-:global(html[data-design="classic"]) .portLight {
+/* Dual 3D articulated mechanical clamping jaws positioned strictly outside X = 0 (X = -13..-1) */
+:global(html[data-design="classic"]) .clampJaw {
   position: absolute;
-  left: 10px;
-  bottom: 6px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--cp-structure);
-  box-shadow: 0 0 6px rgb(255 48 79 / 0.8);
+  left: -13px;
+  width: 12px;
+  height: 8px;
+  transform-style: preserve-3d;
+  transition: transform 180ms cubic-bezier(0.18, 1.35, 0.35, 1);
+}
+
+:global(html[data-design="classic"]) .jawTop    { top: -27px; transform: translateY(-3px); }
+:global(html[data-design="classic"]) .jawBottom { top: 19px;  transform: translateY(3px); }
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .jawTop    { transform: translateY(1.5px); }
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .jawBottom { transform: translateY(-1.5px); }
+
+:global(html[data-design="classic"]) .jawFront,
+:global(html[data-design="classic"]) .jawOuter,
+:global(html[data-design="classic"]) .jawInner,
+:global(html[data-design="classic"]) .jawTip {
+  position: absolute;
+  backface-visibility: hidden;
+}
+
+:global(html[data-design="classic"]) .jawFront {
+  inset: 0;
+  transform: translateZ(8px);
+  background:
+    linear-gradient(90deg, var(--cp-structure) 0 4px, transparent 4px) 6px 2.5px / 4px 3px no-repeat,
+    linear-gradient(180deg, #5d6c78, #28333c 55%, #12181e);
+  clip-path: polygon(4px 0, 100% 0, 100% 100%, 0 100%, 0 4px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+
+:global(html[data-design="classic"]) .jawBottom .jawFront {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 4px 100%, 0 calc(100% - 4px));
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .jawFront {
+  background:
+    linear-gradient(90deg, var(--cp-action) 0 4px, transparent 4px) 6px 2.5px / 4px 3px no-repeat,
+    linear-gradient(180deg, #6b7c89, #2f3b45 55%, #151c22);
+}
+
+:global(html[data-design="classic"]) .jawOuter {
+  left: 0;
+  top: -4px;
+  width: 12px;
+  height: 16px;
+  background: linear-gradient(90deg, #748491, #384550);
+}
+:global(html[data-design="classic"]) .jawTop .jawOuter    { transform: translateY(-4px) rotateX(90deg); }
+:global(html[data-design="classic"]) .jawBottom .jawOuter { transform: translateY(4px) rotateX(-90deg); background: #0a0e12; }
+
+:global(html[data-design="classic"]) .jawInner {
+  left: 0;
+  top: -4px;
+  width: 12px;
+  height: 16px;
+  background: repeating-linear-gradient(90deg, #10161b 0 3px, #b88c28 3px 5px);
+}
+:global(html[data-design="classic"]) .jawTop .jawInner    { transform: translateY(4px) rotateX(-90deg); }
+:global(html[data-design="classic"]) .jawBottom .jawInner { transform: translateY(-4px) rotateX(90deg); }
+
+:global(html[data-design="classic"]) .jawTip {
+  left: -8px;
+  top: 0;
+  width: 16px;
+  height: 8px;
+  transform: rotateY(-90deg);
+  background: linear-gradient(180deg, #4b5964, #1c242b);
+  border-top: 1px solid var(--cp-action);
+}
+
+/* 5-Segment LED Telemetry Bar on Receptor Front Bezel */
+:global(html[data-design="classic"]) .ledBar {
+  position: absolute;
+  left: 12px;
+  bottom: 4.5px;
+  width: 40px;
+  height: 4px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+}
+
+:global(html[data-design="classic"]) .ledBar i {
+  display: block;
+  background: #1a232a;
   transition: background-color 140ms, box-shadow 140ms;
 }
 
-:global(html[data-design="classic"]) .socketAnchor[data-state="seating"] .portLight {
+:global(html[data-design="classic"]) .socketAnchor[data-state="open"] .ledBar i:nth-child(-n+2) {
+  background: var(--cp-structure);
+  box-shadow: 0 0 6px rgb(255 48 79 / 0.9);
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="seating"] .ledBar i:nth-child(-n+4) {
   background: #ffb000;
-  box-shadow: 0 0 8px rgb(255 176 0 / 0.95);
+  box-shadow: 0 0 7px rgb(255 176 0 / 0.95);
 }
 
-:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .portLight {
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .ledBar i:nth-child(-n+3) {
   background: var(--cp-data);
-  box-shadow: 0 0 10px var(--cp-data);
+  box-shadow: 0 0 8px var(--cp-data);
 }
 
-/* Solid 6-faced rear 3D Neural Manifold attached to the right of the machined socket (x = 44px .. 120px) */
-:global(html[data-design="classic"]) .dockBody {
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .ledBar i:nth-child(n+4) {
+  background: var(--cp-action);
+  box-shadow: 0 0 9px var(--cp-action);
+}
+
+/* Neural fiber & copper conduit bridge (X = 66..90) */
+:global(html[data-design="classic"]) .conduitCluster {
   position: absolute;
-  left: 44px;
+  left: 0;
   top: 0;
   transform-style: preserve-3d;
 }
 
-:global(html[data-design="classic"]) .dockFront {
+:global(html[data-design="classic"]) .conduitSpine {
+  position: absolute;
+  left: 66px;
+  top: -8px;
+  width: 24px;
+  height: 16px;
+  transform: translateZ(-5px);
+  background: linear-gradient(180deg, #27313a, #0e1419);
+  border-block: 1px solid #3c4a55;
+}
+
+:global(html[data-design="classic"]) .cableCopperTop,
+:global(html[data-design="classic"]) .cableCopperBot {
+  position: absolute;
+  left: 66px;
+  width: 24px;
+  height: 6px;
+  border-radius: 1px;
+  background:
+    linear-gradient(90deg, #3c4954 0 4px, transparent 4px 20px, #3c4954 20px 100%),
+    repeating-linear-gradient(45deg, rgb(255 210 155 / 0.25) 0 2px, transparent 2px 4px),
+    linear-gradient(180deg, #e0914e, #9c521e 52%, #3d1d08 100%);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.65);
+}
+
+:global(html[data-design="classic"]) .cableCopperTop { top: -16px; transform: translateZ(3px); }
+:global(html[data-design="classic"]) .cableCopperBot { top: 10px;  transform: translateZ(1px); filter: brightness(0.84); }
+
+:global(html[data-design="classic"]) .cableFiberMid {
+  position: absolute;
+  left: 66px;
+  top: -3px;
+  width: 24px;
+  height: 6px;
+  transform: translateZ(5px);
+  background:
+    linear-gradient(90deg, #4b5964 0 4px, transparent 4px 20px, #4b5964 20px 100%),
+    linear-gradient(180deg, #10242c 0 1.5px, #00f0ff 2px 4px, #08181f 4.5px 100%);
+  box-shadow: 0 0 8px rgb(0 240 255 / 0.65);
+  transition: box-shadow 140ms;
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .cableFiberMid {
+  background:
+    linear-gradient(90deg, #5a6a76 0 4px, transparent 4px 20px, #5a6a76 20px 100%),
+    linear-gradient(180deg, #142814 0 1px, #f5e900 1.5px 4.5px, #0a1b22 5px 100%);
+  box-shadow: 0 0 12px rgb(245 233 0 / 0.9), 0 0 16px rgb(0 240 255 / 0.6);
+}
+
+/* Chamfered 6-faced Cyberdeck Receiver (X = 88..166, Y = -30..+30, Z = -12..+12) */
+:global(html[data-design="classic"]) .deckBody {
+  position: absolute;
+  left: 88px;
+  top: 0;
+  transform-style: preserve-3d;
+}
+
+:global(html[data-design="classic"]) .deckFront {
   position: absolute;
   left: 0;
-  top: -22px;
-  width: 76px;
-  height: 44px;
-  transform: translateZ(9px);
+  top: -30px;
+  width: 78px;
+  height: 60px;
+  transform: translateZ(12px);
+  clip-path: polygon(0 6px, 6px 0, 66px 0, 78px 12px, 78px 54px, 72px 60px, 6px 60px, 0 54px);
+  backface-visibility: hidden;
+}
+
+:global(html[data-design="classic"]) .deckHud {
+  position: absolute;
+  left: 10px;
+  top: 15px;
+  width: 55px;
+  height: 26px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 6px 8px;
-  background: linear-gradient(155deg, #1b242c, #0b1015 80%);
-  border: 1px solid rgb(0 240 255 / 0.65);
-  box-shadow: inset 0 0 14px rgb(0 240 255 / 0.2), 0 0 18px rgb(0 240 255 / 0.22);
-  backface-visibility: hidden;
-  transition: border-color 140ms, box-shadow 140ms;
 }
 
-:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .dockFront {
-  border-color: var(--cp-action);
-  box-shadow: inset 0 0 18px rgb(245 233 0 / 0.3), 0 0 24px rgb(245 233 0 / 0.45);
-}
-
-:global(html[data-design="classic"]) .dockTag {
+:global(html[data-design="classic"]) .deckTag {
   font-family: var(--cp-font-data);
-  font-size: 6px;
+  font-size: 4.8px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   color: var(--cp-data);
+  text-shadow: 0 0 5px rgb(0 240 255 / 0.6);
   white-space: nowrap;
+  transition: color 140ms;
 }
 
-:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .dockTag {
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .deckTag {
   color: var(--cp-action);
+  text-shadow: 0 0 6px rgb(245 233 0 / 0.8);
 }
 
-:global(html[data-design="classic"]) .dockBars {
+:global(html[data-design="classic"]) .deckSignal {
   display: grid;
-  gap: 3px;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  gap: 2.5px;
+  height: 11px;
 }
 
-:global(html[data-design="classic"]) .dockBars i {
+:global(html[data-design="classic"]) .deckSignal i {
   display: block;
-  height: 2px;
-  background: rgb(0 240 255 / 0.45);
-  transition: background-color 140ms, box-shadow 140ms;
+  background: rgb(0 240 255 / 0.42);
+  transition: background-color 140ms, box-shadow 140ms, transform 180ms;
 }
 
-:global(html[data-design="classic"]) .dockBars i:nth-child(2) { width: 72%; }
-:global(html[data-design="classic"]) .dockBars i:nth-child(3) { width: 48%; }
+:global(html[data-design="classic"]) .deckSignal i:nth-child(1) { height: 45%; }
+:global(html[data-design="classic"]) .deckSignal i:nth-child(2) { height: 75%; }
+:global(html[data-design="classic"]) .deckSignal i:nth-child(3) { height: 55%; }
+:global(html[data-design="classic"]) .deckSignal i:nth-child(4) { height: 90%; }
+:global(html[data-design="classic"]) .deckSignal i:nth-child(5) { height: 65%; }
 
-:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .dockBars i {
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .deckSignal i {
   background: var(--cp-action);
   box-shadow: 0 0 6px var(--cp-action);
+  transform: scaleY(1.12);
 }
 
-:global(html[data-design="classic"]) .dockTop {
+:global(html[data-design="classic"]) .deckBack {
   position: absolute;
   left: 0;
-  top: -9px;
-  width: 76px;
-  height: 18px;
-  transform: translateY(-22px) rotateX(90deg);
-  background: linear-gradient(90deg, #4b5862, #252f36);
-  border-top: 1px solid rgb(0 240 255 / 0.4);
+  top: -30px;
+  width: 78px;
+  height: 60px;
+  transform: translateZ(-12px) rotateY(180deg);
+  background: #070a0d;
 }
 
-:global(html[data-design="classic"]) .dockBottom {
+:global(html[data-design="classic"]) .deckTop {
+  position: absolute;
+  left: 6px;
+  top: -12px;
+  width: 60px;
+  height: 24px;
+  transform: translateY(-30px) rotateX(90deg);
+  background:
+    repeating-linear-gradient(90deg, #12181e 0 4px, #4e5d6a 4px 7px) 8px 4px / 44px 16px no-repeat,
+    linear-gradient(90deg, #52616e, #242e36);
+  border-bottom: 1.5px solid var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .deckBottom {
   position: absolute;
   left: 0;
-  top: -9px;
-  width: 76px;
-  height: 18px;
-  transform: translateY(22px) rotateX(-90deg);
-  background: #070b0e;
+  top: -12px;
+  width: 78px;
+  height: 24px;
+  transform: translateY(30px) rotateX(-90deg);
+  background: #06090c;
 }
 
-:global(html[data-design="classic"]) .dockLeft {
+:global(html[data-design="classic"]) .deckLeft {
   position: absolute;
-  left: -9px;
-  top: -22px;
-  width: 18px;
-  height: 44px;
+  left: -12px;
+  top: -30px;
+  width: 24px;
+  height: 60px;
   transform: rotateY(-90deg);
-  background: linear-gradient(180deg, #3c4a54, #141c22 65%, #0a0f14);
-  border-left: 1px solid rgb(0 240 255 / 0.4);
+  background: linear-gradient(180deg, #3a4650, #141c22 65%, #090d11);
   backface-visibility: hidden;
 }
 
-:global(html[data-design="classic"]) .dockRight {
+:global(html[data-design="classic"]) .deckRight {
   position: absolute;
-  left: 67px;
-  top: -22px;
-  width: 18px;
-  height: 44px;
+  left: 66px;
+  top: -30px;
+  width: 24px;
+  height: 60px;
   transform: rotateY(90deg);
-  background: linear-gradient(180deg, #27323a, #0c1217);
-  border-right: 1px solid rgb(0 240 255 / 0.35);
+  background:
+    repeating-linear-gradient(180deg, #06090c 0 3px, #253039 3px 5.5px) 4px 10px / 16px 40px no-repeat,
+    linear-gradient(180deg, #2b3640, #0d1217);
 }
 
-/* Dashed cyan alignment rails in `.portWorld` coordinates framing the slit approach gap */
+/* Dashed cyan alignment rails in `.portWorld` coordinates framing the 38px slit approach gap */
 :global(html[data-design="classic"]) .portGuides {
   position: absolute;
-  left: -14px;
-  top: -13px;
-  width: 10px;
-  height: 26px;
+  left: -16px;
+  top: -19px;
+  width: 12px;
+  height: 38px;
   border-block: 1px dashed var(--cp-data);
-  transform: translateZ(7.5px);
+  transform: translateZ(10.5px);
   opacity: 0;
   transition: opacity 120ms;
 }
@@ -857,8 +1030,8 @@
 
 :global(html[data-design="classic"]) .socketReadout {
   position: absolute;
-  left: 34px;
-  bottom: 48px;
+  left: 56px;
+  bottom: 62px;
   transform: translateX(-50%);
   white-space: nowrap;
   font-family: var(--cp-font-data);
@@ -1209,11 +1382,13 @@
   :global(html[data-design="classic"]) .divePlate,
   :global(html[data-design="classic"]) .diveChevron,
   :global(html[data-design="classic"]) .portHousing,
-  :global(html[data-design="classic"]) .portSlot,
-  :global(html[data-design="classic"]) .portLight,
+  :global(html[data-design="classic"]) .clampJaw,
+  :global(html[data-design="classic"]) .portSlotRim,
+  :global(html[data-design="classic"]) .ledBar i,
+  :global(html[data-design="classic"]) .cableFiberMid,
   :global(html[data-design="classic"]) .portGuides,
-  :global(html[data-design="classic"]) .dockFront,
-  :global(html[data-design="classic"]) .dockBars i,
+  :global(html[data-design="classic"]) .deckTag,
+  :global(html[data-design="classic"]) .deckSignal i,
   :global(html[data-design="classic"]) .socketReadout,
   :global(html[data-design="classic"]) .actions,
   :global(html[data-design="classic"]) .scrollCue,

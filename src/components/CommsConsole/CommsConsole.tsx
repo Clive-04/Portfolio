@@ -3,6 +3,7 @@ import { email } from '../../content/derived'
 import { profile } from '../../content/profile'
 import { runCommand, typeDelays, type CliResult } from '../../lib/cli'
 import { cpHooks } from '../../lib/cpHooks'
+import { useEntrance } from '../../lib/useEntrance'
 import { usePreferences } from '../../lib/usePreferences'
 import styles from './CommsConsole.module.css'
 
@@ -48,19 +49,18 @@ const MAX_SEQUENCE_MS = 1100
 
 /**
  * Cyberpunk's Secure Comms CLI (FUI v6 spec 7.7): interactive `clive@netrunner:~$` console with
- * quick-command chips, free typing, session history, and text-node-only output. Starts pre-run
- * with `all` so every channel is usable on the first frame.
+ * quick-command chips, free typing, session history, and text-node-only output. Starts in a clear
+ * standby state (no command pre-selected) with explicit click-or-type guidance, and enters in two
+ * stages: quick-command buttons appear first, then the command prompt panel slides down below.
  */
 export function CommsConsole() {
   const { design } = usePreferences()
+  const termRef = useRef<HTMLDivElement>(null)
+  const phase = useEntrance(termRef)
   const list = channels()
   const ids = list.map((c) => c.id)
 
-  const [entry, setEntry] = useState<{ cmd: string; result: CliResult; run: number }>(() => ({
-    cmd: 'all',
-    result: runCommand('all', ids),
-    run: 0,
-  }))
+  const [entry, setEntry] = useState<{ cmd: string; result: CliResult; run: number } | null>(null)
   const [settled, setSettled] = useState(true)
   const [input, setInput] = useState('')
   const [history, setHistory] = useState<string[]>([])
@@ -84,8 +84,8 @@ export function CommsConsole() {
   const execute = (raw: string) => {
     const trimmed = raw.trim()
     const res = runCommand(raw, ids)
-    setEntry((prev) => ({ cmd: trimmed || 'help', result: res, run: prev.run + 1 }))
-    setSettled(false)
+    setEntry((prev) => ({ cmd: trimmed || 'help', result: res, run: (prev?.run ?? 0) + 1 }))
+    setSettled(res.kind === 'clear')
     if (trimmed) {
       setHistory((h) => (h[h.length - 1] === trimmed ? h : [...h, trimmed]))
     }
@@ -141,15 +141,15 @@ export function CommsConsole() {
   }
 
   // Compute typing timings so the full sequence always finishes within MAX_SEQUENCE_MS (1100 ms).
-  const activeChannels = (entry.result.channels ?? [])
+  const activeChannels = (entry?.result.channels ?? [])
     .map((id) => list.find((c) => c.id === id))
     .filter((c): c is Channel => Boolean(c))
 
-  const cmdMs = typeDelays(entry.cmd, entry.run + 1).reduce((a, b) => a + b, 0)
+  const cmdMs = entry ? typeDelays(entry.cmd, entry.run + 1).reduce((a, b) => a + b, 0) : 0
   const rawStarts: number[] = []
   const rawDurs: number[] = []
   let cursor = PROMPT_PAUSE_MS + cmdMs + LINE_GAP_MS
-  for (const line of entry.result.lines) {
+  for (const line of entry?.result.lines ?? []) {
     const dur = Math.max(40, line.length * OUTPUT_CHAR_MS)
     rawStarts.push(cursor)
     rawDurs.push(dur)
@@ -169,14 +169,17 @@ export function CommsConsole() {
   const totalMs = Math.round(cursor * scale)
 
   const chips = [...ids, 'all', 'clear']
-  const play = entry.run > 0 && !settled
+  const quickExamples = [...ids, 'all']
+  const play = Boolean(entry && entry.run > 0 && entry.result.kind !== 'clear' && !settled)
+  const showStandby = !entry || entry.result.kind === 'clear'
 
   return (
     <div
+      ref={termRef}
       className={styles.term}
       data-term
+      data-phase={phase}
       data-cp-chamfer="frame"
-      data-reveal
       onPointerDown={() => {
         if (!settled) setSettled(true)
       }}
@@ -190,13 +193,14 @@ export function CommsConsole() {
       </div>
 
       <div className={styles.cmds} role="group" aria-label="Quick commands">
-        {chips.map((id) => {
-          const isCurrent = entry.cmd.toLowerCase() === id && entry.result.kind !== 'clear'
+        {chips.map((id, idx) => {
+          const isCurrent = Boolean(entry && entry.cmd.toLowerCase() === id && entry.result.kind !== 'clear')
           return (
             <button
               key={id}
               type="button"
               className={styles.cmd}
+              style={{ '--i': idx } as CSSProperties}
               aria-current={isCurrent ? 'true' : undefined}
               data-term-cmd={id}
               onClick={() => execute(id)}
@@ -209,131 +213,166 @@ export function CommsConsole() {
         })}
       </div>
 
-      <div className={`${styles.log} ${play ? styles.play : ''}`} key={entry.run} data-term-log>
-        {entry.result.kind !== 'clear' && (
-          <div className={styles.echo} data-term-echo>
-            <span className={styles.prompt} aria-hidden="true">
-              <span className={styles.user}>clive@netrunner</span>
-              <span className={styles.path}>:~</span>
-              <span className={styles.sigil}>$</span>
-            </span>
-            <span
-              className={`${styles.ln} ${styles.type}`}
-              style={
-                {
-                  '--n': Math.max(1, entry.cmd.length),
-                  '--t': `${scaledCmdDur}ms`,
-                  '--d': `${scaledCmdDelay}ms`,
-                } as CSSProperties
-              }
-            >
-              {entry.cmd}
-            </span>
-          </div>
-        )}
-
-        {entry.result.kind !== 'clear' &&
-          (() => {
-            const kind = entry.result.kind
-            return entry.result.lines.map((line, i) => (
-              <div
-                key={`${i}-${line}`}
-                className={`${styles.row} ${styles[kind]}`}
-                data-term-row={kind}
-                style={
-                  {
-                    '--n': Math.max(1, line.length),
-                    '--t': `${Math.max(30, Math.round(rawDurs[i] * scale))}ms`,
-                    '--d': `${Math.round(rawStarts[i] * scale)}ms`,
-                  } as CSSProperties
-                }
-              >
-                <span className={styles.tok}>{TOKEN[kind]}</span>
-                <span className={`${styles.msg} ${styles.type}`}>{line}</span>
+      {/* Stage 2 container: slides smoothly down from underneath the command buttons on entrance */}
+      <div className={styles.consoleBody}>
+        <div className={`${styles.log} ${play ? styles.play : ''}`} key={entry?.run ?? 0} data-term-log>
+          {showStandby ? (
+            <div className={styles.standby} data-term-standby>
+              <div className={`${styles.row} ${styles.info}`}>
+                <span className={styles.tok}>[READY]</span>
+                <span className={styles.msg}>
+                  {entry?.result.kind === 'clear'
+                    ? 'Console cleared — ready for your next command.'
+                    : 'No channel selected yet. Pick a command to open a link.'}
+                </span>
               </div>
-            ))
-          })()}
-
-        {activeChannels.map((ch, i) => (
-          <div
-            key={ch.id}
-            className={`${styles.row} ${styles.channelRow}`}
-            data-term-channel={ch.id}
-            style={
-              {
-                '--n': Math.max(1, ch.addr.length),
-                '--t': `${Math.max(30, Math.round(chDurs[i] * scale))}ms`,
-                '--d': `${Math.round(chStarts[i] * scale)}ms`,
-              } as CSSProperties
-            }
-          >
-            <span className={`${styles.tok} ${styles.channelTok}`}>[{ch.label.toUpperCase()}]</span>
-            <div className={styles.channelBody}>
-              <span className={`${styles.addr} ${styles.type}`} data-term-addr>
-                {ch.addr}
-              </span>
-              <span className={styles.acts}>
-                <a
-                  className={`${styles.btn} ${styles.primary}`}
-                  href={ch.href}
-                  data-term-open
-                  {...(ch.external && { target: '_blank', rel: 'noopener noreferrer' })}
-                  {...(ch.download && { download: true })}
-                  {...cpHooks(design, 'control')}
-                >
-                  {ch.open}
-                  {ch.external && <span className="visually-hidden"> (opens in a new tab)</span>}
-                </a>
-                {ch.copy && (
-                  <button
-                    type="button"
-                    className={styles.btn}
-                    data-term-copy
-                    onClick={() => copy(ch)}
-                    {...cpHooks(design, 'control')}
-                  >
-                    Copy<span className="visually-hidden"> {ch.label} address</span>
-                  </button>
-                )}
-              </span>
+              <div className={styles.row}>
+                <span className={styles.tok}>[GUIDE]</span>
+                <span className={styles.msg}>
+                  Click any quick command button above (
+                  {quickExamples.map((name, i) => (
+                    <span key={name}>
+                      {i > 0 ? ', ' : ''}
+                      <code>{name}</code>
+                    </span>
+                  ))}
+                  ) or type it below and press <code>Enter</code>.
+                </span>
+              </div>
+              <div className={styles.row}>
+                <span className={styles.tok}>[TIP]</span>
+                <span className={styles.msg}>
+                  Run <code>all</code> to show every contact channel at once, or <code>help</code> to list all commands.
+                </span>
+              </div>
             </div>
-          </div>
-        ))}
+          ) : (
+            <>
+              <div className={styles.echo} data-term-echo>
+                <span className={styles.prompt} aria-hidden="true">
+                  <span className={styles.user}>clive@netrunner</span>
+                  <span className={styles.path}>:~</span>
+                  <span className={styles.sigil}>$</span>
+                </span>
+                <span
+                  className={`${styles.ln} ${styles.type}`}
+                  style={
+                    {
+                      '--n': Math.max(1, entry.cmd.length),
+                      '--t': `${scaledCmdDur}ms`,
+                      '--d': `${scaledCmdDelay}ms`,
+                    } as CSSProperties
+                  }
+                >
+                  {entry.cmd}
+                </span>
+              </div>
+
+              {(() => {
+                const kind = entry.result.kind
+                if (kind === 'clear') return null
+                return entry.result.lines.map((line, i) => (
+                  <div
+                    key={`${i}-${line}`}
+                    className={`${styles.row} ${styles[kind]}`}
+                    data-term-row={kind}
+                    style={
+                      {
+                        '--n': Math.max(1, line.length),
+                        '--t': `${Math.max(30, Math.round(rawDurs[i] * scale))}ms`,
+                        '--d': `${Math.round(rawStarts[i] * scale)}ms`,
+                      } as CSSProperties
+                    }
+                  >
+                    <span className={styles.tok}>{TOKEN[kind]}</span>
+                    <span className={`${styles.msg} ${styles.type}`}>{line}</span>
+                  </div>
+                ))
+              })()}
+
+              {activeChannels.map((ch, i) => (
+                <div
+                  key={ch.id}
+                  className={`${styles.row} ${styles.channelRow}`}
+                  data-term-channel={ch.id}
+                  style={
+                    {
+                      '--n': Math.max(1, ch.addr.length),
+                      '--t': `${Math.max(30, Math.round(chDurs[i] * scale))}ms`,
+                      '--d': `${Math.round(chStarts[i] * scale)}ms`,
+                    } as CSSProperties
+                  }
+                >
+                  <span className={`${styles.tok} ${styles.channelTok}`}>[{ch.label.toUpperCase()}]</span>
+                  <div className={styles.channelBody}>
+                    <span className={`${styles.addr} ${styles.type}`} data-term-addr>
+                      {ch.addr}
+                    </span>
+                    <span className={styles.acts}>
+                      <a
+                        className={`${styles.btn} ${styles.primary}`}
+                        href={ch.href}
+                        data-term-open
+                        {...(ch.external && { target: '_blank', rel: 'noopener noreferrer' })}
+                        {...(ch.download && { download: true })}
+                        {...cpHooks(design, 'control')}
+                      >
+                        {ch.open}
+                        {ch.external && <span className="visually-hidden"> (opens in a new tab)</span>}
+                      </a>
+                      {ch.copy && (
+                        <button
+                          type="button"
+                          className={styles.btn}
+                          data-term-copy
+                          onClick={() => copy(ch)}
+                          {...cpHooks(design, 'control')}
+                        >
+                          Copy<span className="visually-hidden"> {ch.label} address</span>
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+
+        <form className={styles.promptBar} onSubmit={handleSubmit}>
+          <span className={styles.prompt} aria-hidden="true">
+            <span className={styles.user}>clive@netrunner</span>
+            <span className={styles.path}>:~</span>
+            <span className={styles.sigil}>$</span>
+          </span>
+          <input
+            type="text"
+            className={styles.input}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            aria-label="Command"
+            placeholder={`type ${quickExamples.join(', ')}, or help...`}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            data-term-input
+          />
+          <span
+            className={`${styles.caret} ${play ? styles.caretBlink : ''}`}
+            style={{ '--d': `${totalMs}ms` } as CSSProperties}
+            aria-hidden="true"
+            data-caret
+          />
+          <button type="submit" className={`${styles.btn} ${styles.primary}`} {...cpHooks(design, 'control')}>
+            Run <span aria-hidden="true">↵</span>
+          </button>
+        </form>
+
+        <p className={styles.status} aria-live="polite" data-term-status>
+          {status}
+        </p>
       </div>
-
-      <form className={styles.promptBar} onSubmit={handleSubmit}>
-        <span className={styles.prompt} aria-hidden="true">
-          <span className={styles.user}>clive@netrunner</span>
-          <span className={styles.path}>:~</span>
-          <span className={styles.sigil}>$</span>
-        </span>
-        <input
-          type="text"
-          className={styles.input}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          aria-label="Command"
-          placeholder="type email, github, all, help..."
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          data-term-input
-        />
-        <span
-          className={`${styles.caret} ${play ? styles.caretBlink : ''}`}
-          style={{ '--d': `${totalMs}ms` } as CSSProperties}
-          aria-hidden="true"
-          data-caret
-        />
-        <button type="submit" className={`${styles.btn} ${styles.primary}`} {...cpHooks(design, 'control')}>
-          Run <span aria-hidden="true">↵</span>
-        </button>
-      </form>
-
-      <p className={styles.status} aria-live="polite" data-term-status>
-        {status}
-      </p>
     </div>
   )
 }

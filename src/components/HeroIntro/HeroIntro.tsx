@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { CYBER_PROFILE_TAG } from '../../content/cyberpunk'
 import { cpHooks } from '../../lib/cpHooks'
 import { decodeFrame } from '../../lib/decode'
@@ -6,7 +6,8 @@ import { jumpTo, markJumping, stackTop } from '../../lib/sectionStack'
 import { GLITCH_CUT_EVENT } from '../../lib/useGlitchDeck'
 import { usePreferences } from '../../lib/usePreferences'
 import { cameraFor, portInsertPath } from '../Gate/choreography'
-import { Shard } from '../Gate/Shard'
+import { IDENTITY_REPLAY_EVENT } from '../IdentitySection/IdentitySection'
+import { CyberShard } from './CyberShard'
 import { HERO_DIVE_MS, heroDivePlan, type HeroDiveStage } from './heroDive'
 import { NetspaceCanvas } from './NetspaceCanvas'
 import styles from './HeroIntro.module.css'
@@ -22,12 +23,12 @@ const FINE_POINTER = '(hover: hover) and (pointer: fine)'
 const SOCKET_OPEN_TEXT = 'SOCKET // OPEN'
 const SOCKET_LOCKED_TEXT = 'SHARD LINKED // NODE 01'
 const DIVED_STORAGE_KEY = 'cp:hero-dived'
-/** Shard slab dimensions in px (matching Shard.module.css --shard-w / --shard-l). */
-const SHARD_W = 24
-const SHARD_L = 60
-const SLIT_H = SHARD_W + 2
-/** Camera push-in factor during 3D socket approach & insertion. */
-const CAMERA_ZOOM = 1.8
+/** CyberShard slab dimensions in px (matching CyberShard.module.css --shard-w / --shard-l). */
+const SHARD_W = 34
+const SHARD_L = 92
+const SLIT_H = SHARD_W + 4
+/** Camera push-in factor balanced for the full 3D Biochip + Neural Port assembly. */
+const CAMERA_ZOOM = 1.62
 
 function detectReturningVisit(): boolean {
   if (typeof window === 'undefined') return false
@@ -328,6 +329,8 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
       }
       if (aboutScene) aboutScene.dataset.neuralArrive = 'dive'
       root.dataset.neuralDive = 'out'
+      // Always replay Node 01's Identity Shard scan/decode entrance when diving in from Hero.
+      window.dispatchEvent(new CustomEvent(IDENTITY_REPLAY_EVENT))
     })
 
     schedule(HERO_DIVE_MS.warp, () => {
@@ -408,7 +411,7 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
     const camera = cameraFor(
       { x: anchor.left, y: anchor.top - heroRect.top },
       { width: usableWidth, height: usableHeight },
-      { left: Math.max(SHARD_L + 42, readoutHalf - 24), right: Math.max(146, readoutHalf + 44) },
+      { left: Math.max(SHARD_L + 44, readoutHalf - 20), right: Math.max(182, readoutHalf + 44) },
       CAMERA_ZOOM,
     )
     const closeUp = `translate(${camera.tx.toFixed(1)}px, ${camera.ty.toFixed(1)}px) scale(${camera.zoom.toFixed(3)})`
@@ -422,7 +425,7 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
       else cam.style.removeProperty('transform-origin')
     })
 
-    // Exact scale ratios to condense the chamfered yellow Dive button down to the horizontal 60x24 shard footprint.
+    // Exact scale ratios to condense the chamfered yellow Dive button down to the horizontal 92x34 shard footprint.
     const sx = Math.min(1, SHARD_L / btnRect.width)
     const sy = Math.min(1, SHARD_W / btnRect.height)
 
@@ -480,32 +483,14 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
       ],
       { duration: 380, delay: 70, easing: 'cubic-bezier(0.55, 0.05, 0.25, 1)', fill: 'forwards' },
     )
-    // Real 6-faced 3D Shard materializes right at the condensed button center with solidifying rebound.
+    // Real 6-faced 3D Biochip Shard materializes right at the condensed button center (compositor-only, keeps preserve-3d intact).
     trackAnim(
       flight,
       [
-        {
-          transform: pose(startAt, flat, 0, 0, 1.52),
-          opacity: 0,
-          filter: 'brightness(1.9) drop-shadow(0 0 14px rgb(0 240 255))',
-        },
-        {
-          transform: pose(startAt, flat, -6, 8, 0.88),
-          opacity: 1,
-          filter: 'brightness(1.35) drop-shadow(0 0 10px rgb(0 240 255))',
-          offset: 0.55,
-        },
-        {
-          transform: pose({ ...startAt, z: startAt.z + 8 }, flat, -10, 12, 1.1),
-          opacity: 1,
-          filter: 'brightness(1.1)',
-          offset: 0.82,
-        },
-        {
-          transform: pose(startAt, flat, -8, 10, 1),
-          opacity: 1,
-          filter: 'none',
-        },
+        { transform: pose(startAt, flat, 0, 0, 1.48), opacity: 0 },
+        { transform: pose(startAt, flat, -6, 8, 0.9), opacity: 1, offset: 0.55 },
+        { transform: pose({ ...startAt, z: startAt.z + 8 }, flat, -10, 12, 1.08), opacity: 1, offset: 0.82 },
+        { transform: pose(startAt, flat, -8, 10, 1), opacity: 1 },
       ],
       { duration: 320, delay: 240, easing: 'cubic-bezier(0.22, 1.24, 0.36, 1)', fill: 'forwards' },
     )
@@ -728,47 +713,80 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
                 data-state={portState}
                 data-guides={showGuides ? '' : undefined}
               >
-                {/* Shared 3D world: guides, machined housing, AND the forged 3D Shard live here */}
+                {/* Shared 3D world: guides, machined Cyberware Neural Port, AND the forged 3D Biochip Shard */}
                 <span ref={worldRef} className={styles.portWorld} data-hero-world>
                   <span className={styles.portGuides} />
                   {showWorld ? (
-                    <Shard ref={flightShardRef} className={styles.flightShard} />
+                    <CyberShard ref={flightShardRef} className={styles.flightShard} />
                   ) : null}
                   <span className={styles.portHousing} data-open={showSocket ? '' : undefined}>
-                    {/* Gunmetal top & bottom walls */}
-                    <span className={`${styles.hFace} ${styles.hTop}`} />
-                    <span className={`${styles.hFace} ${styles.hBottom}`} />
-                    {/* Recessed dark throat with glowing cyan core */}
-                    <span className={styles.throat} />
+                    {/* 1. Dual 3D mechanical clamping jaws (snap inward on data-state="locked") */}
+                    <span className={`${styles.clampJaw} ${styles.jawTop}`}>
+                      <span className={styles.jawFront} />
+                      <span className={styles.jawOuter} />
+                      <span className={styles.jawInner} />
+                      <span className={styles.jawTip} />
+                    </span>
+                    <span className={`${styles.clampJaw} ${styles.jawBottom}`}>
+                      <span className={styles.jawFront} />
+                      <span className={styles.jawOuter} />
+                      <span className={styles.jawInner} />
+                      <span className={styles.jawTip} />
+                    </span>
+
+                    {/* 2. Recessed dark gold-toothed insertion throat (Z = -5.5..+5.5, Y = -19..+19) */}
+                    <span className={styles.throatBack} />
                     <span className={styles.throatRoof} />
                     <span className={styles.throatFloor} />
-                    {/* Machined outer end plate built around the open 26x7 slit */}
+
+                    {/* 3. Armored receptor chassis walls (X = 0..68, Y = -27..+27, Z = -10..+10) */}
+                    <span className={`${styles.hFace} ${styles.chassisBack}`} />
+                    <span className={`${styles.hFace} ${styles.chassisTop}`} />
+                    <span className={`${styles.hFace} ${styles.chassisBottom}`} />
+                    <span className={`${styles.hFace} ${styles.chassisRight}`} />
+
+                    {/* 4. Machined slit mouth end-plate around open 38x11 aperture */}
                     <span className={styles.portEnd}>
                       <span className={`${styles.endPiece} ${styles.endTop}`} />
                       <span className={`${styles.endPiece} ${styles.endBottom}`} />
-                      <span className={`${styles.endPiece} ${styles.endLeft}`} />
-                      <span className={`${styles.endPiece} ${styles.endRight}`} />
-                      <span className={styles.portSlot} />
+                      <span className={`${styles.endPiece} ${styles.endBackWall}`} />
+                      <span className={`${styles.endPiece} ${styles.endFrontWall}`} />
+                      <span className={styles.portSlotRim} />
                       <span className={styles.portKey} />
                     </span>
-                    {/* Brushed gunmetal front bezel (translateZ(+7px)): naturally occludes seated contacts */}
-                    <span className={`${styles.hFace} ${styles.hFront}`}>
-                      <span className={styles.portLight} />
+
+                    {/* 5. Front armor plate (Z = +10px): physically occludes seated biochip blade */}
+                    <span className={`${styles.hFace} ${styles.chassisFront}`}>
+                      <ChassisFrontArt />
+                      <span className={styles.ledBar}>
+                        <i /><i /><i /><i /><i />
+                      </span>
                     </span>
-                    {/* Solid 6-faced rear chassis manifold attached to the machined port */}
-                    <span className={styles.dockBody}>
-                      <span className={styles.dockFront}>
-                        <span className={styles.dockTag}>CLV-04 // LINK</span>
-                        <span className={styles.dockBars}>
-                          <i />
-                          <i />
-                          <i />
+
+                    {/* 6. Exposed copper & cyan optical fiber neural conduit bridge (X = 66..90) */}
+                    <span className={styles.conduitCluster}>
+                      <span className={styles.conduitSpine} />
+                      <span className={styles.cableCopperTop} />
+                      <span className={styles.cableFiberMid} />
+                      <span className={styles.cableCopperBot} />
+                    </span>
+
+                    {/* 7. Solid 6-faced chamfered Cyberdeck Receiver (X = 88..166) */}
+                    <span className={styles.deckBody}>
+                      <span className={styles.deckBack} />
+                      <span className={styles.deckTop} />
+                      <span className={styles.deckBottom} />
+                      <span className={styles.deckLeft} />
+                      <span className={styles.deckRight} />
+                      <span className={styles.deckFront}>
+                        <DeckFrontArt />
+                        <span className={styles.deckHud}>
+                          <span className={styles.deckTag}>NEURAL_PORT // 01</span>
+                          <span className={styles.deckSignal}>
+                            <i /><i /><i /><i /><i />
+                          </span>
                         </span>
                       </span>
-                      <span className={styles.dockTop} />
-                      <span className={styles.dockBottom} />
-                      <span className={styles.dockLeft} />
-                      <span className={styles.dockRight} />
                     </span>
                   </span>
                 </span>
@@ -862,5 +880,73 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
       {/* SectionStack recede veil */}
       <span data-stack-veil aria-hidden="true" />
     </section>
+  )
+}
+
+function ChassisFrontArt() {
+  const id = useId()
+  return (
+    <svg className={styles.plateSvg} viewBox="0 0 68 54" preserveAspectRatio="none" focusable="false">
+      <defs>
+        <linearGradient id={`${id}arm`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#566470" />
+          <stop offset="0.18" stopColor="#2a343d" />
+          <stop offset="0.72" stopColor="#161d23" />
+          <stop offset="1" stopColor="#0a0e12" />
+        </linearGradient>
+        <pattern id={`${id}chaz`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+          <rect width="5" height="5" fill="#0d1115" />
+          <rect width="2.5" height="5" fill="#ff304f" />
+        </pattern>
+      </defs>
+      <path d="M0 3 L3 0 H62 L68 6 V48 L62 54 H3 L0 51 Z" fill={`url(#${id}arm)`} stroke="#637482" strokeWidth="0.7" />
+      <path d="M6 12 H60 L64 16 V38 L60 42 H6 V12 Z" fill="#182027" stroke="#3c4b57" strokeWidth="0.6" />
+      <path d="M1 12 H6 M1 42 H6 M30 0 V12 M30 42 V54" stroke="#080c0f" strokeWidth="1" />
+      <rect x="6" y="3" width="20" height="4.5" fill={`url(#${id}chaz)`} />
+      <g fill="#06090c" stroke="#36444f" strokeWidth="0.35">
+        <rect x="35" y="3.5" width="3.2" height="5.5" transform="skewX(-18)" />
+        <rect x="41" y="3.5" width="3.2" height="5.5" transform="skewX(-18)" />
+        <rect x="47" y="3.5" width="3.2" height="5.5" transform="skewX(-18)" />
+        <rect x="53" y="3.5" width="3.2" height="5.5" transform="skewX(-18)" />
+      </g>
+      <g fill="#6d7e8b" stroke="#090d11" strokeWidth="0.7">
+        <polygon points="10,16 11.8,17 11.8,19 10,20 8.2,19 8.2,17" />
+        <polygon points="57,16 58.8,17 58.8,19 57,20 55.2,19 55.2,17" />
+        <polygon points="10,34 11.8,35 11.8,37 10,38 8.2,37 8.2,35" />
+        <polygon points="57,34 58.8,35 58.8,37 57,38 55.2,37 55.2,35" />
+      </g>
+      <path d="M16 25 L20 27 L16 29" fill="none" stroke="#f5e900" strokeWidth="1.2" />
+      <text x="23" y="28.5" fill="#9fb0bc" fontSize="4.2" fontFamily="monospace" fontWeight="700" letterSpacing="0.5">SLOT-A</text>
+      <rect x="10" y="44.5" width="44" height="6" rx="0.8" fill="#050709" stroke="#2f3c46" strokeWidth="0.6" />
+    </svg>
+  )
+}
+
+function DeckFrontArt() {
+  const id = useId()
+  return (
+    <svg className={styles.plateSvg} viewBox="0 0 78 60" preserveAspectRatio="none" focusable="false">
+      <defs>
+        <linearGradient id={`${id}dk`} x1="0" y1="0" x2="0.9" y2="1">
+          <stop offset="0" stopColor="#323e48" />
+          <stop offset="0.35" stopColor="#192027" />
+          <stop offset="1" stopColor="#090d11" />
+        </linearGradient>
+      </defs>
+      <path d="M0 6 L6 0 H66 L78 12 V54 L72 60 H6 L0 54 Z" fill={`url(#${id}dk)`} stroke="#4e5f6d" strokeWidth="0.8" />
+      <path d="M7 1.5 H64.5 L75.5 12.5" fill="none" stroke="#ff304f" strokeWidth="1.6" />
+      <path d="M7 12 H63 L69 18 V44 H7 Z" fill="#060b0f" stroke="#2c3b46" strokeWidth="0.7" />
+      <path d="M7 48 H50 L54 52 H72" fill="none" stroke="#364652" strokeWidth="0.8" />
+      <g fill="#050709">
+        <rect x="10" y="51" width="7" height="3.5" />
+        <rect x="20" y="51" width="7" height="3.5" />
+        <rect x="30" y="51" width="7" height="3.5" />
+        <rect x="40" y="51" width="7" height="3.5" />
+      </g>
+      <circle cx="4" cy="9" r="1.4" fill="#60717e" />
+      <circle cx="4" cy="51" r="1.4" fill="#60717e" />
+      <circle cx="72" cy="49" r="1.4" fill="#60717e" />
+      <text x="55" y="56.5" fill="#7c8f9c" fontSize="3.4" fontFamily="monospace" letterSpacing="0.3">CLV-04</text>
+    </svg>
   )
 }

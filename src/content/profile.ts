@@ -28,7 +28,7 @@ export const profile: Profile = {
     program: 'BS Information Technology – Web and Mobile Applications',
     years: '2023 – present',
   },
-  affiliations: ['Member, Alliance of Information Technology Students (2025 – present)'],
+  affiliations: ['Member, Alliance of Information Technology Students (2025)'],
   email: { user: 'clivebenito21', domain: 'gmail.com' },
   links: {
     github: { label: 'GitHub', href: 'https://github.com/Clive-04' },
