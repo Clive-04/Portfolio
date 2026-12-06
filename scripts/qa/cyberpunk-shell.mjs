@@ -2220,8 +2220,8 @@ groups.set('viewer', async () => {
   await open({ width: 375, height: 800, mobile: true })
   await openShard(0)
   const strip = await b.evaluate(`(() => { const l = ${VIEWER}.querySelector('[role="tablist"]'), t = [...l.querySelectorAll('[role="tab"]')], cs = getComputedStyle(l)
-    return { text: t.map((x) => x.innerText.replace(/\\s+/g, ' ').trim()).join(' · '), names: t.map((x) => x.getAttribute('aria-label')).join(), snap: cs.scrollSnapType, clip: cs.clipPath !== 'none' || t.every((x) => getComputedStyle(x).clipPath !== 'none'), a: l.style.getPropertyValue('--cp-notch-a') || getComputedStyle(l).getPropertyValue('--cp-notch-a'), small: t.filter((x) => { const r = x.getBoundingClientRect(); return r.height < 44 || r.width < 44 }).length, fit: [...t].every((x) => x.getBoundingClientRect().right > 0), motes: ${VIEWER}.querySelector('[data-motes]')?.children.length, overflow: document.documentElement.scrollWidth - innerWidth } })()`)
-  check('viewer at 375: tabs are a chamfered scroll-snap strip reading 01 PRV · 02 WHAT · 03 HOW · 04 DID · 05 PROOF, full accessible names, 44 px targets, 6 motes', strip.text === '01 PRV · 02 WHAT · 03 HOW · 04 DID · 05 PROOF' && strip.names.startsWith('01 Preview,02 What it is') && /x/.test(strip.snap) && strip.clip && strip.a.trim() === '8px' && strip.small === 0 && strip.motes === 6 && strip.overflow <= 0, JSON.stringify(strip))
+    return { text: t.map((x) => x.innerText.replace(/\\s+/g, ' ').trim()).join(' · '), names: t.map((x) => x.getAttribute('aria-label')).join(), labelInName: t.every((x) => (x.getAttribute('aria-label') ?? '').toLowerCase().includes(x.innerText.replace(/\\s+/g, ' ').trim().toLowerCase())), snap: cs.scrollSnapType, clip: cs.clipPath !== 'none' || t.every((x) => getComputedStyle(x).clipPath !== 'none'), a: l.style.getPropertyValue('--cp-notch-a') || getComputedStyle(l).getPropertyValue('--cp-notch-a'), small: t.filter((x) => { const r = x.getBoundingClientRect(); return r.height < 44 || r.width < 44 }).length, fit: [...t].every((x) => x.getBoundingClientRect().right > 0), motes: ${VIEWER}.querySelector('[data-motes]')?.children.length, overflow: document.documentElement.scrollWidth - innerWidth } })()`)
+  check('viewer at 375: tabs are a chamfered scroll-snap strip reading 01 PRV · 02 WHAT · 03 HOW · 04 DID · 05 PROOF, WCAG 2.5.3 label-in-name + full labels, 44 px targets, 6 motes', strip.text === '01 PRV · 02 WHAT · 03 HOW · 04 DID · 05 PROOF' && strip.labelInName && strip.names.includes('Preview') && strip.names.includes('What it is') && /x/.test(strip.snap) && strip.clip && strip.a.trim() === '8px' && strip.small === 0 && strip.motes === 6 && strip.overflow <= 0, JSON.stringify(strip))
   await b.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 300 }] })
   await b.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y: 304 }] })
   await b.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 90, y: 306 }] })
@@ -2961,7 +2961,7 @@ groups.set('wallet', async () => {
   await sleep(600)
   const turned = await b.evaluate(`getComputedStyle(${WALLET}.querySelector('[data-wallet-card]:not([aria-hidden="true"]) [data-wallet-inner]')).transform`)
   check('wallet: the flip is a 3D turn (matrix3d) in normal motion', /^matrix3d/.test(turned), turned)
-  // Switch (spec 7.5): the arriving card leans 2deg; a flash (4 edge lines and a beam of at most 0.3 opacity) plays unless the switch follows within 250 ms.
+  // Switch (spec 7.5 + global <= 3 flashes/s ruling): the arriving card leans 2deg; a flash (4 edge lines and a beam of at most 0.3 opacity) plays unless the switch follows within 340 ms.
   await b.evaluate(`${WALLET}.querySelectorAll('[data-wallet-filter]')[0].click()`)
   await b.evaluate(`${WALLET}.querySelector('[data-wallet-fan]').focus()`)
   await sleep(400)

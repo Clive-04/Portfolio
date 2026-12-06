@@ -440,9 +440,7 @@
   :global(html[data-design="classic"]) .card[data-turn] .inner,
   :global(html[data-design="classic"]) .card[data-turn] .shadow,
   :global(html[data-design="classic"]) .card[data-turn] .sheen { animation: none; }
-  :global(html[data-design="classic"]) .fx,
-  :global(html[data-design="classic"]) .shadow,
-  :global(html[data-design="classic"]) .sheen { display: none; }
+  :global(html[data-design="classic"]) .fx { display: none; }
   :global(html[data-design="classic"]) .card {
     transform: translateX(calc(var(--d) * 62%)) scale(calc(1 - var(--a) * 0.1));
   }

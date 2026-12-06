@@ -627,7 +627,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
               type="button"
               role="tab"
               className={styles.ix}
-              aria-label={`${pageNumber(page.id)} ${page.label}`}
+              aria-label={phone ? `${pageNumber(page.id)} ${SHORT[page.id]}, ${page.label}` : `${pageNumber(page.id)} ${page.label}`}
               aria-selected={k === front}
               tabIndex={k === front ? 0 : -1}
               onClick={() => go(k)}

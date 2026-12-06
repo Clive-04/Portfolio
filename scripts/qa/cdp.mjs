@@ -1,6 +1,6 @@
 // Shared, dependency-free DevTools-protocol helpers for the browser QA scripts.
 // Launches an installed Edge or Chrome headless and returns a small client.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -28,7 +28,15 @@ export async function launch() {
       '--hide-scrollbars', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'],
     { stdio: 'ignore' },
   )
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => (browser.kill(), process.exit(130)))
+  const killTree = () => {
+    if (!browser.pid) return
+    if (process.platform === 'win32') {
+      spawnSync('taskkill', ['/PID', String(browser.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true })
+    } else {
+      browser.kill('SIGKILL')
+    }
+  }
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => (killTree(), process.exit(130)))
   let targets = []
   for (let i = 0; i < 60 && !targets.some((t) => t.type === 'page'); i++) {
     await sleep(200)
@@ -81,7 +89,7 @@ export async function launch() {
   await send('Emulation.setFocusEmulationEnabled', { enabled: true })
   const close = async () => {
     ws.close()
-    browser.kill()
+    killTree()
     await sleep(300)
     try {
       rmSync(profile, { recursive: true, force: true })
