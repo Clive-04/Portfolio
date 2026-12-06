@@ -539,6 +539,108 @@
   font-size: 1rem;
 }
 
+/* Did and proof groups: a labeled block each, shown only when it has items. */
+:global(html[data-design="classic"]) .group {
+  margin: 0 0 1.125rem;
+}
+
+:global(html[data-design="classic"]) .group h4 {
+  margin: 0 0 0.5rem;
+  color: var(--cp-structure);
+  font: 600 0.875rem var(--cp-font-data);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* "How it works": nodes on a vertical trace. Every node is lit at rest; a run animates transform only. */
+:global(html[data-design="classic"]) .body .pipeline {
+  position: relative;
+  max-width: 62ch;
+  margin: 0 0 1.125rem;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .pipeline li {
+  position: relative;
+  margin: 0;
+  padding: 0 0 1.125rem 2.25rem;
+}
+
+:global(html[data-design="classic"]) .pipeline li:last-of-type {
+  padding-bottom: 0;
+}
+
+:global(html[data-design="classic"]) .pipeline li:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: 2px;
+}
+
+:global(html[data-design="classic"]) .pipeline b {
+  position: relative;
+  display: block;
+  color: var(--cp-data);
+  font: 700 1.0625rem var(--cp-font-data);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:global(html[data-design="classic"]) .pipeline li > span {
+  display: block;
+  color: var(--cp-text-muted);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+:global(html[data-design="classic"]) .scr {
+  position: absolute;
+  inset: 0 auto auto 0;
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .dot,
+:global(html[data-design="classic"]) .packet {
+  position: absolute;
+  background: var(--cp-data);
+  box-shadow: 0 0 10px rgb(0 240 255 / 0.7);
+}
+
+:global(html[data-design="classic"]) .dot {
+  left: 0;
+  top: 0.35rem;
+  width: 14px;
+  height: 14px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+:global(html[data-design="classic"]) .seg {
+  position: absolute;
+  left: 6px;
+  top: calc(0.35rem + 14px);
+  bottom: -0.35rem;
+  width: 2px;
+  background: rgb(0 240 255 / 0.22);
+}
+
+:global(html[data-design="classic"]) .seg i {
+  display: block;
+  height: 100%;
+  background: var(--cp-data);
+  transform-origin: top;
+}
+
+/* Hidden at rest: only a run shows the packet. */
+:global(html[data-design="classic"]) .packet {
+  left: 3px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(160 252 255);
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* The frame band: a 10px ring round the panel that holds every effect, so none touches the text. */
 :global(html[data-design="classic"]) .frame {
   position: absolute;

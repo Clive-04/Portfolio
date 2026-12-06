@@ -19,7 +19,7 @@ const ORDER: CaseStudyPage[] = [
 const has: Partial<Record<PageId, (p: Project) => boolean>> = {
   img: (p) => p.screenshots.length > 0,
   how: (p) => !!p.flow?.length || p.stack.length > 0,
-  did: (p) => !!p.ownership || p.role.trim() !== '',
+  did: (p) => !!p.ownership?.owned.length || p.role.trim() !== '',
   proof: (p) => p.validation.length > 0 || p.limitations.length > 0,
 }
 

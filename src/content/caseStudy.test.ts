@@ -52,3 +52,11 @@ describe('pageNumber', () => {
     assert.deepEqual(caseStudyPages(full).map((page) => pageNumber(page.id)), ['01', '02', '03', '04', '05'])
   })
 })
+
+describe('caseStudyPages: empty groups', () => {
+  it('leaves out What I did when the ownership has nothing owned and the role is empty', () => {
+    assert.ok(!ids({ ...full, ownership: { owned: [], team: ['x'] }, role: '' }).includes('did'))
+    assert.ok(ids({ ...full, ownership: { owned: [], team: ['x'] }, role: 'Lead' }).includes('did'))
+    assert.ok(ids({ ...full, ownership: { owned: ['x'] }, role: '' }).includes('did'))
+  })
+})

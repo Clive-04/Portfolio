@@ -2040,6 +2040,23 @@ groups.set('viewer', async () => {
   })()`)
   check('viewer: front-panel body text is 19px Chakra Petch at 4.5:1 or more', type.size === '19px' && /Chakra Petch/.test(type.family) && type.ratios.length > 0 && type.ratios.every((x) => x >= 4.5), JSON.stringify(type))
 
+  // Task 5: at most five panels per project, a 4-node pipeline with an aria-hidden packet that plays once and ends lit.
+  const how = await b.evaluate(`(async () => { ${vButton('03 How it works')}.click(); await new Promise((r) => setTimeout(r, 1000))
+    const f = ${VIEWER}.querySelector('section[data-front]'), packet = f.querySelector('[data-packet]')
+    const mid = packet.getAnimations().length
+    await new Promise((r) => setTimeout(r, 2600))
+    return { nodes: f.querySelectorAll('ol[data-pipeline] > li').length, hidden: packet.getAttribute('aria-hidden'), mid, after: f.querySelectorAll('[data-pipeline] *').length && [...f.querySelectorAll('[data-pipeline] *')].flatMap((x) => x.getAnimations()).length, labels: [...f.querySelectorAll('[data-label]')].map((x) => x.textContent), scr: [...f.querySelectorAll('[data-scr]')].map((x) => x.textContent).join(''), vis: [...f.querySelectorAll('[data-label]')].map((x) => x.style.visibility).join('') } })()`)
+  check('viewer: How it works shows 4 nodes, an aria-hidden packet that plays once and ends with every label shown', how.nodes === 4 && how.hidden === 'true' && how.mid === 1 && how.after === 0 && how.labels.length === 4 && how.scr === '' && how.vis === '', JSON.stringify(how))
+  const counts = await b.evaluate(`(async () => { ${vButton('Close')}.click(); await ${SETTLE}; return ${JSON.stringify(projects.map((p) => p.slug))} })()`)
+  const panelCounts = []
+  for (let i = 0; i < counts.length; i++) {
+    const st = await openShard(i)
+    panelCounts.push(st.count)
+    await b.evaluate(`(async () => { ${vButton('Close')}.click(); await ${SETTLE} })()`)
+  }
+  check('viewer: each project shows at most five panels', panelCounts.every((n) => n >= 1 && n <= 5), JSON.stringify(panelCounts))
+  await openShard(0)
+
   // Projects: the list holds every project; picking one, Prev and Next switch and start again at panel 1.
   await vClick('04 What I did')
   const list = await b.evaluate(`(async () => { ${VIEWER}.querySelector('[aria-controls="holo-viewer-projects"]').click(); await ${SETTLE}
@@ -2178,6 +2195,10 @@ groups.set('viewer', async () => {
   const instant = await b.evaluate(`(async () => { ${RACK}[0].click(); await Promise.resolve(); const now = { open: ${VIEWER}.open, anims: ${moving}, link: !!${stable} }; ${vButton('Next panel')}.click(); await Promise.resolve(); now.after = ${moving}; return now })()`)
   const instantClose = await b.evaluate(`(async () => { ${vButton('Close')}.click(); await Promise.resolve(); return { open: ${VIEWER}.open, anims: ${moving} } })()`)
   check('viewer motion (reduced motion): open, panel moves and close are instant, with no animations', instant.open && instant.anims === 0 && instant.link && instant.after === 0 && !instantClose.open && instantClose.anims === 0, JSON.stringify({ instant, instantClose }))
+  const flatHow = await b.evaluate(`(async () => { ${RACK}[0].click(); await ${until(`${VIEWER}.open`)}; ${vButton('03 How it works')}.click(); await new Promise((r) => setTimeout(r, 1200))
+    const f = ${VIEWER}.querySelector('section[data-front]'); return { packetAnims: f.querySelector('[data-packet]').getAnimations().length, anims: [...f.querySelectorAll('[data-pipeline] *')].flatMap((x) => x.getAnimations()).length, packetOpacity: getComputedStyle(f.querySelector('[data-packet]')).opacity, nodes: f.querySelectorAll('[data-pipeline] > li').length } })()`)
+  await b.evaluate(`${vButton('Close')}.click()`)
+  check('viewer (reduced motion): How it works shows every node at once, with no packet and no animation', flatHow.nodes === 4 && flatHow.packetAnims === 0 && flatHow.anims === 0 && flatHow.packetOpacity === '0', JSON.stringify(flatHow))
   await b.media([{ name: 'forced-colors', value: 'active' }])
   await open()
   await openShard(0)
