@@ -86,12 +86,14 @@ html[data-design="classic"] [data-scene][data-glitch="lite"] > [data-stack-edge]
  * the viewport, scroll instant-swaps at 110 ms, and incoming [data-scene] runs 300 ms secGlitchIn.
  * Compositor-only (transform, opacity, clip-path); cyan/crimson/yellow only, never white.
  */
+html[data-design="classic"][data-glitch-cut] main > [data-window][data-scene][data-glitch-phase="out"],
 html[data-design="classic"] main > [data-window][data-scene][data-glitch-phase="out"],
 html[data-design="classic"] [data-scene][data-glitch-phase="out"] {
   animation-timeline: auto;
   animation: cp-sec-glitch-out 280ms steps(3, end) forwards;
 }
 
+html[data-design="classic"][data-glitch-cut] main > [data-window][data-scene][data-glitch-phase="in"],
 html[data-design="classic"] main > [data-window][data-scene][data-glitch-phase="in"],
 html[data-design="classic"] [data-scene][data-glitch-phase="in"] {
   animation-timeline: auto;
@@ -199,59 +201,12 @@ html[data-design="classic"][data-glitch-cut] [data-glitch-band="3"] {
 }
 
 /*
- * Smooth Hero <-> Node 01 Depth-Link & Neural Dive Aperture (Clive 2026-12-06):
- * - Manual scroll/wheel/link across `#top <-> #about` uses a depth zoom/surface transition
- *   (`data-link-cut`) with a cyan horizon sweep instead of a harsh skew tear.
- * - Completing the Hero "Dive into the net" shard lock plays a radial neural iris handoff
- *   (`data-neural-dive` + `[data-neural-veil]` + `[data-neural-arrive="dive"]`) into Node 01.
+ * Neural Dive Aperture (Clive 2026-12-06):
+ * Completing the Hero "Dive into the net" shard lock plays a radial neural iris handoff
+ * (`data-neural-dive` + `[data-neural-veil]` + `[data-neural-arrive="dive"]`) into Node 01.
+ * All wheel/key/nav section moves (including Hero <-> Node 01) use the 3-band RGB glitch-cut above.
  * Strictly scoped to `html[data-design="classic"]`; compositor-only; never flashes white.
  */
-html[data-design="classic"][data-link-cut="down"] main > [data-window][data-scene][data-link-phase="out"],
-html[data-design="classic"][data-link-cut="down"] [data-scene][data-link-phase="out"] {
-  animation-timeline: auto;
-  animation: cp-link-dive-out 230ms cubic-bezier(0.55, 0, 0.85, 0.2) forwards;
-}
-
-html[data-design="classic"][data-link-cut="down"] main > [data-window][data-scene][data-link-phase="in"],
-html[data-design="classic"][data-link-cut="down"] [data-scene][data-link-phase="in"] {
-  animation-timeline: auto;
-  animation: cp-link-dive-in 350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-html[data-design="classic"][data-link-cut="up"] main > [data-window][data-scene][data-link-phase="out"],
-html[data-design="classic"][data-link-cut="up"] [data-scene][data-link-phase="out"] {
-  animation-timeline: auto;
-  animation: cp-link-surface-out 230ms cubic-bezier(0.55, 0, 0.85, 0.2) forwards;
-}
-
-html[data-design="classic"][data-link-cut="up"] main > [data-window][data-scene][data-link-phase="in"],
-html[data-design="classic"][data-link-cut="up"] [data-scene][data-link-phase="in"] {
-  animation-timeline: auto;
-  animation: cp-link-surface-in 350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes cp-link-dive-out {
-  0% { opacity: 1; transform: scale(1); }
-  65% { opacity: 0.72; transform: translateY(-10px) scale(1.045); }
-  100% { opacity: 0; transform: translateY(-22px) scale(1.1); }
-}
-
-@keyframes cp-link-dive-in {
-  0% { opacity: 0; transform: translateY(28px) scale(0.94); clip-path: inset(12% 0 0 0); }
-  55% { opacity: 0.92; transform: translateY(4px) scale(0.992); clip-path: inset(0 0 0 0); }
-  100% { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
-}
-
-@keyframes cp-link-surface-out {
-  0% { opacity: 1; transform: translateY(0) scale(1); }
-  100% { opacity: 0; transform: translateY(24px) scale(0.94); }
-}
-
-@keyframes cp-link-surface-in {
-  0% { opacity: 0; transform: translateY(-18px) scale(1.07); }
-  100% { opacity: 1; transform: none; }
-}
-
 html[data-design="classic"][data-neural-dive] main > [data-window][data-scene][data-neural-arrive="dive"],
 html[data-design="classic"] main > [data-window][data-scene][data-neural-arrive="dive"],
 html[data-design="classic"] [data-scene][data-neural-arrive="dive"] {
@@ -274,8 +229,7 @@ html[data-design="classic"] [data-neural-veil] {
   background: radial-gradient(circle at 50% 46%, rgb(0 240 255 / 0.16), rgb(5 6 8 / 0.94) 56%, rgb(5 6 8 / 0.98) 100%);
 }
 
-html[data-design="classic"][data-neural-dive] [data-neural-veil],
-html[data-design="classic"][data-link-cut] [data-neural-veil] {
+html[data-design="classic"][data-neural-dive] [data-neural-veil] {
   display: block;
 }
 
@@ -285,17 +239,6 @@ html[data-design="classic"][data-neural-dive="in"] [data-neural-veil] {
 
 html[data-design="classic"][data-neural-dive="out"] [data-neural-veil] {
   animation: cp-neural-veil-out 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-html[data-design="classic"][data-link-cut] [data-neural-veil] {
-  background: radial-gradient(ellipse 75% 48% at 50% 50%, rgb(0 240 255 / 0.14), rgb(5 6 8 / 0.68) 72%, rgb(5 6 8 / 0.88) 100%);
-  animation: cp-link-veil 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes cp-link-veil {
-  0% { opacity: 0; }
-  40% { opacity: 0.92; }
-  100% { opacity: 0; }
 }
 
 html[data-design="classic"] [data-neural-ring] {
@@ -330,14 +273,6 @@ html[data-design="classic"] [data-neural-beam] {
   opacity: 0;
 }
 
-html[data-design="classic"][data-link-cut="down"] [data-neural-beam] {
-  animation: cp-link-beam-down 420ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
-html[data-design="classic"][data-link-cut="up"] [data-neural-beam] {
-  animation: cp-link-beam-up 420ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
 html[data-design="classic"][data-neural-dive="out"] [data-neural-beam] {
   animation: cp-link-beam-down 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -368,19 +303,12 @@ html[data-design="classic"][data-neural-dive="out"] [data-neural-beam] {
   100% { opacity: 0; transform: translateY(44vh) scaleX(0.6); }
 }
 
-@keyframes cp-link-beam-up {
-  0% { opacity: 0; transform: translateY(34vh) scaleX(0.35); }
-  30% { opacity: 0.9; transform: translateY(0) scaleX(1); }
-  100% { opacity: 0; transform: translateY(-44vh) scaleX(0.6); }
-}
-
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   html[data-design="classic"] [data-scene][data-glitch] [data-scene-backdrop],
   html[data-design="classic"] [data-scene][data-glitch] [data-scene-backdrop]::after,
   html[data-design="classic"] [data-scene][data-glitch] h2,
   html[data-design="classic"] [data-scene][data-glitch] > [data-stack-edge],
   html[data-design="classic"] [data-scene][data-glitch-phase],
-  html[data-design="classic"] [data-scene][data-link-phase],
   html[data-design="classic"] [data-scene][data-neural-arrive] {
     animation: none;
     transform: none;
@@ -389,8 +317,7 @@ html[data-design="classic"][data-neural-dive="out"] [data-neural-beam] {
   }
 
   html[data-design="classic"][data-glitch-cut] [data-glitch-curtain],
-  html[data-design="classic"][data-neural-dive] [data-neural-veil],
-  html[data-design="classic"][data-link-cut] [data-neural-veil] {
+  html[data-design="classic"][data-neural-dive] [data-neural-veil] {
     animation: none;
     display: none;
   }

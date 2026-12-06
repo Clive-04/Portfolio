@@ -6,9 +6,7 @@ const IDS: readonly string[] = ['top', ...sections.map((s) => s.id)]
 const WHEEL_THRESHOLD = 20
 const CUT_MID_MS = 110
 const CUT_TOTAL_MS = 420
-const LINK_MID_MS = 230
-const LINK_TOTAL_MS = 580
-const COOLDOWN_MS = 600
+const COOLDOWN_MS = 480
 export const GLITCH_CUT_EVENT = 'cp:glitch-cut'
 
 /**
@@ -75,7 +73,7 @@ function deckEnabled(): boolean {
 }
 
 function modalOpen(): boolean {
-  return Boolean(document.querySelector('dialog[open], [data-profile-drawer]:not([inert])'))
+  return Boolean(document.querySelector('dialog[open]'))
 }
 
 /**
@@ -95,12 +93,9 @@ export function useGlitchDeck() {
     const clearPhases = () => {
       activeFrom?.removeAttribute('data-glitch-phase')
       activeTo?.removeAttribute('data-glitch-phase')
-      activeFrom?.removeAttribute('data-link-phase')
-      activeTo?.removeAttribute('data-link-phase')
       activeFrom = null
       activeTo = null
       delete document.documentElement.dataset.glitchCut
-      delete document.documentElement.dataset.linkCut
     }
 
     const cutTo = (fromIdx: number, toIdx: number, focusTarget = false) => {
@@ -116,7 +111,6 @@ export function useGlitchDeck() {
       clearPhases()
 
       const dir: 'down' | 'up' = toIdx > fromIdx ? 'down' : 'up'
-      const isHeroBoundary = (fromIdx === 0 && toIdx === 1) || (fromIdx === 1 && toIdx === 0)
       const fromScene = document.querySelector<HTMLElement>(`[data-scene="${IDS[fromIdx]}"]`)
       const toScene = document.querySelector<HTMLElement>(`[data-scene="${targetId}"]`)
 
@@ -124,38 +118,25 @@ export function useGlitchDeck() {
       activeTo = toScene
 
       const root = document.documentElement
-      if (isHeroBoundary) {
-        root.dataset.linkCut = dir
-        if (fromScene) fromScene.dataset.linkPhase = 'out'
-      } else {
-        root.dataset.glitchCut = dir
-        if (fromScene) fromScene.dataset.glitchPhase = 'out'
-      }
+      root.dataset.glitchCut = dir
+      if (fromScene) fromScene.dataset.glitchPhase = 'out'
       markJumping(true)
-
-      const midMs = isHeroBoundary ? LINK_MID_MS : CUT_MID_MS
-      const totalMs = isHeroBoundary ? LINK_TOTAL_MS : CUT_TOTAL_MS
 
       cutTimer = window.setTimeout(() => {
         const top = topFor(targetId)
         window.scrollTo({ top, behavior: 'instant' })
-        if (isHeroBoundary) {
-          fromScene?.removeAttribute('data-link-phase')
-          if (toScene) toScene.dataset.linkPhase = 'in'
-        } else {
-          fromScene?.removeAttribute('data-glitch-phase')
-          if (toScene) toScene.dataset.glitchPhase = 'in'
-        }
+        fromScene?.removeAttribute('data-glitch-phase')
+        if (toScene) toScene.dataset.glitchPhase = 'in'
         if (focusTarget) {
           if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
           target.focus({ preventScroll: true })
         }
-      }, midMs)
+      }, CUT_MID_MS)
 
       endTimer = window.setTimeout(() => {
         clearPhases()
         markJumping(false)
-      }, totalMs)
+      }, CUT_TOTAL_MS)
     }
 
     const onWheel = (event: WheelEvent) => {

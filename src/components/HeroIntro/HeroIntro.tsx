@@ -581,7 +581,7 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
 
   function handleDive() {
     if (activeRunRef.current) return
-    if (document.documentElement.dataset.linkCut || document.documentElement.dataset.glitchCut) return
+    if (document.documentElement.dataset.glitchCut) return
     clearRun()
     activeRunRef.current = true
     const reduced = window.matchMedia(STILL).matches
