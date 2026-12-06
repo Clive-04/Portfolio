@@ -1,7 +1,8 @@
-import { useState, type CSSProperties, type PointerEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { pageNumber, type CaseStudyPage } from '../../content/caseStudy'
 import { cyberStatus } from '../../content/cyberpunk'
 import type { FlowStep, Project } from '../../content/types'
+import { pipelineTransition } from '../../lib/pipeline'
 import { ButtonLink } from '../ButtonLink/ButtonLink'
 import styles from './HoloViewer.module.css'
 
@@ -52,80 +53,266 @@ const FLOW_META: Record<string, { step: string; tech: string; arrow: string }[]>
     { step: '04 SHOP OPS', tech: 'Live Tracking', arrow: 'Updated' },
   ],
   smartfeather: [
-    { step: '01 FIELD DATA', tech: 'IoT + Mobile', arrow: 'Telemetry' },
+    { step: '01 SENSORS', tech: 'ESP32 + Kotlin', arrow: 'Telemetry' },
     { step: '02 ALERTS', tech: 'Laravel / FCM', arrow: 'Push Alert' },
-    { step: '03 AI BRIEF', tech: 'OpenAI Client', arrow: 'Guidance' },
-    { step: '04 COMMAND', tech: 'Manager Portal', arrow: 'Live Ops' },
+    { step: '03 RULE + AI', tech: 'Rules + 4o-mini', arrow: 'Guidance' },
+    { step: '04 PORTALS', tech: 'Manager / Admin', arrow: 'Live Ops' },
   ],
 }
 
+type CableState = 'idle' | 'charging' | 'lit' | 'retracting'
+type NodePulse = 'origin' | 'relay' | 'ignite'
+
+interface CableSlot {
+  state: CableState
+  durationMs: number
+  runKey: number
+}
+
+interface PulseSlot {
+  kind: NodePulse
+  key: number
+}
+
+const STILL_MEDIA = '(prefers-reduced-motion: reduce), (forced-colors: active)'
+
+function makeCables(count: number, activeIdx: number): CableSlot[] {
+  return Array.from({ length: Math.max(0, count - 1) }, (_, i) => ({
+    state: i < activeIdx ? 'lit' : 'idle',
+    durationMs: 220,
+    runKey: 0,
+  }))
+}
+
 /**
- * Interactive v6 System Process Pipeline: horizontal 4-stage flow with animated data bus,
- * directional packet labels between stages, stage progression glow, and step-by-step trace CTA.
+ * Interactive v6 System Process Pipeline: discrete inter-card cables with
+ * sequenced card -> cable -> next-card energy animation and synced description
+ * text transitions. Respects reduced-motion and forced-colors by snapping cleanly.
  */
-function Pipeline({ slug, steps }: { slug: string; steps: FlowStep[] }) {
-  const [selected, setSelected] = useState(0)
-  const safeIdx = Math.min(selected, Math.max(0, steps.length - 1))
-  const active = steps[safeIdx]
+function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; front: boolean }) {
+  const [targetIdx, setTargetIdx] = useState(0)
+  const [litIdx, setLitIdx] = useState(0)
+  const [displayedIdx, setDisplayedIdx] = useState(0)
+  const [copyKey, setCopyKey] = useState(0)
+  const [cables, setCables] = useState<CableSlot[]>(() => makeCables(steps.length, 0))
+  const [pulses, setPulses] = useState<Record<number, PulseSlot>>({})
+  const timersRef = useRef<number[]>([])
+  const runIdRef = useRef(0)
+  const wasFrontRef = useRef(false)
+
+  const clearTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id))
+    timersRef.current = []
+  }
+
+  const schedule = (ms: number, fn: () => void) => {
+    timersRef.current.push(window.setTimeout(fn, ms))
+  }
+
+  useEffect(() => () => clearTimers(), [])
+
+  // Trigger a clean initial ignition when landing on "How it works", and snap cleanly when leaving.
+  useEffect(() => {
+    if (front && !wasFrontRef.current) {
+      wasFrontRef.current = true
+      clearTimers()
+      if (!window.matchMedia(STILL_MEDIA).matches) {
+        const key = ++runIdRef.current
+        setPulses({ [safeTarget]: { kind: 'ignite', key } })
+        setCopyKey(key)
+        schedule(260, () => setPulses({}))
+      }
+    } else if (!front && wasFrontRef.current) {
+      wasFrontRef.current = false
+      clearTimers()
+      setLitIdx(safeTarget)
+      setDisplayedIdx(safeTarget)
+      setCables(makeCables(steps.length, safeTarget))
+      setPulses({})
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [front])
+
+  const maxIdx = Math.max(0, steps.length - 1)
+  const safeTarget = Math.min(targetIdx, maxIdx)
+  const safeLit = Math.min(litIdx, maxIdx)
+  const safeDisplayed = Math.min(displayedIdx, maxIdx)
+  const active = steps[safeDisplayed]
   const meta = FLOW_META[slug] ?? []
-  const nextIdx = (safeIdx + 1) % steps.length
+  const nextIdx = (safeTarget + 1) % steps.length
+
+  function goToStage(next: number) {
+    const clamped = Math.max(0, Math.min(next, maxIdx))
+    clearTimers()
+    const runId = ++runIdRef.current
+    const reduced = window.matchMedia(STILL_MEDIA).matches
+
+    if (reduced) {
+      setTargetIdx(clamped)
+      setLitIdx(clamped)
+      setDisplayedIdx(clamped)
+      setCables(makeCables(steps.length, clamped))
+      setPulses({})
+      return
+    }
+
+    const from = safeLit
+    setTargetIdx(clamped)
+    const plan = pipelineTransition(from, clamped)
+
+    if (plan.direction === 'same') {
+      setCables(makeCables(steps.length, clamped))
+      setDisplayedIdx(clamped)
+      setPulses({ [clamped]: { kind: 'ignite', key: runId } })
+      setCopyKey(runId)
+      schedule(plan.finishAt, () => setPulses({}))
+      return
+    }
+
+    if (plan.direction === 'forward') {
+      // Snap baseline cables to match `from`, then pulse origin card before sending signal.
+      setCables((prev) =>
+        prev.map((c, idx) => ({
+          ...c,
+          state: idx < from ? 'lit' : 'idle',
+        })),
+      )
+      setPulses({ [from]: { kind: 'origin', key: runId } })
+
+      plan.hops.forEach((hop, idx) => {
+        const isLast = idx === plan.hops.length - 1
+        schedule(hop.startAt, () => {
+          setCables((prev) =>
+            prev.map((c, i) =>
+              i === hop.cable ? { state: 'charging', durationMs: hop.durationMs, runKey: runId * 10 + i } : c,
+            ),
+          )
+        })
+        schedule(hop.arriveAt, () => {
+          setCables((prev) => prev.map((c, i) => (i === hop.cable ? { ...c, state: 'lit' } : c)))
+          setLitIdx(hop.stage)
+          setPulses({ [hop.stage]: { kind: isLast ? 'ignite' : 'relay', key: runId * 10 + hop.stage } })
+          if (isLast) {
+            setDisplayedIdx(clamped)
+            setCopyKey(runId)
+          }
+        })
+      })
+
+      schedule(plan.finishAt, () => setPulses({}))
+      return
+    }
+
+    // Backward jump or Replay from 01: retract downstream cables right-to-left, then ignite target.
+    setCables((prev) =>
+      prev.map((c, idx) => ({
+        ...c,
+        state: idx < from ? 'lit' : 'idle',
+      })),
+    )
+
+    plan.hops.forEach((hop, idx) => {
+      const isLast = idx === plan.hops.length - 1
+      schedule(hop.startAt, () => {
+        setCables((prev) =>
+          prev.map((c, i) =>
+            i === hop.cable ? { state: 'retracting', durationMs: hop.durationMs, runKey: runId * 10 + i } : c,
+          ),
+        )
+      })
+      schedule(hop.arriveAt, () => {
+        setCables((prev) => prev.map((c, i) => (i === hop.cable ? { ...c, state: 'idle' } : c)))
+        setLitIdx(hop.stage)
+        if (isLast) {
+          setPulses({ [clamped]: { kind: 'ignite', key: runId } })
+          setDisplayedIdx(clamped)
+          setCopyKey(runId)
+        }
+      })
+    })
+
+    schedule(plan.finishAt, () => setPulses({}))
+  }
 
   return (
     <div className={styles.flowPipeline} data-pipeline>
       <div className={styles.flowHeader}>
         <span>LIVE SYSTEM PROCESS PIPELINE // CLICK ANY STAGE</span>
-        <span aria-hidden="true">DATA FLOW ACTIVE ●</span>
+        <span aria-hidden="true">STAGE {String(safeLit + 1).padStart(2, '0')}/{String(steps.length).padStart(2, '0')} ●</span>
       </div>
       <div className={styles.flowTrack}>
-        <div className={styles.flowBusLine} aria-hidden="true">
-          <div className={styles.flowBusPulse} />
-        </div>
         {steps.map((step, i) => {
           const info = meta[i]
           const stepTag = info?.step ?? `${String(i + 1).padStart(2, '0')} STAGE`
-          const passed = i < safeIdx
+          const passed = i < safeLit
+          const isActive = i === safeLit
+          const pulse = pulses[i]
+          const cable = cables[i]
+
           return (
-            <div key={step.label} className={styles.flowCell}>
+            <Fragment key={step.label}>
               <button
                 type="button"
                 className={styles.flowNode}
-                data-active={i === safeIdx ? '' : undefined}
+                data-active={isActive ? '' : undefined}
                 data-passed={passed ? '' : undefined}
-                aria-pressed={i === safeIdx}
+                data-pulse={pulse?.kind}
+                aria-pressed={i === safeTarget}
                 onClick={(e) => {
                   e.stopPropagation()
-                  setSelected(i)
+                  goToStage(i)
                 }}
               >
+                {pulse && <i key={pulse.key} className={styles.flowNodeGlint} data-pulse={pulse.kind} aria-hidden="true" />}
                 <span className={styles.flowStep}>{stepTag}</span>
                 <span className={styles.flowLabel}>{step.label}</span>
                 {info?.tech && <span className={styles.flowTech}>{info.tech}</span>}
               </button>
-              {i < steps.length - 1 && (
-                <span className={styles.flowArrow} data-lit={i < safeIdx ? '' : undefined} aria-hidden="true">
+              {cable && (
+                <div
+                  className={styles.flowLink}
+                  data-cable={cable.state}
+                  style={{ '--cable-ms': `${cable.durationMs}ms` } as CSSProperties}
+                  aria-hidden="true"
+                >
                   <span className={styles.flowArrowLabel}>{info?.arrow ?? 'DATA'}</span>
+                  <div className={styles.flowCable}>
+                    <span className={styles.flowPin} />
+                    <span className={styles.flowWire}>
+                      <i key={`fill-${cable.runKey}-${cable.state}`} className={styles.flowWireFill} />
+                      {cable.state === 'charging' && (
+                        <i key={`spark-${cable.runKey}`} className={styles.flowWireSpark} />
+                      )}
+                    </span>
+                    <span className={styles.flowPin} />
+                  </div>
                   <span className={styles.flowArrowGlyph}>▸▸</span>
-                </span>
+                </div>
               )}
-            </div>
+            </Fragment>
           )
         })}
       </div>
       {active && (
-        <div className={styles.flowDetailBar} aria-live="polite">
-          <div className={styles.flowDetailCopy}>
-            <b>{meta[safeIdx]?.step ?? `${String(safeIdx + 1).padStart(2, '0')} ${active.label}`} →</b>{' '}
-            <span>{active.detail}</span>
+        <div className={styles.flowDetailBar}>
+          {copyKey > 0 && <i key={`glint-${copyKey}`} className={styles.flowBarGlint} aria-hidden="true" />}
+          <div className={styles.flowDetailLive} aria-live="polite">
+            <div key={`copy-${safeDisplayed}-${copyKey}`} className={styles.flowDetailCopy}>
+              <b className={styles.flowDetailStep}>
+                {meta[safeDisplayed]?.step ?? `${String(safeDisplayed + 1).padStart(2, '0')} ${active.label}`} →
+              </b>{' '}
+              <span className={styles.flowDetailText}>{active.detail}</span>
+            </div>
           </div>
           <button
             type="button"
             className={styles.flowNextBtn}
             onClick={(e) => {
               e.stopPropagation()
-              setSelected(nextIdx)
+              goToStage(nextIdx)
             }}
           >
-            {safeIdx < steps.length - 1 ? `Next: ${steps[nextIdx].label} ▸` : 'Replay from 01 ↻'}
+            {safeTarget < steps.length - 1 ? `Next: ${steps[nextIdx].label} ▸` : 'Replay from 01 ↻'}
           </button>
         </div>
       )}
@@ -134,7 +321,7 @@ function Pipeline({ slug, steps }: { slug: string; steps: FlowStep[] }) {
 }
 
 /** The page's real content structured in v6 chamfered `.holoPlate` containers. */
-function Body({ project, page }: { project: Project; page: CaseStudyPage }) {
+function Body({ project, page, front }: { project: Project; page: CaseStudyPage; front: boolean }) {
   switch (page.id) {
     case 'img': {
       const shot = project.screenshots[0]
@@ -192,7 +379,7 @@ function Body({ project, page }: { project: Project; page: CaseStudyPage }) {
     case 'how':
       return (
         <div className={styles.body} tabIndex={0} role="region" aria-label={page.label}>
-          {!!project.flow?.length && <Pipeline slug={project.slug} steps={project.flow} />}
+          {!!project.flow?.length && <Pipeline slug={project.slug} steps={project.flow} front={front} />}
           {project.stack.length > 0 && (
             <div className={styles.holoPlate}>
               <h4>TECH STACK</h4>
@@ -315,7 +502,7 @@ export function HoloPanel({ project, page, panelIndex, label, front, style, onPi
           </div>
           {page.id === 'did' && <span className={styles.scopePill}>{project.teamLabel}</span>}
         </header>
-        <Body project={project} page={page} />
+        <Body project={project} page={page} front={front} />
       </div>
       <span className={styles.frame} aria-hidden="true" data-frame>
         <i className={styles.scan} data-scan />

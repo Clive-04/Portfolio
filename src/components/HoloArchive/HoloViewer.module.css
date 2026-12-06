@@ -892,7 +892,7 @@
   font-size: 0.7rem;
 }
 
-/* Interactive horizontal 4-node System Process Pipeline (v6 mockup) */
+/* Interactive horizontal 4-node System Process Pipeline (v6 mockup + sequenced link motion) */
 :global(html[data-design="classic"]) .flowPipeline {
   position: relative;
   padding: 0.8rem;
@@ -909,94 +909,138 @@
   gap: 0.5rem;
   margin-bottom: 0.65rem;
   font: 600 0.65rem var(--cp-font-data);
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.14em;
   color: var(--cp-data);
 }
 
 :global(html[data-design="classic"]) .flowTrack {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.4rem;
+  display: flex;
   align-items: stretch;
+  gap: 0;
 }
 
 @media (max-width: 44rem) {
   :global(html[data-design="classic"]) .flowTrack {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
   }
-}
 
-:global(html[data-design="classic"]) .flowCell {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  min-width: 0;
-}
-
-:global(html[data-design="classic"]) .flowBusLine {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 50%;
-  height: 2px;
-  z-index: 1;
-  background: rgb(0 240 255 / 0.28);
-  transform: translateY(-50%);
-  overflow: hidden;
-  pointer-events: none;
-}
-
-:global(html[data-design="classic"]) .flowBusPulse {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 28%;
-  left: -30%;
-  background: linear-gradient(90deg, transparent, var(--cp-data), var(--cp-action), transparent);
-  animation: flowBusStream 2.4s linear infinite;
-}
-
-@keyframes flowBusStream {
-  from { transform: translateX(0); }
-  to { transform: translateX(480%); }
+  :global(html[data-design="classic"]) .flowLink {
+    display: none;
+  }
 }
 
 :global(html[data-design="classic"]) .flowNode {
   all: unset;
   box-sizing: border-box;
   position: relative;
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
-  min-height: 68px;
+  min-height: 70px;
   padding: 0.5rem 0.45rem;
   text-align: center;
   cursor: pointer;
+  overflow: hidden;
   background: rgb(8 16 24 / 0.96);
-  border: 1px solid rgb(0 240 255 / 0.42);
+  border: 1px solid rgb(0 240 255 / 0.36);
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
   color: var(--cp-text-primary);
-  transition: background-color 160ms, border-color 160ms, box-shadow 160ms, transform 160ms;
+  transition: background-color 180ms, border-color 180ms, box-shadow 180ms, transform 180ms var(--cp-ease-glide);
 }
 
 :global(html[data-design="classic"]) .flowNode[data-passed] {
-  border-color: rgb(0 240 255 / 0.82);
-  background: rgb(0 240 255 / 0.11);
+  border-color: rgb(0 240 255 / 0.84);
+  background: rgb(0 240 255 / 0.12);
+  box-shadow: inset 0 0 14px rgb(0 240 255 / 0.16);
 }
 
-:global(html[data-design="classic"]) .flowNode[data-active],
-:global(html[data-design="classic"]) .flowNode:hover {
-  background: rgb(0 240 255 / 0.18);
+:global(html[data-design="classic"]) .flowNode[data-active] {
+  background: rgb(0 240 255 / 0.2);
   border-color: var(--cp-action);
-  box-shadow: 0 0 18px rgb(0 240 255 / 0.38);
+  box-shadow: 0 0 18px rgb(0 240 255 / 0.38), inset 0 0 18px rgb(245 233 0 / 0.14);
   transform: translateY(-2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .flowNode:hover {
+    background: rgb(0 240 255 / 0.2);
+    border-color: var(--cp-action);
+    box-shadow: 0 0 18px rgb(0 240 255 / 0.38), inset 0 0 18px rgb(245 233 0 / 0.14);
+    transform: translateY(-2px);
+  }
+}
+
+:global(html[data-design="classic"]) .flowNode[data-pulse="origin"] {
+  animation: flowOriginPulse 150ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+:global(html[data-design="classic"]) .flowNode[data-pulse="relay"] {
+  animation: flowRelayPulse 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+:global(html[data-design="classic"]) .flowNode[data-pulse="ignite"] {
+  animation: flowIgnitePulse 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:global(html[data-design="classic"]) .flowNodeGlint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .flowNodeGlint[data-pulse="origin"] {
+  background: radial-gradient(circle at 80% 50%, rgb(245 233 0 / 0.42), rgb(0 240 255 / 0.16) 55%, transparent 80%);
+  animation: flowGlintFade 150ms ease-out forwards;
+}
+
+:global(html[data-design="classic"]) .flowNodeGlint[data-pulse="relay"] {
+  background: linear-gradient(90deg, transparent, rgb(0 240 255 / 0.45), transparent);
+  animation: flowGlintSweepX 160ms ease-out forwards;
+}
+
+:global(html[data-design="classic"]) .flowNodeGlint[data-pulse="ignite"] {
+  background: linear-gradient(180deg, transparent, rgb(0 240 255 / 0.42) 45%, rgb(245 233 0 / 0.48) 55%, transparent);
+  animation: flowGlintSweepY 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes flowOriginPulse {
+  0% { box-shadow: 0 0 0 rgb(245 233 0 / 0); border-color: var(--cp-action); }
+  45% { box-shadow: 0 0 24px rgb(245 233 0 / 0.65), inset 0 0 18px rgb(0 240 255 / 0.35); border-color: #fff; }
+  100% { box-shadow: 0 0 12px rgb(0 240 255 / 0.25); }
+}
+
+@keyframes flowRelayPulse {
+  0% { border-color: var(--cp-data); box-shadow: 0 0 22px rgb(0 240 255 / 0.65); }
+  100% { border-color: rgb(0 240 255 / 0.84); box-shadow: inset 0 0 14px rgb(0 240 255 / 0.16); }
+}
+
+@keyframes flowIgnitePulse {
+  0% { box-shadow: 0 0 0 rgb(245 233 0 / 0); filter: brightness(1); }
+  35% { box-shadow: 0 0 26px rgb(245 233 0 / 0.68), 0 0 14px rgb(0 240 255 / 0.72); filter: brightness(1.25); }
+  100% { box-shadow: 0 0 18px rgb(0 240 255 / 0.38), inset 0 0 18px rgb(245 233 0 / 0.14); filter: brightness(1); }
+}
+
+@keyframes flowGlintFade {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+@keyframes flowGlintSweepX {
+  0% { transform: translateX(-100%); opacity: 0.95; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+@keyframes flowGlintSweepY {
+  0% { transform: translateY(-100%); opacity: 0.95; }
+  100% { transform: translateY(100%); opacity: 0; }
 }
 
 :global(html[data-design="classic"]) .flowNode:focus-visible {
   outline: var(--cp-focus-width) solid var(--cp-focus-color);
-  outline-offset: 2px;
+  outline-offset: -3px;
 }
 
 :global(html[data-design="classic"]) .flowStep {
@@ -1020,20 +1064,116 @@
   color: var(--cp-data);
 }
 
-:global(html[data-design="classic"]) .flowArrow {
-  flex: none;
+/* Discrete inter-card cable conduit (idle -> charging -> lit / retracting) */
+:global(html[data-design="classic"]) .flowLink {
+  flex: 0 0 clamp(40px, 5.4vw, 62px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
-  color: rgb(0 240 255 / 0.55);
-  font: 700 0.56rem var(--cp-font-data);
+  justify-content: center;
+  gap: 3px;
+  padding: 0 2px;
+  color: rgb(0 240 255 / 0.45);
+  font: 700 0.54rem var(--cp-font-data);
   letter-spacing: 0.04em;
   white-space: nowrap;
+  transition: color 160ms;
 }
 
-:global(html[data-design="classic"]) .flowArrow[data-lit] {
+:global(html[data-design="classic"]) .flowLink[data-cable="charging"] {
   color: var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .flowLink[data-cable="lit"] {
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .flowLink[data-cable="retracting"] {
+  color: var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .flowCable {
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+:global(html[data-design="classic"]) .flowPin {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgb(0 240 255 / 0.34);
+  transition: background-color 140ms, box-shadow 140ms;
+}
+
+:global(html[data-design="classic"]) .flowLink[data-cable="charging"] .flowPin:first-child,
+:global(html[data-design="classic"]) .flowLink[data-cable="lit"] .flowPin {
+  background: var(--cp-data);
+  box-shadow: 0 0 6px var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .flowLink[data-cable="charging"] .flowPin:last-child {
+  background: var(--cp-action);
+  box-shadow: 0 0 8px var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .flowWire {
+  position: relative;
+  flex: 1;
+  height: 3px;
+  background: rgb(0 240 255 / 0.18);
+  overflow: hidden;
+}
+
+:global(html[data-design="classic"]) .flowWireFill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--cp-data), #ccfaff 72%, var(--cp-action));
+  box-shadow: 0 0 8px rgb(0 240 255 / 0.7);
+}
+
+:global(html[data-design="classic"]) .flowLink[data-cable="lit"] .flowWireFill {
+  transform: scaleX(1);
+  background: var(--cp-data);
+  box-shadow: 0 0 7px rgb(0 240 255 / 0.65);
+}
+
+:global(html[data-design="classic"]) .flowLink[data-cable="charging"] .flowWireFill {
+  animation: flowCableCharge var(--cable-ms, 220ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+:global(html[data-design="classic"]) .flowLink[data-cable="retracting"] .flowWireFill {
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--cp-data), var(--cp-structure));
+  box-shadow: 0 0 8px rgb(255 48 79 / 0.55);
+  animation: flowCableRetract var(--cable-ms, 175ms) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+:global(html[data-design="classic"]) .flowWireSpark {
+  position: absolute;
+  inset: -1px 0;
+  background: linear-gradient(90deg, transparent 15%, #fff 55%, var(--cp-action) 80%, transparent 100%);
+  animation: flowPacketZip var(--cable-ms, 220ms) linear forwards;
+}
+
+@keyframes flowCableCharge {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes flowCableRetract {
+  from { transform: scaleX(1); opacity: 0.95; }
+  to { transform: scaleX(0); opacity: 0.35; }
+}
+
+@keyframes flowPacketZip {
+  0% { transform: translateX(-85%); opacity: 0.35; }
+  15% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateX(95%); opacity: 0; }
 }
 
 :global(html[data-design="classic"]) .flowArrowLabel {
@@ -1043,22 +1183,34 @@
 @media (min-width: 58rem) {
   :global(html[data-design="classic"]) .flowArrowLabel {
     display: block;
-    font-size: 0.55rem;
+    font-size: 0.53rem;
     text-transform: uppercase;
     opacity: 0.85;
   }
 }
 
 :global(html[data-design="classic"]) .flowArrowGlyph {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   line-height: 1;
+  opacity: 0.42;
+  transition: opacity 160ms, color 160ms, text-shadow 160ms;
+}
+
+:global(html[data-design="classic"]) .flowLink[data-cable="lit"] .flowArrowGlyph,
+:global(html[data-design="classic"]) .flowLink[data-cable="charging"] .flowArrowGlyph {
+  opacity: 1;
+  color: var(--cp-action);
+  text-shadow: 0 0 8px rgb(245 233 0 / 0.55);
 }
 
 :global(html[data-design="classic"]) .flowDetailBar {
+  position: relative;
+  overflow: hidden;
   margin-top: 0.7rem;
-  padding: 0.6rem 0.8rem;
+  padding: 0.6rem 0.85rem;
   background: rgb(0 240 255 / 0.09);
   border: 1px dashed rgb(0 240 255 / 0.45);
+  border-left: 3px solid var(--cp-action);
   font-size: 0.84rem;
   color: #f2f9fa;
   display: flex;
@@ -1068,25 +1220,84 @@
   gap: 0.5rem 0.85rem;
 }
 
-:global(html[data-design="classic"]) .flowDetailCopy {
+:global(html[data-design="classic"]) .flowBarGlint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(245 233 0 / 0.22), rgb(0 240 255 / 0.18) 38%, transparent 75%);
+  animation: flowBarFlash 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes flowBarFlash {
+  from { opacity: 0.95; transform: translateX(-18%); }
+  to { opacity: 0; transform: translateX(12%); }
+}
+
+:global(html[data-design="classic"]) .flowDetailLive {
+  position: relative;
+  z-index: 1;
   flex: 1 1 20rem;
   min-width: 0;
 }
 
-:global(html[data-design="classic"]) .flowDetailBar b {
+:global(html[data-design="classic"]) .flowDetailCopy {
+  min-width: 0;
+  animation: flowCopySlide 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+:global(html[data-design="classic"]) .flowDetailStep {
+  display: inline-block;
   font: 700 0.72rem var(--cp-font-data);
   color: var(--cp-action);
   text-transform: uppercase;
   white-space: nowrap;
+  animation: flowStepWipe 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+:global(html[data-design="classic"]) .flowDetailText {
+  display: inline;
+  animation: flowCopyReveal 220ms cubic-bezier(0.16, 1, 0.3, 1) 35ms both;
+}
+
+@keyframes flowStepWipe {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    text-shadow: 0 0 12px var(--cp-action);
+  }
+  70% {
+    text-shadow: 0 0 10px rgb(245 233 0 / 0.65);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    text-shadow: none;
+  }
+}
+
+@keyframes flowCopyReveal {
+  0% {
+    opacity: 0;
+    filter: brightness(1.35);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+@keyframes flowCopySlide {
+  from { transform: translateX(8px); }
+  to { transform: translateX(0); }
 }
 
 :global(html[data-design="classic"]) .flowNextBtn {
   all: unset;
   box-sizing: border-box;
+  position: relative;
+  z-index: 1;
   flex: none;
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 0.75rem;
   background: rgb(245 233 0 / 0.14);
   border: 1px solid rgb(245 233 0 / 0.65);
@@ -1099,11 +1310,18 @@
   transition: background-color 140ms, color 140ms;
 }
 
-:global(html[data-design="classic"]) .flowNextBtn:hover,
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .flowNextBtn:hover {
+    background: var(--cp-action);
+    color: var(--cp-on-action);
+  }
+}
+
 :global(html[data-design="classic"]) .flowNextBtn:focus-visible {
   background: var(--cp-action);
   color: var(--cp-on-action);
-  outline: none;
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: -3px;
 }
 
 /* The scroller takes focus so the keyboard can scroll a long page. */
@@ -1477,6 +1695,27 @@
   :global(html[data-design="classic"]) .panel[data-page="img"][data-front] {
     height: fit-content;
   }
+
+  :global(html[data-design="classic"]) .flowNodeGlint,
+  :global(html[data-design="classic"]) .flowBarGlint,
+  :global(html[data-design="classic"]) .flowWireSpark {
+    display: none;
+  }
+
+  :global(html[data-design="classic"]) .flowNode,
+  :global(html[data-design="classic"]) .flowNode[data-pulse],
+  :global(html[data-design="classic"]) .flowLink[data-cable] .flowWireFill,
+  :global(html[data-design="classic"]) .flowDetailCopy,
+  :global(html[data-design="classic"]) .flowDetailStep,
+  :global(html[data-design="classic"]) .flowDetailText {
+    animation: none;
+    transition: none;
+  }
+
+  :global(html[data-design="classic"]) .flowNode[data-active],
+  :global(html[data-design="classic"]) .flowNode:hover {
+    transform: none;
+  }
 }
 
 /* Reduced motion: hover and focus change color only. */
@@ -1485,8 +1724,7 @@
     transition: none;
   }
 
-  :global(html[data-design="classic"]) .interference,
-  :global(html[data-design="classic"]) .flowBusPulse {
+  :global(html[data-design="classic"]) .interference {
     display: none;
   }
 
@@ -1531,13 +1769,15 @@
   :global(html[data-design="classic"]) .frame,
   :global(html[data-design="classic"]) .backplane,
   :global(html[data-design="classic"]) .interference,
-  :global(html[data-design="classic"]) .flowBusPulse {
+  :global(html[data-design="classic"]) .flowNodeGlint,
+  :global(html[data-design="classic"]) .flowWireSpark {
     display: none;
   }
 
   :global(html[data-design="classic"]) .holoPlate,
   :global(html[data-design="classic"]) .flowPipeline,
-  :global(html[data-design="classic"]) .flowNode {
+  :global(html[data-design="classic"]) .flowNode,
+  :global(html[data-design="classic"]) .flowNextBtn {
     border: 1px solid CanvasText;
     background: Canvas;
     color: CanvasText;
@@ -1548,6 +1788,22 @@
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+
+  :global(html[data-design="classic"]) .flowNode[data-active] :is(.flowStep, .flowLabel, .flowTech) {
+    color: HighlightText;
+  }
+
+  :global(html[data-design="classic"]) .flowWire {
+    border-top: 2px solid CanvasText;
+  }
+
+  :global(html[data-design="classic"]) .flowLink[data-cable="lit"] .flowWire {
+    border-top-color: Highlight;
+  }
+
+  :global(html[data-design="classic"]) .flowPin {
+    border: 1px solid CanvasText;
   }
 
   :global(html[data-design="classic"]) .ix[aria-selected="true"] {
