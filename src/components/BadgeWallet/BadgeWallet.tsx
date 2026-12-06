@@ -113,16 +113,10 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
     focusNext.current = !on ? '[data-wallet-front]' : list[at].verificationUrl ? '[data-wallet-verify]' : '[data-wallet-back]'
     setFlipped(on)
   }
-  /** One step toward a neighbor; the ends do not wrap (there is no side button there either). */
+  /** One step toward a neighbor; the ends do not wrap. */
   const step = (delta: number) => {
     const to = at + delta
     if (to >= 0 && to < list.length) go(to)
-  }
-  /** A side button that is about to vanish (the new chip is at an end) hands focus to the new front instead of dropping it. */
-  const sideClick = (delta: number) => {
-    const to = at + delta + delta
-    if (to < 0 || to >= list.length) focusNext.current = '[data-wallet-front]'
-    step(delta)
   }
   const pick = (k: CredentialKind | 'all') => {
     setKind(k)
@@ -274,15 +268,11 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
         }}
         data-wallet-fan
       >
-        {at > 0 && (
-          <button type="button" className={`${styles.side} ${styles.prev}`} aria-label={`Previous: ${list[at - 1].name}`} data-wallet-side="prev" onClick={() => sideClick(-1)}>
-            <span aria-hidden="true">◂</span>
-          </button>
-        )}
         {list.map((c, i) => {
           const d = i - at
           const a = Math.abs(d)
           const here = i === at
+          const visibleSide = !here && a <= 2
           const on = here && flipped
           return (
             <div
@@ -290,14 +280,15 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
               className={`${styles.card} ${c.kind === 'course-badge' ? styles.badge : ''}`}
               style={{ '--d': d, '--a': a, '--i': i, '--k': Math.min(dealRank[i], DEAL_RANK_MAX), zIndex: 50 - a } as CSSProperties}
               data-a={Math.min(a, 3)}
+              data-side={visibleSide ? (d < 0 ? 'left' : 'right') : undefined}
               data-flipped={on ? '' : undefined}
               data-turn={here && turn ? turn : undefined}
               data-lead={here && lead?.to === i ? (lead.dir > 0 ? 'next' : 'prev') : undefined}
               data-wallet-card
               aria-hidden={!here}
-              inert={!here}
-              onPointerMove={onMove}
-              onPointerLeave={resetTilt}
+              inert={!here && !visibleSide}
+              onPointerMove={here ? onMove : undefined}
+              onPointerLeave={here ? resetTilt : undefined}
             >
               <span className={styles.shadow} aria-hidden="true" />
               <div className={styles.inner} data-wallet-inner>
@@ -306,14 +297,16 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
                   className={`${styles.face} ${styles.front}`}
                   data-cp-chamfer={design === 'classic' ? 'frame' : undefined}
                   inert={on}
-                  aria-pressed={on}
+                  tabIndex={here ? 0 : -1}
+                  aria-pressed={here ? on : undefined}
+                  aria-label={here ? undefined : `Select ${c.name}`}
                   data-wallet-front
-                  onClick={flip}
+                  onClick={here ? flip : () => go(i)}
                 >
                   {c.image ? (
-                    <img className={styles.art} src={c.image} alt="" width={82} height={82} loading={near ? "eager" : "lazy"} decoding="async" data-wallet-image />
+                    <img className={styles.art} src={c.image} alt="" width={92} height={92} loading={near ? "eager" : "lazy"} decoding="async" data-wallet-image />
                   ) : c.motif === 'database' ? (
-                    <svg className={styles.glyph} viewBox="0 0 72 72" width="82" height="82" aria-hidden="true" focusable="false" data-wallet-glyph>
+                    <svg className={styles.glyph} viewBox="0 0 72 72" width="92" height="92" aria-hidden="true" focusable="false" data-wallet-glyph>
                       <polygon points="18,4 54,4 70,36 54,68 18,68 2,36" fill="none" stroke="currentColor" strokeWidth="2" />
                       <ellipse cx="36" cy="24" rx="14" ry="5" fill="none" stroke="currentColor" strokeWidth="2" />
                       <path d="M22 24v24c0 3 6 5 14 5s14-2 14-5V24M22 36c0 3 6 5 14 5s14-2 14-5" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -360,7 +353,7 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
                     {c.credentialId && (<><dt>ID</dt><dd className={styles.mono}>{c.credentialId}</dd></>)}
                     <dt>Kind</dt><dd>{c.kind === 'certification' ? 'Certification' : 'Course badge, not an exam certification'}</dd>
                   </dl>
-                  <div>
+                  <div className={styles.skillsWrap}>
                     {c.skills.map((s) => (<span key={s} className={styles.skill}>{s}</span>))}
                   </div>
                   {c.verificationUrl ? (
@@ -376,11 +369,6 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
             </div>
           )
         })}
-        {at < list.length - 1 && (
-          <button type="button" className={`${styles.side} ${styles.next}`} aria-label={`Next: ${list[at + 1].name}`} data-wallet-side="next" onClick={() => sideClick(1)}>
-            <span aria-hidden="true">▸</span>
-          </button>
-        )}
       </div>
 
       <div className={styles.strip} role="group" aria-label="Jump to credential">

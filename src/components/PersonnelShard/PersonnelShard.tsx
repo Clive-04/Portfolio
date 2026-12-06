@@ -43,16 +43,17 @@ function buildTimeline() {
     }
   })
   for (const t of tickTimes) {
-    const p = pct(t)
-    const used = placed.filter((m) => Math.abs(m.x - p) < (m.main ? 2 : 1.2)).flatMap((m) => m.lanes)
-    let lane = 0
-    while (used.includes(lane)) lane++
-    placed.push({ x: p, main: false, lanes: [lane], recordIndex: null })
+    let p = pct(t)
+    // Keep every credential tick on the horizontal timeline line; nudge slightly along X if two share a date.
+    while (placed.some((m) => Math.abs(m.x - p) < 1.15)) {
+      p = Math.min(96.5, p + 1.25)
+    }
+    placed.push({ x: p, main: false, lanes: [0], recordIndex: null })
   }
   const marks = byTime(placed).map((m) => ({
     x: `${m.x.toFixed(2)}%`,
     main: m.main,
-    lift: m.main ? 0 : m.lanes[0],
+    lift: 0,
     delay: igniteDelay(m.x),
     recordIndex: m.recordIndex,
   }))

@@ -31,46 +31,102 @@ function Bullets({ items }: { items: string[] }) {
   ) : null
 }
 
+/** Verified architecture stage metadata per project (strictly matching projects.ts facts). */
+const FLOW_META: Record<string, { step: string; tech: string; arrow: string }[]> = {
+  careertrack: [
+    { step: '01 INGEST', tech: 'Vercel / Proxy', arrow: 'JWT Cookie' },
+    { step: '02 API CORE', tech: 'Render / FastAPI', arrow: 'Job + CV' },
+    { step: '03 AI ENGINE', tech: 'Gemini / Gap', arrow: 'Score + Gaps' },
+    { step: '04 STORAGE', tech: 'Supabase RLS', arrow: 'Persisted' },
+  ],
+  'pasa-buy': [
+    { step: '01 REQUEST', tech: 'CI4 / TalkJS', arrow: 'Claimed' },
+    { step: '02 RECEIPT', tech: 'Private Upload', arrow: 'Approved' },
+    { step: '03 SETTLE', tech: 'Atomic Centavos', arrow: '10% Fee' },
+    { step: '04 AUDIT', tech: '233 Tests / CI', arrow: 'Verified' },
+  ],
+  pedalya: [
+    { step: '01 BOOKING', tech: 'Laravel / Blade', arrow: 'Slot Held' },
+    { step: '02 PAYMENT', tech: 'Maya + Hook', arrow: 'Confirmed' },
+    { step: '03 SYNC', tech: 'Google OAuth', arrow: 'Event Sent' },
+    { step: '04 SHOP OPS', tech: 'Live Tracking', arrow: 'Updated' },
+  ],
+  smartfeather: [
+    { step: '01 FIELD DATA', tech: 'IoT + Mobile', arrow: 'Telemetry' },
+    { step: '02 ALERTS', tech: 'Laravel / FCM', arrow: 'Push Alert' },
+    { step: '03 AI BRIEF', tech: 'OpenAI Client', arrow: 'Guidance' },
+    { step: '04 COMMAND', tech: 'Manager Portal', arrow: 'Live Ops' },
+  ],
+}
+
 /**
- * Interactive v6 System Process Pipeline: horizontal 4-node bus with animated cyan/yellow data stream.
- * Clicking any node highlights it and updates the dashed detail readout bar below.
+ * Interactive v6 System Process Pipeline: horizontal 4-stage flow with animated data bus,
+ * directional packet labels between stages, stage progression glow, and step-by-step trace CTA.
  */
-function Pipeline({ steps }: { steps: FlowStep[] }) {
+function Pipeline({ slug, steps }: { slug: string; steps: FlowStep[] }) {
   const [selected, setSelected] = useState(0)
   const safeIdx = Math.min(selected, Math.max(0, steps.length - 1))
   const active = steps[safeIdx]
+  const meta = FLOW_META[slug] ?? []
+  const nextIdx = (safeIdx + 1) % steps.length
 
   return (
     <div className={styles.flowPipeline} data-pipeline>
       <div className={styles.flowHeader}>
-        <span>LIVE SYSTEM PROCESS PIPELINE // CLICK ANY NODE</span>
+        <span>LIVE SYSTEM PROCESS PIPELINE // CLICK ANY STAGE</span>
         <span aria-hidden="true">DATA FLOW ACTIVE ●</span>
       </div>
       <div className={styles.flowTrack}>
         <div className={styles.flowBusLine} aria-hidden="true">
           <div className={styles.flowBusPulse} />
         </div>
-        {steps.map((step, i) => (
-          <button
-            key={step.label}
-            type="button"
-            className={styles.flowNode}
-            data-active={i === safeIdx ? '' : undefined}
-            aria-pressed={i === safeIdx}
-            onClick={(e) => {
-              e.stopPropagation()
-              setSelected(i)
-            }}
-          >
-            <span className={styles.flowStep}>{String(i + 1).padStart(2, '0')} STAGE</span>
-            <span className={styles.flowLabel}>{step.label}</span>
-          </button>
-        ))}
+        {steps.map((step, i) => {
+          const info = meta[i]
+          const stepTag = info?.step ?? `${String(i + 1).padStart(2, '0')} STAGE`
+          const passed = i < safeIdx
+          return (
+            <div key={step.label} className={styles.flowCell}>
+              <button
+                type="button"
+                className={styles.flowNode}
+                data-active={i === safeIdx ? '' : undefined}
+                data-passed={passed ? '' : undefined}
+                aria-pressed={i === safeIdx}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setSelected(i)
+                }}
+              >
+                <span className={styles.flowStep}>{stepTag}</span>
+                <span className={styles.flowLabel}>{step.label}</span>
+                {info?.tech && <span className={styles.flowTech}>{info.tech}</span>}
+              </button>
+              {i < steps.length - 1 && (
+                <span className={styles.flowArrow} data-lit={i < safeIdx ? '' : undefined} aria-hidden="true">
+                  <span className={styles.flowArrowLabel}>{info?.arrow ?? 'DATA'}</span>
+                  <span className={styles.flowArrowGlyph}>▸▸</span>
+                </span>
+              )}
+            </div>
+          )
+        })}
       </div>
       {active && (
         <div className={styles.flowDetailBar} aria-live="polite">
-          <b>{String(safeIdx + 1).padStart(2, '0')} {active.label} →</b>
-          <span>{active.detail}</span>
+          <div className={styles.flowDetailCopy}>
+            <b>{meta[safeIdx]?.step ?? `${String(safeIdx + 1).padStart(2, '0')} ${active.label}`} →</b>{' '}
+            <span>{active.detail}</span>
+          </div>
+          <button
+            type="button"
+            className={styles.flowNextBtn}
+            onClick={(e) => {
+              e.stopPropagation()
+              setSelected(nextIdx)
+            }}
+          >
+            {safeIdx < steps.length - 1 ? `Next: ${steps[nextIdx].label} ▸` : 'Replay from 01 ↻'}
+          </button>
         </div>
       )}
     </div>
@@ -136,7 +192,7 @@ function Body({ project, page }: { project: Project; page: CaseStudyPage }) {
     case 'how':
       return (
         <div className={styles.body} tabIndex={0} role="region" aria-label={page.label}>
-          {!!project.flow?.length && <Pipeline steps={project.flow} />}
+          {!!project.flow?.length && <Pipeline slug={project.slug} steps={project.flow} />}
           {project.stack.length > 0 && (
             <div className={styles.holoPlate}>
               <h4>TECH STACK</h4>

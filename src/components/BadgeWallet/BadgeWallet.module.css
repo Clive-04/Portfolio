@@ -75,9 +75,9 @@
 
 /* The fan. Side chips sit behind and turn away; only the current chip is reachable. */
 :global(html[data-design="classic"]) .fan {
-  --cw: 268px; /* v6 centered holo cert card width */
+  --cw: 306px; /* larger v6 centered holo cert card width */
   position: relative;
-  height: 344px;
+  height: 384px;
   perspective: 1200px;
   user-select: none;
   overflow-x: clip;
@@ -104,13 +104,26 @@
   left: 50%;
   top: 12px;
   width: var(--cw);
-  height: 312px;
+  height: 356px;
   margin-left: calc(var(--cw) / -2);
   transform-style: preserve-3d;
-  transform: translateX(calc(var(--d) * 76%)) translateZ(calc(var(--a) * -95px)) rotateY(calc(var(--d) * -22deg));
-  opacity: calc(1 - var(--a) * 0.36);
+  transform: translateX(calc(var(--d) * 74%)) translateZ(calc(var(--a) * -95px)) rotateY(calc(var(--d) * -22deg));
+  opacity: calc(1 - var(--a) * 0.34);
   /* `rotate` is the mouse tilt (JS writes it inline): it eases back on release, and follows the pointer at once while data-tilting is set. */
   transition: transform 380ms var(--cp-ease-snap), opacity 260ms var(--cp-ease-glide), rotate 400ms var(--cp-ease-glide);
+}
+:global(html[data-design="classic"]) .card[data-side] {
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .card[data-side="left"][data-a="1"]:hover {
+    transform: translateX(-68%) translateZ(-48px) rotateY(15deg) scale(1.03);
+    opacity: 0.94;
+  }
+  :global(html[data-design="classic"]) .card[data-side="right"][data-a="1"]:hover {
+    transform: translateX(68%) translateZ(-48px) rotateY(-15deg) scale(1.03);
+    opacity: 0.94;
+  }
 }
 :global(html[data-design="classic"]) .card[data-tilting] { transition-property: transform, opacity; }
 :global(html[data-design="classic"]) .card:not([data-a="3"]) { will-change: transform; }
@@ -263,12 +276,12 @@
 
 :global(html[data-design="classic"]) .title {
   margin: 0;
-  font: 700 0.95rem/1.25 var(--cp-font-display);
+  font: 700 1.06rem/1.25 var(--cp-font-display);
   letter-spacing: 0.02em;
   text-align: center;
 }
-:global(html[data-design="classic"]) .title.small { font-size: 0.95rem; text-align: left; }
-:global(html[data-design="classic"]) .meta { font: 500 0.72rem var(--cp-font-data); color: var(--cp-text-muted); text-align: center; }
+:global(html[data-design="classic"]) .title.small { font-size: 1rem; text-align: left; }
+:global(html[data-design="classic"]) .meta { font: 500 0.78rem var(--cp-font-data); color: var(--cp-text-muted); text-align: center; }
 :global(html[data-design="classic"]) .mono { font-family: var(--cp-font-data); }
 :global(html[data-design="classic"]) .foot {
   display: flex;
@@ -307,11 +320,20 @@
   color: var(--cp-text-primary);
 }
 :global(html[data-design="classic"]) .front:focus-visible { outline: 3px solid var(--cp-data); outline-offset: -4px; }
-:global(html[data-design="classic"]) .art { -webkit-user-drag: none; width: 82px; height: 82px; margin: 4px auto 0; object-fit: contain; filter: drop-shadow(0 0 14px rgb(0 240 255 / 0.35)); transition: transform 260ms var(--cp-ease-snap); }
+:global(html[data-design="classic"]) .art { -webkit-user-drag: none; width: 92px; height: 92px; margin: 6px auto 0; object-fit: contain; filter: drop-shadow(0 0 14px rgb(0 240 255 / 0.35)); transition: transform 260ms var(--cp-ease-snap); }
 :global(html[data-design="classic"]) .front:hover .art { transform: scale(1.07); }
-:global(html[data-design="classic"]) .glyph { margin: 4px auto 0; color: var(--cp-data); }
+:global(html[data-design="classic"]) .glyph { margin: 6px auto 0; color: var(--cp-data); }
 
-:global(html[data-design="classic"]) .back { grid-template-rows: auto auto auto auto 1fr auto; }
+:global(html[data-design="classic"]) .back {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+:global(html[data-design="classic"]) .skillsWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
 :global(html[data-design="classic"]) .dl {
   margin: 0;
   display: grid;
@@ -337,24 +359,28 @@
 
 :global(html[data-design="classic"]) .verify,
 :global(html[data-design="classic"]) .nolink {
-  justify-self: center;
-  align-self: end;
+  align-self: center;
+  margin: auto auto 0;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   box-sizing: border-box;
-  padding: 0 1rem;
-  font: 700 0.8rem var(--cp-font-display);
+  padding: 0 1.1rem 0 1.25rem;
+  font: 700 0.78rem var(--cp-font-display);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
 }
 :global(html[data-design="classic"]) .verify {
   position: relative;
-  justify-self: center;
-  background: var(--cp-action);
+  background:
+    repeating-linear-gradient(-45deg, #000 0 3px, var(--cp-action) 3px 6px) left / 6px 100% no-repeat,
+    var(--cp-action);
   color: var(--cp-on-action);
   border: 1px solid transparent;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
   --cp-control-frame: transparent;
 }
 :global(html[data-design="classic"]) .nolink { color: var(--cp-text-muted); font-size: 0.74rem; padding: 0; }
@@ -443,7 +469,7 @@
     --wallet-k: clamp(0.9, calc((var(--stack-vh, 1000) - 490) / 450), 1);
     gap: clamp(4px, 0.8dvh, 16px);
   }
-  :global(html[data-design="classic"][data-stack="fit"]) .fan { height: calc(344px * var(--wallet-k)); }
+  :global(html[data-design="classic"][data-stack="fit"]) .fan { height: calc(384px * var(--wallet-k)); }
   :global(html[data-design="classic"][data-stack="fit"]) .card { scale: var(--wallet-k); transform-origin: 50% 0; }
   /* Controls and text inside the scaled card stay 44 px and 16 px or more on screen. */
   :global(html[data-design="classic"][data-stack="fit"]) .verify { min-height: calc(44px / var(--wallet-k)); }

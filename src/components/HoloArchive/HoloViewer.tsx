@@ -608,8 +608,12 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
             <i />
           </div>
           <div ref={emitRef} className={styles.emit} aria-hidden="true" data-viewer-emitter>
-            <i className={`${styles.emitRing} ${styles.emitFar}`} />
-            <i className={`${styles.emitRing} ${styles.emitNear}`} />
+            <svg className={styles.emitSvg} viewBox="0 0 340 84" focusable="false">
+              <ellipse className={styles.emitRingCyan} cx="170" cy="42" rx="146" ry="34" fill="none" stroke="rgba(0,240,255,0.62)" strokeWidth="1.5" strokeDasharray="22 10 5 10" />
+              <ellipse className={styles.emitRingYellow} cx="170" cy="42" rx="102" ry="24" fill="none" stroke="rgba(245,233,0,0.7)" strokeWidth="1.5" strokeDasharray="36 14" />
+              <ellipse cx="170" cy="42" rx="56" ry="14" fill="rgba(0,240,255,0.34)" stroke="#00f0ff" strokeWidth="1.5" />
+              <ellipse cx="170" cy="42" rx="20" ry="5.5" fill="#ffffff" />
+            </svg>
             <i className={styles.emitCore} data-viewer-core />
           </div>
           <div className={`${styles.plane} ${styles.mid}`} data-plane="panel">
@@ -695,8 +699,11 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
               tabIndex={k === front ? 0 : -1}
               onClick={() => go(k)}
             >
-              <b>{pageNumber(page.id)}</b> <span className={styles.full}>{page.label}</span>
-              <span className={styles.short}>{SHORT[page.id]}</span>
+              <i className={styles.tickBar} aria-hidden="true" />
+              <span className={styles.tickMeta}>
+                <b>{pageNumber(page.id)}</b> <span className={styles.full}>{page.label}</span>
+                <span className={styles.short}>{SHORT[page.id]}</span>
+              </span>
             </button>
           ))}
         </div>

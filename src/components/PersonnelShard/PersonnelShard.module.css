@@ -49,10 +49,10 @@
 
 :global(html[data-design="classic"]) .mark {
   position: absolute;
-  top: calc(1.1rem - var(--lift, 0) * 0.45rem);
+  top: 1.45rem;
   left: var(--x);
   width: 2px;
-  height: 0.85rem;
+  height: 0.9rem;
   margin: 0 0 0 -1px;
   background: var(--cp-data);
 }

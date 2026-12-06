@@ -53,11 +53,17 @@ export function ShardRack({ onOpen, openSlug }: ShardRackProps) {
     }
     const bounds = bay.getBoundingClientRect()
     const core = emitter.getRect()
+    const dockEl = bay.querySelector<HTMLElement>('[data-emitter]')
+    const gutterRight = dockEl ? dockEl.getBoundingClientRect().left - bounds.left - 8 : undefined
     const ports = portRefs.current.slice(0, projects.length).map((port) => {
       const r = port?.getBoundingClientRect() ?? new DOMRect()
       return { x: r.left + r.width / 2 - bounds.left, y: r.top + r.height / 2 - bounds.top }
     })
-    const next = routeConduits(ports, { x: core.left + core.width / 2 - bounds.left, y: core.top + core.height / 2 - bounds.top })
+    const next = routeConduits(
+      ports,
+      { x: core.left + core.width / 2 - bounds.left, y: core.top + core.height / 2 - bounds.top },
+      gutterRight,
+    )
     const width = Math.round(bounds.width)
     const height = Math.round(bounds.height)
     setBox((old) => (old.width === width && old.height === height ? old : { width, height }))

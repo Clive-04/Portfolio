@@ -193,7 +193,10 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
             </div>
             <div className={styles.spec} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + 4 * STEP.readout)}>
               <span className={styles.label}>Base</span>
-              <span className={`${styles.value} ${styles.sm}`}>{profile.education.short ?? profile.education.school}</span>
+              <span className={`${styles.value} ${styles.sm}`}>
+                {profile.education.short ?? profile.education.school} · BSIT WMA
+                <span className="visually-hidden"> ({profile.education.program})</span>
+              </span>
             </div>
             <div className={styles.spec} role="listitem" tabIndex={0} inert={pre} data-seq="readout" style={dl(AT.readouts + 5 * STEP.readout)}>
               <span className={styles.label}>Stack focus</span>

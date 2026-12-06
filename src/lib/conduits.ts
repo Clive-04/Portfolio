@@ -26,7 +26,7 @@ const CHAMFER = 10
 
 const fixed = (n: number) => n.toFixed(1)
 
-export function routeConduits(ports: Point[], emitter: Point): string[] {
+export function routeConduits(ports: Point[], emitter: Point, gutterRight?: number): string[] {
   const count = ports.length
   const rows = ports.map((_, i) => emitter.y + (i - (count - 1) / 2) * ROW_STEP)
   const down = ports.map((port, i) => rows[i] >= port.y)
@@ -42,11 +42,14 @@ export function routeConduits(ports: Point[], emitter: Point): string[] {
   })
 
   const rightmost = ports.reduce((max, port) => Math.max(max, port.x), 0)
-  const room = emitter.x - FAN - 10 - LEAD - rightmost
-  const step = Math.min(MAX_LANE_STEP, Math.max(MIN_LANE_STEP, room / Math.max(1, count - 1)))
+  const lead = gutterRight !== undefined ? 12 : LEAD
+  const maxRight = gutterRight !== undefined ? Math.max(rightmost + lead + 12, gutterRight) : emitter.x - FAN - 10
+  const room = maxRight - lead - rightmost
+  const maxRank = Math.max(1, ...ranks)
+  const step = Math.min(MAX_LANE_STEP, Math.max(MIN_LANE_STEP, room / (gutterRight !== undefined ? maxRank : Math.max(1, count - 1))))
 
   return ports.map((port, i) => {
-    const lane = port.x + LEAD + ranks[i] * step
+    const lane = port.x + lead + ranks[i] * step
     const ty = rows[i]
     const sign = Math.sign(ty - port.y) || 1
     const c = Math.min(CHAMFER, Math.abs(ty - port.y) / 2)
