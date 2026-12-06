@@ -1,8 +1,8 @@
-# Handoff to Antigravity: Cyberpunk FUI v6 port, Tasks 6–11
+# Handoff to Antigravity: Cyberpunk FUI v6 port, Tasks 8–11
 
 **From:** Claude Code (primary full-stack). **To:** Antigravity (backup full-stack developer and backup documenter).
-**Date:** 2026-12-06. **Why:** Claude Code's weekly tokens are low, so Clive assigned Tasks 6–11 to Antigravity.
-**Repo:** `C:\Users\Clive\Documents\Portfolio`. **Branch:** `feature/cyberpunk-interactions` (local only). **HEAD:** `0544611`.
+**Date:** 2026-12-06. **Why:** Claude Code's weekly tokens are low, so Clive assigned Tasks 8–11 to Antigravity. This file replaces the earlier version of this handoff, which covered Tasks 6–11.
+**Repo:** `C:\Users\Clive\Documents\Portfolio`. **Branch:** `feature/cyberpunk-interactions` (local only). **HEAD:** the commit that updated this file. The last code commit is `ff7b50a`.
 Nothing on this branch is pushed. Never push or deploy without Clive's explicit OK.
 
 ## 1. Read first, in order
@@ -14,10 +14,10 @@ Nothing on this branch is pushed. Never push or deploy without Clive's explicit 
    - `04-AI-Agents/CODING-SESSION-CLOSEOUT.md`
 2. Clive's global rules: `C:\Users\Clive\AGENTS.md`.
 3. Spec (approved, binding): `docs/superpowers/specs/2026-12-06-cyberpunk-fui-v6-design.md`.
-4. Plan: `docs/superpowers/plans/2026-12-06-cyberpunk-fui-v6.md`. Do **Tasks 6–11 in order**.
+4. Plan: `docs/superpowers/plans/2026-12-06-cyberpunk-fui-v6.md`. Do **Tasks 8–11 in order**.
 5. Task log (ledger, git-ignored): `.superpowers/sdd/2026-12-06-cyberpunk-fui-v6/progress.md`. Read every `Ruling:`, `minor (deferred)`, `⚠️` and `Note (Clive` line.
    - `context.md` in that folder holds the binding global constraints and project rules, including the Pixel snapshot command.
-   - The `task-N-report.md` files there show what Tasks 1–5 actually built.
+   - The `task-N-report.md` files there show what Tasks 1–7 actually built.
 6. Visual reference only (do not copy its code): `C:\Users\Clive\.gemini\antigravity\brain\dc055654-fd49-42b6-be19-e9fc4e19c56c\portfolio-redesign-mockup-v6.html`.
 7. Fact source for project content: the "Verified GitHub Study" in `AEGIS/02-Projects/Portfolio/Updates/2026-12-06 - Portfolio Copy Compression, GitHub Study, and Cyberpunk FUI Mockups v1-v6 (Antigravity Handoff).md`.
 
@@ -32,7 +32,7 @@ Nothing on this branch is pushed. Never push or deploy without Clive's explicit 
 - **Accent bars:** remove every Cyberpunk `border-left` accent bar.
 - **Review:** Clive reviews the finished product live and adjusts afterward, so build to the spec rather than pausing for mockups.
 
-## 3. Done (Tasks 1–5: reviewed by a task reviewer, fix rounds closed)
+## 3. Done (Tasks 1–7: reviewed by a task reviewer, fix rounds closed)
 
 | Task | What | Commits |
 |---|---|---|
@@ -42,17 +42,22 @@ Nothing on this branch is pushed. Never push or deploy without Clive's explicit 
 | 3 | NodeLine: `data-lock` flicker and ring, `SYNC 042%` jitter via a ref, phone strip 12/6 plus 6 mini diamonds | `2869a3d`..`64131a6` |
 | 4 | `Project.flow?` / `ownership?` (`types.ts`), all 4 projects filled from the GitHub study; `PageId = 'img' \| 'what' \| 'how' \| 'did' \| 'proof'` | `73cd419` |
 | 5 | Real 5-panel `HoloPanel.tsx`, `src/lib/pipeline.ts` (`pipelineSchedule`), animated pipeline; `did` only when `owned` or `role` is non-empty; no empty lists | `0544611` |
+| — | First version of this handoff | `dac0404` |
+| 6 | Chamfered cartridge shards with pins, emitter screenshot preview, button-free 3-plane Fresnel viewer (tablist, PageUp/PageDown, Esc, click outside, swipe), cone drift and motes; Task 5 minors folded in (packet outside the `<ol>`, `role="list"`, no pipeline tab stops, `collaboration` in the `did` panel) | `fbdec4f` |
+| 7 | Credentials: center-out deal, lean plus perimeter flash plus beam on switch (`shouldFlash` gate), lifted flip, pointer tilt on the card's `rotate` property with a transform sheen; `src/lib/wallet.ts` (`dealOrder`, `shouldFlash`) | `ff7b50a` |
 
-Last verified (Task 5):
+Last verified (Task 7):
 
 | Check | Result |
 |---|---|
-| `npm test` | 358 pass |
+| `npm test` | 362 pass |
 | lint / build | clean |
-| `qa:cyberpunk --only viewer,archive` | pass |
+| `qa:cyberpunk --only wallet` | 67/67, 3 runs |
 | Pixel snapshot | 0 differences |
 
-## 4. Your work: Tasks 6–11
+**QA flake warning:** `scripts/qa/cdp.mjs` `browser.kill()` leaks headless Edge child processes, and the leftovers make wall-clock checks flaky. If timing checks flake, kill only the `msedge` processes started with `--headless`, never Clive's normal Edge windows. Fixing it to kill the process tree is a Task 11 item.
+
+## 4. Your work: Tasks 8–11
 
 Follow the plan text for each task. Do them one at a time.
 
@@ -67,23 +72,24 @@ For each task:
 
 | Task | Scope | Carry-over notes |
 |---|---|---|
-| 6 | Cartridge shards, emitter screenshot, button-free Fresnel viewer (V24) | `HoloPanel` already gets a `front` prop. Pipeline `START_MS` (700 ms) assumes the current lift timing: if you change the open timeline, retune it. Chamfer shards with `data-cp-chamfer` at 14/6; pins steel→cyan. |
-| 7 | Credentials deal / switch / flip / tilt | Card faces already use `data-cp-chamfer="frame"` (22/22). Keep V21 navigation. |
 | 8 | Personnel scanner entrance | Check the real QA group name for this section in `scripts/qa/cyberpunk-shell.mjs` first. |
 | 9 | Netrunner CLI | Text nodes only, never HTML. `test:dist` must still show the email isn't in the build. |
 | 10 | Copy compression | `Section`'s `intro` prop stays (Pixel). Counts come from `derived.ts`; add derived helpers if missing. |
 | 11 | Full checks, manual passes, Code Reviewer, closeout | See section 5. |
 
-**Fold these Task 5 minors into Task 6** (same files):
-- Move the pipeline packet `<i>` out of the `<ol>` into a wrapper.
-- Add `role="list"` to `.pipeline`.
-- Consider one `focusin` replay on the `<ol>` instead of 4 `tabIndex=0` nodes.
-- Decide whether `project.collaboration` should show in the `did` panel. It is currently not rendered by any viewer panel.
-
 ## 5. Task 11 must also cover
 
+**Fixes ruled by Claude Code** (see the `Ruling:` lines in `progress.md`):
+- **Flash gate:** raise `shouldFlash` in `src/lib/wallet.ts` from 250 ms to **340 ms**. The global limit of 3 flashes a second wins over spec 7.5's 250 ms. Update `wallet.test.ts` and the `wallet` QA check to match.
+- **Label in name (WCAG 2.5.3):** on phones the viewer tabs show `PRV`, `WHAT` and so on, but their accessible names are `01 Preview` and so on. Make each accessible name contain its visible text, for example `PRV, 01 Preview`. Then restore the deleted label-in-name QA check.
+- **QA harness:** make `scripts/qa/cdp.mjs` kill the whole Edge process tree.
+
 - **Manual contrast samples:** `.pipeline li span` and `.group h4` in the viewer, over the worst-case backdrop. These were never measured.
-- **Ledger minors:** triage every `minor (deferred)` line, Tasks 1–5. Notable:
+- **Ledger minors:** triage every `minor (deferred)` line, Tasks 1–7. Notable:
+  - The viewer's cone and motes "pop" when closing, because `data-live` drops early.
+  - Reduced motion hides the static sheen and shadow on credential cards; only the motion should go.
+  - `dealOrder(0, -1)` needs a guard for an empty list.
+  - Phones can switch projects only by closing the viewer and picking another shard. This is a ruling; ask Clive whether he wants an in-viewer way.
   - The `frame` ring sits about 1 px inside the clip edge.
   - The control hover was not re-shot after the ring rework.
   - The glitch QA wobble check is `<= 1`.
@@ -118,9 +124,9 @@ For each task:
 
 ## 7. Documentation owed (Antigravity as backup documenter)
 
-Claude Code did **not** write the AEGIS coding-session closeout for Tasks 1–5: implementation is complete and reviewed, but the documentation is handed over. In your closeout:
+Claude Code did **not** write the AEGIS coding-session closeout for Tasks 1–7: implementation is complete and reviewed, but the documentation is handed over. In your closeout:
 
-- One session record covering Claude Code's Tasks 1–5 (commits above) and your Tasks 6–11, kept as separate sections.
+- One session record covering Claude Code's Tasks 1–7 (commits above) and your Tasks 8–11, kept as separate sections.
 - The daily note `07-Daily-Notes/2026-12-06` (or the date you finish).
 - `06-Tasks` for anything left open.
 - A read-back.
