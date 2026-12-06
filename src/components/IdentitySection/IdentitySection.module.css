@@ -652,7 +652,8 @@
 
 @media (max-width: 45rem) {
   :global(html[data-design="classic"]) .dossier { grid-template-columns: 1fr; gap: 18px; }
-  :global(html[data-design="classic"]) .portraitCol { display: grid; grid-template-columns: 120px 1fr; gap: 14px; align-items: end; }
+  /* Phones: the portrait spans the column, large, instead of a 120px thumbnail. */
+  :global(html[data-design="classic"]) .portraitCol { width: 100%; max-width: 26rem; justify-self: center; }
   :global(html[data-design="classic"]) .ro { min-height: 96px; padding: 12px 12px 30px; }
   :global(html[data-design="classic"]) .value { font-size: 1.9rem; }
   :global(html[data-design="classic"]) .sm { font-size: 1.1rem; }

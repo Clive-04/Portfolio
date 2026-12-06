@@ -1,6 +1,7 @@
-import { useImperativeHandle, useRef, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import { projects } from '../../content/projects'
 import type { Project } from '../../content/types'
+import { EASE } from '../../lib/holoTimeline'
 import styles from './HoloArchive.module.css'
 
 export interface PageEmitterHandle {
@@ -21,6 +22,7 @@ interface PageEmitterProps {
 }
 
 const liveSites = projects.filter((project) => project.links.live).length
+const STILL = '(prefers-reduced-motion: reduce), (forced-colors: active)'
 
 /**
  * The dormant floor emitter on the page (shard reader spec V6f): rings, a core,
@@ -35,16 +37,43 @@ export function PageEmitter({ ref, primed, active = false, onInspect }: PageEmit
     getRect: () => coreRef.current?.getBoundingClientRect() ?? new DOMRect(),
     flare(still) {
       if (still) return
+      // Peak-only frame: the core eases up from and back to its resting style, so nothing snaps.
       coreRef.current?.animate(
-        [
-          { transform: 'scale(1)' },
-          { transform: 'scale(2.6)', backgroundColor: '#fff', boxShadow: '0 0 30px 12px #00f0ff', offset: 0.4 },
-          { transform: 'scale(1)' },
-        ],
-        { duration: 360, easing: 'cubic-bezier(0.2, 0.9, 0.1, 1)' },
+        [{ transform: 'scale(2.2)', backgroundColor: '#fff', boxShadow: '0 0 30px 12px #00f0ff', offset: 0.35 }],
+        { duration: 560, easing: EASE.inOut },
       )
     },
   }))
+
+  const stageRef = useRef<HTMLDivElement>(null)
+  const slug = primed.project.slug
+  const firstSlug = useRef<string | null>(slug)
+
+  // Switching shards swells the floor light (core, rings, cone) instead of a hard flicker.
+  useEffect(() => {
+    if (slug === firstSlug.current) return
+    firstSlug.current = null
+    const stage = stageRef.current
+    if (!stage || window.matchMedia(STILL).matches) return
+    const swell = { duration: 820, easing: EASE.inOut }
+    const anims = [
+      coreRef.current?.animate([{ transform: 'scale(2.8, 2.1)', boxShadow: '0 0 30px 12px #00f0ff', offset: 0.35 }], swell),
+      stage.querySelector('[data-ring="near"]')?.animate(
+        [
+          { transform: 'scale(0.55)', opacity: 0.2 },
+          { transform: 'scale(1.3)', opacity: 1, offset: 0.45 },
+          { transform: 'scale(1)', opacity: 1 },
+        ],
+        swell,
+      ),
+      stage.querySelector('[data-ring="far"]')?.animate([{ transform: 'scale(1.2)', offset: 0.45 }], swell),
+      stage.animate(
+        [{ opacity: 0.3, offset: 0.12 }, { opacity: 1, transform: 'translateX(-50%) scaleY(1.45)', offset: 0.45 }],
+        { ...swell, pseudoElement: '::before' },
+      ),
+    ]
+    return () => anims.forEach((anim) => anim?.cancel())
+  }, [slug])
 
   const shot = primed.project.screenshots[0]
   const code = String(primed.index + 1).padStart(2, '0')
@@ -79,15 +108,17 @@ export function PageEmitter({ ref, primed, active = false, onInspect }: PageEmit
               <span className={styles.previewSub}>{primed.project.summary}</span>
             </div>
             <span className={styles.inspectTag} data-cp-chamfer>
-              Inspect ↗ <span className={styles.inspectCode}>HOLO</span>
+              Inspect <span className={styles.inspectArrow}>↗</span> <span className={styles.inspectCode}>HOLO</span>
             </span>
           </div>
         </div>
       </div>
-      <div className={styles.emitterStage} aria-hidden="true">
+      <div ref={stageRef} className={styles.emitterStage} aria-hidden="true">
         <div className={styles.emitter}>
-          <i className={`${styles.ring} ${styles.ringFar}`} />
-          <i className={`${styles.ring} ${styles.ringNear}`} />
+          <svg className={styles.ringFar} data-ring="far" viewBox="0 0 290 36" focusable="false">
+            <ellipse cx="145" cy="18" rx="144" ry="17" />
+          </svg>
+          <i className={`${styles.ring} ${styles.ringNear}`} data-ring="near" />
           <i className={styles.base} />
           <i ref={coreRef} className={styles.core} data-emitter-core />
         </div>

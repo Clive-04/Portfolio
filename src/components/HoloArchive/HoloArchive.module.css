@@ -295,7 +295,7 @@
   position: absolute;
   border: 1px solid rgb(0 240 255 / 0.72);
   border-radius: 50%;
-  transition: border-color 200ms;
+  transition: border-color 260ms, scale 320ms var(--cp-ease-glide);
 }
 :global(html[data-design="classic"]) .ringNear {
   left: -100px;
@@ -305,12 +305,33 @@
   box-shadow: 0 0 26px rgb(0 240 255 / 0.42), inset 0 0 12px rgb(0 240 255 / 0.35);
 }
 :global(html[data-design="classic"]) .ringFar {
+  position: absolute;
   left: -145px;
   top: -18px;
   width: 290px;
+  max-width: none;
   height: 36px;
-  border-style: dashed;
-  border-color: rgb(0 240 255 / 0.28);
+  overflow: visible;
+  fill: none;
+  stroke: rgb(0 240 255 / 0.42);
+  stroke-width: 1.2;
+  stroke-dasharray: 22 9 5 9;
+  transform-origin: center;
+  transition: stroke 260ms, scale 320ms var(--cp-ease-glide);
+}
+
+/* The broken outer ring's dashes circle the core; the near ring breathes. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :global(html[data-design="classic"]) .ringFar { animation: ringOrbit 14s linear infinite; }
+  :global(html[data-design="classic"]) .ringNear { animation: ringBreathe 3.4s ease-in-out infinite; }
+}
+
+@keyframes ringOrbit {
+  to { stroke-dashoffset: -450; }
+}
+
+@keyframes ringBreathe {
+  50% { opacity: 0.62; }
 }
 
 :global(html[data-design="classic"]) .base {
@@ -328,7 +349,8 @@
   background: #fff;
   box-shadow: 0 0 14px 4px var(--cp-data), 0 0 36px 10px rgb(0 240 255 / 0.4);
 }
-:global(html[data-design="classic"]) .dock[data-primed] .ringNear { border-color: rgb(0 240 255 / 0.85); }
+:global(html[data-design="classic"]) .dock[data-primed] .ringNear { border-color: rgb(0 240 255 / 0.85); scale: 1.05; }
+:global(html[data-design="classic"]) .dock[data-primed] .ringFar { stroke: rgb(0 240 255 / 0.7); scale: 1.04; }
 
 /* Hologram preview card: always visible in the Emitter Deck (v6 mockup), clickable to inspect. */
 :global(html[data-design="classic"]) .preview {
@@ -344,7 +366,7 @@
   background: rgb(4 16 24 / 0.92);
   border: 1px solid transparent;
   box-shadow: inset 0 0 24px rgb(0 240 255 / 0.24), 0 0 28px rgb(0 240 255 / 0.16);
-  animation: holoResolve 250ms var(--cp-ease-snap) both;
+  animation: holoResolve 380ms var(--cp-ease-glide) both;
   transition: box-shadow 180ms;
 }
 
@@ -430,6 +452,46 @@
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
 }
 
+/* Reads as a button: a periodic sheen at rest, a lift and arrow nudge on hover, a press-in on click. */
+:global(html[data-design="classic"]) .inspectTag {
+  position: relative;
+  transition: transform 160ms var(--cp-ease-glide), box-shadow 160ms;
+}
+:global(html[data-design="classic"]) .inspectTag::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+:global(html[data-design="classic"]) .inspectArrow {
+  display: inline-block;
+  transition: transform 160ms var(--cp-ease-glide);
+}
+:global(html[data-design="classic"]) .previewFlicker:hover .inspectTag {
+  transform: translateY(-2px);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35), 0 0 18px rgb(245 233 0 / 0.55);
+}
+:global(html[data-design="classic"]) .previewFlicker:hover .inspectArrow { transform: translate(2px, -2px); }
+:global(html[data-design="classic"]) .previewFlicker:active .inspectTag {
+  transform: translateY(1px) scale(0.96);
+  box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.35);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :global(html[data-design="classic"]) .inspectTag::after { animation: inspectSheen 3.6s ease-in-out 1.2s infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .inspectTag,
+  :global(html[data-design="classic"]) .inspectArrow { transition: none; }
+}
+
+@keyframes inspectSheen {
+  0%, 62% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
 :global(html[data-design="classic"]) .inspectCode {
   padding-left: 0.5rem;
   border-left: 1px solid currentColor;
@@ -454,7 +516,6 @@
 @keyframes holoResolve {
   0% { opacity: 0.2; transform: translateY(14px) scaleY(0.84) scaleX(0.92); filter: brightness(1.35); }
   52% { opacity: 0.96; transform: translateY(-2px) scaleY(1.01) scaleX(1.01); filter: brightness(1.1); }
-  74% { opacity: 0.78; transform: none; }
   100% { opacity: 1; transform: none; filter: none; }
 }
 
