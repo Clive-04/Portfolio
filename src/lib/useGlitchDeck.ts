@@ -2,11 +2,11 @@ import { useEffect } from 'react'
 import { sections } from '../content/sections'
 import { fits, markJumping, stackTop } from './sectionStack'
 
-const IDS = sections.map((s) => s.id)
-const WHEEL_THRESHOLD = 24
+const IDS: readonly string[] = sections.map((s) => s.id)
+const WHEEL_THRESHOLD = 20
 const CUT_MID_MS = 110
-const CUT_TOTAL_MS = 260
-const COOLDOWN_MS = 520
+const CUT_TOTAL_MS = 420
+const COOLDOWN_MS = 480
 
 /** True when `target` is inside an element that can still scroll vertically in `dir` (+1 down, -1 up). */
 function innerCanScroll(target: EventTarget | null, dir: number): boolean {
@@ -23,38 +23,71 @@ function innerCanScroll(target: EventTarget | null, dir: number): boolean {
   return false
 }
 
-/** Finds the index of the section closest to the current viewport top. */
-function currentSectionIndex(): number {
-  let best = 0
-  let bestDist = Infinity
-  IDS.forEach((id, i) => {
-    const el = document.getElementById(id)
-    if (!el) return
-    const dist = Math.abs(el.getBoundingClientRect().top)
-    if (dist < bestDist) {
-      bestDist = dist
-      best = i
-    }
-  })
-  return best
+/** Flow top for a section id — uses stackTop() so sticky windows never collapse to 0. */
+function topFor(id: string): number {
+  const s = stackTop(id)
+  if (s !== null) return s
+  const el = document.getElementById(id)
+  return el ? el.getBoundingClientRect().top + window.scrollY : 0
 }
 
 /**
- * Cyberpunk glitch-cut section controller (Clive's live review direction, 2026-12-06):
- * On desktop Cyberpunk (`fits()`), wheel/trackpad scroll triggers a 260 ms RGB slice-tear
- * glitch-cut and instant-swaps straight to the next/previous section at the midpoint,
- * so visitors experience a crisp futuristic cut instead of watching a page scroll past.
- * Pixel never mounts this hook; reduced motion, forced colors, open dialogs/drawers,
- * and inner scrollers bypass it cleanly.
+ * Finds the active section index from window.scrollY compared against each section's un-stuck
+ * flow top. Using getBoundingClientRect() fails on position:sticky windows because passed
+ * windows all stick at top: 0 and tie with the current section.
+ */
+function currentSectionIndex(): number {
+  const y = window.scrollY
+  const threshold = y + window.innerHeight * 0.35
+  let active = 0
+  for (let i = 0; i < IDS.length; i++) {
+    if (topFor(IDS[i]) <= threshold) active = i
+    else break
+  }
+  return active
+}
+
+function deckEnabled(): boolean {
+  if (document.documentElement.dataset.design !== 'classic') return false
+  if (!fits({ w: window.innerWidth, h: window.innerHeight })) return false
+  if (
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    window.matchMedia('(forced-colors: active)').matches
+  ) {
+    return false
+  }
+  return true
+}
+
+function modalOpen(): boolean {
+  return Boolean(document.querySelector('dialog[open], [data-profile-drawer]:not([inert])'))
+}
+
+/**
+ * Cyberpunk v6 glitch-cut section engine:
+ * Intercepts desktop wheel/trackpad, PageUp/PageDown, and in-page section links so visitors
+ * experience the v6 glitch-out -> 3-band RGB slice tear -> instant swap -> glitch-in cut
+ * instead of watching a scrolling page.
  */
 export function useGlitchDeck() {
   useEffect(() => {
     let lockedUntil = 0
     let cutTimer = 0
     let endTimer = 0
+    let activeFrom: HTMLElement | null = null
+    let activeTo: HTMLElement | null = null
 
-    const cutTo = (index: number, dir: 'up' | 'down') => {
-      const targetId = IDS[index]
+    const clearPhases = () => {
+      activeFrom?.removeAttribute('data-glitch-phase')
+      activeTo?.removeAttribute('data-glitch-phase')
+      activeFrom = null
+      activeTo = null
+      delete document.documentElement.dataset.glitchCut
+    }
+
+    const cutTo = (fromIdx: number, toIdx: number, focusTarget = false) => {
+      if (toIdx < 0 || toIdx >= IDS.length || toIdx === fromIdx) return
+      const targetId = IDS[toIdx]
       const target = document.getElementById(targetId)
       if (!target) return
 
@@ -62,33 +95,39 @@ export function useGlitchDeck() {
       lockedUntil = now + COOLDOWN_MS
       window.clearTimeout(cutTimer)
       window.clearTimeout(endTimer)
+      clearPhases()
+
+      const dir: 'down' | 'up' = toIdx > fromIdx ? 'down' : 'up'
+      const fromScene = document.querySelector<HTMLElement>(`[data-scene="${IDS[fromIdx]}"]`)
+      const toScene = document.querySelector<HTMLElement>(`[data-scene="${targetId}"]`)
+
+      activeFrom = fromScene
+      activeTo = toScene
 
       const root = document.documentElement
       root.dataset.glitchCut = dir
+      if (fromScene) fromScene.dataset.glitchPhase = 'out'
       markJumping(true)
 
       cutTimer = window.setTimeout(() => {
-        const win = target.closest<HTMLElement>('[data-window]') ?? target
-        const top = stackTop(targetId) ?? win.getBoundingClientRect().top + window.scrollY
+        const top = topFor(targetId)
         window.scrollTo({ top, behavior: 'instant' })
+        fromScene?.removeAttribute('data-glitch-phase')
+        if (toScene) toScene.dataset.glitchPhase = 'in'
+        if (focusTarget) {
+          if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
+          target.focus({ preventScroll: true })
+        }
       }, CUT_MID_MS)
 
       endTimer = window.setTimeout(() => {
-        delete root.dataset.glitchCut
+        clearPhases()
         markJumping(false)
       }, CUT_TOTAL_MS)
     }
 
     const onWheel = (event: WheelEvent) => {
-      if (document.documentElement.dataset.design !== 'classic') return
-      if (!fits({ w: window.innerWidth, h: window.innerHeight })) return
-      if (
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-        window.matchMedia('(forced-colors: active)').matches
-      ) {
-        return
-      }
-      if (document.querySelector('dialog[open], [data-profile-drawer]:not([inert])')) return
+      if (!deckEnabled() || modalOpen()) return
       if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) return
 
       const dir = Math.sign(event.deltaY)
@@ -97,7 +136,7 @@ export function useGlitchDeck() {
 
       const cur = currentSectionIndex()
       const next = cur + dir
-      // Let the visitor reach the footer below the last section naturally.
+      // Allow natural scroll past the last section into the footer, or at the very top.
       if (next < 0 || next >= IDS.length) return
 
       event.preventDefault()
@@ -106,15 +145,56 @@ export function useGlitchDeck() {
       if (now < lockedUntil) return
       if (Math.abs(event.deltaY) < WHEEL_THRESHOLD) return
 
-      cutTo(next, dir > 0 ? 'down' : 'up')
+      cutTo(cur, next, false)
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!deckEnabled() || modalOpen()) return
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      const active = document.activeElement
+      if (active && active.closest('input, textarea, select, [contenteditable="true"], [role="tablist"], [role="menu"]')) return
+      let dir = 0
+      if (event.key === 'PageDown') dir = 1
+      else if (event.key === 'PageUp') dir = -1
+      else if (event.key === 'ArrowDown' && (!active || active === document.body || active.id === 'main' || IDS.includes(active.id))) dir = 1
+      else if (event.key === 'ArrowUp' && (!active || active === document.body || active.id === 'main' || IDS.includes(active.id))) dir = -1
+      if (dir === 0) return
+
+      const cur = currentSectionIndex()
+      const next = cur + dir
+      if (next < 0 || next >= IDS.length) return
+      event.preventDefault()
+      if (performance.now() < lockedUntil) return
+      cutTo(cur, next, false)
+    }
+
+    // Intercept NodeLine / section anchor clicks so jumping by nav also plays the v6 glitch-cut.
+    const onClick = (event: MouseEvent) => {
+      if (!deckEnabled() || modalOpen()) return
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const link = (event.target as Element | null)?.closest?.('a[href^="#"]')
+      if (!(link instanceof HTMLAnchorElement)) return
+      const id = link.hash.slice(1)
+      const toIdx = IDS.indexOf(id)
+      if (toIdx < 0) return
+      const cur = currentSectionIndex()
+      if (toIdx === cur) return
+      event.preventDefault()
+      event.stopPropagation()
+      history.replaceState(null, '', `#${id}`)
+      cutTo(cur, toIdx, true)
     }
 
     window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('keydown', onKeyDown)
+    document.addEventListener('click', onClick, true)
     return () => {
       window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('click', onClick, true)
       window.clearTimeout(cutTimer)
       window.clearTimeout(endTimer)
-      delete document.documentElement.dataset.glitchCut
+      clearPhases()
     }
   }, [])
 }

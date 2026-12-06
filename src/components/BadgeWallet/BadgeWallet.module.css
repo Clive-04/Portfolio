@@ -37,22 +37,26 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  padding: 0 0.8rem;
-  font: 600 0.72rem var(--cp-font-data);
+  padding: 0 0.9rem;
+  font: 700 0.72rem var(--cp-font-display);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--cp-text-primary);
+  color: var(--cp-text-muted);
   position: relative;
-  border: 1px solid transparent; /* the frame is drawn by the control layer (cyberpunk-interactions.css) */
-  background: rgb(5 6 8 / 0.85);
+  border: 1px solid transparent;
+  background: rgb(14 20 27 / 0.88);
+  box-shadow: inset 0 0 0 1px rgb(169 181 189 / 0.32);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transition: color 140ms, background-color 140ms, box-shadow 140ms;
 }
 :global(html[data-design="classic"]) .filter[aria-pressed="true"] {
   --cp-control-frame: transparent;
-  padding-left: 1.05rem;
+  padding-left: 1.15rem;
   background:
     repeating-linear-gradient(-45deg, #000 0 3px, var(--cp-action) 3px 6px) left / 6px 100% no-repeat,
     var(--cp-action);
   color: var(--cp-on-action);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
 }
 :global(html[data-design="classic"]) .filter:focus-visible,
 :global(html[data-design="classic"]) .side:focus-visible,
@@ -71,10 +75,10 @@
 
 /* The fan. Side chips sit behind and turn away; only the current chip is reachable. */
 :global(html[data-design="classic"]) .fan {
-  --cw: 300px; /* card width; phones shrink it so each side button keeps 44 px inside the fan */
+  --cw: 268px; /* v6 centered holo cert card width */
   position: relative;
-  height: 430px;
-  perspective: 1400px;
+  height: 344px;
+  perspective: 1200px;
   user-select: none;
   overflow-x: clip;
   outline: none;
@@ -98,21 +102,21 @@
 :global(html[data-design="classic"]) .card {
   position: absolute;
   left: 50%;
-  top: 10px;
+  top: 12px;
   width: var(--cw);
-  height: 420px;
+  height: 312px;
   margin-left: calc(var(--cw) / -2);
   transform-style: preserve-3d;
-  transform: translateX(calc(var(--d) * 62%)) translateZ(calc(var(--a) * -120px)) rotateY(calc(var(--d) * -16deg));
-  opacity: calc(1 - var(--a) * 0.3);
+  transform: translateX(calc(var(--d) * 76%)) translateZ(calc(var(--a) * -95px)) rotateY(calc(var(--d) * -22deg));
+  opacity: calc(1 - var(--a) * 0.36);
   /* `rotate` is the mouse tilt (JS writes it inline): it eases back on release, and follows the pointer at once while data-tilting is set. */
-  transition: transform 320ms var(--cp-ease-glide), opacity 240ms var(--cp-ease-glide), rotate 400ms var(--cp-ease-glide);
+  transition: transform 380ms var(--cp-ease-snap), opacity 260ms var(--cp-ease-glide), rotate 400ms var(--cp-ease-glide);
 }
 :global(html[data-design="classic"]) .card[data-tilting] { transition-property: transform, opacity; }
 :global(html[data-design="classic"]) .card:not([data-a="3"]) { will-change: transform; }
 :global(html[data-design="classic"]) .card[data-a="3"] { opacity: 0; pointer-events: none; }
-/* Side cards keep their shape, but their words would show cut off at the edges: only the current card's text is drawn. */
-:global(html[data-design="classic"]) .card[aria-hidden="true"] .face > * { opacity: 0; transition: opacity 240ms var(--cp-ease-glide); }
+/* Side cards remain softly visible like mockup v6's 3D credential fan. */
+:global(html[data-design="classic"]) .card[aria-hidden="true"] .face > * { opacity: 0.78; transition: opacity 240ms var(--cp-ease-glide); }
 
 /* The card's shadow is its own layer so the lift only changes its opacity. */
 :global(html[data-design="classic"]) .shadow {
@@ -187,17 +191,19 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   border: 1px solid transparent;
-  --cp-notch-a: 22px;
-  --cp-notch-b: 22px;
-  --cp-chamfer-frame: var(--cp-data-dim);
-  padding: 1.1rem;
-  display: grid;
-  gap: 0.5rem;
-  align-content: start;
+  --cp-notch-a: 16px;
+  --cp-notch-b: 12px;
+  --cp-chamfer-frame: rgb(0 240 255 / 0.68);
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.45rem;
   overflow: hidden;
+  box-shadow: inset 0 0 22px rgb(0 240 255 / 0.16), 0 12px 30px rgb(0 0 0 / 0.6), 0 0 26px rgb(0 240 255 / 0.18);
 }
-:global(html[data-design="classic"]) .back { user-select: text; }
-:global(html[data-design="classic"]) .front { background-color: #0a0f12; background-image: repeating-linear-gradient(to bottom, rgb(232 241 242 / 0.03) 0 1px, transparent 1px 3px), linear-gradient(160deg, #0c1418 0%, #0a0f12 55%, #121018 100%); }
+:global(html[data-design="classic"]) .back { user-select: text; --cp-chamfer-frame: var(--cp-action); box-shadow: inset 0 0 24px rgb(245 233 0 / 0.16), 0 12px 30px rgb(0 0 0 / 0.6); }
+:global(html[data-design="classic"]) .front { background: linear-gradient(160deg, rgb(16 26 36 / 0.94), rgb(6 10 15 / 0.96)); }
 
 /* Holo foil: a layer twice the card's width with a static gradient. A mouse tilt and the flip move it with transform only. */
 :global(html[data-design="classic"]) .sheen {
@@ -257,33 +263,37 @@
 
 :global(html[data-design="classic"]) .title {
   margin: 0;
-  font: 700 1.15rem/1.2 var(--cp-font-display);
+  font: 700 0.95rem/1.25 var(--cp-font-display);
   letter-spacing: 0.02em;
+  text-align: center;
 }
-:global(html[data-design="classic"]) .title.small { font-size: 1rem; }
-:global(html[data-design="classic"]) .meta { font: 500 0.78rem var(--cp-font-data); color: var(--cp-text-muted); }
+:global(html[data-design="classic"]) .title.small { font-size: 0.95rem; text-align: left; }
+:global(html[data-design="classic"]) .meta { font: 500 0.72rem var(--cp-font-data); color: var(--cp-text-muted); text-align: center; }
 :global(html[data-design="classic"]) .mono { font-family: var(--cp-font-data); }
+:global(html[data-design="classic"]) .foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: auto;
+}
 :global(html[data-design="classic"]) .kind {
-  justify-self: start;
-  font: 600 0.66rem var(--cp-font-data);
+  font: 700 0.68rem var(--cp-font-data);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  border: 1px solid var(--cp-data);
-  color: var(--cp-data);
-  padding: 2px 6px;
+  background: var(--cp-action);
+  color: var(--cp-on-action);
+  padding: 2px 8px;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
 }
-:global(html[data-design="classic"]) .badge .kind { border-color: var(--cp-border-control); color: var(--cp-text-muted); }
-
-:global(html[data-design="classic"]) .cue {
-  position: absolute;
-  left: 1.1rem;
-  right: 1.1rem;
-  bottom: 0.9rem;
-  text-align: center;
-  font: 600 0.68rem var(--cp-font-display);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--cp-text-muted);
+:global(html[data-design="classic"]) .badge .kind {
+  background: rgb(0 240 255 / 0.12);
+  border: 1px solid rgb(0 240 255 / 0.42);
+  color: var(--cp-data);
+}
+:global(html[data-design="classic"]) .cueIcon {
+  font: 700 0.95rem var(--cp-font-data);
+  color: var(--cp-data);
 }
 :global(html[data-design="classic"]) .front {
   box-sizing: border-box;
@@ -291,13 +301,15 @@
   height: 100%;
   margin: 0;
   cursor: pointer;
-  text-align: left;
+  align-items: center;
+  text-align: center;
   font: inherit;
   color: var(--cp-text-primary);
 }
 :global(html[data-design="classic"]) .front:focus-visible { outline: 3px solid var(--cp-data); outline-offset: -4px; }
-:global(html[data-design="classic"]) .art { -webkit-user-drag: none; width: 68px; height: 68px; margin: 4px 0 2px; object-fit: contain; }
-:global(html[data-design="classic"]) .glyph { margin: 4px 0 2px; color: var(--cp-data); }
+:global(html[data-design="classic"]) .art { -webkit-user-drag: none; width: 82px; height: 82px; margin: 4px auto 0; object-fit: contain; filter: drop-shadow(0 0 14px rgb(0 240 255 / 0.35)); transition: transform 260ms var(--cp-ease-snap); }
+:global(html[data-design="classic"]) .front:hover .art { transform: scale(1.07); }
+:global(html[data-design="classic"]) .glyph { margin: 4px auto 0; color: var(--cp-data); }
 
 :global(html[data-design="classic"]) .back { grid-template-rows: auto auto auto auto 1fr auto; }
 :global(html[data-design="classic"]) .dl {
@@ -384,13 +396,13 @@
   place-items: center;
 }
 :global(html[data-design="classic"]) .tick i {
-  width: 10px;
-  height: 10px;
-  transform: rotate(45deg);
-  border: 2px solid var(--cp-border-control);
+  width: 22px;
+  height: 4px;
+  background: rgb(169 181 189 / 0.34);
+  transition: background-color 150ms, box-shadow 150ms;
 }
-:global(html[data-design="classic"]) .tickBadge i { border-color: #4a565f; }
-:global(html[data-design="classic"]) .tick[aria-current="true"] i { background: var(--cp-action); border-color: var(--cp-action); }
+:global(html[data-design="classic"]) .tickBadge i { background: rgb(0 240 255 / 0.25); }
+:global(html[data-design="classic"]) .tick[aria-current="true"] i { background: var(--cp-action); box-shadow: 0 0 10px rgb(245 233 0 / 0.65); }
 
 :global(html[data-design="classic"]) .help {
   margin: 0;
@@ -431,7 +443,7 @@
     --wallet-k: clamp(0.9, calc((var(--stack-vh, 1000) - 490) / 450), 1);
     gap: clamp(4px, 0.8dvh, 16px);
   }
-  :global(html[data-design="classic"][data-stack="fit"]) .fan { height: calc(450px * var(--wallet-k)); }
+  :global(html[data-design="classic"][data-stack="fit"]) .fan { height: calc(344px * var(--wallet-k)); }
   :global(html[data-design="classic"][data-stack="fit"]) .card { scale: var(--wallet-k); transform-origin: 50% 0; }
   /* Controls and text inside the scaled card stay 44 px and 16 px or more on screen. */
   :global(html[data-design="classic"][data-stack="fit"]) .verify { min-height: calc(44px / var(--wallet-k)); }

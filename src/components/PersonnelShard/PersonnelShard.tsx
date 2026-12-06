@@ -14,7 +14,7 @@ const time = (e: TapeEntry) => {
   return Number.isFinite(t) ? t : null
 }
 
-const YEAR_DECODE_MS = 240
+const YEAR_DECODE_MS = 180
 
 function buildTimeline() {
   const all = tapeEntries(profile, certifications)
@@ -79,10 +79,18 @@ export function PersonnelShard() {
 
   // Decode year labels directly into DOM refs during 'go' so React never re-renders per frame.
   useEffect(() => {
-    if (phase !== 'go' || years.length === 0) return
+    if (phase !== 'go' || years.length === 0 || window.matchMedia('(forced-colors: active)').matches) return
     const nodes = yearRefs.current
     let raf = 0
     const start = performance.now()
+    const settleAll = () => {
+      years.forEach(({ y }, i) => {
+        const el = nodes[i]
+        if (el) el.textContent = String(y)
+      })
+    }
+    const maxEnd = Math.max(...years.map((y) => y.delay)) + YEAR_DECODE_MS
+    const safety = window.setTimeout(settleAll, maxEnd + 80)
     const step = (now: number) => {
       const elapsed = now - start
       let active = false
@@ -103,11 +111,9 @@ export function PersonnelShard() {
     }
     raf = requestAnimationFrame(step)
     return () => {
+      window.clearTimeout(safety)
       cancelAnimationFrame(raf)
-      years.forEach(({ y }, i) => {
-        const el = nodes[i]
-        if (el) el.textContent = String(y)
-      })
+      settleAll()
     }
   }, [phase, years])
 

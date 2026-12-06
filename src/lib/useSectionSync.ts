@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { stackTop } from './sectionStack'
 import { isAtTop, scrollProgress } from './syncNodes'
 
 /**
@@ -24,6 +25,16 @@ export function useSectionSync(ids: readonly string[], onProgress?: (progress: n
       frame = 0
       progressRef.current?.(scrollProgress(window.scrollY, document.documentElement.scrollHeight, window.innerHeight))
       setAtTop(isAtTop(window.scrollY))
+      // Sticky stack windows stay intersecting underneath newer windows, so compute activeId from un-stuck flow tops.
+      if (document.documentElement.dataset.stack) {
+        const threshold = window.scrollY + window.innerHeight * 0.35
+        let best: string | null = ids[0] ?? null
+        for (const id of ids) {
+          const top = stackTop(id)
+          if (top !== null && top <= threshold) best = id
+        }
+        setActiveId(best)
+      }
     }
     function onScroll() {
       if (!frame) frame = requestAnimationFrame(update)

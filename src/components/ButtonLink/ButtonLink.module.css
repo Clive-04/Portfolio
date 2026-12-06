@@ -387,8 +387,21 @@
 }
 
 :global(html[data-design="classic"]) :is(.primary, .light) > [data-cp-layer="plate"] {
-  background: linear-gradient(225deg, transparent 9px, var(--_plate) 9px);
+  padding-left: calc(var(--space-6) + 6px);
+  background:
+    repeating-linear-gradient(-45deg, #000 0 3px, var(--_plate) 3px 6px) left / 6px 100% no-repeat,
+    var(--_plate);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
   color: var(--cp-on-action);
+}
+
+:global(html[data-design="classic"]) :is(.primary, .light).sm > [data-cp-layer="plate"] {
+  padding-left: calc(var(--space-4) + 6px);
+}
+
+:global(html[data-design="classic"]) :is(.primary, .light) > [data-cp-layer="base"] {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
 
 /* Acquire: the plate brightens; keyboard focus matches pointing (I3). */
@@ -436,22 +449,30 @@
 
 /* ---------- Secondary and ghost: an outlined frame that turns yellow (I2) ---------- */
 
-:global(html[data-design="classic"]) .primary > [data-cp-layer="base"] {
-  background:
-    repeating-linear-gradient(-45deg, #000 0 3px, var(--cp-action) 3px 6px) left / 6px 100% no-repeat,
-    var(--cp-action);
-}
-
 :global(html[data-design="classic"]) .secondary,
-:global(html[data-design="classic"]) .ghost,
-:global(html[data-design="classic"]) .secondary:hover,
-:global(html[data-design="classic"]) .ghost:hover {
+:global(html[data-design="classic"]) .ghost {
   color: var(--cp-data);
 }
 
 :global(html[data-design="classic"]) .secondary > [data-cp-layer="base"] {
-  background: rgb(0 240 255 / 0.08);
-  border-color: rgb(0 240 255 / 0.55);
+  background: rgb(0 240 255 / 0.1);
+  border-color: rgb(0 240 255 / 0.6);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow: inset 0 0 0 1px rgb(0 240 255 / 0.6);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .secondary:hover,
+  :global(html[data-design="classic"]) .secondary:focus-visible {
+    color: var(--cp-void);
+  }
+
+  :global(html[data-design="classic"]) .secondary:hover > [data-cp-layer="base"],
+  :global(html[data-design="classic"]) .secondary:focus-visible > [data-cp-layer="base"] {
+    background: var(--cp-data);
+    border-color: var(--cp-data);
+    box-shadow: 0 0 22px rgb(0 240 255 / 0.48);
+  }
 }
 
 :global(html[data-design="classic"]) .secondary,

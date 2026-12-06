@@ -68,9 +68,9 @@
   right: 10px;
   left: 10px;
   z-index: 3;
-  height: 2px;
-  background: var(--cp-data);
-  box-shadow: 0 0 16px var(--cp-data);
+  height: 44px;
+  background: linear-gradient(to bottom, transparent, rgb(0 240 255 / 0.32) 84%, var(--cp-data) 100%);
+  box-shadow: 0 2px 16px rgb(0 240 255 / 0.85);
   opacity: 0;
 }
 
@@ -87,15 +87,16 @@
 
 :global(html[data-design="classic"]) .idline {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: space-between;
   align-items: center;
-  gap: 4px 8px;
+  gap: 6px;
   margin: var(--space-2) 0 0;
-  font: 600 0.75rem var(--cp-font-data);
-  letter-spacing: 0.12em;
+  font: 600 0.72rem var(--cp-font-data);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--cp-data);
+  white-space: nowrap;
 }
 
 :global(html[data-design="classic"]) .verified {
@@ -207,8 +208,8 @@
 
 :global(html[data-design="classic"]) .specs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.6rem 1rem;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.75fr) minmax(0, 1.35fr);
+  gap: 0.5rem 0.9rem;
   padding: 11px 14px;
   background: rgb(8 12 17 / 0.9);
   border: 1px dashed rgb(255 48 79 / 0.42);
@@ -268,7 +269,8 @@
   color: var(--cp-text-primary);
 }
 
-:global(html[data-design="classic"]) .sm { font-size: 1.45rem; line-height: 1.2; }
+:global(html[data-design="classic"]) .sm { font-size: 0.92rem; line-height: 1.3; font-weight: 600; font-family: var(--cp-font-body); }
+:global(html[data-design="classic"]) .monoCyan.sm { font-family: var(--cp-font-data); font-size: 0.88rem; }
 
 :global(html[data-design="classic"]) .value small {
   margin-left: 6px;
@@ -409,12 +411,23 @@
   padding: 0 18px;
   border: 1px solid transparent;
   background: rgb(0 240 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(0 240 255 / 0.6);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
   --cp-control-frame: rgb(0 240 255 / 0.6);
   font: 700 0.78rem var(--cp-font-display);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--cp-data);
   cursor: pointer;
+  transition: background-color 140ms, color 140ms, box-shadow 140ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .more > button:hover {
+    background: var(--cp-data);
+    color: var(--cp-void);
+    box-shadow: 0 0 22px rgb(0 240 255 / 0.5);
+  }
 }
 
 :global(html[data-design="classic"]) .btnCode {

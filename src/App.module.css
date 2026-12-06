@@ -576,6 +576,11 @@
   }
 }
 
+:global(html[data-design="classic"]) :global(#resume) .actions {
+  justify-content: flex-end;
+  max-width: 61rem;
+}
+
 /* ==========================================================================
    Pixel design: Emblem case summary, Save file, and contact details
    ========================================================================== */

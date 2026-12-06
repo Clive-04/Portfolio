@@ -114,12 +114,27 @@
 }
 
 :global(html[data-design="classic"]) .card {
-  --cp-notch-a: 12px;
-  --cp-notch-b: 6px;
-  --cp-chamfer-frame: var(--cp-border-strong);
-  padding: 1rem 1.1rem;
+  --cp-notch-a: 16px;
+  --cp-notch-b: 12px;
+  --cp-chamfer-frame: rgb(169 181 189 / 0.28);
+  padding: 1rem 1.15rem;
   background: rgb(9 13 18 / 0.9);
   border: 1px solid transparent;
+  transition: transform 220ms var(--cp-ease-snap), background-color 200ms, box-shadow 200ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .card:hover {
+    transform: translateY(-4px);
+    background: rgb(14 21 29 / 0.96);
+    --cp-chamfer-frame: rgb(0 240 255 / 0.75);
+    box-shadow: 0 10px 26px rgb(0 0 0 / 0.55), 0 0 22px rgb(0 240 255 / 0.16);
+  }
+
+  :global(html[data-design="classic"]) .card:hover::before {
+    width: 68px;
+    background: var(--cp-data);
+  }
 }
 
 :global(html[data-design="classic"]) .card:focus-visible {
@@ -136,6 +151,7 @@
   height: 2px;
   background: var(--cp-structure);
   pointer-events: none;
+  transition: width 220ms var(--cp-ease-snap), background-color 180ms;
 }
 
 :global(html[data-design="classic"]) .card[data-current="true"] {

@@ -141,14 +141,14 @@ export function Loadout({ groups, projects }: LoadoutProps) {
 
             <div className={styles.panelHead}>
               <h3 className={styles.heading}>{activeSector.plain}</h3>
-              <span className={styles.slotTag}>{activeSector.sector}</span>
-              <p className={styles.blurb}>
+              <div className={styles.boardMeta}>
+                <span className={styles.slotTag}>{activeSector.sector}</span>
                 <span className={styles.counts}>
                   {skills.length} {skills.length === 1 ? 'skill' : 'skills'} <span aria-hidden="true">→</span>
                   <span className="visually-hidden">across</span> {columnProjects.length}{' '}
-                  {columnProjects.length === 1 ? 'project' : 'projects'}
+                  {columnProjects.length === 1 ? 'gig' : 'gigs'}
                 </span>
-              </p>
+              </div>
             </div>
 
             {phone ? <p className={styles.chipsLabel}>Pick a skill to see where I used it</p> : null}

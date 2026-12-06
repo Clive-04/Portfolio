@@ -310,14 +310,10 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
                   data-wallet-front
                   onClick={flip}
                 >
-                  <span className={styles.chiptop}>
-                    <span>Credential {pad(i + 1)}</span>
-                    <span className={styles.pads} aria-hidden="true"><i /><i /><i /><i /></span>
-                  </span>
                   {c.image ? (
-                    <img className={styles.art} src={c.image} alt="" width={68} height={68} loading={near ? "eager" : "lazy"} decoding="async" data-wallet-image />
+                    <img className={styles.art} src={c.image} alt="" width={82} height={82} loading={near ? "eager" : "lazy"} decoding="async" data-wallet-image />
                   ) : c.motif === 'database' ? (
-                    <svg className={styles.glyph} viewBox="0 0 72 72" width="68" height="68" aria-hidden="true" focusable="false" data-wallet-glyph>
+                    <svg className={styles.glyph} viewBox="0 0 72 72" width="82" height="82" aria-hidden="true" focusable="false" data-wallet-glyph>
                       <polygon points="18,4 54,4 70,36 54,68 18,68 2,36" fill="none" stroke="currentColor" strokeWidth="2" />
                       <ellipse cx="36" cy="24" rx="14" ry="5" fill="none" stroke="currentColor" strokeWidth="2" />
                       <path d="M22 24v24c0 3 6 5 14 5s14-2 14-5V24M22 36c0 3 6 5 14 5s14-2 14-5" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -327,8 +323,10 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
                   )}
                   <span className={styles.title}>{c.name}</span>
                   <span className={styles.meta}>{c.issuer} · {when(c.issued)}</span>
-                  <span className={styles.kind} data-wallet-kind>{KIND_ONE[c.kind]}</span>
-                  <span className={styles.cue} aria-hidden="true" data-wallet-cue>Flip for details ⟲</span>
+                  <span className={styles.foot}>
+                    <span className={styles.kind} data-wallet-kind>{c.kind === 'certification' ? 'CERT' : 'BADGE'}<span className="visually-hidden"> ({KIND_ONE[c.kind]})</span></span>
+                    <span className={styles.cueIcon} aria-hidden="true" data-wallet-cue>⟲</span>
+                  </span>
                   {design === 'classic' && <span className={styles.sheen} aria-hidden="true" data-wallet-sheen />}
                   {design === 'classic' && here && lead?.to === i && lead.flash && (
                     <span className={styles.fx} aria-hidden="true" data-wallet-fx>

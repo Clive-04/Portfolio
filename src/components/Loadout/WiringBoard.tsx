@@ -87,17 +87,18 @@ export function WiringBoard({ label, skills, projects, skillSlugs, selSkill, sel
       <span className={`${styles.colHead} ${styles.colHeadR}`} aria-hidden="true">Project</span>
 
       <svg className={styles.wires} aria-hidden="true" focusable="false">
-        {order.map((i) =>
-          paths[i] ? (
-            <path
-              key={isLit(links[i]) ? `${pickKey}-${i}` : i}
-              d={paths[i]}
-              pathLength={1}
-              className={styles.trace}
-              data-lit={isLit(links[i]) ? '' : undefined}
-            />
-          ) : null,
-        )}
+        {order.map((i) => {
+          if (!paths[i]) return null
+          const lit = isLit(links[i])
+          return lit ? (
+            <g key={`${pickKey}-${i}`}>
+              <path d={paths[i]} pathLength={1} className={styles.trace} data-lit="" />
+              <path d={paths[i]} pathLength={1} className={styles.spark} />
+            </g>
+          ) : (
+            <path key={i} d={paths[i]} pathLength={1} className={styles.trace} />
+          )
+        })}
       </svg>
 
       <ul ref={skillsRef} className={`${styles.col} ${styles.colSkills}`} aria-label={`${label} skills`} data-loadout-skills>

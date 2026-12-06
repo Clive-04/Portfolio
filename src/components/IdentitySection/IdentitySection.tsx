@@ -151,7 +151,8 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
           </figure>
         )}
         <p className={styles.idline} aria-hidden="true" data-seq="" style={dl(AT.id)}>
-          <span>{CYBER_PROFILE_TAG}</span>
+          <span>CLV-04 // BIO</span>
+          <span className="visually-hidden">{CYBER_PROFILE_TAG}</span>
           <span className={styles.verified}>● VERIFIED</span>
         </p>
       </div>

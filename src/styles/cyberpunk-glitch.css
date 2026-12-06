@@ -81,83 +81,117 @@ html[data-design="classic"] [data-scene][data-glitch="lite"] > [data-stack-edge]
 }
 
 /*
- * Full-viewport RGB slice-tear glitch-cut curtain (Clive 2026-12-06):
- * Plays for 260 ms around an instant section cut so wheel/trackpad navigation
- * feels like glitching directly into the next section instead of scrolling.
- * Compositor-only (transform, opacity, clip-path); cyan/magenta/crimson only, never white.
+ * Full-viewport v6 Glitch-Out / Glitch-In & 3-Band RGB Slice Tear (Clive 2026-12-06):
+ * Outgoing [data-scene] runs 280 ms secGlitchOut while 3 RGB/yellow slice bands tear across
+ * the viewport, scroll instant-swaps at 110 ms, and incoming [data-scene] runs 300 ms secGlitchIn.
+ * Compositor-only (transform, opacity, clip-path); cyan/crimson/yellow only, never white.
  */
+html[data-design="classic"] [data-scene][data-glitch-phase="out"] {
+  animation: cp-sec-glitch-out 280ms steps(3, end) forwards;
+}
+
+html[data-design="classic"] [data-scene][data-glitch-phase="in"] {
+  animation: cp-sec-glitch-in 300ms steps(3, end) forwards;
+}
+
+@keyframes cp-sec-glitch-out {
+  0% {
+    opacity: 1;
+    transform: translateX(0) skewX(0);
+    clip-path: inset(0 0 0 0);
+  }
+  33% {
+    opacity: 0.9;
+    transform: translateX(-16px) skewX(-5deg);
+    clip-path: inset(12% 0 28% 0);
+  }
+  66% {
+    opacity: 0.65;
+    transform: translateX(22px) skewX(7deg);
+    clip-path: inset(48% 0 10% 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-30px) scale(1.03);
+    clip-path: inset(82% 0 0 0);
+  }
+}
+
+@keyframes cp-sec-glitch-in {
+  0% {
+    opacity: 0.35;
+    transform: translateX(20px) skewX(6deg);
+    clip-path: inset(0 0 65% 0);
+  }
+  40% {
+    opacity: 0.85;
+    transform: translateX(-10px) skewX(-3deg);
+    clip-path: inset(18% 0 12% 0);
+  }
+  75% {
+    opacity: 1;
+    transform: translateX(4px);
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 html[data-design="classic"] [data-glitch-curtain] {
   position: fixed;
   inset: 0;
   z-index: 200;
   pointer-events: none;
-  opacity: 0;
-}
-
-html[data-design="classic"] [data-glitch-curtain]::before,
-html[data-design="classic"] [data-glitch-curtain]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
-html[data-design="classic"] [data-glitch-curtain]::before {
-  background:
-    repeating-linear-gradient(to bottom, rgb(0 240 255 / 0.14) 0 2px, transparent 2px 6px),
-    linear-gradient(
-      180deg,
-      transparent 0 12%,
-      rgb(0 240 255 / 0.34) 12% 20%,
-      transparent 20% 42%,
-      rgb(255 48 79 / 0.32) 42% 52%,
-      transparent 52% 72%,
-      rgb(0 240 255 / 0.28) 72% 82%,
-      transparent 82%
-    );
-}
-
-html[data-design="classic"] [data-glitch-curtain]::after {
-  background: linear-gradient(
-    180deg,
-    rgb(4 7 9 / 0.72) 0 32%,
-    rgb(255 0 200 / 0.24) 32% 38%,
-    rgb(4 7 9 / 0.78) 38% 68%,
-    rgb(0 240 255 / 0.26) 68% 74%,
-    rgb(4 7 9 / 0.72) 74% 100%
-  );
+  display: none;
 }
 
 html[data-design="classic"][data-glitch-cut] [data-glitch-curtain] {
-  animation: cp-cut-flash 260ms steps(1) both;
+  display: block;
 }
 
-html[data-design="classic"][data-glitch-cut="down"] [data-glitch-curtain]::before {
-  animation: cp-cut-tear-down 260ms steps(1) both;
+html[data-design="classic"] [data-glitch-band] {
+  position: absolute;
+  left: 0;
+  right: 0;
 }
 
-html[data-design="classic"][data-glitch-cut="up"] [data-glitch-curtain]::before {
-  animation: cp-cut-tear-up 260ms steps(1) both;
+html[data-design="classic"][data-glitch-cut] [data-glitch-band="1"] {
+  top: 18%;
+  height: 14%;
+  background: rgb(0 240 255 / 0.18);
+  border-top: 2px solid var(--cp-data);
+  animation: cp-band-l 260ms steps(2, end) forwards;
 }
 
-@keyframes cp-cut-flash {
-  0% { opacity: 0.75; }
-  33% { opacity: 1; }
-  66% { opacity: 0.6; }
-  100% { opacity: 0; }
+html[data-design="classic"][data-glitch-cut] [data-glitch-band="2"] {
+  top: 46%;
+  height: 8%;
+  background: rgb(255 48 79 / 0.22);
+  border-bottom: 2px solid var(--cp-structure);
+  animation: cp-band-r 260ms steps(2, end) forwards;
 }
 
-@keyframes cp-cut-tear-down {
-  0% { transform: translateX(10px) skewX(-2deg); clip-path: inset(0 0 40% 0); }
-  33% { transform: translateX(-14px) skewX(3deg); clip-path: inset(18% 0 18% 0); }
-  66% { transform: translateX(6px); clip-path: inset(42% 0 0 0); }
-  100% { transform: none; clip-path: none; }
+html[data-design="classic"][data-glitch-cut] [data-glitch-band="3"] {
+  top: 72%;
+  height: 4px;
+  background: var(--cp-action);
+  box-shadow: 0 0 20px var(--cp-action);
+  animation: cp-band-l 220ms steps(2, end) forwards;
 }
 
-@keyframes cp-cut-tear-up {
-  0% { transform: translateX(-10px) skewX(2deg); clip-path: inset(40% 0 0 0); }
-  33% { transform: translateX(14px) skewX(-3deg); clip-path: inset(18% 0 18% 0); }
-  66% { transform: translateX(-6px); clip-path: inset(0 0 42% 0); }
-  100% { transform: none; clip-path: none; }
+@keyframes cp-band-l {
+  0% { transform: translateX(40px); opacity: 1; }
+  50% { transform: translateX(-28px); opacity: 0.9; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+
+@keyframes cp-band-r {
+  0% { transform: translateX(-44px); opacity: 1; }
+  50% { transform: translateX(32px); opacity: 0.9; }
+  100% { transform: translateX(0); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
@@ -165,9 +199,16 @@ html[data-design="classic"][data-glitch-cut="up"] [data-glitch-curtain]::before 
   html[data-design="classic"] [data-scene][data-glitch] [data-scene-backdrop]::after,
   html[data-design="classic"] [data-scene][data-glitch] h2,
   html[data-design="classic"] [data-scene][data-glitch] > [data-stack-edge],
-  html[data-design="classic"][data-glitch-cut] [data-glitch-curtain],
-  html[data-design="classic"][data-glitch-cut] [data-glitch-curtain]::before {
+  html[data-design="classic"] [data-scene][data-glitch-phase],
+  html[data-design="classic"][data-glitch-cut] [data-glitch-curtain] {
     animation: none;
     display: none;
+  }
+
+  html[data-design="classic"] [data-scene][data-glitch-phase] {
+    display: block;
+    transform: none;
+    clip-path: none;
+    opacity: 1;
   }
 }

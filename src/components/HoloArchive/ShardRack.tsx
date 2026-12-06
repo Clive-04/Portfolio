@@ -162,19 +162,26 @@ export function ShardRack({ onOpen, openSlug }: ShardRackProps) {
                 onFocus={() => setFocused(index)}
                 onBlur={() => setFocused(-1)}
               >
+                <span className={styles.pins} aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
                 <span className={styles.ticks} aria-hidden="true">
                   <i />
                   <i />
                   <i />
                   <i />
                 </span>
-                <span className={styles.id}>GIG {number}</span>
-                <span className={styles.title}>{project.title}</span>
-                <span className={styles.tag} data-status={project.status}>
-                  <span data-cyber-status>{cyberStatus[project.status]}</span>
-                  {' · '}
-                  {plainStatus[project.status]}
+                <span className={styles.shardTop}>
+                  <span className={styles.id}>GIG {number}</span>
+                  <span className={styles.tag} data-status={project.status}>
+                    <span data-cyber-status>{cyberStatus[project.status]}</span>
+                    <span className="visually-hidden">{' · '}{plainStatus[project.status]}</span>
+                  </span>
                 </span>
+                <span className={styles.title}>{project.title}</span>
+                <span className={styles.sub}>{project.teamLabel}</span>
                 <span
                   ref={(node) => {
                     portRefs.current[index] = node

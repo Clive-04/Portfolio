@@ -649,6 +649,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
                       key={`${slug}-${page.id}`}
                       project={project}
                       page={page}
+                      panelIndex={k}
                       label={panelLabel(k)}
                       front={k === front}
                       onPick={() => go(k)}
@@ -681,11 +682,13 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
           {pages.map((page, k) => (
             <button
               key={page.id}
+              id={`holo-tab-${k}`}
               ref={(node) => {
                 tabsRef.current[k] = node
               }}
               type="button"
               role="tab"
+              aria-controls={k === front ? `holo-panel-${k}` : undefined}
               className={styles.ix}
               aria-label={phone ? `${pageNumber(page.id)} ${SHORT[page.id]}, ${page.label}` : `${pageNumber(page.id)} ${page.label}`}
               aria-selected={k === front}

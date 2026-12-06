@@ -45,7 +45,16 @@ export function CyberpunkPage() {
   return (
     <>
       <NodeLine />
-      <div data-glitch-curtain aria-hidden="true" />
+      <aside data-hud-ruler aria-hidden="true">
+        <span>LAT 14.59°N // MNL</span>
+        <i data-hud-ruler-ticks />
+        <span>NETRUNNER // CLV-04</span>
+      </aside>
+      <div data-glitch-curtain aria-hidden="true">
+        <span data-glitch-band="1" />
+        <span data-glitch-band="2" />
+        <span data-glitch-band="3" />
+      </div>
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />
         {/* Identity is window 1 and loads its photo at once. */}

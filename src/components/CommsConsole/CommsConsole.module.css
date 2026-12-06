@@ -4,14 +4,15 @@
  */
 
 :global(html[data-design="classic"]) .term {
-  --cp-notch-a: 12px;
-  --cp-notch-b: 6px;
-  --cp-chamfer-frame: var(--cp-border-strong);
+  --cp-notch-a: 16px;
+  --cp-notch-b: 12px;
+  --cp-chamfer-frame: rgb(0 240 255 / 0.42);
   position: relative;
   max-width: 56rem;
   font: 500 var(--text-sm) / 1.65 var(--cp-font-data);
-  background: var(--cp-surface-panel);
+  background: rgb(5 8 12 / 0.92);
   border: 1px solid transparent;
+  box-shadow: 0 0 28px rgb(0 240 255 / 0.1);
 }
 
 :global(html[data-design="classic"]) .term:focus-within {
@@ -56,11 +57,24 @@
   align-items: center;
   min-height: 44px;
   padding: 0 var(--space-4);
-  border: 1px solid transparent;
+  border: 1px solid rgb(0 240 255 / 0.35);
   background: rgb(0 240 255 / 0.08);
   color: var(--cp-data);
   font: 700 var(--text-sm) var(--cp-font-data);
   white-space: pre;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  transition: background-color 140ms, color 140ms, border-color 140ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .cmd:hover {
+    background: var(--cp-action);
+    color: var(--cp-on-action);
+    border-color: var(--cp-action);
+  }
+  :global(html[data-design="classic"]) .cmd:hover .cmdPrefix {
+    color: var(--cp-on-action);
+  }
 }
 
 :global(html[data-design="classic"]) .cmdPrefix {
@@ -173,23 +187,42 @@
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  gap: 0.35rem;
   min-height: 44px;
-  padding: 0 var(--space-3);
+  padding: 0 0.95rem;
   border: 1px solid transparent;
-  background: var(--cp-void);
-  color: var(--cp-text-primary);
+  background: rgb(0 240 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(0 240 255 / 0.55);
+  color: var(--cp-data);
   font: 700 var(--text-xs) var(--cp-font-display);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transition: background-color 140ms, color 140ms, box-shadow 140ms;
 }
 
 :global(html[data-design="classic"]) .primary {
-  padding-left: 1.05rem;
+  padding-left: 1.15rem;
   background:
     repeating-linear-gradient(-45deg, #000 0 3px, var(--cp-action) 3px 6px) left / 6px 100% no-repeat,
     var(--cp-action);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
   color: var(--cp-on-action);
   --cp-control-frame: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .btn:not(.primary):hover {
+    background: var(--cp-data);
+    color: var(--cp-void);
+    box-shadow: 0 0 18px rgb(0 240 255 / 0.48);
+  }
+  :global(html[data-design="classic"]) .primary:hover {
+    background:
+      repeating-linear-gradient(-45deg, #000 0 3px, #fff668 3px 6px) left / 6px 100% no-repeat,
+      #fff668;
+    box-shadow: 0 0 20px rgb(245 233 0 / 0.5);
+  }
 }
 
 :global(html[data-design="classic"]) .promptBar {
