@@ -118,14 +118,25 @@ html[data-design="classic"][data-gate="open"] {
 
 /*
  * Chamfer (spec 7.1): --cp-clip-corner resolves --cp-notch on html, so a child
- * cannot resize it. This writes the polygon on the element itself instead:
- * --cp-notch-a is the top-right cut, --cp-notch-b the bottom-left. Tactical
- * buttons cut 8/4 on their ::after frame, never the host, so the outside
- * acquire brackets (::before) stay unclipped. A clipped frame lives inside the
- * box (inset outline or background fill): a border is cut on the diagonals.
+ * cannot resize it. These rules write the polygon on the element itself instead:
+ * --cp-notch-a is the top-right cut, --cp-notch-b the bottom-left.
+ *
+ * [data-cp-chamfer] clips the element. [data-cp-chamfer="frame"] also draws a
+ * 1px frame on ::after as a ring polygon (a border would be cut on the
+ * diagonals); set the color with --cp-chamfer-frame. The element keeps a
+ * transparent 1px border so its layout does not change.
+ *
+ * Tactical buttons ([data-cp-acquire="control"], 8/4) clip the host with
+ * room to spare on every side and cut out only the two corner triangles, so
+ * the outside acquire brackets (::before) stay whole; their ::after is the ring.
  */
-html[data-design="classic"] [data-cp-chamfer],
-html[data-design="classic"] [data-cp-acquire="control"]::after {
+@layer cp-chamfer {
+  html[data-design="classic"] [data-cp-chamfer] {
+    position: relative;
+  }
+}
+
+html[data-design="classic"] [data-cp-chamfer] {
   clip-path: polygon(
     0 0,
     calc(100% - var(--cp-notch-a, var(--cp-notch))) 0,
@@ -139,6 +150,58 @@ html[data-design="classic"] [data-cp-acquire="control"]::after {
 html[data-design="classic"] [data-cp-acquire="control"] {
   --cp-notch-a: 8px;
   --cp-notch-b: 4px;
+  --_cp-room: calc(2 * var(--cp-acquire-offset));
+  clip-path: polygon(
+    evenodd,
+    calc(-1 * var(--_cp-room)) calc(-1 * var(--_cp-room)),
+    calc(100% + var(--_cp-room)) calc(-1 * var(--_cp-room)),
+    calc(100% + var(--_cp-room)) calc(100% + var(--_cp-room)),
+    calc(-1 * var(--_cp-room)) calc(100% + var(--_cp-room)),
+    calc(-1 * var(--_cp-room)) calc(-1 * var(--_cp-room)),
+    calc(100% - var(--cp-notch-a)) 0,
+    100% 0,
+    100% var(--cp-notch-a),
+    calc(100% - var(--cp-notch-a)) 0,
+    calc(-1 * var(--_cp-room)) calc(-1 * var(--_cp-room)),
+    0 calc(100% - var(--cp-notch-b)),
+    0 100%,
+    var(--cp-notch-b) 100%,
+    0 calc(100% - var(--cp-notch-b)),
+    calc(-1 * var(--_cp-room)) calc(-1 * var(--_cp-room))
+  );
+}
+
+html[data-design="classic"] [data-cp-chamfer="frame"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--cp-chamfer-frame, transparent);
+  pointer-events: none;
+}
+
+/* The ring: the outer chamfer minus the same shape 1px in (diagonals offset by 1px of true width, 0.41px along each axis). */
+html[data-design="classic"] :is([data-cp-chamfer="frame"], [data-cp-acquire="control"])::after {
+  --_a: var(--cp-notch-a, var(--cp-notch));
+  --_b: var(--cp-notch-b, 6px);
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    calc(100% - var(--_a)) 0,
+    100% var(--_a),
+    100% 100%,
+    var(--_b) 100%,
+    0 calc(100% - var(--_b)),
+    0 0,
+    1px 1px,
+    calc(100% - var(--_a) - 0.41px) 1px,
+    calc(100% - 1px) calc(var(--_a) + 0.41px),
+    calc(100% - 1px) calc(100% - 1px),
+    calc(var(--_b) + 0.41px) calc(100% - 1px),
+    1px calc(100% - var(--_b) - 0.41px),
+    1px 1px
+  );
+  /* A forced-colors background would turn Canvas and hide the frame. */
+  forced-color-adjust: none;
 }
 
 @media (forced-colors: active) {

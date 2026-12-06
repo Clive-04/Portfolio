@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { Profile } from '../../content/types'
 import { useManilaTime } from '../../lib/useManilaTime'
+import { usePreferences } from '../../lib/usePreferences'
 import { PixelIcon } from '../PixelIcon/PixelIcon'
 import type { PixelIconName } from '../PixelIcon/bitmaps'
 import styles from './AboutBento.module.css'
@@ -29,6 +30,7 @@ interface AboutBentoProps {
 /** About as a bento grid: one large bio tile surrounded by small fact tiles. */
 export function AboutBento({ profile, stats }: AboutBentoProps) {
   const time = useManilaTime()
+  const isCyberpunk = usePreferences().design === 'classic'
   const tile = (index: number) => ({ '--reveal-delay': `${index * 70}ms` }) as CSSProperties
 
   return (
@@ -40,7 +42,7 @@ export function AboutBento({ profile, stats }: AboutBentoProps) {
         ))}
       </article>
 
-      <section className={`${styles.tile} ${styles.look}`} data-reveal data-companion-anchor="about" data-companion-place="top below beside" style={tile(1)} aria-label="Looking for">
+      <section className={`${styles.tile} ${styles.look}`} data-cp-chamfer={isCyberpunk ? 'frame' : undefined} data-reveal data-companion-anchor="about" data-companion-place="top below beside" style={tile(1)} aria-label="Looking for">
         <p className={styles.label}>
           <span className={styles.dot} aria-hidden="true" />
           <PixelIcon name="briefcase" className={styles.labelIcon} />

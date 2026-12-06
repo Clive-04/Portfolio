@@ -744,7 +744,8 @@
     padding: var(--space-3) var(--space-4);
     border: 0;
     border-radius: 0;
-    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 4px 100%, 0 calc(100% - 4px));
+    --cp-notch-a: 8px;
+    --cp-notch-b: 4px;
     background: none;
     color: var(--cp-text-primary);
     box-shadow: none;

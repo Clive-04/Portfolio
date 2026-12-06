@@ -380,9 +380,12 @@
    ========================================================================== */
 
 :global(html[data-design="classic"]) .look {
-  border-color: var(--cp-border-subtle);
+  border-color: transparent;
   background: var(--cp-surface-raised);
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 4px 100%, 0 calc(100% - 4px));
+  box-shadow: none;
+  --cp-notch-a: 8px;
+  --cp-notch-b: 4px;
+  --cp-chamfer-frame: var(--cp-border-subtle);
   color: var(--cp-text-primary);
 }
 

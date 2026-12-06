@@ -106,9 +106,10 @@
   inset: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  border: 1px solid var(--cp-data-dim);
+  border: 1px solid transparent;
   --cp-notch-a: 22px;
   --cp-notch-b: 22px;
+  --cp-chamfer-frame: var(--cp-data-dim);
   padding: 1.1rem;
   display: grid;
   gap: 0.5rem;
@@ -116,7 +117,7 @@
   overflow: hidden;
 }
 :global(html[data-design="classic"]) .back { user-select: text; }
-:global(html[data-design="classic"]) .front { background-color: #0a0f12; background-image: linear-gradient(160deg, #0c1418 0%, #0a0f12 55%, #121018 100%); }
+:global(html[data-design="classic"]) .front { background-color: #0a0f12; background-image: repeating-linear-gradient(to bottom, rgb(232 241 242 / 0.03) 0 1px, transparent 1px 3px), linear-gradient(160deg, #0c1418 0%, #0a0f12 55%, #121018 100%); }
 
 /* Holo foil: a static gradient; its highlight follows a mouse pointer only. */
 :global(html[data-design="classic"]) .front::before {
@@ -127,13 +128,6 @@
   mix-blend-mode: screen;
   opacity: 0.55;
   background: linear-gradient(115deg, transparent 30%, rgb(0 240 255 / 0.18) calc(var(--hx, 50%) - 8%), rgb(245 233 0 / 0.14) var(--hx, 50%), rgb(255 48 79 / 0.14) calc(var(--hx, 50%) + 8%), transparent 70%);
-}
-:global(html[data-design="classic"]) .front::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(to bottom, rgb(232 241 242 / 0.03) 0 1px, transparent 1px 3px);
 }
 :global(html[data-design="classic"]) .back {
   background: #0a0e11;
@@ -324,7 +318,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :global(html[data-design="classic"]) .front:hover { border-color: var(--cp-action); }
+  :global(html[data-design="classic"]) .front:hover { --cp-chamfer-frame: var(--cp-action); }
   :global(html[data-design="classic"]) .verify:hover { background: var(--cp-action-hover); }
   :global(html[data-design="classic"]) .side:hover { background: rgb(0 240 255 / 0.12); }
   :global(html[data-design="classic"]) .tick:hover i { border-color: var(--cp-action); }
@@ -382,9 +376,8 @@
 }
 
 @media (forced-colors: active) {
-  :global(html[data-design="classic"]) .front::before,
-  :global(html[data-design="classic"]) .front::after { display: none; }
-  :global(html[data-design="classic"]) .face { border: 1px solid CanvasText; }
+  :global(html[data-design="classic"]) .front::before { display: none; }
+  :global(html[data-design="classic"]) .face { --cp-chamfer-frame: CanvasText; }
   :global(html[data-design="classic"]) .fan::before,
   :global(html[data-design="classic"]) .fan::after { border-color: CanvasText; }
   :global(html[data-design="classic"]) .verify { border: 1px solid CanvasText; background: ButtonFace; color: LinkText; }

@@ -152,6 +152,7 @@ export function SiteHeader({ name }: SiteHeaderProps) {
                 <li key={section.id} style={{ '--i': index } as CSSProperties}>
                   <a
                     className={styles.link}
+                    data-cp-chamfer={isCyberpunk ? '' : undefined}
                     href={`#${section.id}`}
                     data-icon={sectionIcons[section.id]}
                     aria-current={currentId === section.id ? 'location' : undefined}
@@ -171,6 +172,7 @@ export function SiteHeader({ name }: SiteHeaderProps) {
               <li style={{ '--i': navLinks.length } as CSSProperties}>
                 <a
                   className={styles.cta}
+                  data-cp-chamfer={isCyberpunk ? '' : undefined}
                   href={`#${ctaSection.id}`}
                   data-icon={sectionIcons[ctaSection.id]}
                   aria-current={currentId === ctaSection.id ? 'location' : undefined}

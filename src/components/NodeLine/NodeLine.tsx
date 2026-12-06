@@ -101,6 +101,7 @@ export function NodeLine() {
                 <li key={section.id}>
                   <a
                     className={styles.node}
+                    data-cp-chamfer
                     href={`#${section.id}`}
                     data-node={section.id}
                     data-state={states[index]}

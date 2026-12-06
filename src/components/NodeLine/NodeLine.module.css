@@ -157,7 +157,8 @@
   padding-right: var(--space-3);
   color: var(--cp-text-primary);
   text-decoration: none;
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 4px 100%, 0 calc(100% - 4px));
+  --cp-notch-a: 8px;
+  --cp-notch-b: 4px;
 }
 
 /* "You are here": a raised chamfered row in bold (the red node code stays at 4.69:1 over it). */
@@ -352,8 +353,12 @@
     justify-content: flex-end;
     min-width: 44px;
     padding-right: 0;
-    clip-path: none; /* the rail tooltips sit outside the box */
     background: none;
+  }
+
+  /* The rail tooltips sit outside the box, so the rail is not clipped. */
+  :global(html[data-design="classic"]) .node[data-cp-chamfer] {
+    clip-path: none;
   }
 
   :global(html[data-design="classic"]) .node:focus-visible {
