@@ -34,8 +34,9 @@ describe('syncNodes', () => {
     assert.equal(scrollProgress(0, 500, 800), 0)
   })
 
-  it('formats the sync readout as a whole percent', () => {
-    assert.equal(syncLabel(0.364), 'SYNC 36%')
+  it('formats the sync readout as a zero-padded whole percent', () => {
+    assert.equal(syncLabel(0), 'SYNC 000%')
+    assert.equal(syncLabel(0.42), 'SYNC 042%')
     assert.equal(syncLabel(1), 'SYNC 100%')
   })
 })

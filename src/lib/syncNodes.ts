@@ -32,7 +32,7 @@ export function scrollProgress(scrollY: number, scrollHeight: number, viewportHe
   return Math.min(Math.max(scrollY / max, 0), 1)
 }
 
-/** "SYNC 36%". */
+/** "SYNC 042%" (zero-padded, so the readout never changes width). */
 export function syncLabel(progress: number): string {
-  return `SYNC ${Math.round(progress * 100)}%`
+  return `SYNC ${String(Math.round(progress * 100)).padStart(3, '0')}%`
 }

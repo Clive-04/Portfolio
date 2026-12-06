@@ -311,7 +311,7 @@ groups.set('nodes', async () => {
   const sync = await b.evaluate(`(() => { const r = document.querySelector('header [data-sync]'), box = r.parentElement.getBoundingClientRect(), q = r.getBoundingClientRect(); return { text: r.textContent, scroll: r.scrollWidth, client: r.clientWidth, boxW: Math.round(box.width), readoutW: Math.round(q.width), inBox: q.left >= box.left - 0.5 && q.right <= box.right + 0.5 } })()`)
   check('nodes: the sync readout fits its box', sync.scroll <= sync.client && sync.inBox, JSON.stringify(sync))
   const fill = await b.evaluate(`(() => { const r = ${rail}.closest('[data-node-line]'), f = r.querySelector('[data-fill]'); return { progress: parseFloat(r.closest('header').style.getPropertyValue('--cp-progress')), fill: Math.round(f.getBoundingClientRect().height), sync: r.querySelector('[data-sync]')?.textContent } })()`)
-  check('nodes: the progress fill grows with --cp-progress and the sync readout moves', fill.progress > 0 && fill.progress < 1 && fill.fill > 0 && /^SYNC [1-9]\d?%$/.test(fill.sync ?? ''), JSON.stringify(fill))
+  check('nodes: the progress fill grows with --cp-progress and the sync readout moves', fill.progress > 0 && fill.progress < 1 && fill.fill > 0 && /^SYNC (?!000)\d{3}%$/.test(fill.sync ?? ''), JSON.stringify(fill))
   await b.evaluate(`window.scrollTo({ top: 2000, behavior: 'instant' }); ${SETTLE}`)
   const moved = await place()
   check('nodes: the line stays in place after scrolling 2000 px', moved.right === here.right && moved.mid === here.mid, JSON.stringify(moved))
@@ -3521,6 +3521,20 @@ groups.set('glitch', async () => {
   await b.evaluate(`scrollTo({ top: 0, behavior: 'instant' })`)
   await sleep(900)
   check('glitch: the top never fires', (await log()) === atTop, String(atTop))
+
+  // Tracker (spec 7.3): the arriving node locks for 440 ms and the SYNC text jitters, then settles on the true value.
+  await prepared()
+  await b.evaluate(`(() => {
+    window.__lock = []; window.__sync = []
+    const h = document.querySelector('header'), r = h.querySelector('[data-sync]')
+    new MutationObserver((ms) => { for (const m of ms) if (m.target.hasAttribute('data-lock') && !m.oldValue && m.target.hasAttribute('aria-current')) window.__lock.push(m.target.dataset.node) }).observe(h, { subtree: true, attributes: true, attributeFilter: ['data-lock'], attributeOldValue: true })
+    new MutationObserver(() => window.__sync.push(r.textContent)).observe(r, { childList: true, characterData: true, subtree: true })
+  })()`)
+  await winAt(1)
+  await sleep(900)
+  const trk = await b.evaluate(`({ lock: window.__lock, sync: window.__sync, left: document.querySelectorAll('header [data-lock]').length, text: document.querySelector('header [data-sync]').textContent })`)
+  check('glitch: the arriving node locks once and the lock clears', trk.lock.length === 1 && trk.lock[0] === sections[1].id && trk.left === 0, JSON.stringify(trk))
+  check('glitch: the SYNC readout jitters (3 writes plus the settle) and ends on a zero-padded value', trk.sync.length >= 4 && /^SYNC \d{3}%$/.test(trk.text) && trk.sync.every((x) => /^SYNC \d{3}%$/.test(x)), JSON.stringify(trk))
 
   await prepared()
   await b.evaluate(`document.querySelector('header [data-node="contact"]').click()`)

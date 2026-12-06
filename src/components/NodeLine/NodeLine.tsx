@@ -12,6 +12,7 @@ import styles from './NodeLine.module.css'
 
 const sectionIds = sections.map((section) => section.id)
 const { resume } = profile.links
+const LOCK_MS = 440
 
 /**
  * The Cyberpunk page's banner (shard reader v2 spec 5.1, V1, V2): a node line on
@@ -29,14 +30,35 @@ export function NodeLine() {
   const panelRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLElement>(null)
   const readoutRef = useRef<HTMLParagraphElement>(null)
+  const progressRef = useRef(0)
 
   // Progress goes straight to the DOM (a CSS variable and the readout text), so scrolling never re-renders.
   const { activeId, atTop } = useSectionSync(sectionIds, (progress) => {
+    progressRef.current = progress
     rootRef.current?.style.setProperty('--cp-progress', String(progress))
     if (readoutRef.current) readoutRef.current.textContent = syncLabel(progress)
   })
-  // The hook sets the glitch attributes itself; the tracker reacts here (Task 3).
-  useSectionGlitch(activeId, atTop, () => {})
+  // The hook sets the glitch attributes itself; the tracker reacts here: the active node locks, the readout jitters (spec 7.3).
+  useSectionGlitch(activeId, atTop, (id) => {
+    const node = rootRef.current?.querySelector<HTMLElement>(`[data-node="${id}"][aria-current]`)
+    if (node) {
+      node.removeAttribute('data-lock')
+      node.setAttribute('data-lock', '')
+      window.setTimeout(() => node.removeAttribute('data-lock'), LOCK_MS)
+    }
+    // Written to the DOM, never state; the next scroll write replaces the text.
+    const readout = readoutRef.current
+    if (!readout) return
+    const pct = Math.round(progressRef.current * 100)
+    for (let i = 0; i < 3; i++) {
+      window.setTimeout(() => {
+        readout.textContent = syncLabel(Math.min(Math.max(pct + (i % 2 ? -1 : 1), 0), 100) / 100)
+      }, i * 60)
+    }
+    window.setTimeout(() => {
+      readout.textContent = syncLabel(progressRef.current)
+    }, 180)
+  })
   const current = currentNode(activeId, atTop)
   const states = nodeStates(sectionIds, current)
 
@@ -157,6 +179,11 @@ export function NodeLine() {
               {syncLabel(0)}
             </p>
             <span className={styles.meter} />
+            <span className={styles.pips}>
+              {states.map((state, index) => (
+                <i key={sectionIds[index]} data-state={state} />
+              ))}
+            </span>
           </div>
         </div>
 

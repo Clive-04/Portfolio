@@ -157,8 +157,8 @@
   padding-right: var(--space-3);
   color: var(--cp-text-primary);
   text-decoration: none;
-  --cp-notch-a: 8px;
-  --cp-notch-b: 4px;
+  --cp-notch-a: 12px;
+  --cp-notch-b: 6px;
 }
 
 /* "You are here": a raised chamfered row in bold (the red node code stays at 4.69:1 over it). */
@@ -172,6 +172,7 @@
 }
 
 :global(html[data-design="classic"]) .dot {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;
@@ -195,6 +196,53 @@
 :global(html[data-design="classic"]) .node[aria-current="location"] .dot i {
   border-color: var(--cp-action);
   background: var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .node[aria-current="location"] .dot i {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cp-action) 55%, transparent);
+}
+
+/* The active node's 20px outer ring. */
+:global(html[data-design="classic"]) .node[aria-current="location"] .dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 20px;
+  height: 20px;
+  margin: auto;
+  border: 1px solid var(--cp-action);
+  transform: rotate(45deg);
+}
+
+/* Lock (spec 7.3): the dot flickers, then the ring settles. Only transform and opacity. */
+:global(html[data-design="classic"]) .node[data-lock] .dot i {
+  animation: flicker 240ms steps(4);
+}
+
+:global(html[data-design="classic"]) .node[data-lock] .dot::after {
+  animation: settle 200ms cubic-bezier(0.2, 0.9, 0.1, 1) 240ms backwards;
+}
+
+@keyframes flicker {
+  0%,
+  50%,
+  100% {
+    opacity: 1;
+  }
+
+  25% {
+    opacity: 0.45;
+  }
+
+  75% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: rotate(45deg) scale(1.4);
+  }
 }
 
 :global(html[data-design="classic"]) .label {
@@ -274,8 +322,32 @@
   color: var(--cp-text-primary);
 }
 
+/* Phone strip: six mini diamonds replace the meter. */
+:global(html[data-design="classic"]) .pips {
+  display: flex;
+  gap: var(--space-3);
+  padding-block: 2px;
+}
+
+:global(html[data-design="classic"]) .pips i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--cp-border-control);
+  transform: rotate(45deg);
+}
+
+:global(html[data-design="classic"]) .pips i[data-state="passed"] {
+  border-color: var(--cp-electric-cyan);
+  background: color-mix(in srgb, var(--cp-electric-cyan) 25%, transparent);
+}
+
+:global(html[data-design="classic"]) .pips i[data-state="current"] {
+  border-color: var(--cp-action);
+  background: var(--cp-action);
+}
+
 :global(html[data-design="classic"]) .meter {
-  display: block;
+  display: none;
   height: 4px;
   background: linear-gradient(var(--cp-structure), var(--cp-structure)) 0 0 / calc(var(--cp-progress, 0) * 100%) 100% no-repeat,
     var(--cp-structure-dim);
@@ -367,11 +439,6 @@
 
   :global(html[data-design="classic"]) .dot i {
     transition: transform var(--cp-duration-fast) var(--cp-ease-snap), background var(--cp-duration-fast), border-color var(--cp-duration-fast);
-  }
-
-  :global(html[data-design="classic"]) .node[aria-current="location"] .dot i {
-    transform: rotate(45deg) scale(1.35);
-    box-shadow: 0 0 14px color-mix(in srgb, var(--cp-action) 55%, transparent);
   }
 
   /* The label grows out to the left on hover and focus; the current node keeps its short code. */
@@ -468,7 +535,12 @@
   }
 
   :global(html[data-design="classic"]) .meter {
+    display: block;
     width: 44px;
+  }
+
+  :global(html[data-design="classic"]) .pips {
+    display: none;
   }
 }
 
@@ -494,6 +566,11 @@
   :global(html[data-design="classic"]) .dot i,
   :global(html[data-design="classic"]) .tip {
     transition: none;
+  }
+
+  :global(html[data-design="classic"]) .node[data-lock] .dot i,
+  :global(html[data-design="classic"]) .node[data-lock] .dot::after {
+    animation: none;
   }
 }
 
