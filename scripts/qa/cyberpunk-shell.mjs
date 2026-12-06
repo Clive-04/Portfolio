@@ -1987,25 +1987,25 @@ groups.set('viewer', async () => {
   let s = await openShard(0)
   const inert = await b.evaluate(`(() => { ${RACK}[1].focus(); return document.activeElement !== ${RACK}[1] })()`)
   check('viewer: a shard opens a modal dialog with focus on the title, and the page behind is inert', s.open && s.modal && s.focus === 'holo-viewer-title' && inert, JSON.stringify({ s, inert }))
-  check('viewer: CareerTrack opens on Panel 1 of 8, the screenshot with its real alt text', s.count === 8 && s.front === 'Panel 1 of 8: Screenshot' && (await b.evaluate(`${VIEWER}.querySelector('section[data-front] img').alt`)) === projects[0].screenshots[0].alt, JSON.stringify(s))
+  check('viewer: CareerTrack opens on Panel 1 of 5, the preview with its real alt text', s.count === 5 && s.front === 'Panel 1 of 5: Preview' && (await b.evaluate(`${VIEWER}.querySelector('section[data-front] img').alt`)) === projects[0].screenshots[0].alt, JSON.stringify(s))
 
   // Paging: ▸, → and ←, ◂ wrapping, and the index.
   const next = await vClick('Next panel')
   await vKey('ArrowRight', 39)
   const right = await vKey('ArrowRight', 39)
   const left = await vKey('ArrowLeft', 37)
-  check('viewer: ▸ and → bring the next panel to the front, ← the previous one', next.front === 'Panel 2 of 8: Overview' && right.front === 'Panel 4 of 8: What I built' && left.front === 'Panel 3 of 8: Problem', JSON.stringify({ next: next.front, right: right.front, left: left.front }))
+  check('viewer: ▸ and → bring the next panel to the front, ← the previous one', next.front === 'Panel 2 of 5: What it is' && right.front === 'Panel 4 of 5: What I did' && left.front === 'Panel 3 of 5: How it works', JSON.stringify({ next: next.front, right: right.front, left: left.front }))
   await vKey('ArrowRight', 39)
-  check('viewer: the live region says "Panel 4 of 8: What I built"', (await b.evaluate(vState)).announce === 'Panel 4 of 8: What I built', JSON.stringify(await b.evaluate(vState)))
-  const proof = await vClick('06 Proof')
-  await vClick('IMG Screenshot')
+  check('viewer: the live region says "Panel 4 of 5: What I did"', (await b.evaluate(vState)).announce === 'Panel 4 of 5: What I did', JSON.stringify(await b.evaluate(vState)))
+  const proof = await vClick('04 What I did')
+  await vClick('01 Preview')
   const wrap = await vClick('Previous panel')
-  check('viewer: the index jumps to a panel, and ◂ from the first wraps to the last', proof.front === 'Panel 7 of 8: Proof' && wrap.front === 'Panel 8 of 8: Limits', JSON.stringify({ proof: proof.front, wrap: wrap.front }))
+  check('viewer: the index jumps to a panel, and ◂ from the first wraps to the last', proof.front === 'Panel 4 of 5: What I did' && wrap.front === 'Panel 5 of 5: Proof & limits', JSON.stringify({ proof: proof.front, wrap: wrap.front }))
   const names = await b.evaluate(`[...${VIEWER}.querySelectorAll('button')].filter((x) => x.getAttribute('aria-label') && /\\w/.test(x.textContent)).map((x) => ({ text: x.textContent.replace(/[◂▸☰✕]/g, '').trim().toLowerCase(), name: x.getAttribute('aria-label').toLowerCase() })).filter((x) => x.text && !x.name.includes(x.text))`)
   check('viewer: every button’s visible label is part of its accessible name', names.length === 0, JSON.stringify(names))
 
   // Clicking a side panel (a real mouse, on a part of it no other panel covers) pulls it to the front.
-  await vClick('IMG Screenshot')
+  await vClick('01 Preview')
   const aim = await b.evaluate(`(() => {
     const p = [...${VIEWER}.querySelectorAll('section[aria-roledescription="slide"]:not([data-front])')].find((x) => x.getAttribute('aria-label').startsWith('Panel 2 '))
     const r = p.getBoundingClientRect()
@@ -2013,7 +2013,7 @@ groups.set('viewer', async () => {
     return null
   })()`)
   if (aim) await mouseAt(aim.x, aim.y)
-  check('viewer: clicking a side panel brings it to the front', !!aim && (await b.evaluate(vState)).front === 'Panel 2 of 8: Overview', JSON.stringify({ aim, s: await b.evaluate(vState) }))
+  check('viewer: clicking a side panel brings it to the front', !!aim && (await b.evaluate(vState)).front === 'Panel 2 of 5: What it is', JSON.stringify({ aim, s: await b.evaluate(vState) }))
 
   // Only the front panel is reachable.
   const reach = await b.evaluate(`(() => {
@@ -2022,12 +2022,12 @@ groups.set('viewer', async () => {
     link?.focus()
     const tried = document.activeElement === link
     const frontLink = f.querySelector('a'); frontLink?.focus()
-    return { sideHidden: side.every((x) => x.getAttribute('aria-hidden') === 'true' && x.querySelector('[inert]')), frontOpen: !f.hasAttribute('aria-hidden') && !f.querySelector('[inert]'), sideFocus: tried, frontFocus: document.activeElement === frontLink, scroller: f.querySelector('[role="region"]')?.tabIndex === 0 && f.querySelector('[role="region"]').getAttribute('aria-label') === 'Overview' }
+    return { sideHidden: side.every((x) => x.getAttribute('aria-hidden') === 'true' && x.querySelector('[inert]')), frontOpen: !f.hasAttribute('aria-hidden') && !f.querySelector('[inert]'), sideFocus: tried, frontFocus: document.activeElement === frontLink, scroller: f.querySelector('[role="region"]')?.tabIndex === 0 && f.querySelector('[role="region"]').getAttribute('aria-label') === 'What it is' }
   })()`)
   check('viewer: only the front panel is in the tab order and the accessibility tree', reach.sideHidden && reach.frontOpen && !reach.sideFocus && reach.frontFocus && reach.scroller, JSON.stringify(reach))
 
   // V6h: 19px Chakra Petch body text at 4.5:1 or more on the front panel.
-  await vClick('03 What I built')
+  await vClick('04 What I did')
   const type = await b.evaluate(`(() => {
     const p = ${VIEWER}.querySelector('section[data-front] p'), cs = getComputedStyle(p), panel = getComputedStyle(p.closest('section'))
     const rgba = (c) => { const n = c.match(/[\\d.]+/g).map(Number); return [n[0], n[1], n[2], n[3] ?? 1] }
@@ -2041,7 +2041,7 @@ groups.set('viewer', async () => {
   check('viewer: front-panel body text is 19px Chakra Petch at 4.5:1 or more', type.size === '19px' && /Chakra Petch/.test(type.family) && type.ratios.length > 0 && type.ratios.every((x) => x >= 4.5), JSON.stringify(type))
 
   // Projects: the list holds every project; picking one, Prev and Next switch and start again at panel 1.
-  await vClick('03 What I built')
+  await vClick('04 What I did')
   const list = await b.evaluate(`(async () => { ${VIEWER}.querySelector('[aria-controls="holo-viewer-projects"]').click(); await ${SETTLE}
     const g = document.getElementById('holo-viewer-projects'); return { shown: !g.hidden, items: [...g.querySelectorAll('button')].map((x) => x.textContent.replace(/\\s+/g, ' ').trim()), focus: document.activeElement?.getAttribute('aria-current') } })()`)
   check('viewer: the Projects control lists every project, focused on the current one', list.shown && JSON.stringify(list.items) === JSON.stringify(projects.map((p, i) => `GIG 0${i + 1} ${p.title}`)) && list.focus === 'true', JSON.stringify(list))
@@ -2049,7 +2049,7 @@ groups.set('viewer', async () => {
   check('viewer: Esc closes the Projects list first, not the viewer', esc1.open && esc1.hidden && esc1.onControl, JSON.stringify(esc1))
   const picked = await b.evaluate(`(async () => { ${VIEWER}.querySelector('[aria-controls="holo-viewer-projects"]').click(); await ${SETTLE}; document.querySelectorAll('#holo-viewer-projects button')[2].click(); await ${SETTLE}; return ${vState} })()`)
   check('viewer: picking a project from the list shows it from panel 1, and says so', picked.title === `GIG 03 ${projects[2].title}` && picked.front.startsWith('Panel 1 of ') && picked.announce.startsWith(`${projects[2].title}. Panel 1 of `) && picked.focus === 'holo-viewer-title', JSON.stringify(picked))
-  await vClick('04 Key features')
+  await vClick('03 How it works')
   const nextP = await vClick('Next project')
   const firstP = await (async () => { for (let i = 0; i < projects.length - 4; i++) await vClick('Next project'); return vClick('Next project') })()
   const prevP = await vClick('Previous project')
@@ -2097,7 +2097,7 @@ groups.set('viewer', async () => {
       const probe = document.createElement('i'); probe.style.color = 'CanvasText'; document.body.append(probe); const canvasText = getComputedStyle(probe).color; probe.remove()
       return { shown: all.filter((x) => getComputedStyle(x).display !== 'none').length, transform: cs.transform, filter: cs.filter, border: cs.borderTopColor === canvasText, front: f.getAttribute('aria-label') }
     })()`)
-    check(`viewer (${feature.name}): one flat panel, still paged`, flat.shown === 1 && flat.transform === 'none' && flat.filter === 'none' && flat.front === 'Panel 2 of 8: Overview' && (feature.name !== 'forced-colors' || flat.border), JSON.stringify(flat))
+    check(`viewer (${feature.name}): one flat panel, still paged`, flat.shown === 1 && flat.transform === 'none' && flat.filter === 'none' && flat.front === 'Panel 2 of 5: What it is' && (feature.name !== 'forced-colors' || flat.border), JSON.stringify(flat))
   }
   await b.media([])
 
@@ -2161,7 +2161,7 @@ groups.set('viewer', async () => {
     check(`viewer motion: ${label} ten times and Esc during the assembly ends closed, with no panels or animations left and focus on the shard`, !spam.open && spam.panels === 0 && spam.anims === 0 && spam.back && spam.lit === 1 && spam.scroll !== 'hidden', JSON.stringify(spam))
   }
   const again = await openShard(0)
-  check('viewer motion: after the spam the shard opens again on panel 1', again.open && again.front === 'Panel 1 of 8: Screenshot', JSON.stringify(again))
+  check('viewer motion: after the spam the shard opens again on panel 1', again.open && again.front === 'Panel 1 of 5: Preview', JSON.stringify(again))
 
   // Review Focus 5: a resize while open; the close re-measures where the page emitter now is.
   await b.size(1000, 760)
@@ -2259,12 +2259,12 @@ groups.set('viewer', async () => {
       pages: [...d.querySelectorAll('section[aria-roledescription="slide"]')].map((x) => x.dataset.page).join(),
       index: [...d.querySelectorAll('[aria-label="Panels"] button')].map((x) => x.textContent).join(),
       empty: [...d.querySelectorAll('section[aria-roledescription="slide"]')].filter((x) => !x.querySelector('img') && x.innerText.replace(x.querySelector('header').innerText, '').trim() === '').length,
-      live: [...d.querySelectorAll('section[data-page="overview"] a')].map((a) => a.textContent.trim()).join('|') } })()`))
+      live: [...d.querySelectorAll('section[data-page="what"] a')].map((a) => a.textContent.trim()).join('|') } })()`))
   }
-  check('viewer (7 projects): no live link drops only the Live button; no limits or no screenshot skips that page; never an empty panel',
-    missing[0].pages === 'img,overview,problem,built,features,stack,proof,limits' && !/live site/i.test(missing[0].live) && /code/i.test(missing[0].live) &&
-    missing[1].pages === 'img,overview,problem,built,features,stack,proof' && missing[1].index === 'IMG,01,02,03,04,05,06' &&
-    missing[2].pages === 'overview,problem,built,features,stack,proof,limits' && missing.every((x) => x.empty === 0), JSON.stringify(missing))
+  check('viewer (7 projects): no live link drops only the Live button; no screenshot skips that page; never an empty panel',
+    missing[0].pages === 'img,what,how,did,proof' && !/live site/i.test(missing[0].live) && /code/i.test(missing[0].live) &&
+    missing[1].pages === 'img,what,how,did,proof' && missing[1].index === '01,02,03,04,05' &&
+    missing[2].pages === 'what,how,did,proof' && missing.every((x) => x.empty === 0), JSON.stringify(missing))
   stopFixture()
   await b.send('Fetch.disable')
   await b.send('Network.setCacheDisabled', { cacheDisabled: false })

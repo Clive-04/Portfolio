@@ -10,7 +10,7 @@ const plainStatus = { completed: 'Completed', 'in-progress': 'In progress', plan
 interface HoloPanelProps {
   project: Project
   page: CaseStudyPage
-  /** "Panel 4 of 8: What I built": its place among the panels shown. */
+  /** "Panel 4 of 5: What I did": its place among the panels shown. */
   label: string
   front: boolean
   style: CSSProperties
@@ -29,7 +29,7 @@ function Body({ project, page }: { project: Project; page: CaseStudyPage }) {
         </div>
       )
     }
-    case 'overview':
+    case 'what':
       return (
         <div className={styles.body} tabIndex={0} role="region" aria-label={page.label}>
           <p className={styles.lead}>{project.summary}</p>
@@ -39,6 +39,12 @@ function Body({ project, page }: { project: Project; page: CaseStudyPage }) {
             </span>
             <span>{project.teamLabel}</span>
           </p>
+          <p>{project.problem}</p>
+          <ul>
+            {project.features.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
           <div className={styles.links}>
             {project.links.live && (
               <ButtonLink href={project.links.live} size="sm" external>
@@ -58,20 +64,14 @@ function Body({ project, page }: { project: Project; page: CaseStudyPage }) {
           </div>
         </div>
       )
-    case 'problem':
-      return (
-        <div className={styles.body} tabIndex={0} role="region" aria-label={page.label}>
-          <p className={styles.lead}>{project.problem}</p>
-        </div>
-      )
-    case 'built':
+    case 'did':
       return (
         <div className={styles.body} tabIndex={0} role="region" aria-label={page.label}>
           <p>{project.role}</p>
           <p className={styles.muted}>{project.collaboration}</p>
         </div>
       )
-    case 'stack':
+    case 'how':
       return (
         <div className={styles.body} tabIndex={0} role="region" aria-label={page.label}>
           <ul role="list" className={styles.chips}>
@@ -81,18 +81,16 @@ function Body({ project, page }: { project: Project; page: CaseStudyPage }) {
           </ul>
         </div>
       )
-    default: {
-      const items = page.id === 'features' ? project.features : page.id === 'proof' ? project.validation : project.limitations
+    case 'proof':
       return (
         <div className={styles.body} tabIndex={0} role="region" aria-label={page.label}>
           <ul>
-            {items.map((item) => (
+            {[...project.validation, ...project.limitations].map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
         </div>
       )
-    }
   }
 }
 

@@ -29,6 +29,13 @@ export interface Screenshot {
   height: number
 }
 
+/** One stage of a project's request or data flow (Cyberpunk "How it works" page). */
+export interface FlowStep {
+  label: string
+  /** One plain sentence. */
+  detail: string
+}
+
 export interface Project {
   slug: string
   title: string
@@ -46,6 +53,10 @@ export interface Project {
   links: ProjectLinks
   screenshots: Screenshot[]
   limitations: string[]
+  /** Four stages, in order. Cyberpunk only; Pixel ignores it. */
+  flow?: FlowStep[]
+  /** Who built what: my work, a teammate's seam, and AI-assisted work directed and reviewed by me. */
+  ownership?: { owned: string[]; team?: string[]; ai?: string[] }
 }
 
 /**

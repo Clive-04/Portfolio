@@ -1,5 +1,5 @@
 /**
- * The hologram viewer's pages (shard reader spec V6c). Run with `npm test`.
+ * The hologram viewer's five pages (Cyberpunk FUI v6 spec 7.4). Run with `npm test`.
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
@@ -7,44 +7,48 @@ import { caseStudyPages, pageNumber } from './caseStudy.ts'
 import { projects } from './projects.ts'
 
 const full = projects[0]
+const ids = (p: typeof full) => caseStudyPages(p).map((page) => page.id)
 
 describe('caseStudyPages', () => {
-  it('lists the screenshot, then the seven story pages in V6c order', () => {
+  it('lists the five pages in order for a full project', () => {
     assert.deepEqual(caseStudyPages(full), [
-      { id: 'img', label: 'Screenshot' },
-      { id: 'overview', label: 'Overview' },
-      { id: 'problem', label: 'Problem' },
-      { id: 'built', label: 'What I built' },
-      { id: 'features', label: 'Key features' },
-      { id: 'stack', label: 'Tech stack' },
-      { id: 'proof', label: 'Proof' },
-      { id: 'limits', label: 'Limits' },
+      { id: 'img', label: 'Preview' },
+      { id: 'what', label: 'What it is' },
+      { id: 'how', label: 'How it works' },
+      { id: 'did', label: 'What I did' },
+      { id: 'proof', label: 'Proof & limits' },
     ])
   })
 
-  it('gives each real project a page per filled field (SmartFeather lists no validation, so no Proof)', () => {
+  it('skips a page whose data is empty, never showing an empty page', () => {
+    assert.deepEqual(ids({ ...full, screenshots: [] }), ['what', 'how', 'did', 'proof'])
+    assert.deepEqual(ids({ ...full, flow: undefined, stack: [] }), ['img', 'what', 'did', 'proof'])
+    assert.deepEqual(ids({ ...full, ownership: undefined, role: '' }), ['img', 'what', 'how', 'proof'])
+    assert.deepEqual(ids({ ...full, validation: [], limitations: [] }), ['img', 'what', 'how', 'did'])
+  })
+
+  it('keeps the other pages when only one half of a pair is filled', () => {
+    assert.ok(ids({ ...full, flow: undefined }).includes('how'))
+    assert.ok(ids({ ...full, ownership: undefined }).includes('did'))
+    assert.ok(ids({ ...full, validation: [] }).includes('proof'))
+  })
+
+  it('always keeps what it is', () => {
+    const bare = { ...full, screenshots: [], flow: undefined, stack: [], ownership: undefined, role: '', validation: [], limitations: [] }
+    assert.deepEqual(ids(bare), ['what'])
+  })
+
+  it('gives every real project a four-step flow and something it owned', () => {
     for (const project of projects) {
-      const ids = caseStudyPages(project).map((page) => page.id)
-      assert.equal(ids.includes('proof'), project.validation.length > 0, project.slug)
-      assert.equal(ids.length, project.validation.length > 0 ? 8 : 7, project.slug)
+      assert.equal(project.flow?.length, 4, project.slug)
+      assert.ok((project.ownership?.owned.length ?? 0) > 0, project.slug)
+      assert.equal(ids(project).length, 5, project.slug)
     }
-  })
-
-  it('skips a page whose field is empty, never showing an empty page', () => {
-    const ids = (p: typeof full) => caseStudyPages(p).map((page) => page.id)
-    assert.deepEqual(ids({ ...full, screenshots: [] }), ['overview', 'problem', 'built', 'features', 'stack', 'proof', 'limits'])
-    assert.deepEqual(ids({ ...full, limitations: [] }), ['img', 'overview', 'problem', 'built', 'features', 'stack', 'proof'])
-    assert.deepEqual(ids({ ...full, validation: [], features: [], stack: [] }), ['img', 'overview', 'problem', 'built', 'limits'])
-  })
-
-  it('keeps the overview when there is no live link (only the Live button goes)', () => {
-    const pages = caseStudyPages({ ...full, links: { repository: full.links.repository } })
-    assert.equal(pages.length, 8)
   })
 })
 
 describe('pageNumber', () => {
-  it('shows IMG for the screenshot and the V6c number for each story page', () => {
-    assert.deepEqual(caseStudyPages(full).map((page) => pageNumber(page.id)), ['IMG', '01', '02', '03', '04', '05', '06', '07'])
+  it('numbers the pages 01 to 05', () => {
+    assert.deepEqual(caseStudyPages(full).map((page) => pageNumber(page.id)), ['01', '02', '03', '04', '05'])
   })
 })

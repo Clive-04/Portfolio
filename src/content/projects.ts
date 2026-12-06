@@ -54,6 +54,20 @@ export const projects: Project[] = [
       },
     ],
     limitations: ['The backend runs on a free hosting tier, so the first request after idle can be slow.'],
+    flow: [
+      { label: 'Next.js app', detail: 'The Next.js and React frontend on Vercel proxies /api so the JWT auth cookies stay first-party.' },
+      { label: 'FastAPI', detail: 'The FastAPI backend on Render validates the JWT and CSRF token, runs the business logic, and orchestrates AI analysis.' },
+      { label: 'Gemini analysis', detail: 'The Gemini API compares a résumé against job requirements to surface missing skills and improvements.' },
+      { label: 'Supabase', detail: 'Supabase keeps the relational data in RLS-locked PostgreSQL and stores résumés in a private bucket.' },
+    ],
+    ownership: {
+      owned: [
+        'The whole Next.js workspace, including the Career Dossier UI redesign',
+        'The FastAPI API, the SQLAlchemy and Alembic schema, and the Gemini integration',
+        'Vitest and Playwright end-to-end tests',
+        'The security audit (CSP, HSTS, RLS) and free-tier deployment',
+      ],
+    },
   },
   {
     slug: 'pasa-buy',
@@ -108,6 +122,21 @@ export const projects: Project[] = [
       'Runs as a demo on free hosting: payments use test mode and wallet credits are simulated.',
       'The free host blocks incoming webhooks, so top-ups are confirmed with a “Check payment” step.',
     ],
+    flow: [
+      { label: 'Errand post', detail: 'A requester posts an errand in the CodeIgniter 4 app, with live coordination through TalkJS and a native MySQL fallback.' },
+      { label: 'Price lock', detail: 'A private receipt upload and approval of the actual item price come before any payment.' },
+      { label: 'Atomic ledger', detail: 'Integer-centavo money math, a 10% platform fee on the service fee, and row-locked wallet and COD settlement.' },
+      { label: 'Admin & CI', detail: 'Reconciliation, moderation, a CSP with no inline scripts, and PHPUnit tests run by GitHub Actions CI.' },
+    ],
+    ownership: {
+      owned: [
+        'Frontend views and CSS',
+        'Profiles, private-attachment messaging, notifications, wallet, user search, ratings, and referrals',
+        'Directed and verified the release hardening, CI, and InfinityFree demo deployment',
+      ],
+      team: ['A collaborator built the initial authentication, the core request backend, the models, and the filters.'],
+      ai: ['The later hardening pass was executed with Claude Code and Codex under my direction and review.'],
+    },
   },
   {
     slug: 'pedalya',
@@ -147,6 +176,20 @@ export const projects: Project[] = [
       },
     ],
     limitations: ['Not publicly deployed yet.'],
+    flow: [
+      { label: '4-step booking', detail: 'A Laravel 12 and Blade flow takes the customer from service to schedule to review to confirmation.' },
+      { label: 'Maya checkout', detail: 'Payment runs through Maya Checkout, with a Laravel webhook handler for the result.' },
+      { label: 'Calendar sync', detail: 'Google Calendar OAuth keeps encrypted refresh tokens in Supabase PostgreSQL and pushes Asia/Manila events.' },
+      { label: 'Shop ops & tracking', detail: 'The Manager portal updates schedules, repairs, and activity while the Customer dashboard tracks live repair progress.' },
+    ],
+    ownership: {
+      owned: [
+        'The customer-facing frontend (26 commits): shared layout, responsive nav, and the 4-step booking flow',
+        'Customer dashboard, bookings list and detail, repair tracking, payment preview and result pages, and profile',
+        'A k6 load test ramping to 10 virtual users with pass/fail thresholds',
+      ],
+      team: ['Teammates built the Manager portal, the Laravel controllers, the Maya and Google Calendar integrations, and the automated tests.'],
+    },
   },
   {
     slug: 'smartfeather',
@@ -186,5 +229,20 @@ export const projects: Project[] = [
       },
     ],
     limitations: ['Sign-in is limited to the client’s staff, so public visitors only see the landing page.'],
+    flow: [
+      { label: 'IoT & worker APIs', detail: 'House sensor readings arrive alongside mobile endpoints for cleaning, feeding, weighing, flock batches, and biosecurity logs.' },
+      { label: 'Alert webhooks', detail: 'Sensor and overdue-task alert services send push alerts through Firebase Cloud Messaging.' },
+      { label: 'AI decision support', detail: 'A daily farm overview and decision-support services run through openai-php/client.' },
+      { label: 'Manager & admin portals', detail: 'Web portals show live houses, flock panels, inventory, sensor maintenance, and reports, with photo uploads on Supabase Storage.' },
+    ],
+    ownership: {
+      owned: [
+        'Co-built the manager and admin web frontend (153 commits)',
+        'Dashboards, house, inventory, sensor-maintenance, and report views',
+        'Responsive collapsible sidebar, floating flock-batch panel, pagination, login and logout modals, and accessibility',
+        'Decision-support UI refinements',
+      ],
+      team: ['Teammates built the mobile worker APIs, the IoT webhooks, Firebase push alerts, and Supabase Storage photo uploads.'],
+    },
   },
 ]
