@@ -92,7 +92,7 @@
   align-items: center;
   gap: 4px 8px;
   margin: var(--space-2) 0 0;
-  font: 600 0.7rem var(--cp-font-data);
+  font: 600 0.75rem var(--cp-font-data);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cp-data);
@@ -185,7 +185,7 @@
   --cp-chamfer-frame: rgb(0 240 255 / 0.36);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  background: rgb(5 8 12 / 0.88);
+  background: rgb(5 8 12 / 0.94);
   border: 1px solid transparent;
 }
 

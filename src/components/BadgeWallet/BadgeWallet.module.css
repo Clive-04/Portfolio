@@ -18,7 +18,7 @@
   min-width: 0;
 }
 :global(html[data-design="classic"]) .filters { display: flex; flex-wrap: wrap; gap: 0.4rem; max-width: 100%; }
-@media (min-width: 52rem) {
+@media (min-width: 64rem) {
   :global(html[data-design="classic"]) .bar { flex-wrap: nowrap; }
   :global(html[data-design="classic"]) .filters { flex: none; }
   :global(html[data-design="classic"]) .count {
