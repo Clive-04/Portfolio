@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { applyDeepLink } from './deepLink.ts'
+import { applyDeepLink, shouldReturnToHeroOnLoad } from './deepLink.ts'
 
 function fakeDocument(ids: string[]) {
   const calls: { id: string; options: unknown }[] = []
@@ -29,5 +29,18 @@ describe('applyDeepLink', () => {
     const doc = fakeDocument(['a b'])
     assert.equal(applyDeepLink('#a%20b', doc.find), true)
     assert.equal(applyDeepLink('#%E0%A4%A', doc.find), false)
+  })
+})
+
+describe('shouldReturnToHeroOnLoad', () => {
+  it('returns true on reload in Cyberpunk mode so refresh always lands on Hero', () => {
+    assert.equal(shouldReturnToHeroOnLoad(true, 'reload'), true)
+  })
+
+  it('returns false on fresh navigation, back/forward, or in Pixel mode so deep-links still work', () => {
+    assert.equal(shouldReturnToHeroOnLoad(true, 'navigate'), false)
+    assert.equal(shouldReturnToHeroOnLoad(true, 'back_forward'), false)
+    assert.equal(shouldReturnToHeroOnLoad(true, undefined), false)
+    assert.equal(shouldReturnToHeroOnLoad(false, 'reload'), false)
   })
 })

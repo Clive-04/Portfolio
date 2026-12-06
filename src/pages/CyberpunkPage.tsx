@@ -61,6 +61,10 @@ export function CyberpunkPage() {
         <span data-glitch-band="2" />
         <span data-glitch-band="3" />
       </div>
+      <div data-neural-veil aria-hidden="true">
+        <span data-neural-ring />
+        <span data-neural-beam />
+      </div>
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />
         {/* Window 0: Hero Intro (name -> socket -> shard dive into Node 01). */}

@@ -19,6 +19,15 @@ export function applyDeepLink(hash: string, find: (id: string) => Pick<Element, 
   return true
 }
 
+/**
+ * Returns whether the page load should return to the Cyberpunk Hero (`#top`) instead
+ * of jumping to a lingering `#section` hash. Reloading while in Cyberpunk mode always
+ * returns to Hero; opening a fresh shared deep-link (`/portfolio/#projects`) still jumps.
+ */
+export function shouldReturnToHeroOnLoad(isCyberpunk: boolean, navType?: string): boolean {
+  return isCyberpunk && navType === 'reload'
+}
+
 let applied = false
 
 // Decided while the module loads, before the browser restores the old scroll (the page sets data-design before its first paint).
@@ -42,7 +51,16 @@ export function useDeepLink(isCyberpunk: boolean) {
     // A microtask later: StrictMode's second effect pass (development only) must run first, or the section stack's mount anchor
     // re-places the page from the jumped scroll position, measured on the plain layout, and can land one window off.
     const jump = () => {
-      // Cyberpunk starts at the top on a load or refresh, so every entrance plays; a #hash still goes to its place.
+      const navEntry = performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined
+      const navType = navEntry?.type
+      if (shouldReturnToHeroOnLoad(isCyberpunk, navType)) {
+        if (window.location.hash) {
+          history.replaceState(history.state, '', window.location.pathname + window.location.search)
+        }
+        window.scrollTo(0, 0)
+        return
+      }
+      // Cyberpunk starts at the top on a load without a hash, so every entrance plays; a fresh #hash still goes to its place.
       if (isCyberpunk && !window.location.hash) window.scrollTo(0, 0)
       // In the Cyberpunk section stack a sticky window counts as already in view, so scroll to its place instead.
       applyDeepLink(window.location.hash, (id) =>

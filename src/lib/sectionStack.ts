@@ -223,7 +223,7 @@ export function useSectionStack() {
     // browser may not scroll to it. Put its window on top (and, when tall, the element in view).
     function onFocusIn(event: FocusEvent) {
       const target = event.target
-      if (jumping || !root.dataset.stack || !(target instanceof HTMLElement)) return
+      if (jumping || scrolling || !root.dataset.stack || !(target instanceof HTMLElement)) return
       const list = windows()
       const at = list.findIndex((w) => w.contains(target))
       if (at < 0 || list[at] === target || target.closest('dialog')) return
