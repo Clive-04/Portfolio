@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
-import { caseStudyPages, pageNumber } from '../../content/caseStudy'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { caseStudyPages, pageNumber, type PageId } from '../../content/caseStudy'
 import { projects } from '../../content/projects'
 import { decodeFrame } from '../../lib/decode'
 import { closeTimeline, EASE, openTimeline, spanOf, type TimelineSpan } from '../../lib/holoTimeline'
 import { panelPose, poseTransform } from '../../lib/panelLayout'
+import { particleBudget } from '../../lib/particles'
+import { fits } from '../../lib/sectionStack'
 import { HoloPanel } from './HoloPanel'
 import styles from './HoloViewer.module.css'
 
@@ -21,6 +23,10 @@ const STAGGER = 40
 const SCAN_MS = 640
 const ARRIVE_AT = 360
 const LINK = 'Link stable'
+/** The phone strip's visible labels; every tab's accessible name stays the full one. */
+const SHORT: Record<PageId, string> = { img: 'PRV', what: 'WHAT', how: 'HOW', did: 'DID', proof: 'PROOF' }
+/** Motes rise 12 at a time on a desktop, 6 when the one-window layout does not fit (V24). */
+const MOTES = { desktop: 12, small: 6 }
 
 /**
  * A running motion. A new open, switch, move or close snaps it to its end state first (Review
@@ -36,27 +42,28 @@ interface Run {
 interface HoloViewerProps {
   open: boolean
   slug: string
-  /** The viewer has closed (✕, Esc or the backdrop). */
+  /** The viewer has closed (Esc or a click outside). */
   onClose: () => void
-  /** Show another project (Prev, Next or the Projects list). */
+  /** Show another project (Page Up or Page Down). */
   onSwitch: (slug: string) => void
 }
 
 const gig = (index: number) => `GIG ${String(index + 1).padStart(2, '0')}`
 
 /**
- * The layered hologram viewer (shard reader spec V6c, V6e, V6h): a native modal dialog whose
- * pages float as panels around the front one. ◂ ▸, ← →, swipe, the index, or clicking a side
- * panel pulls that panel to the front. Only the front panel is reachable. Phones get a card
- * stack; reduced motion and forced colors get one flat panel (in CSS).
+ * The layered hologram viewer (shard reader spec V6c, V6e, V6h; V24): a native modal dialog whose
+ * pages float as panels around the front one. It has no button bar: ← →, the panel tabs, a swipe or
+ * a click on a side panel move the panels, Page Up and Page Down change project, and Esc or a click
+ * outside closes. Only the front panel is reachable. Phones get a card stack; reduced motion and
+ * forced colors get one flat panel (in CSS).
  */
 export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<HTMLDivElement>(null)
-  const projectsRef = useRef<HTMLButtonElement>(null)
-  const drawerRef = useRef<HTMLDivElement>(null)
+  const tabsRef = useRef<(HTMLButtonElement | null)[]>([])
+  const motesRef = useRef<HTMLDivElement>(null)
   const swipeRef = useRef<{ x: number; y: number } | null>(null)
   const swipedRef = useRef(false)
   const veilRef = useRef<HTMLDivElement>(null)
@@ -81,9 +88,6 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   // The front page belongs to one project: a switch starts again at page 1.
   const [view, setView] = useState({ slug, front: 0 })
   const front = view.slug === slug ? Math.min(view.front, pages.length - 1) : 0
-  const [drawer, setDrawer] = useState(false)
-  const drawerFxRef = useRef<{ anims: Animation[]; closing: boolean }>({ anims: [], closing: false })
-  const drawerOpeningRef = useRef(false)
   const [announce, setAnnounce] = useState('')
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches)
@@ -92,6 +96,11 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   const [link, setLink] = useState(false)
   // With no motion there is no assembly to wait for.
   const stable = link || (open && window.matchMedia(STILL).matches)
+  // The motes belong to one open: counted when it starts, and gone when it ends or in the flat view.
+  const motes = useMemo(
+    () => (open && !window.matchMedia(STILL).matches ? Math.min(fits({ w: innerWidth, h: innerHeight }) ? MOTES.desktop : MOTES.small, particleBudget(innerWidth * innerHeight, navigator.hardwareConcurrency)) : 0),
+    [open],
+  )
 
   useEffect(() => {
     const query = window.matchMedia(PHONE)
@@ -270,7 +279,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     play(run, coneRef.current, [
       { transform: 'translateX(-50%) scaleY(0)', opacity: 0 },
       { opacity: 0.4, offset: 0.6 },
-      { transform: 'translateX(-50%) scaleY(1)', opacity: 0.16 },
+      { transform: 'translateX(-50%) scaleY(1)', opacity: 0.5 },
     ], { duration: length(cone), delay: cone.start, easing: EASE.out, fill: 'backwards' })
     rise(run, panels)
     for (const bar of [hudTopRef.current, hudBottomRef.current]) fade(run, bar, 0, 1, bars, EASE.out, 'backwards')
@@ -339,6 +348,8 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   function tilt(x: number, y: number) {
     sceneRef.current?.style.setProperty('--ry', `${x.toFixed(2)}deg`)
     sceneRef.current?.style.setProperty('--rx', `${y.toFixed(2)}deg`)
+    // The Fresnel rim brightens with the tilt: 0 at rest, 1 at the window's edge.
+    sceneRef.current?.style.setProperty('--tilt', Math.min(1, Math.hypot(x / (TILT.y / 2), y / (TILT.x / 2))).toFixed(2))
   }
 
   /** Tilt follows a fine pointer and stops when it stops; never on touch, a phone, or in the flat view. */
@@ -365,12 +376,11 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
       finishClose()
     })
     setLink(false)
-    setDrawer(false)
     tilt(0, 0)
     for (const bar of [hudTopRef.current, hudBottomRef.current]) fade(run, bar, 1, 0, bars, EASE.in, 'forwards')
     sink(run, setRef.current, front, panels)
     play(run, coneRef.current, [
-      { transform: 'translateX(-50%) scaleY(1)', opacity: 0.16 },
+      { transform: 'translateX(-50%) scaleY(1)', opacity: 0.5 },
       { transform: 'translateX(-50%) scaleY(0)', opacity: 0 },
     ], { duration: length(cone), delay: cone.start, easing: EASE.in, fill: 'forwards' })
     fade(run, veilRef.current, 1, 0, veil, EASE.inOut, 'forwards')
@@ -385,7 +395,6 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     if (!shownRef.current) return
     shownRef.current = false
     snap()
-    setDrawer(false)
     setAnnounce('')
     setLeaving(null)
     setLink(false)
@@ -404,15 +413,15 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     if (next === front || runRef.current?.kind === 'close') return
     snap()
     motionRef.current = 'move'
-    // Focus inside the old front panel would be left in an inert one: hand it to the title.
+    // Focus inside the old front panel would be left in an inert one: hand it to the title. A tab keeps it, on the new tab.
     if (sceneRef.current?.contains(document.activeElement)) titleRef.current?.focus()
+    else if (tabsRef.current.includes(document.activeElement as HTMLButtonElement)) tabsRef.current[next]?.focus()
     setView({ slug, front: next })
     setAnnounce(panelLabel(next))
   }
 
   function switchTo(index: number) {
     if (runRef.current?.kind === 'close') return
-    setDrawer(false)
     const target = projects[(index + projects.length) % projects.length]
     titleRef.current?.focus()
     if (target.slug === slug) return
@@ -425,70 +434,30 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     onSwitch(target.slug)
   }
 
-  // ---------- The Projects drawer: a short scan-down reveal; the close plays it back up ----------
-
-  function stopDrawerFx() {
-    drawerFxRef.current.anims.forEach((anim) => anim.cancel())
-    drawerFxRef.current = { anims: [], closing: false }
-  }
-
-  function openDrawer() {
-    stopDrawerFx()
-    drawerOpeningRef.current = true
-    setDrawer(true)
-  }
-
-  /** A second close while one plays (Esc again) shuts it at once. */
-  function closeDrawer() {
-    const el = drawerRef.current
-    if (drawerFxRef.current.closing || !el || still()) {
-      setDrawer(false)
-      return
-    }
-    stopDrawerFx()
-    const anim = el.animate([{ clipPath: 'inset(0 0 0 0)', opacity: 1 }, { clipPath: 'inset(0 0 100% 0)', opacity: 0.4 }], { duration: 220, easing: EASE.in, fill: 'forwards' })
-    drawerFxRef.current = { anims: [anim], closing: true }
-    anim.finished.then(() => {
-      if (drawerFxRef.current.anims[0] === anim) setDrawer(false)
-    }, () => {})
-  }
-
-  // Focus goes to the current gig as the drawer opens; the reveal plays before the first paint.
-  useLayoutEffect(() => {
-    const el = drawerRef.current
-    if (!drawer) {
-      stopDrawerFx()
-      return
-    }
-    if (!drawerOpeningRef.current || !el) return
-    drawerOpeningRef.current = false
-    el.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus()
-    if (still()) return
-    const items = [...el.children]
-    drawerFxRef.current.anims = [
-      el.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 280, easing: EASE.out }),
-      ...items.map((item, i) =>
-        item.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.45, offset: 0.6 }, { opacity: 1 }], { duration: 180, delay: Math.round((i / items.length) * 100), fill: 'backwards' }),
-      ),
-    ]
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drawer])
-
   function onKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
-    if (drawer || event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    const target = event.target as Element
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault()
       go(front + (event.key === 'ArrowRight' ? 1 : -1))
+    } else if ((event.key === 'Home' || event.key === 'End') && target.closest('[role="tab"]')) {
+      event.preventDefault()
+      go(event.key === 'Home' ? 0 : pages.length - 1)
+    } else if ((event.key === 'PageDown' || event.key === 'PageUp') && !target.closest('[role="region"][tabindex]')) {
+      // A reading region keeps its own paging keys.
+      event.preventDefault()
+      switchTo(at + (event.key === 'PageDown' ? 1 : -1))
     }
   }
 
-  // The backdrop is the stage's empty space.
-  function onStageClick(event: MouseEvent<HTMLDivElement>) {
+  // A click on empty space (the stage, the HUD bars or the dialog itself) is a click outside the panels.
+  function onBackdrop(event: MouseEvent<HTMLDialogElement>) {
     if (swipedRef.current) {
       swipedRef.current = false
       return
     }
-    if (event.target === stageRef.current || event.target === sceneRef.current) close()
+    const hit = event.target
+    if (hit === dialogRef.current || hit === stageRef.current || hit === sceneRef.current || hit === hudTopRef.current || hit === hudBottomRef.current) close()
   }
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
@@ -508,23 +477,35 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     }
   }
 
+  // The motes rest while the tab is hidden (V24).
+  useEffect(() => {
+    const el = motesRef.current
+    if (!el) return
+    const sync = () => el.toggleAttribute('data-paused', document.hidden)
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => document.removeEventListener('visibilitychange', sync)
+  }, [motes])
+
   const perspective = phone ? 900 : 1400
+
+  /** One mote's path: where it starts across the floor, how long it rises (5 to 9 s) and where in that rise it begins. */
+  const mote = (i: number) => ({ '--x': `${(i * 37 + 11) % 90 + 5}%`, '--d': `${5 + ((i * 7) % 5)}s`, '--o': ((i * 13) % 10) / 10 }) as CSSProperties
 
   return (
     <dialog
       ref={dialogRef}
       className={styles.viewer}
       aria-labelledby="holo-viewer-title"
+      aria-describedby="holo-viewer-keys"
       data-holo-viewer
       onKeyDown={onKeyDown}
       onPointerMove={onPointerMove}
+      onClick={onBackdrop}
       onClose={onDialogClose}
       onCancel={(event) => {
         event.preventDefault()
-        if (drawer) {
-          projectsRef.current?.focus()
-          closeDrawer()
-        } else close()
+        close()
       }}
     >
       {/* Our own backdrop, so the blur and dim fade on the same timeline as the rest. */}
@@ -533,34 +514,9 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
         <h2 ref={titleRef} id="holo-viewer-title" className={styles.title} tabIndex={-1}>
           <small>{gig(at)}</small> {project.title}
         </h2>
-        <button type="button" className={styles.hb} aria-label="Previous project" title="Previous project" onClick={() => switchTo(at - 1)}>
-          ◂
-        </button>
-        <button
-          ref={projectsRef}
-          type="button"
-          className={styles.hb}
-          aria-label="Projects"
-          title="Projects"
-          aria-expanded={drawer}
-          aria-controls="holo-viewer-projects"
-          onClick={() => (drawer && !drawerFxRef.current.closing ? closeDrawer() : openDrawer())}
-        >
-          ☰
-        </button>
-        <button type="button" className={styles.hb} aria-label="Next project" title="Next project" onClick={() => switchTo(at + 1)}>
-          ▸
-        </button>
-        <button type="button" className={styles.hb} aria-label="Close" onClick={close}>
-          ✕
-        </button>
-        <div ref={drawerRef} id="holo-viewer-projects" className={styles.drawer} role="group" aria-label="All projects" hidden={!drawer}>
-          {projects.map((p, i) => (
-            <button key={p.slug} type="button" className={styles.pj} aria-current={i === at} onClick={() => switchTo(i)}>
-              <small>{gig(i)}</small> <b>{p.title}</b>
-            </button>
-          ))}
-        </div>
+        <p id="holo-viewer-keys" className={`${styles.readout} ${styles.keys}`}>
+          Arrow keys: panels. Page Up and Page Down: projects. Esc: close.
+        </p>
       </div>
 
       <div
@@ -569,66 +525,90 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
         role="region"
         aria-roledescription="carousel"
         aria-label="Case study panels"
+        data-live={stable ? '' : undefined}
         style={{ perspective: `${perspective}px` }}
-        onClick={onStageClick}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
       >
-        <div ref={coneRef} className={styles.cone} aria-hidden="true" data-cone />
+        <div ref={coneRef} className={styles.cone} aria-hidden="true" data-cone>
+          <i className={styles.coneA} data-ambient />
+          <i className={styles.coneB} data-ambient />
+        </div>
+        {motes > 0 && (
+          <div ref={motesRef} className={styles.motes} aria-hidden="true" data-motes data-ambient>
+            {Array.from({ length: motes }, (_, i) => (
+              <i key={i} style={mote(i)} />
+            ))}
+          </div>
+        )}
         <div ref={sceneRef} className={styles.scene} data-holo-scene>
+          {/* Three planes, each tilting a share of the pointer: the rear trace 0.3, the panels 0.6, the HUD 1 (V24). */}
+          <div className={`${styles.plane} ${styles.rear}`} aria-hidden="true" data-plane="rear">
+            <i />
+            <i />
+          </div>
           <div ref={emitRef} className={styles.emit} aria-hidden="true" data-viewer-emitter>
             <i className={`${styles.emitRing} ${styles.emitFar}`} />
             <i className={`${styles.emitRing} ${styles.emitNear}`} />
             <i className={styles.emitCore} data-viewer-core />
           </div>
-          {open && leaving && (
-            <div ref={leavingRef} className={styles.set} aria-hidden="true" inert>
-              {(() => {
-                const old = projects.find((p) => p.slug === leaving.slug) ?? project
-                const oldPages = caseStudyPages(old)
-                return oldPages.map((page, k) => {
-                  const pose = panelPose(k, leaving.front, oldPages.length, phone)
+          <div className={`${styles.plane} ${styles.mid}`} data-plane="panel">
+            {open && leaving && (
+              <div ref={leavingRef} className={styles.set} aria-hidden="true" inert>
+                {(() => {
+                  const old = projects.find((p) => p.slug === leaving.slug) ?? project
+                  const oldPages = caseStudyPages(old)
+                  return oldPages.map((page, k) => {
+                    const pose = panelPose(k, leaving.front, oldPages.length, phone)
+                    return (
+                      <HoloPanel
+                        key={page.id}
+                        project={old}
+                        page={page}
+                        label={`Panel ${k + 1} of ${oldPages.length}: ${page.label}`}
+                        front={false}
+                        onPick={() => {}}
+                        style={{
+                          transform: poseTransform(pose, size.width, size.height, perspective),
+                          opacity: 1 - pose.dim,
+                          filter: pose.blur ? `blur(${pose.blur}px) brightness(0.8)` : undefined,
+                          pointerEvents: 'none',
+                        }}
+                      />
+                    )
+                  })
+                })()}
+              </div>
+            )}
+            <div ref={setRef} className={styles.set}>
+              {open &&
+                pages.map((page, k) => {
+                  const pose = panelPose(k, front, pages.length, phone)
                   return (
                     <HoloPanel
-                      key={page.id}
-                      project={old}
+                      key={`${slug}-${page.id}`}
+                      project={project}
                       page={page}
-                      label={`Panel ${k + 1} of ${oldPages.length}: ${page.label}`}
-                      front={false}
-                      onPick={() => {}}
+                      label={panelLabel(k)}
+                      front={k === front}
+                      onPick={() => go(k)}
                       style={{
                         transform: poseTransform(pose, size.width, size.height, perspective),
                         opacity: 1 - pose.dim,
                         filter: pose.blur ? `blur(${pose.blur}px) brightness(0.8)` : undefined,
-                        pointerEvents: 'none',
+                        pointerEvents: pose.dim >= 1 ? 'none' : undefined,
                       }}
                     />
                   )
-                })
-              })()}
+                })}
             </div>
-          )}
-          <div ref={setRef} className={styles.set}>
-            {open &&
-              pages.map((page, k) => {
-                const pose = panelPose(k, front, pages.length, phone)
-                return (
-                  <HoloPanel
-                    key={`${slug}-${page.id}`}
-                    project={project}
-                    page={page}
-                    label={panelLabel(k)}
-                    front={k === front}
-                    onPick={() => go(k)}
-                    style={{
-                      transform: poseTransform(pose, size.width, size.height, perspective),
-                      opacity: 1 - pose.dim,
-                      filter: pose.blur ? `blur(${pose.blur}px) brightness(0.8)` : undefined,
-                      pointerEvents: pose.dim >= 1 ? 'none' : undefined,
-                    }}
-                  />
-                )
-              })}
+          </div>
+          <div className={`${styles.plane} ${styles.hud}`} aria-hidden="true" data-plane="hud">
+            <i className={styles.fresnel} data-fresnel />
+            <i className={styles.bracket} />
+            <i className={styles.bracket} />
+            <i className={styles.bracket} />
+            <i className={styles.bracket} />
           </div>
         </div>
       </div>
@@ -637,27 +617,25 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
         <span className={styles.readout} aria-hidden="true">
           Panel <b>{String(front + 1).padStart(2, '0')}/{String(pages.length).padStart(2, '0')}</b> · {pages[front].label}
         </span>
-        <div className={styles.nav}>
-          <button type="button" className={styles.hb} aria-label="Previous panel" onClick={() => go(front - 1)}>
-            ◂
-          </button>
-          <div className={styles.index} role="group" aria-label="Panels">
-            {pages.map((page, k) => (
-              <button
-                key={page.id}
-                type="button"
-                className={styles.ix}
-                aria-label={`${pageNumber(page.id)} ${page.label}`}
-                aria-current={k === front ? 'step' : undefined}
-                onClick={() => go(k)}
-              >
-                {pageNumber(page.id)}
-              </button>
-            ))}
-          </div>
-          <button type="button" className={styles.hb} aria-label="Next panel" onClick={() => go(front + 1)}>
-            ▸
-          </button>
+        <div className={styles.tabs} role="tablist" aria-label="Panels" data-cp-chamfer={phone ? '' : undefined}>
+          {pages.map((page, k) => (
+            <button
+              key={page.id}
+              ref={(node) => {
+                tabsRef.current[k] = node
+              }}
+              type="button"
+              role="tab"
+              className={styles.ix}
+              aria-label={`${pageNumber(page.id)} ${page.label}`}
+              aria-selected={k === front}
+              tabIndex={k === front ? 0 : -1}
+              onClick={() => go(k)}
+            >
+              <b>{pageNumber(page.id)}</b> <span className={styles.full}>{page.label}</span>
+              <span className={styles.short}>{SHORT[page.id]}</span>
+            </button>
+          ))}
         </div>
         <span className={`${styles.readout} ${styles.link}`} aria-hidden="true" data-link data-stable={stable ? '' : undefined}>
           <i />

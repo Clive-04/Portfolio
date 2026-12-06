@@ -51,6 +51,7 @@ const START_MS = 700
  * the panel comes to the front; pointing at or focusing a node replays it. It never loops.
  */
 function Pipeline({ steps, front }: { steps: FlowStep[]; front: boolean }) {
+  const wrapRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLOListElement>(null)
   const stopRef = useRef<(() => void) | null>(null)
 
@@ -68,7 +69,7 @@ function Pipeline({ steps, front }: { steps: FlowStep[]; front: boolean }) {
       const fill = li.querySelector('[data-seg] i')
       if (fill) anims.push(fill.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], opts(beats[i].at + LIT_MS + GAP_MS, SEGMENT_MS)))
     })
-    const packet = list.querySelector('[data-packet]')
+    const packet = wrapRef.current?.querySelector('[data-packet]')
     if (packet && nodes.length > 1) {
       const y = nodes.map((li) => li.offsetTop + dot(li).offsetTop + dot(li).offsetHeight / 2)
       const frames = beats.flatMap(({ at }, i): Keyframe[] => {
@@ -110,25 +111,35 @@ function Pipeline({ steps, front }: { steps: FlowStep[]; front: boolean }) {
     }
   }, [front, play])
 
+  // The nodes are not controls, so they take no tab stops. Pointing at the pipeline or focusing the
+  // panel's reading region (keyboard) replays it.
+  useEffect(() => {
+    const region = wrapRef.current?.closest('[role="region"]')
+    region?.addEventListener('focusin', play)
+    return () => region?.removeEventListener('focusin', play)
+  }, [play])
+
   return (
-    <ol ref={listRef} className={styles.pipeline} data-pipeline>
-      {steps.map((step, i) => (
-        <li key={step.label} tabIndex={0} onPointerEnter={play} onFocus={play}>
-          <i className={styles.dot} aria-hidden="true" data-dot />
-          {i < steps.length - 1 && (
-            <span className={styles.seg} aria-hidden="true" data-seg>
-              <i />
-            </span>
-          )}
-          <b>
-            <span data-label>{step.label}</span>
-            <span className={styles.scr} aria-hidden="true" data-scr />
-          </b>
-          <span>{step.detail}</span>
-        </li>
-      ))}
+    <div ref={wrapRef} className={styles.pipe} onPointerEnter={play}>
+      <ol ref={listRef} className={styles.pipeline} role="list" data-pipeline>
+        {steps.map((step, i) => (
+          <li key={step.label}>
+            <i className={styles.dot} aria-hidden="true" data-dot />
+            {i < steps.length - 1 && (
+              <span className={styles.seg} aria-hidden="true" data-seg>
+                <i />
+              </span>
+            )}
+            <b>
+              <span data-label>{step.label}</span>
+              <span className={styles.scr} aria-hidden="true" data-scr />
+            </b>
+            <span>{step.detail}</span>
+          </li>
+        ))}
+      </ol>
       <i className={styles.packet} aria-hidden="true" data-packet />
-    </ol>
+    </div>
   )
 }
 
@@ -182,6 +193,12 @@ function Body({ project, page, front }: { project: Project; page: CaseStudyPage;
           <Group title="Owned & built" items={owned} />
           <Group title="Team seam" items={team} />
           <Group title="AI-assisted" items={ai} />
+          {project.collaboration.trim() !== '' && (
+            <div className={styles.group}>
+              <h4>Collaboration</h4>
+              <p>{project.collaboration}</p>
+            </div>
+          )}
         </div>
       )
     }

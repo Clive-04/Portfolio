@@ -38,12 +38,42 @@
   gap: 0.125rem 0.75rem;
   align-items: center;
   width: 100%;
-  padding: 0.75rem 1.25rem 0.75rem 1rem;
+  padding: 0.75rem 1.5rem 0.75rem 1rem;
   color: var(--cp-text-primary);
   cursor: pointer;
-  background: linear-gradient(100deg, var(--cp-data-soft), rgb(5 9 12 / 0.86) 45%, rgb(5 9 12 / 0.8));
-  border: 1px solid rgb(0 240 255 / 0.38);
-  box-shadow: 0 0 14px rgb(0 240 255 / 0.08), inset 0 0 22px rgb(0 240 255 / 0.05);
+  /* A cartridge (V24): chamfered 14/6 (the clip cuts a border on the diagonals, so the ring is the chamfer's frame). */
+  --cp-notch-a: 14px;
+  --cp-notch-b: 6px;
+  /* `all: unset` above also wipes the chamfer's clip, so it is restated here. */
+  clip-path: polygon(0 0, calc(100% - var(--cp-notch-a)) 0, 100% var(--cp-notch-a), 100% 100%, var(--cp-notch-b) 100%, 0 calc(100% - var(--cp-notch-b)));
+  --cp-chamfer-frame: rgb(0 240 255 / 0.38);
+  background: linear-gradient(100deg, var(--cp-data-soft), transparent 45%), rgb(5 9 12 / 0.92);
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 22px rgb(0 240 255 / 0.05);
+}
+
+/* The lit glow is the li's, outside the clip; the contact pins on the right edge turn cyan, as if seated in the port. */
+:global(html[data-design="classic"]) .rack > li {
+  position: relative;
+}
+
+:global(html[data-design="classic"]) .rack > li::after {
+  content: "";
+  position: absolute;
+  top: 1.25rem;
+  right: 0.375rem;
+  bottom: 1.25rem;
+  width: 4px;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, var(--cp-border-control) 0 3px, transparent 3px 6px);
+}
+
+:global(html[data-design="classic"]) .rack > li:has(> .shard[data-lit])::after {
+  background: repeating-linear-gradient(to bottom, var(--cp-data) 0 3px, transparent 3px 6px);
+}
+
+:global(html[data-design="classic"]) .rack > li:has(> .shard[data-lit]) {
+  filter: drop-shadow(-2px 0 0 rgb(255 48 79 / 0.4)) drop-shadow(0 0 12px rgb(0 240 255 / 0.4));
 }
 
 /* Grain and cyan edge fade: a thin scanline strip around the shard's border. */
@@ -60,14 +90,15 @@
   -webkit-mask-composite: xor;
 }
 
+/* The chamfer clips anything outside the shard, so the focus ring sits inside it. */
 :global(html[data-design="classic"]) .shard:focus-visible {
   outline: var(--cp-focus-width) solid var(--cp-focus-color);
-  outline-offset: 4px;
+  outline-offset: -5px;
 }
 
 :global(html[data-design="classic"]) .shard[data-lit] {
-  border-color: rgb(0 240 255 / 0.95);
-  box-shadow: -2px 0 0 rgb(255 48 79 / 0.4), 0 0 24px rgb(0 240 255 / 0.32), inset 0 0 22px rgb(0 240 255 / 0.1);
+  --cp-chamfer-frame: rgb(0 240 255 / 0.95);
+  box-shadow: inset 0 0 22px rgb(0 240 255 / 0.1);
 }
 
 @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
@@ -75,21 +106,20 @@
     transform: rotateY(9deg);
     transform-origin: 0 50%;
     /* The pose never changes on hover or focus, so a lit trace stays on its port. */
-    transition: border-color 200ms, box-shadow 200ms;
   }
 }
 
+/* Two corner ticks, inside the clip: the chamfered corners have none. */
 :global(html[data-design="classic"]) .ticks i {
   position: absolute;
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   border: 0 solid rgb(0 240 255 / 0.8);
   pointer-events: none;
 }
-:global(html[data-design="classic"]) .ticks i:nth-child(1) { left: -5px; top: -5px; border-width: 2px 0 0 2px; }
-:global(html[data-design="classic"]) .ticks i:nth-child(2) { right: -5px; top: -5px; border-width: 2px 2px 0 0; }
-:global(html[data-design="classic"]) .ticks i:nth-child(3) { right: -5px; bottom: -5px; border-width: 0 2px 2px 0; }
-:global(html[data-design="classic"]) .ticks i:nth-child(4) { left: -5px; bottom: -5px; border-width: 0 0 2px 2px; }
+:global(html[data-design="classic"]) .ticks i:nth-child(1) { left: 4px; top: 4px; border-width: 2px 0 0 2px; }
+:global(html[data-design="classic"]) .ticks i:nth-child(3) { right: 4px; bottom: 4px; border-width: 0 2px 2px 0; }
+:global(html[data-design="classic"]) .ticks i:nth-child(2n) { display: none; }
 
 :global(html[data-design="classic"]) .id {
   grid-area: id;
@@ -189,7 +219,7 @@
   container-type: inline-size;
   min-height: 27.5rem;
   --ex: 56%;
-  --ey: 58%;
+  --ey: 60%;
 }
 
 :global(html[data-design="classic"]) .emitter {
@@ -243,7 +273,7 @@
   position: absolute;
   left: var(--ex);
   top: var(--ey);
-  width: min(21.25rem, 70%);
+  width: min(23rem, 78%);
   transform: translate(-50%, calc(-100% - 34px));
   opacity: 0.32;
   pointer-events: none;
@@ -396,8 +426,13 @@
     color: ButtonText;
     border: 1px solid ButtonText;
     box-shadow: none;
+    clip-path: none;
   }
   :global(html[data-design="classic"]) .shard[data-lit] { border-color: Highlight; }
+  :global(html[data-design="classic"]) .rack > li,
+  :global(html[data-design="classic"]) .rack > li:has(> .shard[data-lit]) { filter: none; }
+  :global(html[data-design="classic"]) .rack > li::after,
+  :global(html[data-design="classic"]) .shard[data-cp-chamfer]::after,
   :global(html[data-design="classic"]) .shard::before,
   :global(html[data-design="classic"]) .port,
   :global(html[data-design="classic"]) .preview,

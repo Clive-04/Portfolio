@@ -99,9 +99,22 @@ export function ShardRack({ onOpen, openSlug }: ShardRackProps) {
     const button = shardRefs.current[index]
     if (!button) return
     const still = window.matchMedia(STILL).matches
-    if (!still) packet(index, false)
+    if (!still) {
+      packet(index, false)
+      drawTrace(index)
+    }
     emitterRef.current?.flare(still)
     onOpen(projects[index].slug, button)
+  }
+
+  /** The trace to the emitter draws itself once as the viewer opens, ending where the glide ends. */
+  function drawTrace(index: number) {
+    const path = tracesRef.current?.querySelector<SVGPathElement>(`[data-trace="${index}"]`)
+    const dash = '1 1'
+    path?.animate(
+      [{ strokeDasharray: dash, strokeDashoffset: 1 }, { strokeDasharray: dash, strokeDashoffset: 0 }],
+      { duration: spanOf(openTimeline(false), 'glide').end, easing: EASE.out },
+    )
   }
 
   /** A packet runs down a shard's trace to the emitter, or back up it as the viewer closes (V6g). */
@@ -136,6 +149,7 @@ export function ShardRack({ onOpen, openSlug }: ShardRackProps) {
                 }}
                 type="button"
                 className={styles.shard}
+                data-cp-chamfer="frame"
                 data-shard={project.slug}
                 data-lit={lit === index ? '' : undefined}
                 aria-haspopup="dialog"
@@ -184,7 +198,7 @@ export function ShardRack({ onOpen, openSlug }: ShardRackProps) {
       >
         {paths.map((d, index) => (
           <g key={projects[index].slug}>
-            <path className={styles.trace} data-lit={lit === index ? '' : undefined} d={d} />
+            <path className={styles.trace} data-trace={index} data-lit={lit === index ? '' : undefined} d={d} pathLength={1} />
             <path className={styles.packet} data-packet={index} d={d} pathLength={1} />
           </g>
         ))}

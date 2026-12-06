@@ -1893,6 +1893,44 @@ groups.set('archive', async () => {
   const plain = await b.evaluate(`({ label: document.querySelector('#projects ol[aria-label]').getAttribute('aria-label'), hint: document.querySelector('#projects [data-emitter]').textContent })`)
   check('archive: the rack label and the emitter hint name "projects" beside the themed words', /projects/i.test(plain.label) && /project/i.test(plain.hint), JSON.stringify(plain))
 
+  // Task 6: cartridge shards. Chamfer 14/6, alpha 0.88 or more, a contact-pin strip, and the lit glow as a drop-shadow on the li.
+  await open({ width: 1280, height: 800 })
+  const cart = async () => b.evaluate(`(() => {
+    const s = ${RACK}[1], li = s.closest('li'), cs = getComputedStyle(s), pin = getComputedStyle(li, '::after')
+    const probe = (c) => { const p = document.createElement('i'); p.style.color = c; document.body.append(p); const v = getComputedStyle(p).color; p.remove(); return v }
+    const alpha = (c) => { const n = c.match(/[\\d.]+/g).map(Number); return n.length > 3 ? n[3] : 1 }
+    return { chamfer: s.hasAttribute('data-cp-chamfer'), a: cs.getPropertyValue('--cp-notch-a').trim(), b: cs.getPropertyValue('--cp-notch-b').trim(), clip: cs.clipPath !== 'none', alpha: alpha(cs.backgroundColor), shadow: cs.boxShadow, filter: getComputedStyle(li).filter,
+      pin: { img: pin.backgroundImage.replace(/\\s+/g, ' '), content: pin.content }, steel: probe('var(--cp-border-control)'), data: probe('var(--cp-data)') }
+  })()`)
+  const rest = await cart()
+  await b.evaluate(`${RACK}[1].focus()`)
+  await b.evaluate('new Promise((r) => setTimeout(r, 300))')
+  const lit = await cart()
+  check('archive shards: chamfered 14/6 with a background alpha of 0.88 or more', rest.chamfer && rest.a === '14px' && rest.b === '6px' && rest.clip && rest.alpha >= 0.88, JSON.stringify(rest))
+  check('archive shards: a right-edge pin strip (3px on, 3px off) in steel at rest and --cp-data when lit', /repeating-linear-gradient/.test(rest.pin.img) && rest.pin.img.includes(rest.steel) && !rest.pin.img.includes(rest.data) && lit.pin.img.includes(lit.data) && /3px/.test(rest.pin.img) && /6px/.test(rest.pin.img), JSON.stringify({ rest: rest.pin, lit: lit.pin, steel: rest.steel, data: rest.data }))
+  check('archive shards: the lit glow is a drop-shadow on the li, with no box-shadow glow on the clipped shard', rest.filter === 'none' && /drop-shadow/.test(lit.filter) && !/rgba?\(0, 240, 255, 0\.[3-9]/.test(lit.shadow), JSON.stringify({ restFilter: rest.filter, litFilter: lit.filter, shadow: lit.shadow }))
+
+  // The emitter preview: larger, the project's real screenshot, and nothing around it moves.
+  await open({ width: 1280, height: 800 })
+  const frame = `(() => ({ rack: ${RACK}.map((s) => { const r = s.closest('li').getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map((v) => Math.round(v * 10) / 10).join() }).join('|'), dock: (() => { const r = document.querySelector('#projects [data-emitter]').getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map((v) => Math.round(v * 10) / 10).join() })(), page: document.documentElement.scrollHeight }))()`
+  const calmFrame = await b.evaluate(frame)
+  await b.evaluate(`${RACK}[3].focus()`)
+  await b.evaluate('new Promise((r) => setTimeout(r, 500))')
+  const primedFrame = await b.evaluate(frame)
+  const big = await b.evaluate(`(() => { const i = document.querySelector('#projects [data-preview] img'), r = i.getBoundingClientRect(); return { src: i.getAttribute('src'), w: Math.round(r.width), loaded: i.complete && i.naturalWidth > 0 } })()`)
+  check('archive preview: focusing a shard shows a larger emitter preview (360px or wider) of that project’s real screenshot, with no layout shift', big.src === projects[3].screenshots[0].src && big.w >= 360 && big.loaded && [...calmFrame.rack.split(/[,|]/), ...calmFrame.dock.split(',')].every((v, i) => Math.abs(v - [...primedFrame.rack.split(/[,|]/), ...primedFrame.dock.split(',')][i]) <= 0.5) && calmFrame.page === primedFrame.page, JSON.stringify({ big, calmFrame, primedFrame }))
+
+  // The link: the lit trace draws itself once per open (stroke-dashoffset).
+  const drawn = []
+  for (let n = 0; n < 2; n++) {
+    drawn.push(await b.evaluate(`(async () => { ${RACK}[2].click(); await ${until(`${VIEWER}.open`)}
+      const mine = () => document.getAnimations().filter((a) => a.effect?.target?.matches?.('[data-traces] path:not([data-packet])') && a.effect.getKeyframes().some((k) => k.strokeDashoffset !== undefined))
+      const during = mine().map((a) => a.effect.target.hasAttribute('data-lit'))
+      await new Promise((r) => setTimeout(r, 1500)); const after = mine().length
+      ${VIEWER}.querySelector('[aria-roledescription="carousel"]').click(); await ${SETTLE}; return { during, after } })()`))
+  }
+  check('archive link: the trace from the rack to the emitter draws once per open with stroke-dashoffset', drawn.every((d) => d.during.length === 1 && d.during[0] === true && d.after === 0), JSON.stringify(drawn))
+
   // Reduced motion: no packet, no flare, no preview flicker, and the lit shard keeps its pose.
   await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   await open()
@@ -1961,7 +1999,11 @@ const vState = `(() => {
   return { open: d.open, modal: d.matches(':modal'), title: d.querySelector('h2').textContent.replace(/\\s+/g, ' ').trim(), focus: a?.id || a?.dataset.shard || a?.getAttribute('aria-label') || a?.tagName,
     front: f?.getAttribute('aria-label') ?? null, count: d.querySelectorAll('section[aria-roledescription="slide"]').length, announce: d.querySelector('[data-holo-announce]').textContent }
 })()`
-const vButton = (label) => `[...${VIEWER}.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === '${label}' || x.textContent.trim() === '${label}')`
+// V24: the viewer has no button bar. These names stand for the keys, the outside click and the tabs that replaced it.
+const vKeys = { 'Next panel': 'ArrowRight', 'Previous panel': 'ArrowLeft', 'Next project': 'PageDown', 'Previous project': 'PageUp' }
+const vButton = (label) => label === 'Close' ? `({ click: () => ${VIEWER}.querySelector('[aria-roledescription="carousel"]').click() })`
+  : vKeys[label] ? `({ click: () => ${VIEWER}.dispatchEvent(new KeyboardEvent('keydown', { key: '${vKeys[label]}', bubbles: true, cancelable: true })) })`
+  : `[...${VIEWER}.querySelectorAll('[role="tab"]')].find((x) => x.getAttribute('aria-label') === '${label}')`
 const vClick = (label) => b.evaluate(`(async () => { ${vButton(label)}.click(); await ${SETTLE}; return ${vState} })()`)
 const openShard = (i) => b.evaluate(`(async () => { ${RACK}[${i}].click(); await ${until(`${VIEWER}.open`)}; await ${SETTLE}; return ${vState} })()`)
 const vKey = async (k, code) => { await b.key(k, code); await settle(); return b.evaluate(vState) }
@@ -2001,8 +2043,9 @@ groups.set('viewer', async () => {
   await vClick('01 Preview')
   const wrap = await vClick('Previous panel')
   check('viewer: the index jumps to a panel, and ◂ from the first wraps to the last', proof.front === 'Panel 4 of 5: What I did' && wrap.front === 'Panel 5 of 5: Proof & limits', JSON.stringify({ proof: proof.front, wrap: wrap.front }))
-  const names = await b.evaluate(`[...${VIEWER}.querySelectorAll('button')].filter((x) => x.getAttribute('aria-label') && /\\w/.test(x.textContent)).map((x) => ({ text: x.textContent.replace(/[◂▸☰✕]/g, '').trim().toLowerCase(), name: x.getAttribute('aria-label').toLowerCase() })).filter((x) => x.text && !x.name.includes(x.text))`)
-  check('viewer: every button’s visible label is part of its accessible name', names.length === 0, JSON.stringify(names))
+  // V24: no button bar. Previous/Next project, Close, the project list and Previous/Next panel are keys, an outside click and tabs.
+  const bar = await b.evaluate(`(() => ({ buttons: [...${VIEWER}.querySelectorAll('button:not([role="tab"])')].map((x) => x.getAttribute('aria-label') || x.textContent.trim()), list: !!document.getElementById('holo-viewer-projects'), named: [...${VIEWER}.querySelectorAll('[aria-label]')].map((x) => x.getAttribute('aria-label')).filter((n) => /^(previous|next|close|projects)\\b/i.test(n)) }))()`)
+  check('viewer: no button bar (no Previous/Next project, Close, project list or Previous/Next panel control)', bar.buttons.length === 0 && !bar.list && bar.named.length === 0, JSON.stringify(bar))
 
   // Clicking a side panel (a real mouse, on a part of it no other panel covers) pulls it to the front.
   await vClick('01 Preview')
@@ -2014,6 +2057,12 @@ groups.set('viewer', async () => {
   })()`)
   if (aim) await mouseAt(aim.x, aim.y)
   check('viewer: clicking a side panel brings it to the front', !!aim && (await b.evaluate(vState)).front === 'Panel 2 of 5: What it is', JSON.stringify({ aim, s: await b.evaluate(vState) }))
+
+  // The did panel keeps the collaboration line no other panel shows.
+  await vClick('04 What I did')
+  const did = await b.evaluate(`${VIEWER}.querySelector('section[data-front]').innerText`)
+  check('viewer: What I did shows the project collaboration line', did.includes(projects[0].collaboration), JSON.stringify(did.slice(0, 200)))
+  await vClick('02 What it is')
 
   // Only the front panel is reachable.
   const reach = await b.evaluate(`(() => {
@@ -2057,20 +2106,20 @@ groups.set('viewer', async () => {
   check('viewer: each project shows at most five panels', panelCounts.every((n) => n >= 1 && n <= 5), JSON.stringify(panelCounts))
   await openShard(0)
 
-  // Projects: the list holds every project; picking one, Prev and Next switch and start again at panel 1.
+  // Projects: PageDown and PageUp switch (wrapping), each starting again at panel 1. A scroller keeps its own paging keys.
   await vClick('04 What I did')
-  const list = await b.evaluate(`(async () => { ${VIEWER}.querySelector('[aria-controls="holo-viewer-projects"]').click(); await ${SETTLE}
-    const g = document.getElementById('holo-viewer-projects'); return { shown: !g.hidden, items: [...g.querySelectorAll('button')].map((x) => x.textContent.replace(/\\s+/g, ' ').trim()), focus: document.activeElement?.getAttribute('aria-current') } })()`)
-  check('viewer: the Projects control lists every project, focused on the current one', list.shown && JSON.stringify(list.items) === JSON.stringify(projects.map((p, i) => `GIG 0${i + 1} ${p.title}`)) && list.focus === 'true', JSON.stringify(list))
-  const esc1 = { ...(await vKey('Escape', 27)), ...(await b.evaluate(`({ hidden: document.getElementById('holo-viewer-projects').hidden, onControl: document.activeElement?.getAttribute('aria-controls') === 'holo-viewer-projects' })`)) }
-  check('viewer: Esc closes the Projects list first, not the viewer', esc1.open && esc1.hidden && esc1.onControl, JSON.stringify(esc1))
-  const picked = await b.evaluate(`(async () => { ${VIEWER}.querySelector('[aria-controls="holo-viewer-projects"]').click(); await ${SETTLE}; document.querySelectorAll('#holo-viewer-projects button')[2].click(); await ${SETTLE}; return ${vState} })()`)
-  check('viewer: picking a project from the list shows it from panel 1, and says so', picked.title === `GIG 03 ${projects[2].title}` && picked.front.startsWith('Panel 1 of ') && picked.announce.startsWith(`${projects[2].title}. Panel 1 of `) && picked.focus === 'holo-viewer-title', JSON.stringify(picked))
-  await vClick('03 How it works')
   const nextP = await vClick('Next project')
-  const firstP = await (async () => { for (let i = 0; i < projects.length - 4; i++) await vClick('Next project'); return vClick('Next project') })()
+  const firstP = await (async () => { for (let i = 0; i < projects.length - 2; i++) await vClick('Next project'); return vClick('Next project') })()
   const prevP = await vClick('Previous project')
-  check('viewer: Next and Previous project switch (wrapping), each starting at panel 1', nextP.title === `GIG 04 ${projects[3].title}` && nextP.front.startsWith('Panel 1 of ') && firstP.title === `GIG 01 ${projects[0].title}` && prevP.title.startsWith(`GIG 0${projects.length} `), JSON.stringify({ nextP, firstP: firstP.title, prevP: prevP.title }))
+  check('viewer: PageDown and PageUp switch project (wrapping), each starting at panel 1, and say so', nextP.title === `GIG 02 ${projects[1].title}` && nextP.front.startsWith('Panel 1 of ') && nextP.announce.startsWith(`${projects[1].title}. Panel 1 of `) && firstP.title === `GIG 01 ${projects[0].title}` && prevP.title.startsWith(`GIG 0${projects.length} `), JSON.stringify({ nextP, firstP: firstP.title, prevP: prevP.title }))
+  const realKeys = await (async () => {
+    const down = await vKey('PageDown', 34)
+    const up = await vKey('PageUp', 33)
+    await vClick('02 What it is')
+    const inBody = await b.evaluate(`(async () => { const body = ${VIEWER}.querySelector('section[data-front] [role="region"]'); body.focus(); body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true })); await ${SETTLE}; return ${vState} })()`)
+    return { down: down.title, up: up.title, inBody: inBody.title }
+  })()
+  check('viewer: real PageDown and PageUp keys switch project; inside a scrolling panel they scroll it instead', realKeys.down.startsWith('GIG 01 ') && realKeys.up.startsWith(`GIG 0${projects.length} `) && realKeys.inBody.startsWith(`GIG 0${projects.length} `), JSON.stringify(realKeys))
 
   // Closing: Esc and the backdrop, focus back on the shown project's shard.
   const esc = await vKey('Escape', 27)
@@ -2085,12 +2134,11 @@ groups.set('viewer', async () => {
   // The viewer must still tear down, return focus, and open again.
   await open()
   await openShard(0)
-  await b.evaluate(`(async () => { ${VIEWER}.querySelector('[aria-controls="holo-viewer-projects"]').click(); await ${SETTLE} })()`)
   await vKey('Escape', 27)
   const twice = await vKey('Escape', 27)
   const twiceBack = await b.evaluate(`document.activeElement === ${RACK}[0]`)
   const reopened = await b.evaluate(`(async () => { ${RACK}[0].click(); await ${until(`${VIEWER}.open`, 1500)}; await ${SETTLE}; return ${VIEWER}.open })()`)
-  check('viewer: a second Esc straight after closing the Projects list closes the viewer, focus returns, and the shard reopens it', !twice.open && twiceBack && reopened, JSON.stringify({ open: twice.open, twiceBack, reopened }))
+  check('viewer: Esc twice in a row closes the viewer, focus returns, and the shard reopens it', !twice.open && twiceBack && reopened, JSON.stringify({ open: twice.open, twiceBack, reopened }))
 
   // Phone: a shallow card stack inside the screen.
   await open({ width: 375, height: 800, mobile: true })
@@ -2114,6 +2162,8 @@ groups.set('viewer', async () => {
       const probe = document.createElement('i'); probe.style.color = 'CanvasText'; document.body.append(probe); const canvasText = getComputedStyle(probe).color; probe.remove()
       return { shown: all.filter((x) => getComputedStyle(x).display !== 'none').length, transform: cs.transform, filter: cs.filter, border: cs.borderTopColor === canvasText, front: f.getAttribute('aria-label') }
     })()`)
+    const calm = await b.evaluate(`({ motes: ${VIEWER}.querySelectorAll('[data-motes]').length, cone: getComputedStyle(${VIEWER}.querySelector('[data-cone]')).display, ambient: document.getAnimations().filter((x) => ${VIEWER}.contains(x.effect?.target) && x.effect.target.closest('[data-ambient]')).length })`)
+    check(`viewer (${feature.name}): no motes and no cone drift`, calm.motes === 0 && calm.cone === 'none' && calm.ambient === 0, JSON.stringify(calm))
     check(`viewer (${feature.name}): one flat panel, still paged`, flat.shown === 1 && flat.transform === 'none' && flat.filter === 'none' && flat.front === 'Panel 2 of 5: What it is' && (feature.name !== 'forced-colors' || flat.border), JSON.stringify(flat))
   }
   await b.media([])
@@ -2123,7 +2173,9 @@ groups.set('viewer', async () => {
   const VCORE = `${VIEWER}.querySelector('[data-viewer-core]')`
   const center = (r) => `(() => { const r = ${r}.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`
   const stable = `${VIEWER}.querySelector('[data-link]')?.hasAttribute('data-stable')`
-  const viewerAnims = `document.getAnimations().filter((a) => ${VIEWER}.contains(a.effect?.target))`
+  // The cone's light and the motes loop on purpose (data-ambient); everything else the viewer animates ends.
+  const viewerAnims = `document.getAnimations().filter((a) => ${VIEWER}.contains(a.effect?.target) && !a.effect.target.closest('[data-ambient]'))`
+  const ambientAnims = `document.getAnimations().filter((a) => ${VIEWER}.contains(a.effect?.target) && a.effect.target.closest('[data-ambient]'))`
   // Samples the viewer emitter every frame until the dialog closes; resolves with the last sample and the time taken.
   const closeWatch = `new Promise((r) => { const t = performance.now(); let last = null; (function f() { if (!${VIEWER}.open) return r({ last, ms: Math.round(performance.now() - t) }); last = ${center(VCORE)}; requestAnimationFrame(f) })() })`
   await open()
@@ -2140,10 +2192,11 @@ groups.set('viewer', async () => {
     const plan = Math.round(Math.max(...${viewerAnims}.map((a) => a.effect.getComputedTiming().endTime)))
     await ${until(stable, 3000)}
     const ms = Math.round(performance.now() - t)
-    const infinite = document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime === Infinity).length
+    const loops = () => document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime === Infinity && !a.effect.target?.closest?.('[data-ambient]')).length
+    const infinite = loops()
     await ${SETTLE}
     return { plan, off: Math.round(Math.hypot(first.x - page.x, first.y - page.y) * 10) / 10, shift: main.getBoundingClientRect().left - x0, gutter: document.documentElement.clientWidth - w0, ms, infinite,
-      infiniteAfter: document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime === Infinity).length,
+      infiniteAfter: loops(),
       lit: ${TRACE_PATHS}.map((p) => p.hasAttribute('data-lit')).join(), focus: document.activeElement?.id, link: ${VIEWER}.querySelector('[data-link]').textContent.trim() }
   })()`)
   check('viewer motion: the viewer emitter starts on the page emitter (within 2 px), and the page does not shift sideways', hand.off <= 2 && hand.shift === 0 && hand.gutter === 0, JSON.stringify(hand))
@@ -2153,14 +2206,14 @@ groups.set('viewer', async () => {
   // Pointer tilt: about 3.5° at most, and it stops when the pointer stops.
   await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 })
   const tilt = await b.evaluate(`(async () => {
-    const angle = () => { const m = new DOMMatrix(getComputedStyle(${VIEWER}.querySelector('[data-holo-scene]')).transform); return Math.round(Math.max(Math.abs(Math.asin(Math.max(-1, Math.min(1, m.m13)))), Math.abs(Math.asin(Math.max(-1, Math.min(1, m.m23))))) * 1800 / Math.PI) / 10 }
+    const angle = () => { const m = new DOMMatrix(getComputedStyle(${VIEWER}.querySelector('[data-plane="hud"]')).transform); return Math.round(Math.max(Math.abs(Math.asin(Math.max(-1, Math.min(1, m.m13)))), Math.abs(Math.asin(Math.max(-1, Math.min(1, m.m23))))) * 1800 / Math.PI) / 10 }
     await new Promise((r) => setTimeout(r, 700)); const a = angle(); await new Promise((r) => setTimeout(r, 300)); return { a, b: angle(), running: ${viewerAnims}.filter((x) => x.playState === 'running').length }
   })()`)
   check('viewer motion: the pointer tilts the scene by 3.5° or less, and it holds still once the pointer stops', tilt.a > 1 && tilt.a <= 3.6 && tilt.a === tilt.b && tilt.running === 0, JSON.stringify(tilt))
 
   // A switch starts a new assembly: the readout says so until the new panels lock in.
   const relink = await b.evaluate(`(async () => { ${vButton('Next project')}.click(); await Promise.resolve(); await new Promise((r) => setTimeout(r, 100))
-    const during = ${VIEWER}.querySelector('[data-link]').textContent.trim(); await ${until(stable, 3000)}; await new Promise((r) => setTimeout(r, 400))
+    const during = ${VIEWER}.querySelector('[data-link]').textContent.trim(); await ${until(stable, 3000)}; await ${until(`!${VIEWER}.querySelector('[data-link] span').textContent`, 3000)}
     return { during, after: ${VIEWER}.querySelector('[data-link]').textContent.trim() } })()`)
   check('viewer motion: after a switch the readout says "Link acquiring" while assembling, then "Link stable"', relink.during === 'Link acquiring' && relink.after === 'Link stable', JSON.stringify(relink))
   await vClick('Previous project')
@@ -2207,49 +2260,65 @@ groups.set('viewer', async () => {
   check('viewer motion (forced colors): no frame, emitter or cone layers, and a plain veil', plain.frames === 0 && plain.emitter === 0 && plain.cone === 0 && plain.veil === 'none', JSON.stringify(plain))
   await b.media([])
 
-  // ---------- Viewer controls: icon-only top bar, hover glow, the Projects drawer reveal (Task 7, Clive) ----------
+  // ---------- V24: the tablist that replaced the button bar ----------
   await open()
   await openShard(0)
-  const bar = await b.evaluate(`['Previous project', 'Projects', 'Next project', 'Close'].map((name) => { const x = [...${VIEWER}.querySelectorAll('button')].find((y) => y.getAttribute('aria-label') === name), r = x.getBoundingClientRect(); return { name: x.getAttribute('aria-label'), letters: /[a-z]/i.test(x.textContent), w: Math.round(r.width), h: Math.round(r.height) } })`)
-  check('viewer controls: the top bar is icons only, each named (Previous project, Projects, Next project, Close), 44 px or more', bar.every((x) => !x.letters && x.w >= 44 && x.h >= 44) && bar.map((x) => x.name).join() === 'Previous project,Projects,Next project,Close', JSON.stringify(bar))
-  const hoverStyle = async (selector) => {
-    const read = `(() => { const cs = getComputedStyle(${selector}); return cs.borderColor + '|' + cs.boxShadow + '|' + cs.filter })()`
-    const before = await b.evaluate(read)
-    const r = await b.evaluate(`(() => { const r = ${selector}.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
-    await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: r.x, y: r.y })
-    await b.evaluate('new Promise((r) => setTimeout(r, 250))')
-    const after = await b.evaluate(read)
-    await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
-    return { before, after }
+  const tabs = await b.evaluate(`(() => { const list = ${VIEWER}.querySelector('[role="tablist"]'), t = [...(list?.querySelectorAll('[role="tab"]') ?? [])]
+    return { label: list?.getAttribute('aria-label'), names: t.map((x) => x.getAttribute('aria-label')), sel: t.map((x) => x.getAttribute('aria-selected')).join(), idx: t.map((x) => x.tabIndex).join(), small: t.filter((x) => { const r = x.getBoundingClientRect(); return r.width < 44 || r.height < 44 }).length, tag: [...new Set(t.map((x) => x.tagName))].join() } })()`)
+  check('viewer tabs: a roving tablist named by every panel (01 Preview … 05 Proof & limits), each tab 44 px or more', !!tabs.label && JSON.stringify(tabs.names) === JSON.stringify(['01 Preview', '02 What it is', '03 How it works', '04 What I did', '05 Proof & limits']) && tabs.sel === 'true,false,false,false,false' && tabs.idx === '0,-1,-1,-1,-1' && tabs.small === 0, JSON.stringify(tabs))
+  await b.evaluate(`${VIEWER}.querySelector('[role="tab"][aria-selected="true"]').focus()`)
+  const roving = []
+  for (const [k, code] of [['ArrowRight', 39], ['ArrowRight', 39], ['End', 35], ['ArrowRight', 39], ['Home', 36], ['ArrowLeft', 37]]) {
+    const st = await vKey(k, code)
+    roving.push({ k, front: st.front, focus: st.focus })
   }
-  const hb = await hoverStyle(vButton('Next project'))
-  const ix = await hoverStyle(`${VIEWER}.querySelectorAll('[aria-label="Panels"] button')[2]`)
-  check('viewer controls: hovering a top-bar button or an index button lights its edge (border, glow or brightness change)', hb.before !== hb.after && ix.before !== ix.after, JSON.stringify({ hb, ix }))
-  const DRAWER = `document.getElementById('holo-viewer-projects')`
-  const drawerFx = `document.getAnimations().filter((a) => ${DRAWER}.contains(a.effect?.target) && a.effect.getComputedTiming().duration > 1)`
-  // Real clicks: Chrome sends Esc as a cancel event only after a user activation; without one it closes the dialog itself.
-  const realClick = async (selector) => {
-    const r = await b.evaluate(`(() => { const r = ${selector}.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
-    await b.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: r.x, y: r.y, button: 'left', clickCount: 1 })
-    await b.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: r.x, y: r.y, button: 'left', clickCount: 1 })
-  }
-  await realClick(vButton('Projects'))
-  const reveal = await b.evaluate(`(async () => { const fx = ${drawerFx}; const n = fx.length, finite = fx.every((a) => Number.isFinite(a.effect.getComputedTiming().endTime)), longest = Math.max(0, ...fx.map((a) => a.effect.getComputedTiming().endTime)); await ${SETTLE}; return { n, finite, longest, focus: document.activeElement?.getAttribute('aria-current') } })()`)
-  check('viewer controls: the Projects drawer opens with a short finite reveal (320 ms or less) and focus on the current gig', reveal.n > 0 && reveal.finite && reveal.longest <= 320 && reveal.focus === 'true', JSON.stringify(reveal))
-  // A fresh page: Chrome lets each dialog session cancel Esc only so often, so this Esc is the session's first.
-  await open()
+  check('viewer tabs: arrows move the selection and the focus together, End and Home jump, both ends wrap', roving.map((x) => x.front?.slice(0, 10)).join() === 'Panel 2 of,Panel 3 of,Panel 5 of,Panel 1 of,Panel 1 of,Panel 5 of' && roving.every((x) => x.focus && /^0\d /.test(x.focus)), JSON.stringify(roving))
+  const hint = await b.evaluate(`(() => { const d = ${VIEWER}, id = d.getAttribute('aria-describedby'), t = id && document.getElementById(id)?.textContent; return { id, t } })()`)
+  check('viewer: the dialog is described by its keys (arrows, Page Up and Down, Esc)', /arrow/i.test(hint.t ?? '') && /page/i.test(hint.t ?? '') && /esc/i.test(hint.t ?? ''), JSON.stringify(hint))
+
+  // Planes: rear trace -90 at 0.3, panel -40 at 0.6, HUD brackets 0 at 1; the Fresnel rim follows the tilt.
+  await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 })
+  const planes = await b.evaluate(`(async () => {
+    await new Promise((r) => setTimeout(r, 900))
+    const get = (n) => { const m = new DOMMatrix(getComputedStyle(${VIEWER}.querySelector('[data-plane="' + n + '"]')).transform); return { z: Math.round(m.m43), a: Math.asin(Math.max(-1, Math.min(1, m.m13))) * 180 / Math.PI } }
+    const f = ${VIEWER}.querySelector('[data-fresnel]'), cs = getComputedStyle(f)
+    const rear = get('rear'), panel = get('panel'), hud = get('hud')
+    return { rear, panel, hud, ratios: [rear.a / hud.a, panel.a / hud.a].map((x) => Math.round(x * 100) / 100), fresnel: { img: cs.backgroundImage.replace(/\\s+/g, ' '), opacity: +cs.opacity, pe: cs.pointerEvents, hidden: f.closest('[aria-hidden="true"]') !== null } }
+  })()`)
+  check('viewer planes: rear trace at -90 (0.3), panels at -40 (0.6), HUD brackets at 0 (1) of the pointer tilt', planes.rear.z === -90 && planes.panel.z === -40 && planes.hud.z === 0 && Math.abs(planes.hud.a) > 1 && Math.abs(planes.ratios[0] - 0.3) < 0.06 && Math.abs(planes.ratios[1] - 0.6) < 0.06, JSON.stringify(planes))
+  check('viewer fresnel: a closest-side rim gradient (transparent to 62%, cyan 0.16), aria-hidden, no clicks, brighter as the tilt grows', /radial-gradient\(closest-side/.test(planes.fresnel.img) && /62%/.test(planes.fresnel.img) && planes.fresnel.hidden && planes.fresnel.pe === 'none' && planes.fresnel.opacity > 0.2 && planes.fresnel.opacity <= 1, JSON.stringify(planes.fresnel))
+  const rest = await b.evaluate(`(async () => { ${VIEWER}.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: innerWidth / 2, clientY: innerHeight / 2, bubbles: true })); await new Promise((r) => setTimeout(r, 700)); return +getComputedStyle(${VIEWER}.querySelector('[data-fresnel]')).opacity })()`)
+  check('viewer fresnel: the rim is gone when the pointer sits at the center (no tilt)', rest < 0.05, JSON.stringify({ rest }))
+
+  // Cone: two noise-masked layers counter-drift on translateY over 6s linear, opacity breathing 0.5 to 0.7 over 4s; motes while open only.
+  const light = await b.evaluate(`(() => { const layers = [...${VIEWER}.querySelectorAll('[data-cone] [data-ambient]')]
+    const fx = (el) => el.getAnimations().map((a) => ({ t: a.effect.getTiming(), kf: a.effect.getKeyframes() }))
+    return layers.map((el) => { const all = fx(el), drift = all.find((x) => x.kf.some((k) => k.transform)), breathe = all.find((x) => x.kf.some((k) => k.opacity !== undefined))
+      return { mask: /(mask|-webkit-mask)/.test(el.getAttribute('style') ?? '') || getComputedStyle(el).maskImage !== 'none', driftMs: drift?.t.duration, ease: drift?.t.easing, dir: drift ? String(drift.kf.at(-1).transform) : null, breatheMs: breathe?.t.duration, range: breathe ? breathe.kf.map((k) => +k.opacity).filter((x) => !Number.isNaN(x)).sort().join() : null } }) })()`)
+  check('viewer cone: two noise-masked layers counter-drift on translateY over 6s linear, breathing opacity 0.5 to 0.7 over 4s', light.length === 2 && light.every((l) => l.mask && l.driftMs === 6000 && l.ease === 'linear' && /translateY/.test(l.dir) && l.breatheMs === 4000 && l.range === '0.5,0.7') && light[0].dir !== light[1].dir, JSON.stringify(light))
+  const motes = await b.evaluate(`(() => { const m = ${VIEWER}.querySelector('[data-motes]'); return { n: m?.children.length, hidden: m?.getAttribute('aria-hidden'), ambient: m?.hasAttribute('data-ambient'), durs: [...(m?.children ?? [])].map((x) => x.getAnimations()[0]?.effect.getTiming().duration) } })()`)
+  check('viewer motes: 12 on desktop, each rising for 5 to 9 s, aria-hidden', motes.n === 12 && motes.hidden === 'true' && motes.ambient && motes.durs.every((d) => d >= 5000 && d <= 9000), JSON.stringify(motes))
+  const paused = await b.evaluate(`(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); const hid = [...${VIEWER}.querySelector('[data-motes]').children].every((x) => x.getAnimations().every((a) => a.playState === 'paused')); delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); return { hid, back: [...${VIEWER}.querySelector('[data-motes]').children].every((x) => x.getAnimations().every((a) => a.playState === 'running')) } })()`)
+  check('viewer motes: they pause when the tab is hidden and run again when it returns', paused.hid && paused.back, JSON.stringify(paused))
+  const gone = await b.evaluate(`(async () => { ${vButton('Close')}.click(); await ${SETTLE}; return { motes: ${VIEWER}.querySelectorAll('[data-motes]').length, ambient: ${ambientAnims}.length } })()`)
+  check('viewer motes: removed with the viewer (no motes element, no looping animation left)', gone.motes === 0 && gone.ambient === 0, JSON.stringify(gone))
+
+  // Phone: a chamfered scroll-snap strip with short visible labels and full accessible names; swipe moves panels; 6 motes.
+  await open({ width: 375, height: 800, mobile: true })
   await openShard(0)
-  await realClick(vButton('Projects'))
-  await b.evaluate('new Promise((r) => setTimeout(r, 80))')
-  await b.key('Escape', 27)
-  const midEsc = await b.evaluate(`(async () => { await new Promise((r) => setTimeout(r, 400)); return { hidden: ${DRAWER}.hidden, open: ${VIEWER}.open, onControl: document.activeElement === ${vButton('Projects')}, fx: ${drawerFx}.length } })()`)
-  check('viewer controls: Esc during the drawer reveal leaves it closed, the viewer open, and focus on Projects', midEsc.hidden && midEsc.open && midEsc.onControl && midEsc.fx === 0, JSON.stringify(midEsc))
-  await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  const strip = await b.evaluate(`(() => { const l = ${VIEWER}.querySelector('[role="tablist"]'), t = [...l.querySelectorAll('[role="tab"]')], cs = getComputedStyle(l)
+    return { text: t.map((x) => x.innerText.replace(/\\s+/g, ' ').trim()).join(' · '), names: t.map((x) => x.getAttribute('aria-label')).join(), snap: cs.scrollSnapType, clip: cs.clipPath !== 'none' || t.every((x) => getComputedStyle(x).clipPath !== 'none'), a: l.style.getPropertyValue('--cp-notch-a') || getComputedStyle(l).getPropertyValue('--cp-notch-a'), small: t.filter((x) => { const r = x.getBoundingClientRect(); return r.height < 44 || r.width < 44 }).length, fit: [...t].every((x) => x.getBoundingClientRect().right > 0), motes: ${VIEWER}.querySelector('[data-motes]')?.children.length, overflow: document.documentElement.scrollWidth - innerWidth } })()`)
+  check('viewer at 375: tabs are a chamfered scroll-snap strip reading 01 PRV · 02 WHAT · 03 HOW · 04 DID · 05 PROOF, full accessible names, 44 px targets, 6 motes', strip.text === '01 PRV · 02 WHAT · 03 HOW · 04 DID · 05 PROOF' && strip.names.startsWith('01 Preview,02 What it is') && /x/.test(strip.snap) && strip.clip && strip.a.trim() === '8px' && strip.small === 0 && strip.motes === 6 && strip.overflow <= 0, JSON.stringify(strip))
+  await b.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 300 }] })
+  await b.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y: 304 }] })
+  await b.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 90, y: 306 }] })
+  await b.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await settle()
+  const swiped = await b.evaluate(vState)
+  check('viewer at 375: a swipe left on the stage brings the next panel to the front', swiped.front === 'Panel 2 of 5: What it is', JSON.stringify(swiped))
+  await b.evaluate(`${vButton('Close')}.click()`)
+  await settle()
   await open()
-  await openShard(0)
-  const flatDrawer = await b.evaluate(`(async () => { ${vButton('Projects')}.click(); await Promise.resolve(); return { shown: !${DRAWER}.hidden, n: ${drawerFx}.length } })()`)
-  check('viewer controls (reduced motion): the drawer opens at once, with no animation', flatDrawer.shown && flatDrawer.n === 0, JSON.stringify(flatDrawer))
-  await b.media([])
 
   // Review Focus 6: seven projects (the real four plus three copies, each missing one optional field).
   const source = await (await fetch(`${ORIGIN}/src/content/projects.ts`)).text()
@@ -2268,17 +2337,16 @@ groups.set('viewer', async () => {
   await b.send('Fetch.enable', { patterns: [{ urlPattern: '*/src/content/projects.ts*', requestStage: 'Request' }] })
   await open()
   await openShard(6)
-  const seven = await b.evaluate(`[...document.querySelectorAll('#holo-viewer-projects button')].map((x) => x.querySelector('small').textContent)`)
   const wrapNext = await vClick('Next project')
   const wrapPrev = await vClick('Previous project')
-  check('viewer (7 projects): the Projects control lists all 7, and Next and Previous wrap between 07 and 01', JSON.stringify(seven) === JSON.stringify(Array.from({ length: 7 }, (_, i) => `GIG 0${i + 1}`)) && wrapNext.title.startsWith('GIG 01 ') && wrapPrev.title.startsWith('GIG 07 '), JSON.stringify({ seven, next: wrapNext.title, prev: wrapPrev.title }))
+  check('viewer (7 projects): PageDown and PageUp wrap between 07 and 01', wrapNext.title.startsWith('GIG 01 ') && wrapPrev.title.startsWith('GIG 07 '), JSON.stringify({ next: wrapNext.title, prev: wrapPrev.title }))
   const missing = []
   for (const i of [4, 5, 6]) {
     await b.evaluate(`(async () => { ${vButton('Close')}.click(); await ${SETTLE} })()`)
     await openShard(i)
     missing.push(await b.evaluate(`(() => { const d = ${VIEWER}; return {
       pages: [...d.querySelectorAll('section[aria-roledescription="slide"]')].map((x) => x.dataset.page).join(),
-      index: [...d.querySelectorAll('[aria-label="Panels"] button')].map((x) => x.textContent).join(),
+      index: [...d.querySelectorAll('[role="tab"] b')].map((x) => x.textContent).join(),
       empty: [...d.querySelectorAll('section[aria-roledescription="slide"]')].filter((x) => !x.querySelector('img') && x.innerText.replace(x.querySelector('header').innerText, '').trim() === '').length,
       live: [...d.querySelectorAll('section[data-page="what"] a')].map((a) => a.textContent.trim()).join('|') } })()`))
   }
