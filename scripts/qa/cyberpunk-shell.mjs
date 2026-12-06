@@ -3528,6 +3528,16 @@ groups.set('glitch', async () => {
   const jump = await b.evaluate('window.__gl')
   check('glitch: a node jump from Identity to Contact fires one glitch, on Contact', jump.length === 1 && jump[0].id === 'contact', JSON.stringify(jump))
 
+  // A first-load deep link never glitches (the observer is installed before the page's own scripts run).
+  const early = await b.send('Page.addScriptToEvaluateOnNewDocument', { source: WATCH.replace('document.body', 'document.documentElement') })
+  for (const id of ['contact', 'skills']) {
+    await open({ hash: '#' + id })
+    await sleep(1800)
+    const deep = await b.evaluate('window.__gl')
+    check(`glitch: a first-load deep link to #${id} fires none`, Array.isArray(deep) && deep.length === 0, JSON.stringify(deep))
+  }
+  await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: early.identifier })
+
   await b.media([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   await open()
   await b.evaluate(WATCH)

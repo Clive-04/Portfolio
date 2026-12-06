@@ -8,6 +8,14 @@ const PLAIN = ['(prefers-reduced-motion: reduce)', '(forced-colors: active)']
 /** How often a held-back arrival (cooldown, jump in flight) asks again. */
 const RETRY_MS = 50
 
+function decodeHash() {
+  try {
+    return decodeURIComponent(location.hash.slice(1))
+  } catch {
+    return ''
+  }
+}
+
 /**
  * Plays the arrival glitch on the section that becomes active (FUI v6 spec 7.2): sets `data-glitch` and
  * `data-glitch-dir` on its `[data-scene]` for 300 ms (styles/cyberpunk-glitch.css does the rest), then
@@ -19,13 +27,18 @@ export function useSectionGlitch(activeId: string | null, atTop: boolean, onArri
     arrive.current = onArrive
   })
   const state = useRef(initialGlitchState())
+  const left = useRef(false)
   const clear = useRef<{ scene: Element; timer: number } | null>(null)
   // Decided once on mount.
   const [slow] = useState(() => (navigator.hardwareConcurrency || Infinity) <= 4)
 
+  // A first-load #hash names where the page starts, so it never glitches; dropped once the page leaves the top.
+  const [start] = useState(() => (ids.includes(decodeHash()) ? decodeHash() : null))
+
   useEffect(() => {
+    if (!atTop) left.current = true
     // At the top the observer may still name the last section seen; the page is on the first one.
-    const id = atTop ? ids[0] : activeId
+    const id = atTop ? ((!left.current && start) || ids[0]) : activeId
     if (!id) return
     const since = performance.now()
     let timer = 0
@@ -61,7 +74,7 @@ export function useSectionGlitch(activeId: string | null, atTop: boolean, onArri
     }
     timer = window.setTimeout(tick, SETTLE_MS)
     return () => clearTimeout(timer)
-  }, [activeId, atTop, slow])
+  }, [activeId, atTop, slow, start])
 
   useEffect(
     () => () => {
