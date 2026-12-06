@@ -28,12 +28,16 @@ export function useSectionSync(ids: readonly string[], onProgress?: (progress: n
       // Sticky stack windows stay intersecting underneath newer windows, so compute activeId from un-stuck flow tops.
       if (document.documentElement.dataset.stack) {
         const threshold = window.scrollY + window.innerHeight * 0.35
-        let best: string | null = ids[0] ?? null
+        let best: string | null = null
         for (const id of ids) {
           const top = stackTop(id)
           if (top !== null && top <= threshold) best = id
         }
         setActiveId(best)
+      } else if (ids[0]) {
+        // Plain mode (reduced motion / forced colors): clear activeId when scrolled back up into `#top`.
+        const first = document.getElementById(ids[0])
+        if (first && first.getBoundingClientRect().top > window.innerHeight * 0.55) setActiveId(null)
       }
     }
     function onScroll() {
@@ -58,6 +62,7 @@ export function useSectionSync(ids: readonly string[], onProgress?: (progress: n
     if (targets.length === 0 || !('IntersectionObserver' in window)) return
     const observer = new IntersectionObserver(
       (entries) => {
+        if (document.documentElement.dataset.stack) return
         for (const entry of entries) {
           if (entry.isIntersecting) setActiveId(entry.target.id)
         }

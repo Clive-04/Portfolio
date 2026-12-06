@@ -255,7 +255,10 @@ export function useSectionStack() {
     })
     windows().forEach((w) => observer.observe(w))
     // A page mounted part way down (a design switch keeps the visitor's place) stays on the same section.
-    const ids = windows().flatMap((w) => [...w.querySelectorAll('section[id]')].map((el) => el.id))
+    const ids = windows().flatMap((w) => [
+      ...(w.matches('section[id]') ? [w.id] : []),
+      ...[...w.querySelectorAll('section[id]')].map((el) => el.id),
+    ])
     const anchor = window.scrollY > 0 ? pickAnchor(ids.map((id) => ({ id, top: document.getElementById(id)!.getBoundingClientRect().top })), window.innerHeight / 4) : null
     mode()
     const top = anchor && stackTop(anchor.id)

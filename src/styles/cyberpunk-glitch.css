@@ -86,11 +86,15 @@ html[data-design="classic"] [data-scene][data-glitch="lite"] > [data-stack-edge]
  * the viewport, scroll instant-swaps at 110 ms, and incoming [data-scene] runs 300 ms secGlitchIn.
  * Compositor-only (transform, opacity, clip-path); cyan/crimson/yellow only, never white.
  */
+html[data-design="classic"] main > [data-window][data-scene][data-glitch-phase="out"],
 html[data-design="classic"] [data-scene][data-glitch-phase="out"] {
+  animation-timeline: auto;
   animation: cp-sec-glitch-out 280ms steps(3, end) forwards;
 }
 
+html[data-design="classic"] main > [data-window][data-scene][data-glitch-phase="in"],
 html[data-design="classic"] [data-scene][data-glitch-phase="in"] {
+  animation-timeline: auto;
   animation: cp-sec-glitch-in 300ms steps(3, end) forwards;
 }
 

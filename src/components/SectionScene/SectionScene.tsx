@@ -101,6 +101,6 @@ export function SectionScene({ id, eager = false, order = 0, children }: Section
  * The page's windows, in order: each scene gets its place from its position here, so adding a section needs
  * only a new scene, never a number (the CSS and timelines follow the position too: lib/sectionStack.ts).
  */
-export function SectionStack({ children }: { children: ReactElement<SectionSceneProps>[] }) {
+export function SectionStack({ children }: { children: ReactElement<{ order?: number }>[] }) {
   return Children.map(children, (scene, i) => cloneElement(scene, { order: i + 1 }))
 }

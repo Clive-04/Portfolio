@@ -196,10 +196,7 @@
 :global(html[data-design="classic"]) .node[aria-current="location"] .dot i {
   border-color: var(--cp-action);
   background: var(--cp-action);
-}
-
-:global(html[data-design="classic"]) .node[aria-current="location"] .dot i {
-  box-shadow: 0 0 14px color-mix(in srgb, var(--cp-action) 55%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--cp-action) 78%, transparent), 0 0 6px var(--cp-action);
 }
 
 /* The active node's 20px outer ring. */
@@ -211,6 +208,7 @@
   height: 20px;
   margin: auto;
   border: 1px solid var(--cp-action);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--cp-action) 45%, transparent);
   transform: rotate(45deg);
 }
 

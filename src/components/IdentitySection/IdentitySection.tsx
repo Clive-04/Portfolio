@@ -158,12 +158,12 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
       </div>
 
       <div inert={open}>
-        <h1 className={styles.name} data-seq="" data-name={profile.name} data-identity-part="name" style={dl(AT.name)}>
+        <p className={styles.name} data-seq="" data-name={profile.name} data-identity-part="name" style={dl(AT.name)}>
           <span className="visually-hidden">{profile.name}</span>
           <span aria-hidden="true" data-vis="name">
             {profile.name}
           </span>
-        </h1>
+        </p>
         <div className={styles.roleline} data-seq="" style={dl(AT.role)}>
           <p className={styles.role} data-identity-part="role">{profile.title}</p>
           <span className={styles.avail} data-identity-part="status">{profile.status}</span>

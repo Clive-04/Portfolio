@@ -2,11 +2,23 @@ import { useEffect } from 'react'
 import { sections } from '../content/sections'
 import { fits, markJumping, stackTop } from './sectionStack'
 
-const IDS: readonly string[] = sections.map((s) => s.id)
+const IDS: readonly string[] = ['top', ...sections.map((s) => s.id)]
 const WHEEL_THRESHOLD = 20
 const CUT_MID_MS = 110
 const CUT_TOTAL_MS = 420
 const COOLDOWN_MS = 480
+export const GLITCH_CUT_EVENT = 'cp:glitch-cut'
+
+/**
+ * Requests a v6 glitch-cut jump to any section id in the Cyberpunk deck.
+ * Returns true if the active glitch deck handled it, false when the caller should fall back to a plain jump.
+ */
+export function requestGlitchCut(targetId: string, focusTarget = true): boolean {
+  if (!deckEnabled() || modalOpen() || !IDS.includes(targetId)) return false
+  const detail = { targetId, focusTarget, handled: false }
+  window.dispatchEvent(new CustomEvent(GLITCH_CUT_EVENT, { detail }))
+  return detail.handled
+}
 
 /** True when `target` is inside an element that can still scroll vertically in `dir` (+1 down, -1 up). */
 function innerCanScroll(target: EventTarget | null, dir: number): boolean {
@@ -180,21 +192,34 @@ export function useGlitchDeck() {
       const cur = currentSectionIndex()
       if (toIdx === cur) return
       event.preventDefault()
-      event.stopPropagation()
-      history.replaceState(null, '', `#${id}`)
+      if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`)
       cutTo(cur, toIdx, true)
+    }
+
+    const onCutEvent = (event: Event) => {
+      const custom = event as CustomEvent<{ targetId: string; focusTarget: boolean; handled: boolean }>
+      if (!deckEnabled() || modalOpen()) return
+      const toIdx = IDS.indexOf(custom.detail?.targetId)
+      if (toIdx < 0) return
+      const cur = currentSectionIndex()
+      if (toIdx === cur) return
+      custom.detail.handled = true
+      cutTo(cur, toIdx, custom.detail.focusTarget)
     }
 
     window.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('keydown', onKeyDown)
+    window.addEventListener(GLITCH_CUT_EVENT, onCutEvent)
     document.addEventListener('click', onClick, true)
     return () => {
       window.removeEventListener('wheel', onWheel)
       window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener(GLITCH_CUT_EVENT, onCutEvent)
       document.removeEventListener('click', onClick, true)
       window.clearTimeout(cutTimer)
       window.clearTimeout(endTimer)
       clearPhases()
+      markJumping(false)
     }
   }, [])
 }

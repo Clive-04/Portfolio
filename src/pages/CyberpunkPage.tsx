@@ -1,8 +1,9 @@
-import { useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useState, type CSSProperties } from 'react'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { BadgeWallet } from '../components/BadgeWallet/BadgeWallet'
 import { PersonnelShard } from '../components/PersonnelShard/PersonnelShard'
 import { CommsConsole } from '../components/CommsConsole/CommsConsole'
+import { HeroIntro } from '../components/HeroIntro/HeroIntro'
 import { HoloViewer } from '../components/HoloArchive/HoloViewer'
 import { ShardRack } from '../components/HoloArchive/ShardRack'
 import { IdentitySection } from '../components/IdentitySection/IdentitySection'
@@ -31,6 +32,11 @@ import { ResumeDownload } from './SharedParts'
  * marquee: the Skills section lists the same technologies.
  */
 export function CyberpunkPage() {
+  // Release any pre-paint `data-gate="pending"` cover from public/theme-init.js before paint;
+  // HeroIntro (#top) is now the in-page intro section before Node 01 Identity.
+  useLayoutEffect(() => {
+    delete document.documentElement.dataset.gate
+  }, [])
   // Per page, so a page mounted by a design switch observes its own reveal targets.
   useReveal()
   useSpotlight()
@@ -57,8 +63,10 @@ export function CyberpunkPage() {
       </div>
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />
-        {/* Identity is window 1 and loads its photo at once. */}
+        {/* Window 0: Hero Intro (name -> socket -> shard dive into Node 01). */}
         <SectionStack>
+          <HeroIntro name={profile.name} />
+
           <SectionScene id="about" eager>
             <Section id="about" index="01" title="About">
               <IdentitySection profile={profile} />

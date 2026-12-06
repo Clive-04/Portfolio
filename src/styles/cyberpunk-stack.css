@@ -56,6 +56,7 @@ html[data-design="classic"] [data-stack-edge] {
 }
 
 /* A jump focuses its section (so Tab continues from there); the section itself shows no ring. */
+html[data-design="classic"] main > [data-window][tabindex="-1"]:focus,
 html[data-design="classic"] main > [data-window] section[tabindex="-1"]:focus {
   outline: none;
 }
