@@ -493,7 +493,7 @@ export function HoloPanel({ project, page, panelIndex, label, front, style, onPi
       onPointerLeave={unglow}
     >
       {front && <div className={styles.backplane} aria-hidden="true" />}
-      <div className={styles.panelInner} inert={!front}>
+      <div className={styles.panelInner} inert={!front} data-inner>
         <i className={styles.interference} aria-hidden="true" />
         <header className={styles.panelHead}>
           <div className={styles.panelHeadL}>
@@ -504,6 +504,8 @@ export function HoloPanel({ project, page, panelIndex, label, front, style, onPi
         </header>
         <Body project={project} page={page} front={front} />
       </div>
+      {/* The projector's print line: it sweeps up the glass while the page is drawn in behind it. */}
+      <i className={styles.printBeam} aria-hidden="true" data-beam />
       <span className={styles.frame} aria-hidden="true" data-frame>
         <i className={styles.scan} data-scan />
       </span>

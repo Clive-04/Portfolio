@@ -162,33 +162,6 @@
   transform: rotateX(var(--holo-rx, 0deg)) rotateY(var(--holo-ry, 0deg));
 }
 
-/* Volumetric cyan light cone rising from the emitter pad, feathered smoothly into the dark netspace */
-:global(html[data-design="classic"]) .holoCone {
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  width: min(40rem, 92vw);
-  height: calc(100% + 2.4rem);
-  transform: translateX(-50%) translateZ(0px);
-  pointer-events: none;
-  clip-path: polygon(22% 100%, 78% 100%, 100% 0%, 0% 0%);
-  background: linear-gradient(
-    0deg,
-    rgb(0 240 255 / 0.2) 0%,
-    rgb(0 240 255 / 0.08) 42%,
-    rgb(0 240 255 / 0.015) 74%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(0deg, #000 0%, #000 48%, transparent 100%);
-  mask-image: linear-gradient(0deg, #000 0%, #000 48%, transparent 100%);
-  animation: hero-holo-breathe 4.4s ease-in-out infinite alternate;
-}
-
-@keyframes hero-holo-breathe {
-  from { opacity: 0.72; }
-  to { opacity: 1; }
-}
-
 :global(html[data-design="classic"]) .nameRow {
   position: relative;
   display: flex;
@@ -196,8 +169,52 @@
   justify-content: center;
   gap: clamp(0.9rem, 2.4vw, 2rem);
   width: 100%;
-  transform: translateZ(18px);
   transform-style: preserve-3d;
+}
+
+/* Sized tightly to Clive's full display name so the hologram beam & emitter pad span 100% of every letter */
+:global(html[data-design="classic"]) .nameUnit {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  transform-style: preserve-3d;
+}
+
+/* Volumetric cyan light cone rising from the full-width emitter pad across every letter of the name */
+:global(html[data-design="classic"]) .holoCone {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: min(calc(100% + 4.5rem), 96vw);
+  height: calc(100% + 2.8rem);
+  transform: translateX(-50%) translateZ(-6px);
+  pointer-events: none;
+  clip-path: polygon(4% 100%, 96% 100%, 100% 0%, 0% 0%);
+  background:
+    radial-gradient(ellipse 85% 65% at 50% 78%, rgb(0 240 255 / 0.22), transparent 76%),
+    linear-gradient(
+      0deg,
+      rgb(0 240 255 / 0.24) 0%,
+      rgb(0 240 255 / 0.11) 46%,
+      rgb(0 240 255 / 0.025) 78%,
+      transparent 100%
+    );
+  -webkit-mask-image:
+    linear-gradient(0deg, #000 0%, #000 54%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(0deg, #000 0%, #000 54%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  mask-composite: intersect;
+  animation: hero-holo-breathe 4.4s ease-in-out infinite alternate;
+}
+
+@keyframes hero-holo-breathe {
+  from { opacity: 0.78; }
+  to { opacity: 1; }
 }
 
 :global(html[data-design="classic"]) .busTrace {
@@ -238,6 +255,7 @@
   position: relative;
   display: inline-grid;
   place-items: center;
+  transform: translateZ(18px);
   transform-style: preserve-3d;
 }
 
@@ -310,15 +328,15 @@
   to { transform: translateY(390%); }
 }
 
-/* Machined Hologram Emitter Pad directly beneath the projected name */
+/* Machined Hologram Emitter Pad spanning 100% of Clive's projected name */
 :global(html[data-design="classic"]) .emitterBase {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  width: min(25rem, 72vw);
-  margin-top: clamp(0.7rem, 1.5dvh, 1.1rem);
+  width: 100%;
+  margin-top: clamp(0.65rem, 1.4dvh, 1rem);
   transform: translateZ(6px);
   transition: opacity 180ms ease-out, transform 240ms ease-out;
 }
@@ -326,8 +344,8 @@
 :global(html[data-design="classic"]) .emitterCore {
   flex: 1;
   height: 3px;
-  background: linear-gradient(90deg, transparent, var(--cp-data) 18%, #c8fbff 50%, var(--cp-data) 82%, transparent);
-  box-shadow: 0 0 12px rgb(0 240 255 / 0.8), 0 0 26px rgb(0 240 255 / 0.35);
+  background: linear-gradient(90deg, rgb(0 240 255 / 0.25), var(--cp-data) 10%, #d2fcff 50%, var(--cp-data) 90%, rgb(0 240 255 / 0.25));
+  box-shadow: 0 0 14px rgb(0 240 255 / 0.85), 0 0 30px rgb(0 240 255 / 0.42);
   animation: hero-emitter-pulse 3.6s ease-in-out infinite alternate;
 }
 

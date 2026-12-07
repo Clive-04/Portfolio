@@ -94,6 +94,9 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   // The set a switch leaves behind, sinking into the cone while the new one rises.
   const [leaving, setLeaving] = useState<{ slug: string; front: number } | null>(null)
   const [link, setLink] = useState(false)
+  // The ambient light loops (cone drift, motes, emitter breathe): on from the first settled open until the
+  // close has finished, so a switch or the close fade never stops them mid-cycle (that read as a flicker).
+  const [ambient, setAmbient] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   // With no motion there is no assembly to wait for.
   const stable = link || (open && window.matchMedia(STILL).matches)
@@ -175,8 +178,19 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
 
   /** The viewer emitter's resting place: just above the stage floor. */
   const rest = () => `translate3d(0px, ${((stageRef.current?.clientHeight ?? 0) / 2 - (phone ? 14 : 30)).toFixed(1)}px, 0px)`
-  /** Where panels lift from and sink to: a point on the emitter. */
-  const seed = () => `${rest()} scale(0.03)`
+  /** Where panels project out from and retract into: a point of light at the bottom emitter lens. */
+  const seed = () => `${rest()} scale3d(0.04, 0.01, 1)`
+  /** A panel's resting pose, opacity and filter, as React set them inline. */
+  const poseOf = (el: Element) => (el as HTMLElement).style.transform
+  /** `scale3d` appended to a pose; an empty pose must not become the invalid `none scale3d(...)`. */
+  const squash = (pose: string, x: number, y: number) => `${pose} scale3d(${x}, ${y}, 1)`.trim()
+  const opacityOf = (el: Element) => (el as HTMLElement).style.opacity || '1'
+  /** The panel's filter with its brightness swapped, keeping any depth blur so the lists interpolate. */
+  const glow = (el: Element, b: number) => {
+    const blur = /blur\([^)]*\)/.exec((el as HTMLElement).style.filter)?.[0]
+    return blur ? `${blur} brightness(${b})` : `brightness(${b})`
+  }
+  const restFilter = (el: Element) => (el as HTMLElement).style.filter || 'brightness(1)'
   /** FLIP "first": the page emitter, in the viewer emitter's coordinates. Measured each time, so a resize is followed. */
   function fromPage() {
     const stage = stageRef.current?.getBoundingClientRect()
@@ -196,12 +210,86 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
       .map((x) => x.el)
   }
 
+  /** Flares the bottom projector emitter: core ignition, concentric ring surge, aperture aura, and shockwave pulse. */
   function flare(run: Run, span: TimelineSpan) {
-    const [far, near, core] = emitRef.current?.children ?? []
+    const host = emitRef.current
+    if (!host) return
+    const svg = host.querySelector('[data-emit-svg]')
+    const core = host.querySelector('[data-viewer-core]')
+    const aura = host.querySelector('[data-emit-aura]')
+    const pulse = host.querySelector('[data-emit-pulse]')
     const options = { duration: length(span), delay: span.start, easing: EASE.out }
-    play(run, core, [{ transform: 'scale(1)' }, { transform: 'scale(2.6)', filter: 'brightness(1.8)', offset: 0.3 }, { transform: 'scale(1)' }], options)
-    play(run, near, [{ transform: 'rotateX(78deg) scale(0.9)', opacity: 0.75 }, { transform: 'rotateX(78deg) scale(1.15)', opacity: 0.95, offset: 0.4 }, { transform: 'rotateX(78deg) scale(1)', opacity: 0.35 }], options)
-    play(run, far, [{ transform: 'rotateX(78deg) scale(0.5)', opacity: 0.2 }, { transform: 'rotateX(78deg) scale(1)', opacity: 0.22 }], options)
+    // One peak keyframe: the start and end come from the light's current (breathing) state, so nothing snaps.
+    play(run, core, [{ transform: 'scale(2.35, 1.9)', opacity: 1, offset: 0.32 }], options)
+    play(
+      run,
+      svg,
+      [
+        { transform: 'scale(0.84)', opacity: 0.72 },
+        { transform: 'scale(1.12)', opacity: 1, offset: 0.38 },
+        { transform: 'scale(1)', opacity: 0.95 },
+      ],
+      options,
+    )
+    play(run, aura, [{ transform: 'scale(1.45)', opacity: 1, offset: 0.35 }], options)
+    play(
+      run,
+      pulse,
+      [
+        { transform: 'scale(0.35)', opacity: 0 },
+        { transform: 'scale(0.7)', opacity: 0.85, offset: 0.2 },
+        { transform: 'scale(1.55)', opacity: 0 },
+      ],
+      { duration: Math.max(420, length(span)), delay: span.start, easing: EASE.out },
+    )
+  }
+
+  /**
+   * The emitter's dashed rings ripple out of the core on open (inner first) and collapse back into it on
+   * close (outer first), instead of popping in and out. Scale and opacity only; the dash spin keeps running.
+   */
+  function rings(run: Run, at: number, out: boolean) {
+    const all = [...(emitRef.current?.querySelectorAll('[data-emit-ring]') ?? [])]
+    const order = out ? all : [...all].reverse()
+    const hidden = { transform: 'scale(0.18)', opacity: 0 }
+    order.forEach((ring, i) => {
+      const frames = out
+        ? [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.25 }, hidden]
+        : [hidden, { transform: 'scale(1.08)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }]
+      play(run, ring, frames, { duration: out ? 380 : 560, delay: at + i * 110, easing: out ? EASE.in : EASE.out, fill: out ? 'forwards' : 'backwards' })
+    })
+  }
+
+  /** Quick projector pulse from the bottom emitter when cycling between case-study panels. */
+  function pulseEmitter(run: Run) {
+    const host = emitRef.current
+    const core = host?.querySelector('[data-viewer-core]')
+    const pulse = host?.querySelector('[data-emit-pulse]')
+    const aura = host?.querySelector('[data-emit-aura]')
+    // A soft swell, not a blink: peak-only keyframes ease out of and back into the breathing loop, and the
+    // ripple fades in before it spreads.
+    const swell = { duration: 820, easing: EASE.inOut }
+    play(run, core, [{ transform: 'scale(2.4, 1.9)', offset: 0.35 }], swell)
+    play(run, aura, [{ opacity: 1, transform: 'scale(1.55)', offset: 0.35 }], swell)
+    host?.querySelectorAll('[data-emit-ring]').forEach((ring, i) =>
+      play(run, ring, [{ transform: 'scale(1.14)', offset: 0.35 }], { ...swell, delay: i * 70 }),
+    )
+    play(
+      run,
+      pulse,
+      [
+        { transform: 'scale(0.45)', opacity: 0 },
+        { transform: 'scale(1)', opacity: 1, offset: 0.25 },
+        { transform: 'scale(2.1)', opacity: 0 },
+      ],
+      { duration: 860, easing: EASE.out },
+    )
+    play(
+      run,
+      coneRef.current,
+      [{ opacity: 1, offset: 0.4 }],
+      swell,
+    )
   }
 
   /**
@@ -210,13 +298,52 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
    */
   const effect = (el: Element | null | undefined, keyframes: Keyframe[], options: KeyframeAnimationOptions) => el?.animate(keyframes, options)
 
-  /** The edge scan: a band of scanlines sweeps the front panel's frame once. */
-  function scan(panel: Element | undefined) {
-    effect(panel?.querySelector('[data-scan]'), [
-      { opacity: 0, transform: 'translateY(-24px)' },
-      { opacity: 1, offset: 0.2 },
-      { opacity: 0, transform: 'translateY(24px)' },
-    ], { duration: SCAN_MS })
+  /**
+   * Scan-beam print: a bright line climbs the glass from the emitter side while the page is drawn in
+   * behind it (a clip wipe, over-bright at first), then the image flickers and its color channels
+   * split for a moment before it stabilizes.
+   */
+  function print(run: Run, panel: Element | undefined, delay: number, duration: number) {
+    if (!panel) return
+    play(
+      run,
+      panel.querySelector('[data-inner]'),
+      [
+        { clipPath: 'inset(100% 0 0 0)', filter: 'brightness(2.4) saturate(1.5)' },
+        { clipPath: 'inset(0% 0 0 0)', filter: 'brightness(1) saturate(1)' },
+      ],
+      { delay, duration, easing: EASE.inOut, fill: 'backwards' },
+    )
+    play(
+      run,
+      panel.querySelector('[data-beam]'),
+      [
+        { top: '100%', opacity: 0 },
+        { opacity: 1, offset: 0.08 },
+        { opacity: 1, offset: 0.88 },
+        { top: '0%', opacity: 0 },
+      ],
+      { delay, duration, easing: EASE.inOut },
+    )
+    later(run, delay + duration, () => flicker(panel))
+  }
+
+  /** Power settling: a few dropped frames and an RGB split that closes up. Outside the run, so a snap never freezes it. */
+  function flicker(panel: Element) {
+    const inner = panel.querySelector('[data-inner]')
+    const step = 'steps(1, end)'
+    effect(inner, [
+      { opacity: 1, easing: step },
+      { opacity: 0.4, offset: 0.12, easing: step },
+      { opacity: 1, offset: 0.24, easing: step },
+      { opacity: 0.72, offset: 0.46, easing: step },
+      { opacity: 1, offset: 0.58 },
+      { opacity: 1 },
+    ], { duration: 260 })
+    effect(inner, [
+      { filter: 'drop-shadow(-4px 0 rgb(255 48 79 / 0.75)) drop-shadow(4px 0 rgb(0 240 255 / 0.75))' },
+      { filter: 'drop-shadow(0px 0 rgb(255 48 79 / 0)) drop-shadow(0px 0 rgb(0 240 255 / 0))' },
+    ], { duration: 300, easing: EASE.out })
   }
 
   /** The arrival glitch: the frame tears for a moment and the corner ticks lock in. */
@@ -234,25 +361,55 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     }
   }
 
-  /** The panels lift out of the cone, far ones first; the front one scans and glitches as it locks. */
+  /**
+   * Line-expand materialize: each panel shoots out of the emitter as a point, lands at its pose as
+   * a thin over-bright line, then opens to full height with a small overshoot. Far panels first;
+   * the front one is then printed by the scan beam and glitches as it locks.
+   */
   function rise(run: Run, span: TimelineSpan) {
     const order = byDepth(setRef.current, 0)
     const each = Math.max(1, length(span) - (order.length - 1) * STAGGER)
-    order.forEach((el, n) =>
-      play(run, el, [{ transform: seed(), opacity: 0, offset: 0 }], { duration: each, delay: span.start + n * STAGGER, easing: EASE.rise, fill: 'backwards' }),
-    )
+    order.forEach((el, n) => {
+      const pose = poseOf(el)
+      play(
+        run,
+        el,
+        [
+          { transform: seed(), opacity: 0, filter: glow(el, 3), easing: EASE.out },
+          { transform: squash(pose, 0.72, 0.012), opacity: 1, filter: glow(el, 3.2), offset: 0.34, easing: EASE.rise },
+          { transform: squash(pose, 1.015, 1.035), opacity: opacityOf(el), filter: glow(el, 1.5), offset: 0.72, easing: EASE.out },
+          { transform: pose || 'none', opacity: opacityOf(el), filter: restFilter(el) },
+        ],
+        { duration: each, delay: span.start + n * STAGGER, easing: 'linear', fill: 'backwards' },
+      )
+    })
     const front = order.at(-1)
-    later(run, span.end - 220, () => scan(front))
+    const frontAt = span.start + (order.length - 1) * STAGGER
+    print(run, front, frontAt + each * 0.34, Math.max(380, each * 0.78))
     later(run, span.end, () => arrive(front))
   }
 
-  /** A set's panels sink back into the cone, nearest first. */
+  /**
+   * Dematerialize: each panel squeezes to a bright horizontal line, the line pinches to a point,
+   * and the point is pulled down into the emitter. Nearest first.
+   */
   function sink(run: Run, set: HTMLElement | null, at: number, span: TimelineSpan) {
     const order = byDepth(set, at).reverse()
     const each = Math.max(1, length(span) - (order.length - 1) * STAGGER)
-    order.forEach((el, n) =>
-      play(run, el, [{ transform: seed(), opacity: 0, offset: 1 }], { duration: each, delay: span.start + n * STAGGER, easing: EASE.in, fill: 'forwards' }),
-    )
+    order.forEach((el, n) => {
+      const pose = poseOf(el)
+      play(
+        run,
+        el,
+        [
+          { transform: pose || 'none', opacity: opacityOf(el), filter: restFilter(el), easing: EASE.in },
+          { transform: squash(pose, 1.03, 0.012), opacity: 1, filter: glow(el, 3), offset: 0.42, easing: EASE.inOut },
+          { transform: squash(pose, 0.03, 0.012), opacity: 1, filter: glow(el, 3.6), offset: 0.7, easing: EASE.in },
+          { transform: seed(), opacity: 0, filter: glow(el, 1) },
+        ],
+        { duration: each, delay: span.start + n * STAGGER, easing: 'linear', fill: 'forwards' },
+      )
+    })
   }
 
   const fade = (run: Run, el: Element | null, from: number, to: number, span: TimelineSpan, easing: string, fill: FillMode) =>
@@ -262,6 +419,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   const settled = (snapped: boolean) => {
     if (!snapped) decodeRef.current = true
     setLink(true)
+    setAmbient(true)
     setLeaving(null)
   }
 
@@ -276,18 +434,27 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
       { transform: rest() },
     ], { duration: glide.end })
     flare(run, spanOf(timeline, 'flare'))
+    rings(run, spanOf(timeline, 'flare').start, false)
     fade(run, veilRef.current, 0, 1, veil, EASE.inOut, 'backwards')
-    play(run, coneRef.current, [
-      { transform: 'translateX(-50%) scaleY(0)', opacity: 0 },
-      { opacity: 0.4, offset: 0.6 },
-      { transform: 'translateX(-50%) scaleY(1)', opacity: 0.5 },
-    ], { duration: length(cone), delay: cone.start, easing: EASE.out, fill: 'backwards' })
+    // Line expand on the light itself: a thin stem shoots up out of the lens, then fans open into the cone.
+    const coneLead = 180
+    play(
+      run,
+      coneRef.current,
+      [
+        { transform: 'translateX(-50%) scale3d(0.02, 0.02, 1)', opacity: 0, easing: EASE.out },
+        { transform: 'translateX(-50%) scale3d(0.025, 1.02, 1)', opacity: 1, offset: 0.4, easing: EASE.rise },
+        { transform: 'translateX(-50%) scale3d(1.05, 1.02, 1)', opacity: 0.96, offset: 0.78, easing: EASE.out },
+        { transform: 'translateX(-50%) scale3d(1, 1, 1)', opacity: 0.82 },
+      ],
+      { duration: length(cone) + coneLead, delay: Math.max(0, cone.start - coneLead), easing: 'linear', fill: 'backwards' },
+    )
     rise(run, panels)
     for (const bar of [hudTopRef.current, hudBottomRef.current]) fade(run, bar, 0, 1, bars, EASE.out, 'backwards')
     later(run, panels.end + 40, () => done(run))
   }
 
-  /** The old set sinks while the new one rises from the same cone: the open's flare and lift, without the glide. */
+  /** The old set retracts into the glowing bottom cone while the emitter surges and projects the new set upward. */
   function playSwitch() {
     const timeline = openTimeline(false)
     const shift = spanOf(timeline, 'flare').start
@@ -295,6 +462,17 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     const run = begin('switch', settled)
     sink(run, leavingRef.current, leaving?.front ?? 0, spanOf(closeTimeline(false), 'panels'))
     flare(run, moved(spanOf(timeline, 'flare')))
+    play(
+      run,
+      coneRef.current,
+      [
+        { transform: 'translateX(-50%) scale3d(1, 1, 1)', opacity: 0.82 },
+        { transform: 'translateX(-50%) scale3d(0.52, 0.42, 1)', opacity: 0.55, offset: 0.32 },
+        { transform: 'translateX(-50%) scale3d(1.06, 1.08, 1)', opacity: 1, offset: 0.7 },
+        { transform: 'translateX(-50%) scale3d(1, 1, 1)', opacity: 0.82 },
+      ],
+      { duration: 640, easing: EASE.inOut },
+    )
     const panels = moved(spanOf(timeline, 'panels'))
     rise(run, panels)
     later(run, panels.end + 40, () => done(run))
@@ -303,7 +481,9 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   function playMove() {
     const run = begin('move', () => {})
     const panel = setRef.current?.children[front]
-    scan(panel)
+    pulseEmitter(run)
+    // The new front page is re-printed by the beam while it glides forward into place.
+    print(run, panel, 60, SCAN_MS - 120)
     later(run, ARRIVE_AT, () => arrive(panel))
     later(run, SCAN_MS, () => done(run))
   }
@@ -380,12 +560,19 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     tilt(0, 0)
     for (const bar of [hudTopRef.current, hudBottomRef.current]) fade(run, bar, 1, 0, bars, EASE.in, 'forwards')
     sink(run, setRef.current, front, panels)
-    play(run, coneRef.current, [
-      { transform: 'translateX(-50%) scaleY(1)', opacity: 0.5 },
-      { transform: 'translateX(-50%) scaleY(0)', opacity: 0 },
-    ], { duration: length(cone), delay: cone.start, easing: EASE.in, fill: 'forwards' })
+    play(
+      run,
+      coneRef.current,
+      [
+        { transform: 'translateX(-50%) scale3d(1, 1, 1)', opacity: 0.82, easing: EASE.in },
+        { transform: 'translateX(-50%) scale3d(0.025, 1, 1)', opacity: 1, offset: 0.5, easing: EASE.in },
+        { transform: 'translateX(-50%) scale3d(0.02, 0.02, 1)', opacity: 0 },
+      ],
+      { duration: length(cone) + 120, delay: cone.start, easing: 'linear', fill: 'forwards' },
+    )
     fade(run, veilRef.current, 1, 0, veil, EASE.inOut, 'forwards')
     flare(run, flareSpan)
+    rings(run, cone.start, true)
     play(run, emitRef.current, [{ transform: rest() }, { transform: fromPage() }], { duration: length(glide), delay: glide.start, easing: EASE.inOut, fill: 'forwards' })
     // The packet's run back up the trace is the rack's, once the viewer has closed.
     void Promise.all(run.anims.map((anim) => anim.finished)).then(() => done(run), () => {})
@@ -399,6 +586,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     setAnnounce('')
     setLeaving(null)
     setLink(false)
+    setAmbient(false)
     setDrawerOpen(false)
     // The next open starts again at panel 1.
     setView((old) => ({ ...old, front: 0 }))
@@ -586,6 +774,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
         aria-roledescription="carousel"
         aria-label="Case study panels"
         data-live={stable ? '' : undefined}
+        data-glow={ambient || stable ? '' : undefined}
         style={{ perspective: `${perspective}px` }}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -608,11 +797,13 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
             <i />
           </div>
           <div ref={emitRef} className={styles.emit} aria-hidden="true" data-viewer-emitter>
-            <svg className={styles.emitSvg} viewBox="0 0 340 84" focusable="false">
-              <ellipse className={styles.emitRingCyan} cx="170" cy="42" rx="146" ry="34" fill="none" stroke="rgba(0,240,255,0.62)" strokeWidth="1.5" strokeDasharray="22 10 5 10" />
-              <ellipse className={styles.emitRingYellow} cx="170" cy="42" rx="102" ry="24" fill="none" stroke="rgba(245,233,0,0.7)" strokeWidth="1.5" strokeDasharray="36 14" />
-              <ellipse cx="170" cy="42" rx="56" ry="14" fill="rgba(0,240,255,0.34)" stroke="#00f0ff" strokeWidth="1.5" />
-              <ellipse cx="170" cy="42" rx="20" ry="5.5" fill="#ffffff" />
+            <i className={styles.emitAura} data-emit-aura />
+            <i className={styles.emitPulse} data-emit-pulse />
+            <svg className={styles.emitSvg} data-emit-svg viewBox="0 0 360 92" focusable="false">
+              <ellipse className={styles.emitRingCyan} data-emit-ring cx="180" cy="46" rx="164" ry="38" fill="none" stroke="rgba(0,240,255,0.68)" strokeWidth="1.5" strokeDasharray="24 10 6 10" />
+              <ellipse className={styles.emitRingYellow} data-emit-ring cx="180" cy="46" rx="116" ry="27" fill="none" stroke="rgba(245,233,0,0.78)" strokeWidth="1.6" strokeDasharray="36 14" />
+              <ellipse className={styles.emitRingInner} data-emit-ring cx="180" cy="46" rx="68" ry="16" fill="rgba(0,240,255,0.28)" stroke="#00f0ff" strokeWidth="1.5" />
+              <ellipse cx="180" cy="46" rx="26" ry="7" fill="rgba(210,252,255,0.9)" />
             </svg>
             <i className={styles.emitCore} data-viewer-core />
           </div>

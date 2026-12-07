@@ -410,30 +410,32 @@
 :global(html[data-design="classic"]) .cone {
   position: absolute;
   left: 50%;
-  bottom: 24px;
-  width: min(1040px, 98vw);
-  height: 86%;
+  bottom: 30px;
+  width: min(1080px, 98vw);
+  height: 88%;
   transform: translateX(-50%);
   transform-origin: 50% 100%;
-  opacity: 0.78;
+  opacity: 0.82;
   overflow: hidden;
   pointer-events: none;
   background:
     linear-gradient(
       90deg,
-      transparent 14%,
-      rgb(0 240 255 / 0.1) 24%,
-      transparent 33%,
-      rgb(204 250 255 / 0.08) 46%,
-      transparent 54%,
-      rgb(0 240 255 / 0.11) 68%,
+      transparent 10%,
+      rgb(0 240 255 / 0.14) 22%,
+      transparent 32%,
+      rgb(204 250 255 / 0.12) 47%,
+      transparent 53%,
+      rgb(0 240 255 / 0.14) 68%,
       transparent 78%,
-      rgb(0 240 255 / 0.06) 86%,
+      rgb(245 233 0 / 0.06) 86%,
       transparent
     ),
-    linear-gradient(to top, rgb(0 240 255 / 0.36) 0%, rgb(0 240 255 / 0.1) 46%, transparent 92%);
-  clip-path: polygon(42% 100%, 58% 100%, 96% 0%, 4% 0%);
-  mask-image: linear-gradient(to top, #000 0%, rgb(0 0 0 / 0.7) 42%, transparent 92%);
+    radial-gradient(ellipse 46% 32% at 50% 100%, rgb(0 240 255 / 0.44), transparent 72%),
+    linear-gradient(to top, rgb(0 240 255 / 0.4) 0%, rgb(0 240 255 / 0.12) 48%, transparent 94%);
+  /* The beam's foot pinches into the lens instead of ending in a flat bar. */
+  clip-path: polygon(47.5% 100%, 52.5% 100%, 98% 0%, 2% 0%);
+  mask-image: linear-gradient(to top, #000 0%, rgb(0 0 0 / 0.78) 46%, transparent 94%);
   filter: blur(2px);
 }
 
@@ -451,11 +453,11 @@
 :global(html[data-design="classic"]) .coneB { --tile: 240px; mask-position: 90px 40px; }
 
 /* The light moves once the panels have locked in (the stage is live), so it never competes with the open and close. */
-:global(html[data-design="classic"]) .stage[data-live] .coneA {
+:global(html[data-design="classic"]) .stage[data-glow] .coneA {
   animation: coneDriftDown 6s linear infinite, coneBreathe 4s ease-in-out infinite alternate;
 }
 
-:global(html[data-design="classic"]) .stage[data-live] .coneB {
+:global(html[data-design="classic"]) .stage[data-glow] .coneB {
   animation: coneDriftUp 6s linear infinite, coneBreathe 4s ease-in-out infinite alternate -2s;
 }
 
@@ -483,12 +485,12 @@
   opacity: 0;
 }
 
-:global(html[data-design="classic"]) .stage[data-live] .motes i {
+:global(html[data-design="classic"]) .stage[data-glow] .motes i {
   animation: moteRise var(--d) linear infinite;
   animation-delay: calc(var(--d) * var(--o) * -1);
 }
 
-:global(html[data-design="classic"]) .stage[data-live] .motes[data-paused] i {
+:global(html[data-design="classic"]) .stage[data-glow] .motes[data-paused] i {
   animation-play-state: paused;
 }
 
@@ -579,33 +581,91 @@
   pointer-events: none;
 }
 
+/* Upward radial floor glow + expanding ignition ring anchored at the bottom projector lens */
+:global(html[data-design="classic"]) .emitAura {
+  position: absolute;
+  left: -140px;
+  top: -54px;
+  width: 280px;
+  height: 92px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 55% 65% at 50% 60%, rgb(0 240 255 / 0.45), rgb(0 240 255 / 0.14) 55%, transparent 78%);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .emitPulse {
+  position: absolute;
+  left: -130px;
+  top: -30px;
+  width: 260px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid var(--cp-data);
+  box-shadow: 0 0 18px rgb(0 240 255 / 0.85), inset 0 0 12px rgb(245 233 0 / 0.4);
+  opacity: 0;
+  pointer-events: none;
+}
+
 :global(html[data-design="classic"]) .emitCore {
   position: absolute;
-  left: -18px;
-  top: -5px;
-  width: 36px;
-  height: 10px;
+  left: -22px;
+  top: -6px;
+  width: 44px;
+  height: 12px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 18px 6px var(--cp-data), 0 0 42px 14px rgb(0 240 255 / 0.45);
+  background: radial-gradient(ellipse at 50% 50%, #ffffff 0%, #c8fcff 52%, var(--cp-data) 100%);
+  box-shadow: 0 0 22px 8px var(--cp-data), 0 0 52px 18px rgb(0 240 255 / 0.5);
+}
+
+:global(html[data-design="classic"]) .stage[data-glow] .emitCore {
+  animation: emitCoreBreathe 3.2s ease-in-out infinite alternate;
+}
+
+:global(html[data-design="classic"]) .stage[data-glow] .emitAura {
+  animation: emitAuraBreathe 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes emitCoreBreathe {
+  from { opacity: 0.88; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes emitAuraBreathe {
+  from { opacity: 0.62; transform: scale(0.95); }
+  to { opacity: 0.92; transform: scale(1.08); }
 }
 
 :global(html[data-design="classic"]) .emitSvg {
   position: absolute;
-  left: -170px;
-  top: -42px;
-  width: 340px;
-  height: 84px;
+  left: -180px;
+  top: -46px;
+  width: 360px;
+  height: 92px;
+  /* The global `svg { max-width: 100% }` reset would clamp it to the 0-wide emitter box and hide the rings. */
+  max-width: none;
+  max-height: none;
   overflow: visible;
-  filter: drop-shadow(0 0 12px rgb(0 240 255 / 0.6));
+  filter: drop-shadow(0 0 14px rgb(0 240 255 / 0.65));
+}
+
+/* Each ring scales from its own centre when it ripples in or collapses out. */
+:global(html[data-design="classic"]) [data-emit-ring] {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 :global(html[data-design="classic"]) .emitRingCyan {
-  animation: emitDashCW 18s linear infinite;
+  animation: emitDashCW 16s linear infinite;
 }
 
 :global(html[data-design="classic"]) .emitRingYellow {
-  animation: emitDashCCW 22s linear infinite;
+  animation: emitDashCCW 20s linear infinite;
+}
+
+:global(html[data-design="classic"]) .emitRingInner {
+  animation: emitDashCW 10s linear infinite;
+  stroke-dasharray: 18 8;
 }
 
 @keyframes emitDashCW {
@@ -1510,6 +1570,34 @@
   pointer-events: none;
 }
 
+/* The scan-beam print line (HoloViewer.tsx `print`): hidden at rest, it climbs the glass once per print. */
+:global(html[data-design="classic"]) .printBeam {
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: 100%;
+  z-index: 3;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #e8feff 10% 90%, transparent);
+  box-shadow: 0 0 12px 3px rgb(0 240 255 / 0.9), 0 0 42px 10px rgb(0 240 255 / 0.32);
+}
+
+/* The freshly printed band just behind the line, still over-bright. */
+:global(html[data-design="classic"]) .printBeam::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 100%;
+  height: 64px;
+  background:
+    repeating-linear-gradient(to bottom, rgb(204 250 255 / 0.22) 0 1px, transparent 1px 3px),
+    linear-gradient(to bottom, rgb(0 240 255 / 0.3), transparent);
+  mask-image: linear-gradient(to bottom, #000, transparent);
+}
+
 /* The frame band: a 10px ring round the panel that holds every effect, so none touches the text. */
 :global(html[data-design="classic"]) .frame {
   position: absolute;
@@ -1653,6 +1741,10 @@
     transform: translate3d(0, calc(50cqh - 14px), 0);
   }
 
+  :global(html[data-design="classic"]) .cone {
+    bottom: 14px;
+  }
+
   :global(html[data-design="classic"]) .emitFar {
     display: none;
   }
@@ -1677,6 +1769,7 @@
   :global(html[data-design="classic"]) .motes,
   :global(html[data-design="classic"]) .emit,
   :global(html[data-design="classic"]) .cone,
+  :global(html[data-design="classic"]) .printBeam,
   :global(html[data-design="classic"]) .frame::before {
     display: none;
   }
@@ -1729,8 +1822,15 @@
   }
 
   :global(html[data-design="classic"]) .emitRingCyan,
-  :global(html[data-design="classic"]) .emitRingYellow {
+  :global(html[data-design="classic"]) .emitRingYellow,
+  :global(html[data-design="classic"]) .emitRingInner,
+  :global(html[data-design="classic"]) .stage[data-glow] .emitCore,
+  :global(html[data-design="classic"]) .stage[data-glow] .emitAura {
     animation: none;
+  }
+
+  :global(html[data-design="classic"]) .emitPulse {
+    display: none;
   }
 
   :global(html[data-design="classic"]) .ix:is(:hover, :focus-visible),
@@ -1769,6 +1869,8 @@
   :global(html[data-design="classic"]) .frame,
   :global(html[data-design="classic"]) .backplane,
   :global(html[data-design="classic"]) .interference,
+  :global(html[data-design="classic"]) .emitAura,
+  :global(html[data-design="classic"]) .emitPulse,
   :global(html[data-design="classic"]) .flowNodeGlint,
   :global(html[data-design="classic"]) .flowWireSpark {
     display: none;
@@ -1825,5 +1927,26 @@
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+}
+
+/* Narrow phones: tighten the tab strip so all five short labels fit without a cut-off tab. */
+@media (max-width: 400px) {
+  :global(html[data-design="classic"]) .ix {
+    min-width: 0;
+    padding: 0 0.35rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* Tablets: the side readouts and the tab rail don't fit in one row, so the readouts step aside. */
+@media (min-width: 761px) and (max-width: 1080px) {
+  :global(html[data-design="classic"]) .hudBottom {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  :global(html[data-design="classic"]) .hudBottom .readout {
+    display: none;
   }
 }

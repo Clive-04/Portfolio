@@ -677,23 +677,25 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
           <div className={styles.morphBay} data-morph-bay>
             <div className={styles.nameWrap} data-hidden={showSocket ? '' : undefined}>
               <div ref={holoStageRef} className={styles.holoStage}>
-                <span className={styles.holoCone} aria-hidden="true" />
                 <div className={styles.nameRow}>
                   <span className={styles.busTrace} aria-hidden="true" />
-                  <div className={styles.nameBox}>
-                    <h1 className={styles.name}>
-                      <span className={styles.nameMain}>{name}</span>
-                    </h1>
-                    <span className={styles.nameTop} aria-hidden="true">{name}</span>
-                    <span className={styles.nameBot} aria-hidden="true">{name}</span>
-                    <span className={styles.holoScan} aria-hidden="true" />
+                  <div className={styles.nameUnit}>
+                    <span className={styles.holoCone} aria-hidden="true" />
+                    <div className={styles.nameBox}>
+                      <h1 className={styles.name}>
+                        <span className={styles.nameMain}>{name}</span>
+                      </h1>
+                      <span className={styles.nameTop} aria-hidden="true">{name}</span>
+                      <span className={styles.nameBot} aria-hidden="true">{name}</span>
+                      <span className={styles.holoScan} aria-hidden="true" />
+                    </div>
+                    <div className={styles.emitterBase} aria-hidden="true">
+                      <span className={styles.emitterTick} />
+                      <span className={styles.emitterCore} />
+                      <span className={styles.emitterTick} />
+                    </div>
                   </div>
                   <span className={styles.busTrace} aria-hidden="true" />
-                </div>
-                <div className={styles.emitterBase} aria-hidden="true">
-                  <span className={styles.emitterTick} />
-                  <span className={styles.emitterCore} />
-                  <span className={styles.emitterTick} />
                 </div>
               </div>
             </div>
