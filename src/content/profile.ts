@@ -1,11 +1,19 @@
-import type { Profile } from './types'
+import type { Profile } from './types.ts'
 
 export const profile: Profile = {
   name: 'Clive Owen S. Benito',
   shortName: 'Clive',
   photo: { src: '/profile.jpg', alt: 'Clive Owen S. Benito in a formal suit and tie', width: 299, height: 299 },
+  hologram: {
+    src: '/identity/clive-hologram.png',
+    alt: 'Clive Owen S. Benito smiling, in a white turtleneck and glasses',
+    width: 255,
+    height: 342,
+  },
   /** Shown above the headline. The internship ask lives in the status pill and the About tile. */
   title: 'Full-stack & front-end developer',
+  location: 'Manila',
+  status: 'Open to internships',
   headline: 'I turn requirements into working web applications, from responsive frontends to tested APIs.',
   about: [
     'I’m an IT student at FEU – Institute of Technology who builds web applications end to end: interfaces first, then the APIs and databases behind them.',
@@ -16,10 +24,11 @@ export const profile: Profile = {
   focus: ['React', 'TypeScript', 'FastAPI', 'Accessible UI'],
   education: {
     school: 'FEU – Institute of Technology',
+    short: 'FEU Tech',
     program: 'BS Information Technology – Web and Mobile Applications',
     years: '2023 – present',
   },
-  affiliations: ['Member, Alliance of Information Technology Students (2025 – present)'],
+  affiliations: ['Member, Alliance of Information Technology Students (2025)'],
   email: { user: 'clivebenito21', domain: 'gmail.com' },
   links: {
     github: { label: 'GitHub', href: 'https://github.com/Clive-04' },

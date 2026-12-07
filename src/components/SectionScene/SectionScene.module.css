@@ -1,0 +1,83 @@
+/*
+ * Section photo backdrops (shard reader v2 spec 5.2). Cyberpunk only: the
+ * component renders nowhere else. The photo is graded at download time; the
+ * layers here are plain CSS. Forced colors: no photo, no effects.
+ */
+
+:global(html[data-design="classic"]) .scene {
+  position: relative;
+  isolation: isolate;
+}
+
+:global(html[data-design="classic"]) .backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--cp-void);
+}
+
+/*
+ * 8 px of spare edge on every side, so the drift never shows a gap. The photo's height
+ * follows the viewport, never the section: content that grows or shrinks (a panel
+ * switching tabs) must not rescale or re-crop it. It sits at the top and fades out
+ * into the void below when the section is taller.
+ */
+:global(html[data-design="classic"]) .photo {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: calc(100% + 16px);
+  height: calc(100lvh + 16px);
+  object-fit: cover;
+  object-position: top;
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  transform: translate(var(--scene-x, 0px), var(--scene-y, 0px));
+  transition: transform 180ms ease-out;
+}
+
+/* Haze: cool light pooling at the top, red at the foot (the token grade's two colors). */
+:global(html[data-design="classic"]) .fog {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--cp-electric-cyan) 8%, transparent), transparent 70%),
+    linear-gradient(0deg, color-mix(in srgb, var(--cp-structure) 8%, transparent), transparent 45%);
+}
+
+:global(html[data-design="classic"]) .scan {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, rgb(5 6 8 / 0.28) 0 1px, transparent 1px 3px);
+}
+
+/*
+ * The dark layer that keeps text at 4.5:1 or better. Strong where the text sits (the header
+ * at the top, or the text column at the left) and lighter beyond, so more of the photo shows;
+ * both opacities per section from content/scenes.ts.
+ */
+:global(html[data-design="classic"]) .scrim {
+  position: absolute;
+  inset: 0;
+  --scene-dark: rgb(5 6 8 / var(--scene-scrim, 0.88));
+  --scene-clear: rgb(5 6 8 / var(--scene-light, 0.55));
+  background: linear-gradient(to bottom, var(--scene-dark) 0, var(--scene-dark) 22rem, var(--scene-clear) 48rem);
+}
+
+:global(html[data-design="classic"]) .backdrop[data-side="left"] .scrim {
+  background: linear-gradient(to right, var(--scene-dark) 0, var(--scene-dark) 40%, var(--scene-clear) 75%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .photo {
+    transform: none;
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .backdrop {
+    display: none;
+  }
+}

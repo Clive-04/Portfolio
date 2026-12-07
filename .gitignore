@@ -34,3 +34,6 @@ coverage/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Local design regression baselines (npm run qa:snapshot); large, kept out of git
+qa-baselines/

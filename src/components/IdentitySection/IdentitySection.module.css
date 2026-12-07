@@ -1,0 +1,683 @@
+/*
+ * Cyberpunk's Identity dossier (shard reader spec V4, V5). Cyberpunk only, so every rule is scoped
+ * to html[data-design="classic"] and Pixel is untouched. The arrival is CSS: each piece has a
+ * per-element --dl delay and plays when the section sets data-phase="go". Its real text is always
+ * in the DOM. Reduced motion and forced colors are handled at the bottom.
+ */
+
+:global(html[data-design="classic"]) .dossier {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  gap: var(--space-7, 28px);
+  position: relative;
+  max-width: 70rem;
+  align-items: start;
+}
+
+/* Portrait: natural color, cool cast, cyan rim. No red duotone on the face. */
+:global(html[data-design="classic"]) .portrait {
+  position: relative;
+  margin: 0;
+  padding: 10px;
+  background: radial-gradient(70% 60% at 50% 40%, rgb(0 240 255 / 0.12), transparent 70%), #0a0e11;
+  border: 1px solid var(--cp-border-subtle);
+}
+
+:global(html[data-design="classic"]) .portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: saturate(0.92) contrast(1.04) brightness(1.02);
+  -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent);
+  mask-image: linear-gradient(180deg, #000 82%, transparent);
+}
+
+:global(html[data-design="classic"]) .portrait::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(0 240 255 / 0.35), inset -6px 0 18px -10px rgb(0 240 255 / 0.9);
+}
+
+:global(html[data-design="classic"]) .portrait::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(0 240 255 / 0.05) 0 1px, transparent 1px 4px);
+}
+
+:global(html[data-design="classic"]) .bracket {
+  position: absolute;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .tl { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+:global(html[data-design="classic"]) .tr { top: -1px; right: -1px; border-left: 0; border-bottom: 0; }
+:global(html[data-design="classic"]) .bl { bottom: -1px; left: -1px; border-right: 0; border-top: 0; }
+:global(html[data-design="classic"]) .br { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
+
+:global(html[data-design="classic"]) .scan {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  left: 10px;
+  z-index: 3;
+  height: 44px;
+  background: linear-gradient(to bottom, transparent, rgb(0 240 255 / 0.32) 84%, var(--cp-data) 100%);
+  box-shadow: 0 2px 16px rgb(0 240 255 / 0.85);
+  opacity: 0;
+}
+
+:global(html[data-design="classic"]) .portraitCol {
+  --cp-notch-a: 12px;
+  --cp-notch-b: 6px;
+  --cp-chamfer-frame: rgb(0 240 255 / 0.45);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 12px;
+  background: rgb(6 10 14 / 0.88);
+  border: 1px solid transparent;
+}
+
+:global(html[data-design="classic"]) .idline {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin: var(--space-2) 0 0;
+  font: 600 0.72rem var(--cp-font-data);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cp-data);
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .verified {
+  color: var(--cp-action);
+  white-space: nowrap;
+}
+
+/* Who and status */
+:global(html[data-design="classic"]) .kicker {
+  margin: 0;
+  font: 600 var(--text-xs) var(--cp-font-data);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cp-signal-red);
+}
+
+:global(html[data-design="classic"]) .name {
+  margin: 6px 0 10px;
+  font: var(--cp-weight-display, 700) clamp(2.3rem, 5.4vw, 4.2rem) / 0.95 var(--cp-font-display);
+  letter-spacing: 0.01em;
+  color: var(--cp-text-primary);
+  position: relative;
+}
+
+/*
+ * The real name, hidden, holds the line's size; the decoding copy sits over it, so wider
+ * scrambled glyphs never wrap the line and change the section's height (spec V14).
+ */
+:global(html[data-design="classic"]) .name::before {
+  content: attr(data-name);
+  visibility: hidden;
+}
+
+:global(html[data-design="classic"]) .name > [data-vis="name"] {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  overflow-clip-margin: 0.15em;
+}
+
+:global(html[data-design="classic"]) .roleline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+:global(html[data-design="classic"]) .role {
+  margin: 0;
+  font: 500 1.05rem var(--cp-font-body);
+  letter-spacing: 0.01em;
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .avail {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font: 700 0.74rem var(--cp-font-data);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cp-on-action);
+  background: var(--cp-action);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+
+:global(html[data-design="classic"]) .avail::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--cp-on-action);
+}
+
+/* Two-tier console (spec 7.8 + v6 visual): chamfered cyan telemetry bar + dashed-red spec strip. */
+:global(html[data-design="classic"]) .console {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: var(--space-5) 0 0;
+}
+
+:global(html[data-design="classic"]) .telemetry {
+  --cp-notch-a: 12px;
+  --cp-notch-b: 6px;
+  --cp-chamfer-frame: rgb(0 240 255 / 0.36);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: rgb(5 8 12 / 0.94);
+  border: 1px solid transparent;
+}
+
+:global(html[data-design="classic"]) .ro {
+  position: relative;
+  min-width: 0;
+  padding: 12px 10px;
+  border-right: 1px solid rgb(169 181 189 / 0.16);
+  outline: none;
+  transition: background var(--cp-duration-fast);
+}
+
+:global(html[data-design="classic"]) .ro:last-child {
+  border-right: 0;
+}
+
+:global(html[data-design="classic"]) .ro:hover {
+  background: rgb(0 240 255 / 0.1);
+}
+
+:global(html[data-design="classic"]) .specs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 0.5rem 0.9rem;
+  padding: 11px 14px;
+  background: rgb(8 12 17 / 0.9);
+  border: 1px dashed rgb(255 48 79 / 0.42);
+}
+
+:global(html[data-design="classic"]) .monoCyan {
+  font-family: var(--cp-font-data);
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .spec {
+  position: relative;
+  padding: 2px 0;
+  outline: none;
+}
+
+:global(html[data-design="classic"]) .ro:focus-visible,
+:global(html[data-design="classic"]) .spec:focus-visible {
+  outline: 2px solid var(--cp-data);
+  outline-offset: -3px;
+}
+
+:global(html[data-design="classic"]) .specWide {
+  grid-column: span 2;
+}
+
+@media (max-width: 40rem) {
+  :global(html[data-design="classic"]) .telemetry {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  :global(html[data-design="classic"]) .specs {
+    grid-template-columns: 1fr;
+  }
+  :global(html[data-design="classic"]) .ro {
+    padding: 10px 6px;
+  }
+  :global(html[data-design="classic"]) .ro .label {
+    letter-spacing: 0.08em;
+  }
+}
+
+:global(html[data-design="classic"]) .label {
+  display: block;
+  font: 600 0.62rem var(--cp-font-data);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .value {
+  display: block;
+  margin: 6px 0 0;
+  padding: 0;
+  font: 700 2.4rem / 1.05 var(--cp-font-display);
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .sm { font-size: 0.92rem; line-height: 1.3; font-weight: 600; font-family: var(--cp-font-body); }
+:global(html[data-design="classic"]) .monoCyan.sm { font-family: var(--cp-font-data); font-size: 0.88rem; }
+
+:global(html[data-design="classic"]) .value small {
+  margin-left: 6px;
+  font: 600 0.8rem var(--cp-font-data);
+  color: var(--cp-text-muted);
+}
+
+/* The stack focus items read as one line, " · " between them. */
+:global(html[data-design="classic"]) .focus li { display: inline; }
+:global(html[data-design="classic"]) .focus li + li::before { content: " · "; }
+
+:global(html[data-design="classic"]) .clock { font-variant-numeric: tabular-nums; }
+
+/*
+ * The detail is a one-line ticker inside its item (nothing reflows). It shows on hover or focus. Text that fits
+ * holds still; longer text (data-flow, set from JS with --dist, --dur and --hold) scrolls with transform only,
+ * pauses at the start, and loops while the item is hovered or focused. Both edges fade through a mask.
+ */
+:global(html[data-design="classic"]) .context {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  left: 14px;
+  overflow: hidden;
+  font: 500 0.875rem / 1.4 var(--cp-font-data);
+  color: var(--cp-data);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 160ms;
+}
+
+:global(html[data-design="classic"]) .context[data-flow] {
+  mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+}
+
+:global(html[data-design="classic"]) .track { display: flex; width: max-content; gap: 3em; }
+:global(html[data-design="classic"]) .track > * { flex: none; }
+:global(html[data-design="classic"]) .context[data-flow] .track { padding-left: 14px; }
+:global(html[data-design="classic"]) .dup { display: none; }
+:global(html[data-design="classic"]) .context[data-flow] .dup { display: block; }
+
+@keyframes ticker {
+  0%, var(--hold) { transform: translateX(0); }
+  100% { transform: translateX(calc(-1 * var(--dist))); }
+}
+
+:global(html[data-design="classic"]) .ro::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--cp-data);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 180ms var(--cp-ease-snap);
+}
+
+:global(html[data-design="classic"]) .ro:focus-visible {
+  z-index: 1;
+  background: rgb(0 240 255 / 0.07);
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: -3px;
+}
+
+:global(html[data-design="classic"]) .ro:focus-visible::after { transform: scaleY(1); }
+:global(html[data-design="classic"]) .ro:focus-visible .context { opacity: 1; }
+:global(html[data-design="classic"]) .ro:focus-visible .context[data-flow] .track { animation: ticker var(--dur) linear infinite; }
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .ro:hover { background: rgb(0 240 255 / 0.07); }
+  :global(html[data-design="classic"]) .ro:hover::after { transform: scaleY(1); }
+  :global(html[data-design="classic"]) .ro:hover .context { opacity: 1; }
+  :global(html[data-design="classic"]) .ro:hover .context[data-flow] .track { animation: ticker var(--dur) linear infinite; }
+}
+
+/* Touch has no hover or focus ring to wait for: the line is always shown, wrapped, with no ticker. Reduced motion does the same. */
+@media (hover: none) {
+  :global(html[data-design="classic"]) .context { position: static; margin-top: 6px; overflow: visible; white-space: normal; opacity: 1; transition: none; mask-image: none; }
+  :global(html[data-design="classic"]) .context[data-flow] { mask-image: none; }
+  :global(html[data-design="classic"]) .context[data-flow] .track { padding-left: 0; }
+  :global(html[data-design="classic"]) .track { width: auto; }
+  :global(html[data-design="classic"]) .context[data-flow] .dup { display: none; }
+  :global(html[data-design="classic"]) .ro { padding-bottom: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .context { position: static; margin-top: 6px; overflow: visible; white-space: normal; opacity: 1; transition: none; mask-image: none; }
+  :global(html[data-design="classic"]) .context[data-flow] { mask-image: none; }
+  :global(html[data-design="classic"]) .context[data-flow] .track { padding-left: 0; animation: none; }
+  :global(html[data-design="classic"]) .track { width: auto; animation: none; }
+  :global(html[data-design="classic"]) .context[data-flow] .dup { display: none; }
+  :global(html[data-design="classic"]) .ro { padding-bottom: 12px; }
+}
+
+/* Three short lines, then the full profile */
+:global(html[data-design="classic"]) .bio {
+  display: grid;
+  gap: 8px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .bio li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 12px;
+  font: 600 clamp(1rem, 1.7vw, 1.2rem) / 1.35 var(--cp-font-body);
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .bio li::before {
+  content: attr(data-n);
+  padding: 1px 5px;
+  border: 1px solid rgb(255 48 79 / 0.45);
+  background: rgb(4 6 9 / 0.85);
+  font: 700 0.7rem var(--cp-font-data);
+  letter-spacing: 0.14em;
+  color: var(--cp-signal-red);
+}
+
+:global(html[data-design="classic"]) .more {
+  margin-top: 16px;
+  padding-inline: 6px;
+}
+
+:global(html[data-design="classic"]) .more > button {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  background: rgb(0 240 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(0 240 255 / 0.6);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  --cp-control-frame: rgb(0 240 255 / 0.6);
+  font: 700 0.78rem var(--cp-font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cp-data);
+  cursor: pointer;
+  transition: background-color 140ms, color 140ms, box-shadow 140ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .more > button:hover {
+    background: var(--cp-data);
+    color: var(--cp-void);
+    box-shadow: 0 0 22px rgb(0 240 255 / 0.5);
+  }
+}
+
+:global(html[data-design="classic"]) .btnCode {
+  padding-left: 0.55rem;
+  border-left: 1px solid currentColor;
+  font: 600 0.68rem var(--cp-font-data);
+  opacity: 0.75;
+}
+
+:global(html[data-design="classic"]) .more > button:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: var(--cp-focus-offset);
+}
+
+:global(html[data-design="classic"]) .drawer {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+:global(html[data-design="classic"]) .drawer[open] {
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 28px rgb(0 240 255 / 0.24));
+}
+
+:global(html[data-design="classic"]) .drawer::backdrop {
+  background: rgb(3 6 10 / 0.84);
+  backdrop-filter: blur(8px);
+}
+
+:global(html[data-design="classic"]) .drawerPanel {
+  --cp-notch-a: 18px;
+  --cp-notch-b: 12px;
+  --cp-chamfer-frame: var(--cp-data);
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 100%);
+  max-height: min(84dvh, 640px);
+  background: linear-gradient(168deg, #0d1822 0%, #070c12 42%, #05080d 100%);
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgb(0 240 255 / 0.3);
+  animation: drawerIn 240ms var(--cp-ease-glide) both;
+}
+
+@keyframes drawerIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+:global(html[data-design="classic"]) .drawerBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 14px 20px;
+  background: #0a131c;
+  border-bottom: 1px solid rgb(0 240 255 / 0.32);
+}
+
+:global(html[data-design="classic"]) .drawerHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+:global(html[data-design="classic"]) .drawerKicker {
+  font: 700 0.68rem var(--cp-font-data);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .drawerBar h3 {
+  margin: 0;
+  font: 800 1.2rem var(--cp-font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .drawerClose {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 14px;
+  background: rgb(0 240 255 / 0.1);
+  border: 1px solid rgb(0 240 255 / 0.55);
+  font: 700 0.74rem var(--cp-font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cp-data);
+  cursor: pointer;
+  transition: background-color 140ms, color 140ms, border-color 140ms;
+}
+
+:global(html[data-design="classic"]) .drawerEsc {
+  padding-left: 0.5rem;
+  border-left: 1px solid currentColor;
+  font: 600 0.65rem var(--cp-font-data);
+  opacity: 0.78;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .drawerClose:hover {
+    background: var(--cp-action);
+    border-color: var(--cp-action);
+    color: var(--cp-on-action);
+  }
+}
+
+:global(html[data-design="classic"]) .drawerClose:focus-visible,
+:global(html[data-design="classic"]) .fullBody:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: 2px;
+}
+
+:global(html[data-design="classic"]) .fullBody {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px 22px;
+  scrollbar-color: var(--cp-data) var(--cp-border-strong);
+  scrollbar-width: thin;
+}
+
+:global(html[data-design="classic"]) .fullPara {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font: 400 0.98rem / 1.65 var(--cp-font-body);
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .paraIndex {
+  padding: 1px 6px;
+  border: 1px solid rgb(0 240 255 / 0.38);
+  background: rgb(0 240 255 / 0.08);
+  font: 700 0.68rem var(--cp-font-data);
+  letter-spacing: 0.12em;
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .fullMeta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px dashed rgb(255 48 79 / 0.42);
+}
+
+:global(html[data-design="classic"]) .metaBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: rgb(10 17 24 / 0.9);
+  border: 1px solid rgb(0 240 255 / 0.24);
+}
+
+:global(html[data-design="classic"]) .metaLabel {
+  font: 700 0.64rem var(--cp-font-data);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .metaVal {
+  font: 500 0.88rem / 1.45 var(--cp-font-body);
+  color: var(--cp-text-primary);
+}
+
+/* Arrival: hidden before it plays (data-phase="pre"), animated when it does ("go"). */
+:global(html[data-design="classic"]) .dossier[data-phase="pre"] [data-seq] { opacity: 0; }
+:global(html[data-design="classic"]) .dossier[data-phase="pre"] .portrait img { clip-path: inset(0 0 100% 0); }
+
+:global(html[data-design="classic"]) .dossier[data-phase="go"] .portrait img { animation: scanin 832ms var(--cp-ease-glide) both; }
+:global(html[data-design="classic"]) .dossier[data-phase="go"] .scan { animation: scanbar 896ms var(--cp-ease-glide) both; }
+:global(html[data-design="classic"]) .dossier[data-phase="go"] [data-seq] {
+  animation: rise 352ms var(--cp-ease-snap) both;
+  animation-delay: var(--dl, 0ms);
+}
+:global(html[data-design="classic"]) .dossier[data-phase="go"] [data-seq="bracket"] { animation-name: pop; animation-duration: 288ms; }
+:global(html[data-design="classic"]) .dossier[data-phase="go"] [data-seq="readout"] { animation-name: flick; animation-duration: 320ms; }
+
+@keyframes scanin { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes scanbar {
+  0% { top: 10px; opacity: 1; }
+  90% { top: calc(100% - 12px); opacity: 1; }
+  100% { top: calc(100% - 12px); opacity: 0; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: none; } }
+@keyframes flick { 0% { opacity: 0; } 35% { opacity: 0.9; } 55% { opacity: 0.2; } 100% { opacity: 1; } }
+
+/* Where the node line shows, Section keeps its gutter free (--cp-rail-gutter), so the column is narrower: the name steps down to stay on one line at 1280. */
+@media (min-width: 56rem) and (min-height: 38.01rem) {
+  :global(html[data-design="classic"]) .name { font-size: clamp(2.3rem, 4.4vw, 3.6rem); }
+}
+
+@media (max-width: 56.25rem) {
+  :global(html[data-design="classic"]) .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 45rem) {
+  :global(html[data-design="classic"]) .dossier { grid-template-columns: 1fr; gap: 18px; }
+  /* Phones: the portrait spans the column, large, instead of a 120px thumbnail. */
+  :global(html[data-design="classic"]) .portraitCol { width: 100%; max-width: 26rem; justify-self: center; }
+  :global(html[data-design="classic"]) .ro { min-height: 96px; padding: 12px 12px 30px; }
+  :global(html[data-design="classic"]) .value { font-size: 1.9rem; }
+  :global(html[data-design="classic"]) .sm { font-size: 1.1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .dossier [data-seq] { opacity: 1; animation: none; }
+  :global(html[data-design="classic"]) .dossier .portrait img { clip-path: none; animation: none; }
+  :global(html[data-design="classic"]) .dossier .scan { display: none; }
+  :global(html[data-design="classic"]) .ro,
+  :global(html[data-design="classic"]) .ro::after,
+  :global(html[data-design="classic"]) .context,
+  :global(html[data-design="classic"]) .drawer,
+  :global(html[data-design="classic"]) .drawerPanel { transition: none; animation: none; }
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .portrait::before,
+  :global(html[data-design="classic"]) .portrait::after,
+  :global(html[data-design="classic"]) .scan { display: none; }
+  :global(html[data-design="classic"]) .context[data-flow] { mask-image: none; }
+  :global(html[data-design="classic"]) .portrait,
+  :global(html[data-design="classic"]) .ro,
+  :global(html[data-design="classic"]) .drawerPanel { border-color: CanvasText; }
+  :global(html[data-design="classic"]) .bracket { border-color: CanvasText; }
+  :global(html[data-design="classic"]) .ro::after { background: Highlight; }
+}

@@ -1,0 +1,533 @@
+/*
+ * Holo badge wallet (shard reader v2 spec V9). Cyberpunk only, so every selector is scoped to
+ * html[data-design="classic"]. Nothing moves on its own: the fan and the flip animate transform and
+ * opacity only, in response to the reader. Reduced motion drops the 3D and swaps the faces.
+ */
+
+:global(html[data-design="classic"]) .wallet {
+  display: grid;
+  gap: 0.7rem;
+  max-width: 1080px;
+}
+
+:global(html[data-design="classic"]) .bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  min-width: 0;
+}
+:global(html[data-design="classic"]) .filters { display: flex; flex-wrap: wrap; gap: 0.4rem; max-width: 100%; }
+@media (min-width: 64rem) {
+  :global(html[data-design="classic"]) .bar { flex-wrap: nowrap; }
+  :global(html[data-design="classic"]) .filters { flex: none; }
+  :global(html[data-design="classic"]) .count {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+:global(html[data-design="classic"]) .filter {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.9rem;
+  font: 700 0.72rem var(--cp-font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+  position: relative;
+  border: 1px solid transparent;
+  background: rgb(14 20 27 / 0.88);
+  box-shadow: inset 0 0 0 1px rgb(169 181 189 / 0.32);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transition: color 140ms, background-color 140ms, box-shadow 140ms;
+}
+:global(html[data-design="classic"]) .filter[aria-pressed="true"] {
+  --cp-control-frame: transparent;
+  padding-left: 1.15rem;
+  background:
+    repeating-linear-gradient(-45deg, #000 0 3px, var(--cp-action) 3px 6px) left / 6px 100% no-repeat,
+    var(--cp-action);
+  color: var(--cp-on-action);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
+}
+:global(html[data-design="classic"]) .filter:focus-visible,
+:global(html[data-design="classic"]) .side:focus-visible,
+:global(html[data-design="classic"]) .verify:focus-visible,
+:global(html[data-design="classic"]) .tick:focus-visible {
+  outline: 3px solid var(--cp-data);
+  outline-offset: 2px;
+}
+
+:global(html[data-design="classic"]) .count {
+  margin: 0;
+  font: 700 1rem var(--cp-font-data);
+  letter-spacing: 0.1em;
+}
+:global(html[data-design="classic"]) .count small { color: var(--cp-text-muted); font-weight: 500; font-size: 0.85em; letter-spacing: 0.04em; }
+
+/* The fan. Side chips sit behind and turn away; only the current chip is reachable. */
+:global(html[data-design="classic"]) .fan {
+  --cw: 306px; /* larger v6 centered holo cert card width */
+  position: relative;
+  height: 384px;
+  perspective: 1200px;
+  user-select: none;
+  overflow-x: clip;
+  outline: none;
+  touch-action: pan-y; /* a horizontal swipe moves the fan; vertical drags still scroll the page */
+}
+:global(html[data-design="classic"]) .fan:focus-visible { outline: 3px solid var(--cp-data); outline-offset: 6px; }
+
+/* Corner ticks */
+:global(html[data-design="classic"]) .fan::before,
+:global(html[data-design="classic"]) .fan::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border: 2px solid var(--cp-data);
+}
+:global(html[data-design="classic"]) .fan::before { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+:global(html[data-design="classic"]) .fan::after { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+
+:global(html[data-design="classic"]) .card {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  width: var(--cw);
+  height: 356px;
+  margin-left: calc(var(--cw) / -2);
+  transform-style: preserve-3d;
+  transform: translateX(calc(var(--d) * 74%)) translateZ(calc(var(--a) * -95px)) rotateY(calc(var(--d) * -22deg));
+  opacity: calc(1 - var(--a) * 0.34);
+  /* `rotate` is the mouse tilt (JS writes it inline): it eases back on release, and follows the pointer at once while data-tilting is set. */
+  transition: transform 380ms var(--cp-ease-snap), opacity 260ms var(--cp-ease-glide), rotate 400ms var(--cp-ease-glide);
+}
+:global(html[data-design="classic"]) .card[data-side] {
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .card[data-side="left"][data-a="1"]:hover {
+    transform: translateX(-68%) translateZ(-48px) rotateY(15deg) scale(1.03);
+    opacity: 0.94;
+  }
+  :global(html[data-design="classic"]) .card[data-side="right"][data-a="1"]:hover {
+    transform: translateX(68%) translateZ(-48px) rotateY(-15deg) scale(1.03);
+    opacity: 0.94;
+  }
+}
+:global(html[data-design="classic"]) .card[data-tilting] { transition-property: transform, opacity; }
+:global(html[data-design="classic"]) .card:not([data-a="3"]) { will-change: transform; }
+:global(html[data-design="classic"]) .card[data-a="3"] { opacity: 0; pointer-events: none; }
+/* Side cards remain softly visible like mockup v6's 3D credential fan. */
+:global(html[data-design="classic"]) .card[aria-hidden="true"] .face > * { opacity: 0.78; transition: opacity 240ms var(--cp-ease-glide); }
+
+/* The card's shadow is its own layer so the lift only changes its opacity. */
+:global(html[data-design="classic"]) .shadow {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -12px;
+  height: 16px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgb(0 0 0 / 0.7), transparent 70%);
+  opacity: 0.6;
+}
+:global(html[data-design="classic"]) .card[aria-hidden="true"] .shadow { opacity: 0; }
+
+/* Flip: the card lifts 100 ms, then turns over 420 ms; the lift settles as it lands. */
+:global(html[data-design="classic"]) .inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 420ms cubic-bezier(0.45, 0, 0.2, 1) 100ms;
+}
+:global(html[data-design="classic"]) .card[data-turn="on"] .inner { animation: liftOn 520ms ease-out; }
+:global(html[data-design="classic"]) .card[data-turn="off"] .inner { animation: liftOff 520ms ease-out; }
+:global(html[data-design="classic"]) .card[data-turn="on"] .shadow { animation: shadowOn 520ms ease-out; }
+:global(html[data-design="classic"]) .card[data-turn="off"] .shadow { animation: shadowOff 520ms ease-out; }
+:global(html[data-design="classic"]) .card[data-turn="on"] .sheen { animation: sweepOn 420ms cubic-bezier(0.45, 0, 0.2, 1) 100ms backwards; }
+:global(html[data-design="classic"]) .card[data-turn="off"] .sheen { animation: sweepOff 420ms cubic-bezier(0.45, 0, 0.2, 1) 100ms backwards; }
+@keyframes liftOn { 0%, 100% { translate: 0 0 0; scale: 1; } 20%, 80% { translate: 0 0 40px; scale: 1.03; } }
+@keyframes liftOff { 0%, 100% { translate: 0 0 0; scale: 1; } 20%, 80% { translate: 0 0 40px; scale: 1.03; } }
+@keyframes shadowOn { 0%, 100% { opacity: 0.6; } 20%, 80% { opacity: 0.25; } }
+@keyframes shadowOff { 0%, 100% { opacity: 0.6; } 20%, 80% { opacity: 0.25; } }
+@keyframes sweepOn { from { translate: -22% 0; } to { translate: 0 0; } }
+@keyframes sweepOff { from { translate: -22% 0; } to { translate: 0 0; } }
+
+/* Switch: the card that arrives leans 2 degrees toward where it came from, then settles. */
+:global(html[data-design="classic"]) .card[data-lead="next"] { animation: leadNext 320ms var(--cp-ease-glide); }
+:global(html[data-design="classic"]) .card[data-lead="prev"] { animation: leadPrev 320ms var(--cp-ease-glide); }
+@keyframes leadNext { from { rotate: 2deg; } }
+@keyframes leadPrev { from { rotate: -2deg; } }
+
+/* Switch flash (skipped for fast repeats, see shouldFlash): four edge lines draw in 60 ms each, then fade; a beam crosses. */
+:global(html[data-design="classic"]) .fx { position: absolute; inset: 0; pointer-events: none; animation: fxFade 160ms linear 240ms forwards; }
+:global(html[data-design="classic"]) .fx i {
+  position: absolute;
+  background: var(--cp-data);
+  box-shadow: 0 0 8px var(--cp-data);
+  animation: 60ms linear both;
+}
+:global(html[data-design="classic"]) .fx i:nth-child(1) { left: 0; top: 0; width: 100%; height: 2px; transform-origin: 0 50%; animation-name: growX; }
+:global(html[data-design="classic"]) .fx i:nth-child(2) { right: 0; top: 0; width: 2px; height: 100%; transform-origin: 50% 0; animation-name: growY; animation-delay: 60ms; }
+:global(html[data-design="classic"]) .fx i:nth-child(3) { left: 0; bottom: 0; width: 100%; height: 2px; transform-origin: 100% 50%; animation-name: growX; animation-delay: 120ms; }
+:global(html[data-design="classic"]) .fx i:nth-child(4) { left: 0; top: 0; width: 2px; height: 100%; transform-origin: 50% 100%; animation-name: growY; animation-delay: 180ms; }
+:global(html[data-design="classic"]) .fx b {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 35%, rgb(0 240 255 / 0.9) 50%, transparent 65%);
+  animation: beam 380ms ease-in-out both;
+}
+@keyframes growX { from { transform: scaleX(0); } }
+@keyframes growY { from { transform: scaleY(0); } }
+@keyframes fxFade { to { opacity: 0; } }
+@keyframes beam {
+  from { transform: translateX(-120%) skewX(-20deg); opacity: 0; }
+  50% { opacity: 0.3; }
+  to { transform: translateX(120%) skewX(-20deg); opacity: 0; }
+}
+:global(html[data-design="classic"]) .card[data-flipped] .inner { transform: rotateY(180deg); }
+
+:global(html[data-design="classic"]) .face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 1px solid transparent;
+  --cp-notch-a: 16px;
+  --cp-notch-b: 12px;
+  --cp-chamfer-frame: rgb(0 240 255 / 0.68);
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.45rem;
+  overflow: hidden;
+  box-shadow: inset 0 0 22px rgb(0 240 255 / 0.16), 0 12px 30px rgb(0 0 0 / 0.6), 0 0 26px rgb(0 240 255 / 0.18);
+}
+:global(html[data-design="classic"]) .back { user-select: text; --cp-chamfer-frame: var(--cp-action); box-shadow: inset 0 0 24px rgb(245 233 0 / 0.16), 0 12px 30px rgb(0 0 0 / 0.6); }
+:global(html[data-design="classic"]) .front { background: linear-gradient(160deg, rgb(16 26 36 / 0.94), rgb(6 10 15 / 0.96)); }
+
+/* Holo foil: a layer twice the card's width with a static gradient. A mouse tilt and the flip move it with transform only. */
+:global(html[data-design="classic"]) .sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -50%;
+  width: 200%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  background: linear-gradient(115deg, transparent 40%, rgb(0 240 255 / 0.18) 46%, rgb(245 233 0 / 0.14) 50%, rgb(255 48 79 / 0.14) 54%, transparent 60%);
+}
+:global(html[data-design="classic"]) .back {
+  background: #0a0e11;
+  transform: rotateY(180deg);
+  /* Hidden until its chip is flipped (after the turn passes the edge), so it is never a stray control. */
+  visibility: hidden;
+  transition: visibility 0s linear 310ms; /* the turn passes the edge-on point (100 ms delay + about half of 420 ms) */
+}
+:global(html[data-design="classic"]) .card[data-flipped] .back { visibility: visible; transition-delay: 0s; }
+
+:global(html[data-design="classic"]) .chiptop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 600 0.62rem var(--cp-font-data);
+  letter-spacing: 0.16em;
+  color: var(--cp-text-muted);
+  text-transform: uppercase;
+}
+:global(html[data-design="classic"]) .pads {
+  width: 40px;
+  height: 30px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #d8cc00, #8a8200);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 3px;
+}
+:global(html[data-design="classic"]) .pads i { background: rgb(0 0 0 / 0.25); border-radius: 1px; }
+
+:global(html[data-design="classic"]) .mark {
+  width: 72px;
+  height: 72px;
+  margin: 6px 0 2px;
+  display: grid;
+  place-items: center;
+  font: 700 1rem var(--cp-font-display);
+  letter-spacing: 0.06em;
+  color: var(--cp-text-inverse);
+  background: var(--cp-data);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+:global(html[data-design="classic"]) .badge .mark { background: var(--cp-text-muted); }
+
+:global(html[data-design="classic"]) .title {
+  margin: 0;
+  font: 700 1.06rem/1.25 var(--cp-font-display);
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+:global(html[data-design="classic"]) .title.small { font-size: 1rem; text-align: left; }
+:global(html[data-design="classic"]) .meta { font: 500 0.78rem var(--cp-font-data); color: var(--cp-text-muted); text-align: center; }
+:global(html[data-design="classic"]) .mono { font-family: var(--cp-font-data); }
+:global(html[data-design="classic"]) .foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: auto;
+}
+:global(html[data-design="classic"]) .kind {
+  font: 700 0.68rem var(--cp-font-data);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: var(--cp-action);
+  color: var(--cp-on-action);
+  padding: 2px 8px;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+:global(html[data-design="classic"]) .badge .kind {
+  background: rgb(0 240 255 / 0.12);
+  border: 1px solid rgb(0 240 255 / 0.42);
+  color: var(--cp-data);
+}
+:global(html[data-design="classic"]) .cueIcon {
+  font: 700 0.95rem var(--cp-font-data);
+  color: var(--cp-data);
+}
+:global(html[data-design="classic"]) .front {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  align-items: center;
+  text-align: center;
+  font: inherit;
+  color: var(--cp-text-primary);
+}
+:global(html[data-design="classic"]) .front:focus-visible { outline: 3px solid var(--cp-data); outline-offset: -4px; }
+:global(html[data-design="classic"]) .art { -webkit-user-drag: none; width: 92px; height: 92px; margin: 6px auto 0; object-fit: contain; filter: drop-shadow(0 0 14px rgb(0 240 255 / 0.35)); transition: transform 260ms var(--cp-ease-snap); }
+:global(html[data-design="classic"]) .front:hover .art { transform: scale(1.07); }
+:global(html[data-design="classic"]) .glyph { margin: 6px auto 0; color: var(--cp-data); }
+
+:global(html[data-design="classic"]) .back {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+:global(html[data-design="classic"]) .skillsWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+:global(html[data-design="classic"]) .dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.75rem;
+  font-size: 0.84rem;
+}
+:global(html[data-design="classic"]) .dl dt {
+  font: 600 0.62rem var(--cp-font-data);
+  letter-spacing: 0.14em;
+  color: var(--cp-text-muted);
+  text-transform: uppercase;
+  padding-top: 3px;
+}
+:global(html[data-design="classic"]) .dl dd { margin: 0; }
+:global(html[data-design="classic"]) .skill {
+  display: inline-block;
+  font: 500 0.7rem var(--cp-font-data);
+  border: 1px solid var(--cp-data-dim);
+  padding: 2px 7px;
+  margin: 0 4px 4px 0;
+}
+
+:global(html[data-design="classic"]) .verify,
+:global(html[data-design="classic"]) .nolink {
+  align-self: center;
+  margin: auto auto 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0 1.1rem 0 1.25rem;
+  font: 700 0.78rem var(--cp-font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+:global(html[data-design="classic"]) .verify {
+  position: relative;
+  background:
+    repeating-linear-gradient(-45deg, #000 0 3px, var(--cp-action) 3px 6px) left / 6px 100% no-repeat,
+    var(--cp-action);
+  color: var(--cp-on-action);
+  border: 1px solid transparent;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  --cp-control-frame: transparent;
+}
+:global(html[data-design="classic"]) .nolink { color: var(--cp-text-muted); font-size: 0.74rem; padding: 0; }
+
+/* Side chips: one real button over each neighbor card (the cards themselves are inert). */
+:global(html[data-design="classic"]) .side {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  position: absolute;
+  top: 10px;
+  bottom: 20px;
+  z-index: 60;
+  width: min(154px, calc(50% - var(--cw) / 2)); /* the visible part of the neighbor card, up to the fan edge */
+  display: grid;
+  place-items: center;
+  font: 700 1.3rem var(--cp-font-display);
+  color: var(--cp-data);
+  background: rgb(0 240 255 / 0.04);
+}
+:global(html[data-design="classic"]) .prev { right: calc(50% + var(--cw) / 2); }
+:global(html[data-design="classic"]) .next { left: calc(50% + var(--cw) / 2); }
+
+:global(html[data-design="classic"]) .strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-content: center;
+  max-width: 760px;
+  margin: 0 auto;
+}
+:global(html[data-design="classic"]) .tick {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+}
+:global(html[data-design="classic"]) .tick i {
+  width: 22px;
+  height: 4px;
+  background: rgb(169 181 189 / 0.34);
+  transition: background-color 150ms, box-shadow 150ms;
+}
+:global(html[data-design="classic"]) .tickBadge i { background: rgb(0 240 255 / 0.25); }
+:global(html[data-design="classic"]) .tick[aria-current="true"] i { background: var(--cp-action); box-shadow: 0 0 10px rgb(245 233 0 / 0.65); }
+
+:global(html[data-design="classic"]) .help {
+  margin: 0;
+  font: 500 0.76rem var(--cp-font-data);
+  color: var(--cp-text-muted);
+  text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .front:hover { --cp-chamfer-frame: var(--cp-action); }
+  :global(html[data-design="classic"]) .verify:hover { background: var(--cp-action-hover); }
+  :global(html[data-design="classic"]) .side:hover { background: rgb(0 240 255 / 0.12); }
+  :global(html[data-design="classic"]) .tick:hover i { border-color: var(--cp-action); }
+}
+
+@media (max-width: 40rem) {
+  :global(html[data-design="classic"]) .fan { height: 470px; --cw: min(262px, calc(100% - 92px)); }
+  :global(html[data-design="classic"]) .card { height: 440px; }
+  :global(html[data-design="classic"]) .card {
+    transform: translateX(calc(var(--d) * 78%)) translateZ(calc(var(--a) * -160px)) rotateY(calc(var(--d) * -20deg));
+  }
+  :global(html[data-design="classic"]) .card[data-a="2"] { opacity: 0; pointer-events: none; }
+  :global(html[data-design="classic"]) .tick { width: 44px; height: 44px; }
+}
+
+/* Reduced motion: no 3D, and the faces and chips swap instantly. */
+/*
+ * One window per section (spec V14): where the one-window layout applies and the screen is tall enough, the fan
+ * scales with the viewport height (--stack-vh, the height in px, from sectionStack.ts), between 90% and full size.
+ * Below 895 px tall it would drop under 90%, so the section stays full size and tall instead, and scrolls before
+ * it recedes: text stays 16 px or more and targets 44 px or more.
+ */
+:global(html[data-design="classic"][data-stack]) .tick { width: 44px; height: 44px; }
+/* 44 px ticks need the room to stay on one row, so the strip does not grow the section. */
+:global(html[data-design="classic"][data-stack]) .strip { max-width: 1080px; }
+@media (min-height: 895px) {
+  :global(html[data-design="classic"][data-stack="fit"]) .wallet {
+    --wallet-k: clamp(0.9, calc((var(--stack-vh, 1000) - 490) / 450), 1);
+    gap: clamp(4px, 0.8dvh, 16px);
+  }
+  :global(html[data-design="classic"][data-stack="fit"]) .fan { height: calc(384px * var(--wallet-k)); }
+  :global(html[data-design="classic"][data-stack="fit"]) .card { scale: var(--wallet-k); transform-origin: 50% 0; }
+  /* Controls and text inside the scaled card stay 44 px and 16 px or more on screen. */
+  :global(html[data-design="classic"][data-stack="fit"]) .verify { min-height: calc(44px / var(--wallet-k)); }
+  :global(html[data-design="classic"][data-stack="fit"]) .title.small { font-size: calc(1rem / var(--wallet-k)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .fan { perspective: none; }
+  :global(html[data-design="classic"]) .card[aria-hidden="true"] .face > * { transition: none; }
+  :global(html[data-design="classic"]) .card,
+  :global(html[data-design="classic"]) .inner { transition: none; will-change: auto; transform-style: flat; }
+  :global(html[data-design="classic"]) .card[data-lead],
+  :global(html[data-design="classic"]) .card[data-turn] .inner,
+  :global(html[data-design="classic"]) .card[data-turn] .shadow,
+  :global(html[data-design="classic"]) .card[data-turn] .sheen { animation: none; }
+  :global(html[data-design="classic"]) .fx { display: none; }
+  :global(html[data-design="classic"]) .card {
+    transform: translateX(calc(var(--d) * 62%)) scale(calc(1 - var(--a) * 0.1));
+  }
+  :global(html[data-design="classic"]) .card[data-flipped] .inner,
+  :global(html[data-design="classic"]) .inner { transform: none; }
+  :global(html[data-design="classic"]) .face { backface-visibility: visible; -webkit-backface-visibility: visible; }
+  :global(html[data-design="classic"]) .back { transform: none; display: none; }
+  :global(html[data-design="classic"]) .card[data-flipped] .back { display: grid; }
+  :global(html[data-design="classic"]) .card[data-flipped] .front { display: none; }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 40rem) {
+  :global(html[data-design="classic"]) .card { transform: translateX(calc(var(--d) * 78%)) scale(calc(1 - var(--a) * 0.1)); }
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .sheen,
+  :global(html[data-design="classic"]) .fx,
+  :global(html[data-design="classic"]) .shadow { display: none; }
+  :global(html[data-design="classic"]) .face { --cp-chamfer-frame: CanvasText; }
+  :global(html[data-design="classic"]) .fan::before,
+  :global(html[data-design="classic"]) .fan::after { border-color: CanvasText; }
+  :global(html[data-design="classic"]) .verify { border: 1px solid CanvasText; background: ButtonFace; color: LinkText; }
+  :global(html[data-design="classic"]) .tick[aria-current="true"] i { background: Highlight; border-color: Highlight; }
+}
+
+/*
+ * Entrance (shard reader v2 spec V16): the cards deal out from a stack at the center. The root's data-phase is pre (hidden),
+ * go (plays), then done (the plain styles above: nothing animates). The cards' own transform and opacity stay as they are;
+ * the deal runs on the individual `translate` (the card's slot reversed, stacked 4px apart in depth) and `rotate` (-6deg to 0)
+ * properties. Each card starts 70ms after the one before it, center out (--k, see dealOrder): 560ms + 6 x 70ms = 980ms at most.
+ * Reduced motion starts at done, and forced colors get plain styling (no rules at all).
+ */
+@media (forced-colors: none) {
+  :global(html[data-design="classic"]) .wallet[data-phase="pre"] .card { opacity: 0; }
+  :global(html[data-design="classic"]) .wallet[data-phase="go"] .card {
+    animation: deal 560ms cubic-bezier(0.34, 1.35, 0.64, 1) calc(var(--k) * 70ms) backwards;
+  }
+  @keyframes deal {
+    from {
+      opacity: 0;
+      translate: calc(var(--d) * -62%) 0 calc(var(--a) * 120px - var(--k) * 4px);
+      rotate: -6deg;
+    }
+  }
+}

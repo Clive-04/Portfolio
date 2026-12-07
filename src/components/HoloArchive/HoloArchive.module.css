@@ -1,0 +1,712 @@
+/*
+ * The Gig archive's closed state (shard reader spec V6a, V6f): a rack of holo shards wired by
+ * circuit traces to a dormant page emitter. Cyberpunk only, so no Pixel rules here.
+ * Mockup: content-archive-holo-v7.html (rack, page emitter, conduits).
+ */
+
+:global(html[data-design="classic"]) .bay {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(16.5rem, 19rem) minmax(0, 1.38fr);
+  gap: 3.5rem;
+  align-items: center;
+  min-height: 27.5rem;
+}
+
+/* ---------- The rack ---------- */
+
+:global(html[data-design="classic"]) .rack {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 0.75rem;
+  align-content: center;
+  margin: 0;
+  padding: 0.5rem 0;
+  list-style: none;
+  perspective: 900px;
+}
+
+:global(html[data-design="classic"]) .shard {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.2rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.8rem 1.35rem 0.8rem 1.65rem;
+  color: var(--cp-text-primary);
+  cursor: pointer;
+  /* A cartridge (V24 + v6): chamfered 16/10 with 3 left hardware pins and right diamond port. */
+  --cp-notch-a: 16px;
+  --cp-notch-b: 10px;
+  clip-path: polygon(0 0, calc(100% - var(--cp-notch-a)) 0, 100% var(--cp-notch-a), 100% 100%, var(--cp-notch-b) 100%, 0 calc(100% - var(--cp-notch-b)));
+  --cp-chamfer-frame: rgb(0 240 255 / 0.36);
+  background: linear-gradient(135deg, rgb(14 21 29 / 0.94), rgb(7 11 16 / 0.96));
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 22px rgb(0 240 255 / 0.05);
+  transition: transform 180ms var(--cp-ease-snap), background 180ms, box-shadow 180ms;
+}
+
+:global(html[data-design="classic"]) .pins {
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .pins i {
+  width: 5px;
+  height: 9px;
+  background: rgb(169 181 189 / 0.32);
+  transition: background-color 160ms, box-shadow 160ms;
+}
+
+:global(html[data-design="classic"]) .shard[data-lit] .pins i {
+  background: var(--cp-action);
+  box-shadow: 0 0 8px var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .shardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:global(html[data-design="classic"]) .sub {
+  display: block;
+  font: 500 0.72rem var(--cp-font-data);
+  color: var(--cp-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The lit glow is the li's, outside the clip. */
+:global(html[data-design="classic"]) .rack > li {
+  position: relative;
+}
+
+:global(html[data-design="classic"]) .rack > li:has(> .shard[data-lit]) {
+  filter: drop-shadow(0 0 16px rgb(0 240 255 / 0.34));
+}
+
+/* Grain and cyan edge fade: a thin scanline strip around the shard's border. */
+:global(html[data-design="classic"]) .shard::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 5px;
+  pointer-events: none;
+  opacity: 0.6;
+  background: linear-gradient(90deg, rgb(0 240 255 / 0.35), transparent 30%, transparent 70%, rgb(0 240 255 / 0.45)), var(--cp-scanlines);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+}
+
+/* The chamfer clips anything outside the shard, so the focus ring sits inside it. */
+:global(html[data-design="classic"]) .shard:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: -5px;
+}
+
+:global(html[data-design="classic"]) .shard[data-lit] {
+  --cp-chamfer-frame: var(--cp-data);
+  background: linear-gradient(135deg, rgb(0 240 255 / 0.16), rgb(10 16 23 / 0.96));
+  box-shadow: inset 0 0 22px rgb(0 240 255 / 0.16);
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  :global(html[data-design="classic"]) .shard:hover,
+  :global(html[data-design="classic"]) .shard[data-lit] {
+    transform: translateX(6px);
+  }
+}
+
+/* Two corner ticks, inside the clip: the chamfered corners have none. */
+:global(html[data-design="classic"]) .ticks i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 0 solid rgb(0 240 255 / 0.8);
+  pointer-events: none;
+}
+:global(html[data-design="classic"]) .ticks i:nth-child(1) { left: 4px; top: 4px; border-width: 2px 0 0 2px; }
+:global(html[data-design="classic"]) .ticks i:nth-child(3) { right: 4px; bottom: 4px; border-width: 0 2px 2px 0; }
+:global(html[data-design="classic"]) .ticks i:nth-child(2n) { display: none; }
+
+:global(html[data-design="classic"]) .id {
+  font: 700 0.72rem var(--cp-font-data);
+  letter-spacing: 0.14em;
+  color: var(--cp-structure);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .title {
+  font-family: var(--cp-font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+
+:global(html[data-design="classic"]) .tag {
+  font: 600 0.68rem var(--cp-font-data);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cp-data);
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .tag[data-status="in-progress"] {
+  color: var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .port {
+  position: absolute;
+  top: 50%;
+  right: -5px;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  background: var(--cp-void);
+  border: 1.5px solid var(--cp-data);
+  transform: rotate(45deg);
+}
+
+:global(html[data-design="classic"]) .shard[data-lit] .port {
+  background: var(--cp-action);
+  border-color: var(--cp-action);
+  box-shadow: 0 0 12px var(--cp-action);
+}
+
+/* ---------- Conduits ---------- */
+
+:global(html[data-design="classic"]) .traces {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .trace {
+  fill: none;
+  stroke: rgb(0 240 255 / 0.22);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transition: stroke 200ms, stroke-width 200ms;
+}
+
+:global(html[data-design="classic"]) .trace[data-lit] {
+  stroke: rgb(0 240 255 / 0.9);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 4px rgb(0 240 255 / 0.8));
+}
+
+:global(html[data-design="classic"]) .packet {
+  fill: none;
+  stroke: var(--cp-action);
+  stroke-width: 3.8;
+  stroke-linecap: round;
+  stroke-dasharray: 0.16 2;
+  stroke-dashoffset: 0.16;
+  filter: drop-shadow(0 0 9px var(--cp-action));
+  opacity: 0;
+}
+
+/* ---------- The page emitter ---------- */
+
+:global(html[data-design="classic"]) .dock {
+  --cp-notch-a: 20px;
+  --cp-notch-b: 14px;
+  --cp-chamfer-frame: rgb(0 240 255 / 0.34);
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  container-type: inline-size;
+  padding: 1rem 1.2rem;
+  background: radial-gradient(ellipse 80% 55% at 50% 94%, rgb(0 240 255 / 0.24), rgb(6 10 14 / 0.86) 66%);
+  border: 1px solid transparent;
+}
+
+:global(html[data-design="classic"]) .dockTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:global(html[data-design="classic"]) .emitterStage {
+  position: relative;
+  height: 2.8rem;
+  display: grid;
+  place-items: center;
+}
+
+/* Upward volumetric light cone from the floor lens into the preview hologram (v6 mockup). */
+:global(html[data-design="classic"]) .emitterStage::before {
+  content: "";
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 82%;
+  height: 44px;
+  background: linear-gradient(to top, rgb(0 240 255 / 0.34), rgb(0 240 255 / 0.04));
+  clip-path: polygon(40% 100%, 60% 100%, 100% 0%, 0% 0%);
+  filter: blur(4px);
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .emitter {
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+:global(html[data-design="classic"]) .core {
+  position: absolute;
+  left: -10px;
+  top: -5px;
+  width: 20px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 16px 6px var(--cp-data), 0 0 32px 10px rgb(0 240 255 / 0.42);
+  transition: background 200ms, box-shadow 200ms;
+}
+
+:global(html[data-design="classic"]) .ring {
+  position: absolute;
+  border: 1px solid rgb(0 240 255 / 0.72);
+  border-radius: 50%;
+  transition: border-color 260ms, scale 320ms var(--cp-ease-glide);
+}
+:global(html[data-design="classic"]) .ringNear {
+  left: -100px;
+  top: -11px;
+  width: 200px;
+  height: 22px;
+  box-shadow: 0 0 26px rgb(0 240 255 / 0.42), inset 0 0 12px rgb(0 240 255 / 0.35);
+}
+:global(html[data-design="classic"]) .ringFar {
+  position: absolute;
+  left: -145px;
+  top: -18px;
+  width: 290px;
+  max-width: none;
+  height: 36px;
+  overflow: visible;
+  fill: none;
+  stroke: rgb(0 240 255 / 0.42);
+  stroke-width: 1.2;
+  stroke-dasharray: 22 9 5 9;
+  transform-origin: center;
+  transition: stroke 260ms, scale 320ms var(--cp-ease-glide);
+}
+
+/* The broken outer ring's dashes circle the core; the near ring breathes. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :global(html[data-design="classic"]) .ringFar { animation: ringOrbit 14s linear infinite; }
+  :global(html[data-design="classic"]) .ringNear { animation: ringBreathe 3.4s ease-in-out infinite; }
+}
+
+@keyframes ringOrbit {
+  to { stroke-dashoffset: -450; }
+}
+
+@keyframes ringBreathe {
+  50% { opacity: 0.62; }
+}
+
+:global(html[data-design="classic"]) .base {
+  position: absolute;
+  left: -46px;
+  top: 8px;
+  width: 92px;
+  height: 8px;
+  border: 1px solid rgb(0 240 255 / 0.35);
+  border-top: 0;
+  background: linear-gradient(rgb(0 240 255 / 0.14), transparent);
+}
+
+:global(html[data-design="classic"]) .dock[data-primed] .core {
+  background: #fff;
+  box-shadow: 0 0 14px 4px var(--cp-data), 0 0 36px 10px rgb(0 240 255 / 0.4);
+}
+:global(html[data-design="classic"]) .dock[data-primed] .ringNear { border-color: rgb(0 240 255 / 0.85); scale: 1.05; }
+:global(html[data-design="classic"]) .dock[data-primed] .ringFar { stroke: rgb(0 240 255 / 0.7); scale: 1.04; }
+
+/* Hologram preview card: always visible in the Emitter Deck (v6 mockup), clickable to inspect. */
+:global(html[data-design="classic"]) .preview {
+  width: 100%;
+}
+
+:global(html[data-design="classic"]) .previewFlicker {
+  --cp-notch-a: 12px;
+  --cp-notch-b: 6px;
+  --cp-chamfer-frame: rgb(0 240 255 / 0.65);
+  position: relative;
+  cursor: pointer;
+  background: rgb(4 16 24 / 0.92);
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 24px rgb(0 240 255 / 0.24), 0 0 28px rgb(0 240 255 / 0.16);
+  animation: holoResolve 380ms var(--cp-ease-glide) both;
+  transition: box-shadow 180ms;
+}
+
+:global(html[data-design="classic"]) .previewFlicker:hover {
+  box-shadow: inset 0 0 32px rgb(0 240 255 / 0.38), 0 0 36px rgb(0 240 255 / 0.3);
+}
+
+:global(html[data-design="classic"]) .previewMedia::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(0 240 255 / 0.08) 0%, transparent 25%, transparent 72%, rgb(4 10 16 / 0.72) 100%),
+    repeating-linear-gradient(to bottom, rgb(0 240 255 / 0.04) 0 1px, transparent 1px 4px);
+}
+
+:global(html[data-design="classic"]) .previewMedia {
+  position: relative;
+  overflow: hidden;
+}
+
+:global(html[data-design="classic"]) .previewLabel {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 2;
+  padding: 3px 9px;
+  background: rgb(4 8 12 / 0.9);
+  border: 1px solid rgb(0 240 255 / 0.5);
+  font: 700 0.72rem var(--cp-font-data);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 25 / 11;
+  object-fit: cover;
+  border-bottom: 1px solid rgb(0 240 255 / 0.42);
+}
+
+:global(html[data-design="classic"]) .previewMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 12px 15px;
+}
+
+:global(html[data-design="classic"]) .previewTitle {
+  display: block;
+  font: 800 1.15rem / 1.15 var(--cp-font-display);
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .previewSub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.85rem;
+  color: var(--cp-text-muted);
+  max-width: 44ch;
+}
+
+:global(html[data-design="classic"]) .inspectTag {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 36px;
+  padding: 0 0.9rem 0 1.05rem;
+  background:
+    repeating-linear-gradient(-45deg, #000 0 3px, var(--cp-action) 3px 6px) left / 6px 100% no-repeat,
+    var(--cp-action);
+  color: var(--cp-on-action);
+  font: 700 0.75rem var(--cp-font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
+}
+
+/* Reads as a button: a periodic sheen at rest, a lift and arrow nudge on hover, a press-in on click. */
+:global(html[data-design="classic"]) .inspectTag {
+  position: relative;
+  transition: transform 160ms var(--cp-ease-glide), box-shadow 160ms;
+}
+:global(html[data-design="classic"]) .inspectTag::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+:global(html[data-design="classic"]) .inspectArrow {
+  display: inline-block;
+  transition: transform 160ms var(--cp-ease-glide);
+}
+:global(html[data-design="classic"]) .previewFlicker:hover .inspectTag {
+  transform: translateY(-2px);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35), 0 0 18px rgb(245 233 0 / 0.55);
+}
+:global(html[data-design="classic"]) .previewFlicker:hover .inspectArrow { transform: translate(2px, -2px); }
+:global(html[data-design="classic"]) .previewFlicker:active .inspectTag {
+  transform: translateY(1px) scale(0.96);
+  box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.35);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :global(html[data-design="classic"]) .inspectTag::after { animation: inspectSheen 3.6s ease-in-out 1.2s infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .inspectTag,
+  :global(html[data-design="classic"]) .inspectArrow { transition: none; }
+}
+
+@keyframes inspectSheen {
+  0%, 62% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+:global(html[data-design="classic"]) .inspectCode {
+  padding-left: 0.5rem;
+  border-left: 1px solid currentColor;
+  font: 600 0.68rem var(--cp-font-data);
+  opacity: 0.75;
+}
+
+:global(html[data-design="classic"]) .previewChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+:global(html[data-design="classic"]) .previewChip {
+  padding: 2px 9px;
+  background: rgb(0 240 255 / 0.1);
+  border: 1px solid rgb(0 240 255 / 0.35);
+  color: var(--cp-data);
+  font: 600 0.72rem var(--cp-font-data);
+}
+
+@keyframes holoResolve {
+  0% { opacity: 0.2; transform: translateY(14px) scaleY(0.84) scaleX(0.92); filter: brightness(1.35); }
+  52% { opacity: 0.96; transform: translateY(-2px) scaleY(1.01) scaleX(1.01); filter: brightness(1.1); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+:global(html[data-design="classic"]) .readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font: 600 0.78rem var(--cp-font-data);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+  white-space: nowrap;
+}
+:global(html[data-design="classic"]) .readout b { color: var(--cp-data); font-weight: 700; }
+
+:global(html[data-design="classic"]) .dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: var(--cp-border-control);
+}
+:global(html[data-design="classic"]) .dock[data-primed] .dot {
+  background: var(--cp-data);
+  box-shadow: 0 0 8px var(--cp-data);
+}
+
+/* Narrow dock: the emitter state drops under the shard count instead of running into it. */
+@container (max-width: 28rem) {
+  :global(html[data-design="classic"]) .readoutTr {
+    right: auto;
+    left: 1.75rem;
+    top: 2rem;
+  }
+}
+
+/* ---------- Phone: the emitter above the rack, one short vertical conduit ---------- */
+
+@media (max-width: 760px) {
+  :global(html[data-design="classic"]) .bay {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  :global(html[data-design="classic"]) .traces { display: none; }
+  :global(html[data-design="classic"]) .ringFar { display: none; }
+
+  :global(html[data-design="classic"]) .dock {
+    order: -1;
+    min-height: 18rem;
+    --ex: 50%;
+    --ey: 15rem;
+  }
+
+  :global(html[data-design="classic"]) .dock::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: calc(15rem + 24px);
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: linear-gradient(rgb(0 240 255 / 0.6), rgb(0 240 255 / 0.2));
+  }
+  :global(html[data-design="classic"]) .dock[data-primed]::after {
+    background: var(--cp-data);
+    box-shadow: 0 0 8px var(--cp-data);
+  }
+
+  :global(html[data-design="classic"]) .readoutTl { left: 0; }
+  :global(html[data-design="classic"]) .readoutTr { left: 0; right: auto; top: 2rem; }
+  :global(html[data-design="classic"]) .readoutBr,
+  :global(html[data-design="classic"]) .readoutHint { display: none; }
+  :global(html[data-design="classic"]) .rack { padding: 0 0.5rem; }
+  :global(html[data-design="classic"]) .port { top: -6px; right: auto; left: 50%; margin: 0 0 0 -5px; }
+}
+
+/* ---------- Motion and forced colors ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .shard,
+  :global(html[data-design="classic"]) .shard[data-lit],
+  :global(html[data-design="classic"]) .previewFlicker { transition: none; animation: none; transform: none; }
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .shard {
+    background: ButtonFace;
+    color: ButtonText;
+    border: 1px solid ButtonText;
+    box-shadow: none;
+    clip-path: none;
+  }
+  :global(html[data-design="classic"]) .shard[data-lit] { border-color: Highlight; }
+  :global(html[data-design="classic"]) .rack > li,
+  :global(html[data-design="classic"]) .rack > li:has(> .shard[data-lit]) { filter: none; }
+  :global(html[data-design="classic"]) .rack > li::after,
+  :global(html[data-design="classic"]) .shard[data-cp-chamfer]::after,
+  :global(html[data-design="classic"]) .shard::before,
+  :global(html[data-design="classic"]) .port,
+  :global(html[data-design="classic"]) .preview,
+  :global(html[data-design="classic"]) .packet,
+  :global(html[data-design="classic"]) .emitter,
+  :global(html[data-design="classic"]) .dock::after { display: none; }
+  :global(html[data-design="classic"]) .tag,
+  :global(html[data-design="classic"]) .tag[data-status="in-progress"] { color: CanvasText; background: none; border-color: CanvasText; }
+  :global(html[data-design="classic"]) .id { color: CanvasText; }
+  :global(html[data-design="classic"]) .trace,
+  :global(html[data-design="classic"]) .trace[data-lit] { stroke: CanvasText; stroke-width: 2; filter: none; }
+  :global(html[data-design="classic"]) .ticks { display: none; }
+}
+
+/*
+ * Entrance (shard reader v2 spec V16 + projector pop-out): the rack slides in shard by shard,
+ * conduits & emitter lens ignite, the projector light cone shoots upward, and the hologram preview
+ * pops upward out of the emitter light beam before settling with a brief holographic lock flicker.
+ * Finishes within DONE_MS (1000ms); reduced motion starts at done so none of this applies there.
+ */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :global(html[data-design="classic"]) .bay[data-phase="pre"] .rack > li,
+  :global(html[data-design="classic"]) .bay[data-phase="pre"] .traces,
+  :global(html[data-design="classic"]) .bay[data-phase="pre"] .emitter,
+  :global(html[data-design="classic"]) .bay[data-phase="pre"] .emitterStage::before,
+  :global(html[data-design="classic"]) .bay[data-phase="pre"] .preview,
+  :global(html[data-design="classic"]) .bay[data-phase="pre"] .previewChips {
+    opacity: 0;
+  }
+
+  :global(html[data-design="classic"]) .bay[data-phase="go"] .rack > li {
+    animation: rackIn 260ms var(--cp-ease-glide) calc(min(var(--i), 8) * 55ms) backwards;
+  }
+  :global(html[data-design="classic"]) .bay[data-phase="go"] .traces {
+    animation: lightUp 220ms var(--cp-ease-glide) 140ms backwards;
+  }
+  :global(html[data-design="classic"]) .bay[data-phase="go"] .emitter {
+    animation: emitterIgnite 260ms cubic-bezier(0.16, 1, 0.3, 1) 160ms backwards;
+  }
+  :global(html[data-design="classic"]) .bay[data-phase="go"] .emitterStage::before {
+    transform-origin: center bottom;
+    animation: projectorCone 320ms cubic-bezier(0.16, 1, 0.3, 1) 240ms backwards;
+  }
+  :global(html[data-design="classic"]) .bay[data-phase="go"] .preview {
+    transform-origin: center bottom;
+    animation: holoProjectOut 480ms cubic-bezier(0.16, 1, 0.3, 1) 300ms backwards;
+  }
+  :global(html[data-design="classic"]) .bay[data-phase="go"] .previewChips {
+    animation: chipsRise 240ms var(--cp-ease-glide) 600ms backwards;
+  }
+
+  @keyframes rackIn {
+    from { opacity: 0; translate: -1.5rem 0; }
+  }
+  @keyframes lightUp {
+    from { opacity: 0; }
+  }
+  @keyframes emitterIgnite {
+    0% { opacity: 0; transform: scale(0.35); }
+    65% { opacity: 1; transform: scale(1.18); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes projectorCone {
+    0% { opacity: 0; transform: translateX(-50%) scaleY(0.05) scaleX(0.22); }
+    55% { opacity: 1; transform: translateX(-50%) scaleY(1.14) scaleX(1.06); }
+    100% { opacity: 1; transform: translateX(-50%) scaleY(1) scaleX(1); }
+  }
+  @keyframes holoProjectOut {
+    0% {
+      opacity: 0;
+      transform: translateY(44px) scaleX(0.32) scaleY(0.06);
+      filter: brightness(1.8) drop-shadow(0 0 22px rgb(0 240 255 / 0.9));
+    }
+    48% {
+      opacity: 0.96;
+      transform: translateY(-6px) scaleX(1.02) scaleY(1.04);
+      filter: brightness(1.22) drop-shadow(0 0 18px rgb(0 240 255 / 0.55));
+    }
+    70% {
+      opacity: 0.76;
+      transform: translateY(1px) scale(0.995);
+      filter: brightness(1.06);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+  @keyframes chipsRise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+}

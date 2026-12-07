@@ -1,6 +1,5 @@
 /* Continues the ink of the contact panel above it. */
 .footer {
-  border-top: 1px solid rgb(255 255 255 / 0.1);
   background: var(--color-ink);
   color: var(--color-on-ink-muted);
   font-size: var(--text-sm);
@@ -58,4 +57,28 @@
   :global(html[data-design="pixel"]) .top:hover .topIcon {
     translate: 0 -2px;
   }
+}
+
+
+/* Cyberpunk design (stored as `classic`): a red keyline with a thin hazard stripe along the top edge. */
+:global(html[data-design="classic"]) .footer {
+  border-top: 1px solid var(--cp-structure);
+  background-image: repeating-linear-gradient(135deg, var(--cp-hazard) 0 8px, transparent 8px 16px);
+  background-repeat: no-repeat;
+  background-size: 100% 6px;
+}
+
+/* Cyberpunk: like the Contact panel, focus stays cyan and the link is a plain link (cold white, red underline). */
+:global(html[data-design="classic"]) .footer :focus-visible {
+  outline-color: var(--cp-focus-color);
+}
+
+:global(html[data-design="classic"]) .footer a {
+  color: var(--cp-text-primary);
+  text-decoration-color: var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .footer a:hover {
+  color: var(--cp-text-primary);
+  text-decoration-color: var(--cp-action);
 }

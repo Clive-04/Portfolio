@@ -1,0 +1,304 @@
+/*
+ * Cyberpunk design tokens (Netrunner terminal + Corpo dossier).
+ *
+ * The Cyberpunk design is stored and selected as `classic`, the original
+ * value, so saved preferences and public/theme-init.js keep working. Only the
+ * visible name changed. Every rule here is scoped to that value, so nothing in
+ * this file can reach the other design (a test, designIsolation.test.ts,
+ * enforces this; see docs/design/design-mode-ownership.md).
+ *
+ * `html:not([data-design])` is the no-script fallback: if the startup script
+ * is blocked, the page still gets a complete, readable dark theme.
+ *
+ * Two layers:
+ *   1. The Cyberpunk foundation: palette and semantic `--cp-*` tokens
+ *      (Phase 1 of the redesign). Components start reading these from
+ *      Phase 2 on.
+ *   2. Component tokens: the shared semantic names (--color-*, --radius-*,
+ *      …) that components read, pointed at the Cyberpunk roles (Phase 2).
+ *      Color roles (decision D5 in docs/superpowers/specs/
+ *      2026-11-27-cyberpunk-shell-design.md): red = structure, yellow =
+ *      actions and "you are here", cyan = holograms, focus, and "selected".
+ *
+ * Original work: no game logos, assets, or colors sampled from artwork.
+ */
+
+/* ---------- 1. Cyberpunk foundation ---------- */
+
+html[data-design="classic"],
+html:not([data-design]) {
+  color-scheme: dark;
+
+  /* Palette (raw values; components use the semantic tokens below). */
+  --cp-void: #050608;
+  --cp-carbon: #101418;
+  --cp-carbon-raised: #171d22;
+  --cp-toxic-yellow: #f5e900;
+  --cp-electric-cyan: #00f0ff;
+  --cp-signal-red: #ff304f;
+  --cp-cold-white: #e8f1f2;
+  --cp-muted-steel: #a9b5bd; /* raised from #8d9aa3 so small gray labels hold 4.5:1 on the photos */
+
+  /*
+   * Surfaces. Contrast (WCAG 2.x, measured 2026-11-27; designIsolation.test.ts
+   * re-checks the text pairs): cold white 17.66 / 16.12 / 14.81:1 and muted
+   * steel 9.68 / 8.84 / 8.12:1 on page / panel / raised.
+   */
+  --cp-surface-page: var(--cp-void);
+  --cp-surface-panel: var(--cp-carbon);
+  --cp-surface-raised: var(--cp-carbon-raised);
+  --cp-surface-overlay: rgb(5 6 8 / 0.88); /* behind dialogs */
+
+  /* Text. */
+  --cp-text-primary: var(--cp-cold-white);
+  --cp-text-muted: var(--cp-muted-steel);
+  --cp-text-inverse: var(--cp-void); /* on yellow, cyan, and red fills */
+
+  /* Primary action: toxic yellow (15.96:1 on page, 13.39:1 on raised). */
+  --cp-action: var(--cp-toxic-yellow);
+  --cp-action-hover: #fff45c; /* brighter on hover in a dark theme */
+  --cp-action-active: #c9bf00; /* pressed: darker, reads as pushed in */
+  --cp-on-action: var(--cp-void); /* 15.96 / 17.71 / 10.56:1 on action / hover / active */
+  --cp-action-soft: rgb(245 233 0 / 0.12); /* tinted fill; never behind small text alone */
+
+  /* Holographic data: electric cyan (14.39:1 on page). Readouts and telemetry. */
+  --cp-data: var(--cp-electric-cyan);
+  --cp-data-soft: rgb(0 240 255 / 0.1);
+  --cp-data-dim: rgb(0 240 255 / 0.45); /* decorative only */
+
+  /*
+   * Warning and error: signal red (5.59:1 on page, 4.69:1 on raised). One hue by decision, so they
+   * must differ by icon, label, and surface too (docs/design/design-mode-ownership.md, decision 2).
+   */
+  --cp-warning: var(--cp-signal-red);
+  --cp-warning-soft: rgb(255 48 79 / 0.12);
+  --cp-error: var(--cp-signal-red);
+  --cp-on-error: var(--cp-void); /* 5.59:1 on red */
+
+  /*
+   * Structure (D5): signal red frames the interface (telemetry, keylines, grid,
+   * the dot line). Red text is allowed only on void, carbon, or raised carbon
+   * (5.59 / 5.10 / 4.69:1), never on a red-tinted surface.
+   */
+  --cp-structure: var(--cp-signal-red);
+  --cp-structure-dim: rgb(255 48 79 / 0.25); /* hairlines between rows; decorative */
+  --cp-hazard: #5a0f1c; /* hazard stripes only; never text or a text background */
+
+  /* Borders and technical keylines. */
+  --cp-border-subtle: #2a333b; /* decorative hairlines only */
+  --cp-border-strong: #3a4650; /* panel frames; decorative */
+  --cp-border-control: #6b7883; /* control outlines: 4.48 / 4.09 / 3.76:1 (WCAG 1.4.11) */
+  --cp-keyline: var(--cp-action); /* the one-sided accent edge on panels */
+  --cp-keyline-data: var(--cp-data-dim);
+  --cp-keyline-width: 2px;
+  /* Clipped corner for panels and buttons (Phase 2 applies it). */
+  --cp-notch: 12px;
+  --cp-clip-corner: polygon(0 0, calc(100% - var(--cp-notch)) 0, 100% var(--cp-notch), 100% 100%, 0 100%);
+
+  /*
+   * Focus: cyan, so it never looks like hover or active (yellow). A halo adds
+   * a second ring for focus on yellow or cyan fills.
+   */
+  --cp-focus-color: var(--cp-data);
+  --cp-focus-width: 3px;
+  --cp-focus-offset: 3px;
+  --cp-focus-halo: 0 0 0 calc(var(--cp-focus-offset) + var(--cp-focus-width)) rgb(0 240 255 / 0.22);
+
+  /* Shadows: hard (offset, no blur) for depth, luminous for energy. */
+  --cp-shadow-hard: 4px 4px 0 #000000;
+  --cp-shadow-hard-lg: 8px 8px 0 #000000;
+  --cp-glow-action: 0 0 18px rgb(245 233 0 / 0.35);
+  --cp-glow-data: 0 0 18px rgb(0 240 255 / 0.35);
+  --cp-glow-error: 0 0 18px rgb(255 48 79 / 0.4);
+
+  /*
+   * Scanlines and grid: static background layers (no animation). Decorative
+   * and faint, so body text contrast is unaffected.
+   */
+  --cp-scanlines: repeating-linear-gradient(to bottom, rgb(232 241 242 / 0.035) 0 1px, transparent 1px 3px);
+  --cp-grid: linear-gradient(rgb(255 48 79 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 48 79 / 0.05) 1px, transparent 1px);
+  --cp-grid-size: 32px 32px;
+
+  /* 3D depth (CSS transforms): perspective and translateZ steps, tilt limit. */
+  --cp-perspective: 1200px;
+  --cp-depth-0: 0px;
+  --cp-depth-1: 8px; /* raised panel */
+  --cp-depth-2: 24px; /* card on hover / acquire */
+  --cp-depth-3: 48px; /* foreground plane */
+  --cp-tilt-max: 6deg;
+  /* Stacking layers. */
+  --cp-layer-base: 0;
+  --cp-layer-raised: 10;
+  --cp-layer-hud: 90;
+
+  /* Motion: snappy and mechanical; one boot sequence per session at most. */
+  --cp-duration-instant: 80ms;
+  --cp-duration-fast: 140ms;
+  --cp-duration-base: 240ms;
+  --cp-duration-slow: 420ms;
+  --cp-duration-boot: 1800ms;
+  --cp-ease-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
+  --cp-ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --cp-ease-mechanical: steps(4, end);
+
+  /*
+   * Interaction (seat and lock): corner brackets that acquire a target, a hard
+   * pressed-in edge, a small magnetic pull, and the pulse and decode timings.
+   * Press depth and magnet travel drop to 0 under reduced motion.
+   */
+  --cp-bracket-size: 10px;
+  --cp-bracket-size-sm: 8px;
+  --cp-bracket-width: 2px;
+  --cp-acquire-offset: 6px;
+  --cp-acquire-lock: 2px;
+  --cp-press-depth: 2px;
+  --cp-magnet-max: 3px;
+  --cp-base-edge: 0 3px 0 #000;
+  --cp-pulse-duration: 240ms;
+  --cp-decode-duration: 240ms;
+
+  /*
+   * Typography roles: Chakra Petch (cyberpunk-font.css, self-hosted) for the
+   * name, headings, navigation labels, and buttons; Plus Jakarta Sans for body
+   * copy; the system monospace for telemetry. Body copy is never monospace.
+   */
+  --cp-font-display: "Chakra Petch UI", var(--font-sans);
+  --cp-font-body: var(--font-sans);
+  --cp-font-data: var(--font-mono);
+  --cp-weight-display: var(--weight-extrabold);
+  --cp-tracking-display: -0.03em;
+  --cp-tracking-telemetry: 0.14em; /* uppercase labels such as "NODE 02" */
+}
+
+/* Reduced motion: no travel, no depth, near-instant changes. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-design="classic"],
+  html:not([data-design]) {
+    --cp-duration-instant: 0.01ms;
+    --cp-duration-fast: 0.01ms;
+    --cp-duration-base: 0.01ms;
+    --cp-duration-slow: 0.01ms;
+    --cp-duration-boot: 0.01ms;
+    --cp-depth-1: 0px;
+    --cp-depth-2: 0px;
+    --cp-depth-3: 0px;
+    --cp-tilt-max: 0deg;
+    --cp-press-depth: 0px;
+    --cp-magnet-max: 0px;
+  }
+}
+
+/* More contrast: drop the texture layers and glows. */
+@media (prefers-contrast: more) {
+  html[data-design="classic"],
+  html:not([data-design]) {
+    --cp-scanlines: none;
+    --cp-grid: none;
+    --cp-glow-action: none;
+    --cp-glow-data: none;
+    --cp-glow-error: none;
+  }
+}
+
+/* Forced colors (Windows High Contrast): the system palette takes over; no decorative layers. */
+@media (forced-colors: active) {
+  html[data-design="classic"],
+  html:not([data-design]) {
+    --cp-scanlines: none;
+    --cp-grid: none;
+    --cp-glow-action: none;
+    --cp-glow-data: none;
+    --cp-glow-error: none;
+    --cp-shadow-hard: none;
+    --cp-shadow-hard-lg: none;
+  }
+}
+
+/* ---------- 2. Component tokens (Cyberpunk roles) ---------- */
+
+html[data-design="classic"],
+html:not([data-design]) {
+  /* Surfaces and text. */
+  --color-bg: var(--cp-surface-page);
+  --color-surface: var(--cp-surface-panel);
+  --color-surface-muted: var(--cp-surface-raised);
+  --color-band: var(--cp-surface-raised);
+  --color-border: var(--cp-border-subtle);
+  --color-border-strong: var(--cp-border-strong);
+  --color-border-control: var(--cp-border-control);
+  --color-text: var(--cp-text-primary);
+  --color-text-muted: var(--cp-text-muted);
+  --color-slate: var(--cp-text-muted);
+
+  /* Actions are yellow; focus is cyan. */
+  --color-accent: var(--cp-action);
+  --color-accent-hover: var(--cp-action-hover);
+  --color-accent-soft: var(--cp-action-soft);
+  --color-on-accent: var(--cp-on-action);
+  --color-focus: var(--cp-focus-color);
+  --color-mist: var(--cp-structure);
+
+  /* The contact panel and footer: carbon, framed in red by their components. */
+  --color-ink: var(--cp-surface-panel);
+  --color-ink-raised: var(--cp-surface-raised);
+  --color-on-ink: var(--cp-text-primary);
+  --color-on-ink-muted: var(--cp-text-muted);
+  --color-on-ink-accent: var(--cp-action);
+
+  /* Technology tags. */
+  --color-tag-bg: var(--cp-surface-raised);
+  --color-tag-border: var(--cp-border-control);
+  --color-tag-text: var(--cp-text-primary);
+
+  /* Status: done is quiet steel, active is yellow, pending is steel. */
+  --color-status-done-bg: var(--cp-surface-raised);
+  --color-status-done-text: var(--cp-text-muted);
+  --color-status-progress-bg: var(--cp-action-soft);
+  --color-status-progress-text: var(--cp-action);
+  --color-status-pending-bg: transparent;
+  --color-status-pending-text: var(--cp-text-muted);
+
+  --glow-accent: rgb(245 233 0 / 0.35);
+  --spotlight: rgb(255 48 79 / 0.06);
+
+  /* Flat surfaces: no decorative gradients or film grain. */
+  --gradient-hero: linear-gradient(var(--cp-surface-page), var(--cp-surface-page));
+  --gradient-band: linear-gradient(var(--cp-surface-raised), var(--cp-surface-raised));
+  --gradient-name: linear-gradient(var(--cp-text-primary), var(--cp-text-primary));
+  --gradient-rule: linear-gradient(var(--cp-structure), var(--cp-structure));
+  --gradient-ink: linear-gradient(var(--cp-surface-panel), var(--cp-surface-panel));
+  --gradient-accent: linear-gradient(var(--cp-action), var(--cp-action));
+  --texture-grain: none;
+  --texture-grain-light: none;
+
+  /* Type. */
+  --tracking-display: 0.01em;
+  --tracking-heading: 0.02em;
+  --tracking-label: 0.14em;
+
+  /* Shape and depth: square corners (clipped corners come from --cp-clip-corner) and hard shadows. */
+  --radius-sm: 2px;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-full: 0;
+  --shadow-sm: var(--cp-shadow-hard);
+  --shadow-md: var(--cp-shadow-hard);
+  --shadow-lg: var(--cp-shadow-hard-lg);
+}
+
+/*
+ * Where the node line shows (56rem wide and 38rem tall or more), the page gutter
+ * must clear it: 20px offset + 44px nodes + room for the focus ring, so nothing
+ * fixed ever sits over content (v2 spec 5.1).
+ */
+@media (min-width: 56rem) and (min-height: 38.01rem) {
+  html[data-design="classic"] {
+    /* Wider working space for every section (Clive 2026-12-05): a smaller left gutter and a wider column. */
+    --gutter: 3rem;
+    --content-max: 78rem;
+    /* The line's reach from the edge: 20px offset, 44px nodes, and the "NODE 0x" label growing out left of them (about 154px), plus 1rem of room. Section content keeps its right edge left of this. */
+    --cp-rail-gutter: 10.75rem;
+  }
+}

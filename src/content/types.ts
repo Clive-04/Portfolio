@@ -29,6 +29,13 @@ export interface Screenshot {
   height: number
 }
 
+/** One stage of a project's request or data flow (Cyberpunk "How it works" page). */
+export interface FlowStep {
+  label: string
+  /** One plain sentence. */
+  detail: string
+}
+
 export interface Project {
   slug: string
   title: string
@@ -46,6 +53,10 @@ export interface Project {
   links: ProjectLinks
   screenshots: Screenshot[]
   limitations: string[]
+  /** Four stages, in order. Cyberpunk only; Pixel ignores it. */
+  flow?: FlowStep[]
+  /** Who built what: my work, a teammate's seam, and AI-assisted work directed and reviewed by me. */
+  ownership?: { owned: string[]; team?: string[]; ai?: string[] }
 }
 
 /**
@@ -61,6 +72,8 @@ export interface Certification {
   issuerMark: string
   /** Line motif drawn as the card's background watermark. */
   motif?: 'network' | 'code' | 'database' | 'timeline'
+  /** Public path to the official badge image (e.g. `/badges/x.webp`); the wallet draws a glyph when absent. */
+  image?: string
   kind: CredentialKind
   /** ISO date, e.g. `2026-05-01`. Omit if the issuer does not show one. */
   issued?: string
@@ -103,14 +116,23 @@ export interface Profile {
   name: string
   shortName: string
   photo?: Screenshot
+  /**
+   * Cyberpunk design only: the cut-out (transparent) photo used for the
+   * holographic identity card in the entry gate and Identity. Pixel keeps `photo`.
+   */
+  hologram?: Screenshot
   title: string
+  /** Where I am based; shown on the About location tile and the Identity dossier. */
+  location: string
+  /** The availability tag shown beside the role (the visible text). */
+  status: string
   headline: string
   about: string[]
   /** One line for the highlighted "Looking for" tile. */
   lookingFor: string
   /** Short focus areas shown as tags. */
   focus: string[]
-  education: { school: string; program: string; years: string }
+  education: { school: string; /** Short form for tight readouts. */ short?: string; program: string; years: string }
   affiliations: string[]
   /** Split so the full address never appears as one string in the page source. */
   email?: { user: string; domain: string }

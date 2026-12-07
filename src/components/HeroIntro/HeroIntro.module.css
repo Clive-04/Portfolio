@@ -1,0 +1,1448 @@
+/*
+ * Cyberpunk Hero Intro (`#top`, Window 0 before Node 01 Identity).
+ * Scoped strictly to `html[data-design="classic"]` so Pixel mode is untouched.
+ * Dead-centered at 50vw of the full viewport (no desktop right-rail offset),
+ * featuring an interactive Netspace canvas backdrop, a volumetric holographic
+ * display name, a chamfered "Dive into the net" button that itself condenses
+ * into a 6-faced 3D Neural Shard and slides into the 3D machined socket that
+ * the name unfolds into, and a clear bottom scroll-down skip note.
+ */
+
+:global(html[data-design="classic"]) .hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--cp-void);
+  overflow: hidden;
+  padding: var(--space-8) var(--gutter);
+}
+
+/* Clear sticky top bar when SectionStack is off (reduced motion / forced colors / compact height). */
+@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem) {
+  :global(html[data-design="classic"]) .hero {
+    min-height: calc(100dvh - var(--cp-strip-height, 3.5rem));
+  }
+}
+
+/* Interactive Netspace 2D canvas layer */
+:global(html[data-design="classic"]) .netCanvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Subtle scanline vignette + 4 symmetric crimson calibration reticles */
+:global(html[data-design="classic"]) .gridBackdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    radial-gradient(ellipse 68% 60% at 50% 48%, transparent 38%, rgb(5 6 8 / 0.72) 100%),
+    var(--cp-scanlines);
+}
+
+:global(html[data-design="classic"]) .reticle {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 0 solid rgb(255 48 79 / 0.48);
+  transition: transform 320ms cubic-bezier(0.2, 0.85, 0.3, 1), opacity 240ms ease-out;
+}
+
+:global(html[data-design="classic"]) .tl { top: 24px; left: 24px; border-width: 2px 0 0 2px; }
+:global(html[data-design="classic"]) .tr { top: 24px; right: 24px; border-width: 2px 2px 0 0; }
+:global(html[data-design="classic"]) .bl { bottom: 24px; left: 24px; border-width: 0 0 2px 2px; }
+:global(html[data-design="classic"]) .br { bottom: 24px; right: 24px; border-width: 0 2px 2px 0; }
+
+@media (min-width: 56rem) and (min-height: 38.01rem) {
+  :global(html[data-design="classic"]) .tl,
+  :global(html[data-design="classic"]) .tr {
+    top: 74px;
+  }
+
+  :global(html[data-design="classic"]) .tl,
+  :global(html[data-design="classic"]) .bl {
+    left: 52px;
+  }
+
+  :global(html[data-design="classic"]) .tr,
+  :global(html[data-design="classic"]) .br {
+    right: 52px;
+  }
+}
+
+/* Reticles tighten inward on dive target-lock */
+:global(html[data-design="classic"]) .hero:not([data-hero-stage="idle"]) .tl { transform: translate(8px, 8px); }
+:global(html[data-design="classic"]) .hero:not([data-hero-stage="idle"]) .tr { transform: translate(-8px, 8px); }
+:global(html[data-design="classic"]) .hero:not([data-hero-stage="idle"]) .bl { transform: translate(8px, -8px); }
+:global(html[data-design="classic"]) .hero:not([data-hero-stage="idle"]) .br { transform: translate(-8px, -8px); }
+
+:global(html[data-design="classic"]) .viewport {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-bottom: clamp(2.5rem, 6dvh, 3.75rem);
+  perspective: 1100px;
+}
+
+:global(html[data-design="classic"]) .camera {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.85rem, 4.4dvh, 3.1rem);
+  width: 100%;
+  transform-style: preserve-3d;
+}
+
+:global(html[data-design="classic"]) .tag {
+  margin: 0;
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--cp-structure);
+  text-shadow: 0 0 12px rgb(255 48 79 / 0.32);
+  transition: opacity 240ms ease-out;
+}
+
+:global(html[data-design="classic"]) .hero:is([data-hero-stage="align"], [data-hero-stage="seat"], [data-hero-stage="locked"], [data-hero-stage="warp"]) .tag {
+  opacity: 0.2;
+}
+
+/* ---------- Morph Bay: Volumetric Holographic Name & 3D Neural Socket share center ---------- */
+
+:global(html[data-design="classic"]) .morphBay {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: clamp(8rem, 18dvh, 11.25rem);
+  transform-style: preserve-3d;
+}
+
+:global(html[data-design="classic"]) .nameWrap {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  perspective: 900px;
+  transition: opacity 140ms ease-out;
+}
+
+:global(html[data-design="classic"]) .nameWrap[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Pointer-reactive 3D hologram projection stage */
+:global(html[data-design="classic"]) .holoStage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding-top: 0.5rem;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--holo-rx, 0deg)) rotateY(var(--holo-ry, 0deg));
+}
+
+:global(html[data-design="classic"]) .nameRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.9rem, 2.4vw, 2rem);
+  width: 100%;
+  transform-style: preserve-3d;
+}
+
+/* Sized tightly to Clive's full display name so the hologram beam & emitter pad span 100% of every letter */
+:global(html[data-design="classic"]) .nameUnit {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  transform-style: preserve-3d;
+}
+
+/* Volumetric cyan light cone rising from the full-width emitter pad across every letter of the name */
+:global(html[data-design="classic"]) .holoCone {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: min(calc(100% + 4.5rem), 96vw);
+  height: calc(100% + 2.8rem);
+  transform: translateX(-50%) translateZ(-6px);
+  pointer-events: none;
+  clip-path: polygon(4% 100%, 96% 100%, 100% 0%, 0% 0%);
+  background:
+    radial-gradient(ellipse 85% 65% at 50% 78%, rgb(0 240 255 / 0.22), transparent 76%),
+    linear-gradient(
+      0deg,
+      rgb(0 240 255 / 0.24) 0%,
+      rgb(0 240 255 / 0.11) 46%,
+      rgb(0 240 255 / 0.025) 78%,
+      transparent 100%
+    );
+  -webkit-mask-image:
+    linear-gradient(0deg, #000 0%, #000 54%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(0deg, #000 0%, #000 54%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  mask-composite: intersect;
+  animation: hero-holo-breathe 4.4s ease-in-out infinite alternate;
+}
+
+@keyframes hero-holo-breathe {
+  from { opacity: 0.78; }
+  to { opacity: 1; }
+}
+
+:global(html[data-design="classic"]) .busTrace {
+  flex: 1 1 2rem;
+  max-width: 7.5rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(0 240 255 / 0.58));
+  position: relative;
+}
+
+:global(html[data-design="classic"]) .busTrace:last-child {
+  background: linear-gradient(90deg, rgb(0 240 255 / 0.58), transparent);
+}
+
+:global(html[data-design="classic"]) .busTrace::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 5px;
+  height: 5px;
+  background: var(--cp-data);
+  box-shadow: 0 0 8px var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .busTrace:last-child::after {
+  right: auto;
+  left: 0;
+}
+
+@media (max-width: 38rem) {
+  :global(html[data-design="classic"]) .busTrace {
+    display: none;
+  }
+}
+
+:global(html[data-design="classic"]) .nameBox {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  transform: translateZ(18px);
+  transform-style: preserve-3d;
+}
+
+:global(html[data-design="classic"]) .name,
+:global(html[data-design="classic"]) .nameTop,
+:global(html[data-design="classic"]) .nameBot {
+  grid-area: 1 / 1;
+  margin: 0;
+  text-align: center;
+  font-family: var(--cp-font-display);
+  font-size: clamp(2.25rem, 1.2rem + 4.5vw, 5rem);
+  font-weight: var(--weight-extrabold);
+  font-variation-settings: "wght" 800;
+  letter-spacing: 0.05em;
+  line-height: 1.02;
+  text-transform: uppercase;
+}
+
+/* Holographic translucent core with crisp cyan & crimson chromatic ghost edges */
+:global(html[data-design="classic"]) .name {
+  color: var(--cp-cold-white);
+  text-shadow:
+    -1.5px 0 0 rgb(0 240 255 / 0.48),
+    1.5px 0 0 rgb(255 48 79 / 0.34),
+    0 0 26px rgb(0 240 255 / 0.28),
+    0 0 54px rgb(0 240 255 / 0.14);
+  transition: text-shadow 200ms ease-out;
+}
+
+:global(html[data-design="classic"]) .nameMain {
+  display: inline-block;
+  animation: hero-holo-flicker 6.5s steps(1) infinite;
+}
+
+@keyframes hero-holo-flicker {
+  0%, 93%, 95.5%, 100% { opacity: 1; }
+  94% { opacity: 0.84; }
+  95% { opacity: 0.96; }
+}
+
+/* Phosphor scanlines + slow vertical cyan hologram sweep across the letters */
+:global(html[data-design="classic"]) .holoScan {
+  position: absolute;
+  inset: -4px -10px;
+  pointer-events: none;
+  overflow: hidden;
+  transform: translateZ(6px);
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 2px,
+    rgb(5 6 8 / 0.24) 2px 3px
+  );
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+:global(html[data-design="classic"]) .holoScan::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -36%;
+  height: 36%;
+  background: linear-gradient(180deg, transparent, rgb(0 240 255 / 0.22), transparent);
+  animation: hero-holo-sweep 5.2s linear infinite;
+}
+
+@keyframes hero-holo-sweep {
+  from { transform: translateY(0); }
+  to { transform: translateY(390%); }
+}
+
+/* Machined Hologram Emitter Pad spanning 100% of Clive's projected name */
+:global(html[data-design="classic"]) .emitterBase {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: clamp(0.65rem, 1.4dvh, 1rem);
+  transform: translateZ(6px);
+  transition: opacity 180ms ease-out, transform 240ms ease-out;
+}
+
+:global(html[data-design="classic"]) .emitterCore {
+  flex: 1;
+  height: 3px;
+  background: linear-gradient(90deg, rgb(0 240 255 / 0.25), var(--cp-data) 10%, #d2fcff 50%, var(--cp-data) 90%, rgb(0 240 255 / 0.25));
+  box-shadow: 0 0 14px rgb(0 240 255 / 0.85), 0 0 30px rgb(0 240 255 / 0.42);
+  animation: hero-emitter-pulse 3.6s ease-in-out infinite alternate;
+}
+
+:global(html[data-design="classic"]) .emitterTick {
+  width: 8px;
+  height: 5px;
+  background: var(--cp-carbon);
+  border: 1px solid rgb(0 240 255 / 0.65);
+  clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%);
+}
+
+@keyframes hero-emitter-pulse {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+
+:global(html[data-design="classic"]) .nameTop,
+:global(html[data-design="classic"]) .nameBot {
+  pointer-events: none;
+  opacity: 0;
+}
+
+:global(html[data-design="classic"]) .nameTop {
+  clip-path: inset(0 0 50% 0);
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .nameBot {
+  clip-path: inset(50% 0 0 0);
+  color: var(--cp-structure);
+}
+
+/* Beat 1 (`forge`): Name pre-charges with chromatic split as the button condenses into the 3D shard */
+:global(html[data-design="classic"]) .hero[data-hero-stage="forge"] .nameTop {
+  animation: hero-precharge-top 520ms steps(4, end) forwards;
+}
+
+:global(html[data-design="classic"]) .hero[data-hero-stage="forge"] .nameBot {
+  animation: hero-precharge-bot 520ms steps(4, end) forwards;
+}
+
+:global(html[data-design="classic"]) .hero[data-hero-stage="forge"] .emitterCore {
+  background: linear-gradient(90deg, transparent, var(--cp-action) 20%, var(--cp-data) 50%, var(--cp-action) 80%, transparent);
+  box-shadow: 0 0 18px rgb(245 233 0 / 0.85), 0 0 28px rgb(0 240 255 / 0.65);
+}
+
+@keyframes hero-precharge-top {
+  0% { opacity: 0; transform: translateX(0); }
+  45% { opacity: 0.65; transform: translateX(-5px); }
+  75% { opacity: 0.82; transform: translateX(4px); }
+  100% { opacity: 0.9; transform: translateX(-7px); }
+}
+
+@keyframes hero-precharge-bot {
+  0% { opacity: 0; transform: translateX(0); }
+  45% { opacity: 0.65; transform: translateX(5px); }
+  75% { opacity: 0.82; transform: translateX(-4px); }
+  100% { opacity: 0.9; transform: translateX(7px); }
+}
+
+/* Beat 2 (`unfold`): Holographic name shears inward into the 3D socket origin */
+:global(html[data-design="classic"]) .hero[data-hero-stage="unfold"] .nameMain {
+  animation: hero-name-collapse 220ms cubic-bezier(0.55, 0, 0.85, 0.2) forwards;
+}
+
+:global(html[data-design="classic"]) .hero[data-hero-stage="unfold"] .nameTop {
+  animation: hero-shear-top 200ms steps(3, end) forwards;
+}
+
+:global(html[data-design="classic"]) .hero[data-hero-stage="unfold"] .nameBot {
+  animation: hero-shear-bot 200ms steps(3, end) forwards;
+}
+
+:global(html[data-design="classic"]) .hero[data-hero-stage="unfold"] .busTrace,
+:global(html[data-design="classic"]) .hero[data-hero-stage="unfold"] .emitterBase,
+:global(html[data-design="classic"]) .hero[data-hero-stage="unfold"] .holoCone {
+  animation: hero-trace-pull 200ms ease-in forwards;
+}
+
+@keyframes hero-name-collapse {
+  0% { transform: scaleX(1) scaleY(1); opacity: 1; filter: drop-shadow(0 0 20px var(--cp-action)); }
+  55% { transform: scaleX(0.4) scaleY(0.82); opacity: 0.85; color: var(--cp-data); }
+  100% { transform: scaleX(0.16) scaleY(0.24); opacity: 0; }
+}
+
+@keyframes hero-shear-top {
+  0% { opacity: 0.9; transform: translateX(-8px); }
+  50% { opacity: 0.85; transform: translateX(6px) scaleX(0.55); }
+  100% { opacity: 0; transform: translateX(0) scaleX(0.2); }
+}
+
+@keyframes hero-shear-bot {
+  0% { opacity: 0.9; transform: translateX(8px); }
+  50% { opacity: 0.85; transform: translateX(-6px) scaleX(0.55); }
+  100% { opacity: 0; transform: translateX(0) scaleX(0.2); }
+}
+
+@keyframes hero-trace-pull {
+  to { transform: scaleX(0.18); opacity: 0; }
+}
+
+/* ---------- True 3D Cyberpunk 2077 Neural Port / Connector & Forged Biochip (`preserve-3d`) ---------- */
+
+:global(html[data-design="classic"]) .socketWrap {
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 300px;
+  height: 120px;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transform-style: preserve-3d;
+}
+
+:global(html[data-design="classic"]) .socketWrap[data-visible] {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Exact center of the machined slit mouth; connector grows right (+X), forged Biochip enters from left (-X). */
+:global(html[data-design="classic"]) .socketAnchor {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform: translateX(-56px);
+  transform-style: preserve-3d;
+}
+
+/* Shared 3D world tilted toward the viewer so the open 38x11 gold-toothed slit and clamping jaws read clearly. */
+:global(html[data-design="classic"]) .portWorld {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(32deg) rotateX(-11deg) scale(1.12);
+}
+
+/* Forged 6-faced 3D Biochip Shard mounted inside `.portWorld` (animated via WAAPI from button center into slit). */
+:global(html[data-design="classic"]) .flightShard {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .portHousing {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transform-style: preserve-3d;
+  transform-origin: 76px 0;
+  transform: scaleX(0.12) rotateY(-18deg);
+  transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease-out;
+}
+
+:global(html[data-design="classic"]) .portHousing[data-open] {
+  opacity: 1;
+  transform: scaleX(1) rotateY(0deg);
+}
+
+:global(html[data-design="classic"]) .hFace {
+  position: absolute;
+  backface-visibility: hidden;
+}
+
+:global(html[data-design="classic"]) .plateSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Receptor Armor Chassis (X = 0..68, Y = -27..+27, Z = -10..+10) */
+:global(html[data-design="classic"]) .chassisFront {
+  left: 0;
+  top: -27px;
+  width: 68px;
+  height: 54px;
+  transform: translateZ(10px);
+  clip-path: polygon(0 3px, 3px 0, 62px 0, 68px 6px, 68px 48px, 62px 54px, 3px 54px, 0 51px);
+}
+
+:global(html[data-design="classic"]) .chassisBack {
+  left: 0;
+  top: -27px;
+  width: 68px;
+  height: 54px;
+  transform: translateZ(-10px) rotateY(180deg);
+  background: #090d11;
+}
+
+:global(html[data-design="classic"]) .chassisTop {
+  left: 0;
+  top: -10px;
+  width: 68px;
+  height: 20px;
+  transform: translateY(-27px) rotateX(90deg);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 10px, rgb(5 8 10 / 0.65) 10px 13px) 32px 4px / 30px 12px no-repeat,
+    linear-gradient(90deg, #ff304f 0 3px, #687885 3px 42%, #2c3740 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
+}
+
+:global(html[data-design="classic"]) .chassisBottom {
+  left: 0;
+  top: -10px;
+  width: 68px;
+  height: 20px;
+  transform: translateY(27px) rotateX(-90deg);
+  background: linear-gradient(90deg, #12181d, #06090c);
+}
+
+:global(html[data-design="classic"]) .chassisRight {
+  left: 58px;
+  top: -27px;
+  width: 20px;
+  height: 54px;
+  transform: rotateY(90deg);
+  background: linear-gradient(180deg, #2b363f, #10161b 70%, #070a0d);
+}
+
+/* Recessed gold-toothed insertion throat (X = 0..64, Y = -19..+19, Z = -5.5..+5.5) */
+:global(html[data-design="classic"]) .throatBack {
+  position: absolute;
+  left: 0;
+  top: -19px;
+  width: 64px;
+  height: 38px;
+  transform: translateZ(-5.5px);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 3px, rgb(236 192 59 / 0.72) 3px 5.5px) 4px 5px / 14px 28px no-repeat,
+    linear-gradient(90deg, #020406 0%, #050d12 45%, rgb(0 240 255 / 0.52) 78%, #d4fcff 100%);
+}
+
+:global(html[data-design="classic"]) .throatRoof,
+:global(html[data-design="classic"]) .throatFloor {
+  position: absolute;
+  left: 0;
+  top: -5.5px;
+  width: 64px;
+  height: 11px;
+}
+
+:global(html[data-design="classic"]) .throatRoof {
+  transform: translateY(-19px) rotateX(90deg);
+  background: linear-gradient(90deg, #04070a, rgb(0 240 255 / 0.35));
+}
+
+:global(html[data-design="classic"]) .throatFloor {
+  transform: translateY(19px) rotateX(-90deg);
+  background: linear-gradient(90deg, #020406, rgb(236 192 59 / 0.22) 35%, rgb(0 240 255 / 0.28));
+}
+
+/* Machined slit mouth end-plate around open 38x11 aperture (X = 0, rotateY(-90deg)) */
+:global(html[data-design="classic"]) .portEnd {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(-90deg);
+}
+
+:global(html[data-design="classic"]) .endPiece {
+  position: absolute;
+  background: linear-gradient(180deg, #54636f, #222b33 58%, #10161b);
+  backface-visibility: hidden;
+}
+
+:global(html[data-design="classic"]) .endTop       { left: -10px; top: -27px; width: 20px; height: 8px; }
+:global(html[data-design="classic"]) .endBottom    { left: -10px; top: 19px;  width: 20px; height: 8px; }
+:global(html[data-design="classic"]) .endBackWall  { left: -10px; top: -19px; width: 4.5px; height: 38px; }
+:global(html[data-design="classic"]) .endFrontWall { left: 5.5px; top: -19px; width: 4.5px; height: 38px; }
+
+:global(html[data-design="classic"]) .portSlotRim {
+  position: absolute;
+  left: -5.5px;
+  top: -19px;
+  width: 11px;
+  height: 38px;
+  transform: translateZ(0.3px);
+  backface-visibility: hidden;
+  box-shadow:
+    inset 0 0 0 1px rgb(236 192 59 / 0.55),
+    0 0 0 1.2px #1c242b,
+    0 0 8px 1px rgb(0 240 255 / 0.65);
+  transition: box-shadow 160ms;
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .portSlotRim {
+  box-shadow:
+    inset 0 0 0 1px #f5e900,
+    0 0 0 1.2px #f5e900,
+    0 0 12px 2px rgb(245 233 0 / 0.85);
+}
+
+:global(html[data-design="classic"]) .portKey {
+  position: absolute;
+  left: -2px;
+  top: -25px;
+  width: 4px;
+  height: 5px;
+  background: var(--cp-action);
+  box-shadow: 0 0 6px rgb(245 233 0 / 0.75);
+  transform: translateZ(0.5px);
+}
+
+/* Dual 3D articulated mechanical clamping jaws positioned strictly outside X = 0 (X = -13..-1) */
+:global(html[data-design="classic"]) .clampJaw {
+  position: absolute;
+  left: -13px;
+  width: 12px;
+  height: 8px;
+  transform-style: preserve-3d;
+  transition: transform 180ms cubic-bezier(0.18, 1.35, 0.35, 1);
+}
+
+:global(html[data-design="classic"]) .jawTop    { top: -27px; transform: translateY(-3px); }
+:global(html[data-design="classic"]) .jawBottom { top: 19px;  transform: translateY(3px); }
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .jawTop    { transform: translateY(1.5px); }
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .jawBottom { transform: translateY(-1.5px); }
+
+:global(html[data-design="classic"]) .jawFront,
+:global(html[data-design="classic"]) .jawOuter,
+:global(html[data-design="classic"]) .jawInner,
+:global(html[data-design="classic"]) .jawTip {
+  position: absolute;
+  backface-visibility: hidden;
+}
+
+:global(html[data-design="classic"]) .jawFront {
+  inset: 0;
+  transform: translateZ(8px);
+  background:
+    linear-gradient(90deg, var(--cp-structure) 0 4px, transparent 4px) 6px 2.5px / 4px 3px no-repeat,
+    linear-gradient(180deg, #5d6c78, #28333c 55%, #12181e);
+  clip-path: polygon(4px 0, 100% 0, 100% 100%, 0 100%, 0 4px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+
+:global(html[data-design="classic"]) .jawBottom .jawFront {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 4px 100%, 0 calc(100% - 4px));
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .jawFront {
+  background:
+    linear-gradient(90deg, var(--cp-action) 0 4px, transparent 4px) 6px 2.5px / 4px 3px no-repeat,
+    linear-gradient(180deg, #6b7c89, #2f3b45 55%, #151c22);
+}
+
+:global(html[data-design="classic"]) .jawOuter {
+  left: 0;
+  top: -4px;
+  width: 12px;
+  height: 16px;
+  background: linear-gradient(90deg, #748491, #384550);
+}
+:global(html[data-design="classic"]) .jawTop .jawOuter    { transform: translateY(-4px) rotateX(90deg); }
+:global(html[data-design="classic"]) .jawBottom .jawOuter { transform: translateY(4px) rotateX(-90deg); background: #0a0e12; }
+
+:global(html[data-design="classic"]) .jawInner {
+  left: 0;
+  top: -4px;
+  width: 12px;
+  height: 16px;
+  background: repeating-linear-gradient(90deg, #10161b 0 3px, #b88c28 3px 5px);
+}
+:global(html[data-design="classic"]) .jawTop .jawInner    { transform: translateY(4px) rotateX(-90deg); }
+:global(html[data-design="classic"]) .jawBottom .jawInner { transform: translateY(-4px) rotateX(90deg); }
+
+:global(html[data-design="classic"]) .jawTip {
+  left: -8px;
+  top: 0;
+  width: 16px;
+  height: 8px;
+  transform: rotateY(-90deg);
+  background: linear-gradient(180deg, #4b5964, #1c242b);
+  border-top: 1px solid var(--cp-action);
+}
+
+/* 5-Segment LED Telemetry Bar on Receptor Front Bezel */
+:global(html[data-design="classic"]) .ledBar {
+  position: absolute;
+  left: 12px;
+  bottom: 4.5px;
+  width: 40px;
+  height: 4px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+}
+
+:global(html[data-design="classic"]) .ledBar i {
+  display: block;
+  background: #1a232a;
+  transition: background-color 140ms, box-shadow 140ms;
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="open"] .ledBar i:nth-child(-n+2) {
+  background: var(--cp-structure);
+  box-shadow: 0 0 6px rgb(255 48 79 / 0.9);
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="seating"] .ledBar i:nth-child(-n+4) {
+  background: #ffb000;
+  box-shadow: 0 0 7px rgb(255 176 0 / 0.95);
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .ledBar i:nth-child(-n+3) {
+  background: var(--cp-data);
+  box-shadow: 0 0 8px var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .ledBar i:nth-child(n+4) {
+  background: var(--cp-action);
+  box-shadow: 0 0 9px var(--cp-action);
+}
+
+/* Neural fiber & copper conduit bridge (X = 66..90) */
+:global(html[data-design="classic"]) .conduitCluster {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+}
+
+:global(html[data-design="classic"]) .conduitSpine {
+  position: absolute;
+  left: 66px;
+  top: -8px;
+  width: 24px;
+  height: 16px;
+  transform: translateZ(-5px);
+  background: linear-gradient(180deg, #27313a, #0e1419);
+  border-block: 1px solid #3c4a55;
+}
+
+:global(html[data-design="classic"]) .cableCopperTop,
+:global(html[data-design="classic"]) .cableCopperBot {
+  position: absolute;
+  left: 66px;
+  width: 24px;
+  height: 6px;
+  border-radius: 1px;
+  background:
+    linear-gradient(90deg, #3c4954 0 4px, transparent 4px 20px, #3c4954 20px 100%),
+    repeating-linear-gradient(45deg, rgb(255 210 155 / 0.25) 0 2px, transparent 2px 4px),
+    linear-gradient(180deg, #e0914e, #9c521e 52%, #3d1d08 100%);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.65);
+}
+
+:global(html[data-design="classic"]) .cableCopperTop { top: -16px; transform: translateZ(3px); }
+:global(html[data-design="classic"]) .cableCopperBot { top: 10px;  transform: translateZ(1px); filter: brightness(0.84); }
+
+:global(html[data-design="classic"]) .cableFiberMid {
+  position: absolute;
+  left: 66px;
+  top: -3px;
+  width: 24px;
+  height: 6px;
+  transform: translateZ(5px);
+  background:
+    linear-gradient(90deg, #4b5964 0 4px, transparent 4px 20px, #4b5964 20px 100%),
+    linear-gradient(180deg, #10242c 0 1.5px, #00f0ff 2px 4px, #08181f 4.5px 100%);
+  box-shadow: 0 0 8px rgb(0 240 255 / 0.65);
+  transition: box-shadow 140ms;
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .cableFiberMid {
+  background:
+    linear-gradient(90deg, #5a6a76 0 4px, transparent 4px 20px, #5a6a76 20px 100%),
+    linear-gradient(180deg, #142814 0 1px, #f5e900 1.5px 4.5px, #0a1b22 5px 100%);
+  box-shadow: 0 0 12px rgb(245 233 0 / 0.9), 0 0 16px rgb(0 240 255 / 0.6);
+}
+
+/* Chamfered 6-faced Cyberdeck Receiver (X = 88..166, Y = -30..+30, Z = -12..+12) */
+:global(html[data-design="classic"]) .deckBody {
+  position: absolute;
+  left: 88px;
+  top: 0;
+  transform-style: preserve-3d;
+}
+
+:global(html[data-design="classic"]) .deckFront {
+  position: absolute;
+  left: 0;
+  top: -30px;
+  width: 78px;
+  height: 60px;
+  transform: translateZ(12px);
+  clip-path: polygon(0 6px, 6px 0, 66px 0, 78px 12px, 78px 54px, 72px 60px, 6px 60px, 0 54px);
+  backface-visibility: hidden;
+}
+
+:global(html[data-design="classic"]) .deckHud {
+  position: absolute;
+  left: 10px;
+  top: 15px;
+  width: 55px;
+  height: 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+:global(html[data-design="classic"]) .deckTag {
+  font-family: var(--cp-font-data);
+  font-size: 4.8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--cp-data);
+  text-shadow: 0 0 5px rgb(0 240 255 / 0.6);
+  white-space: nowrap;
+  transition: color 140ms;
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .deckTag {
+  color: var(--cp-action);
+  text-shadow: 0 0 6px rgb(245 233 0 / 0.8);
+}
+
+:global(html[data-design="classic"]) .deckSignal {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  gap: 2.5px;
+  height: 11px;
+}
+
+:global(html[data-design="classic"]) .deckSignal i {
+  display: block;
+  background: rgb(0 240 255 / 0.42);
+  transition: background-color 140ms, box-shadow 140ms, transform 180ms;
+}
+
+:global(html[data-design="classic"]) .deckSignal i:nth-child(1) { height: 45%; }
+:global(html[data-design="classic"]) .deckSignal i:nth-child(2) { height: 75%; }
+:global(html[data-design="classic"]) .deckSignal i:nth-child(3) { height: 55%; }
+:global(html[data-design="classic"]) .deckSignal i:nth-child(4) { height: 90%; }
+:global(html[data-design="classic"]) .deckSignal i:nth-child(5) { height: 65%; }
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .deckSignal i {
+  background: var(--cp-action);
+  box-shadow: 0 0 6px var(--cp-action);
+  transform: scaleY(1.12);
+}
+
+:global(html[data-design="classic"]) .deckBack {
+  position: absolute;
+  left: 0;
+  top: -30px;
+  width: 78px;
+  height: 60px;
+  transform: translateZ(-12px) rotateY(180deg);
+  background: #070a0d;
+}
+
+:global(html[data-design="classic"]) .deckTop {
+  position: absolute;
+  left: 6px;
+  top: -12px;
+  width: 60px;
+  height: 24px;
+  transform: translateY(-30px) rotateX(90deg);
+  background:
+    repeating-linear-gradient(90deg, #12181e 0 4px, #4e5d6a 4px 7px) 8px 4px / 44px 16px no-repeat,
+    linear-gradient(90deg, #52616e, #242e36);
+  border-bottom: 1.5px solid var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .deckBottom {
+  position: absolute;
+  left: 0;
+  top: -12px;
+  width: 78px;
+  height: 24px;
+  transform: translateY(30px) rotateX(-90deg);
+  background: #06090c;
+}
+
+:global(html[data-design="classic"]) .deckLeft {
+  position: absolute;
+  left: -12px;
+  top: -30px;
+  width: 24px;
+  height: 60px;
+  transform: rotateY(-90deg);
+  background: linear-gradient(180deg, #3a4650, #141c22 65%, #090d11);
+  backface-visibility: hidden;
+}
+
+:global(html[data-design="classic"]) .deckRight {
+  position: absolute;
+  left: 66px;
+  top: -30px;
+  width: 24px;
+  height: 60px;
+  transform: rotateY(90deg);
+  background:
+    repeating-linear-gradient(180deg, #06090c 0 3px, #253039 3px 5.5px) 4px 10px / 16px 40px no-repeat,
+    linear-gradient(180deg, #2b3640, #0d1217);
+}
+
+/* Dashed cyan alignment rails in `.portWorld` coordinates framing the 38px slit approach gap */
+:global(html[data-design="classic"]) .portGuides {
+  position: absolute;
+  left: -16px;
+  top: -19px;
+  width: 12px;
+  height: 38px;
+  border-block: 1px dashed var(--cp-data);
+  transform: translateZ(10.5px);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-guides] .portGuides {
+  opacity: 1;
+}
+
+/* Lock payoff sparks & dual concentric shockwaves lifted forward in 3D space (Z = +28px) */
+:global(html[data-design="classic"]) .sparks {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateZ(28px);
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .sparks i {
+  position: absolute;
+  left: -2px;
+  top: 0;
+  width: 18px;
+  height: 2px;
+  background: #f5fcff;
+  box-shadow: 0 0 8px var(--cp-action), 0 0 10px var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .sparks i:nth-child(1) { animation: hero-spark-1 280ms ease-out forwards; }
+:global(html[data-design="classic"]) .sparks i:nth-child(2) { animation: hero-spark-2 280ms ease-out forwards; }
+:global(html[data-design="classic"]) .sparks i:nth-child(3) { animation: hero-spark-3 300ms ease-out forwards; }
+:global(html[data-design="classic"]) .sparks i:nth-child(4) { animation: hero-spark-4 300ms ease-out forwards; }
+:global(html[data-design="classic"]) .sparks i:nth-child(5) { animation: hero-spark-5 260ms ease-out forwards; }
+:global(html[data-design="classic"]) .sparks i:nth-child(6) { animation: hero-spark-6 260ms ease-out forwards; }
+
+@keyframes hero-spark-1 {
+  from { transform: translate(0, -14px) rotate(-34deg) scaleX(0.35); opacity: 1; }
+  to { transform: translate(-28px, -34px) rotate(-34deg) scaleX(1.5); opacity: 0; }
+}
+@keyframes hero-spark-2 {
+  from { transform: translate(0, 14px) rotate(34deg) scaleX(0.35); opacity: 1; }
+  to { transform: translate(-28px, 34px) rotate(34deg) scaleX(1.5); opacity: 0; }
+}
+@keyframes hero-spark-3 {
+  from { transform: translate(-4px, -6px) rotate(-14deg) scaleX(0.45); opacity: 1; background: var(--cp-action); }
+  to { transform: translate(-38px, -16px) rotate(-14deg) scaleX(1.3); opacity: 0; background: var(--cp-action); }
+}
+@keyframes hero-spark-4 {
+  from { transform: translate(-4px, 6px) rotate(14deg) scaleX(0.45); opacity: 1; background: var(--cp-action); }
+  to { transform: translate(-38px, 16px) rotate(14deg) scaleX(1.3); opacity: 0; background: var(--cp-action); }
+}
+@keyframes hero-spark-5 {
+  from { transform: translate(-2px, -18px) rotate(-62deg) scaleX(0.3); opacity: 1; background: var(--cp-data); }
+  to { transform: translate(-14px, -42px) rotate(-62deg) scaleX(1.1); opacity: 0; background: var(--cp-data); }
+}
+@keyframes hero-spark-6 {
+  from { transform: translate(-2px, 18px) rotate(62deg) scaleX(0.3); opacity: 1; background: var(--cp-data); }
+  to { transform: translate(-14px, 42px) rotate(62deg) scaleX(1.1); opacity: 0; background: var(--cp-data); }
+}
+
+:global(html[data-design="classic"]) .shockwave {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--cp-data);
+  box-shadow: 0 0 18px rgb(0 240 255 / 0.85), inset 0 0 12px rgb(245 233 0 / 0.45);
+  pointer-events: none;
+  animation: hero-shockwave 460ms cubic-bezier(0.14, 1, 0.28, 1) forwards;
+}
+
+:global(html[data-design="classic"]) .shockwaveSecondary {
+  border-width: 1.5px;
+  border-color: var(--cp-action);
+  opacity: 0;
+  animation: hero-shockwave 400ms 75ms cubic-bezier(0.18, 1, 0.3, 1) forwards;
+}
+
+@keyframes hero-shockwave {
+  0% { transform: translateZ(28px) scale(0.35); opacity: 0.95; border-color: var(--cp-action); }
+  100% { transform: translateZ(28px) scale(9.8); opacity: 0; border-color: var(--cp-data); }
+}
+
+:global(html[data-design="classic"]) .socketReadout {
+  position: absolute;
+  left: 56px;
+  bottom: 62px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--cp-font-data);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cp-data);
+  text-shadow: 0 0 8px rgb(0 240 255 / 0.7);
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+:global(html[data-design="classic"]) .socketReadout[data-open] {
+  opacity: 1;
+}
+
+:global(html[data-design="classic"]) .socketAnchor[data-state="locked"] .socketReadout {
+  color: var(--cp-action);
+  text-shadow: 0 0 12px rgb(245 233 0 / 0.65);
+}
+
+/* ---------- Dive into the net CTA (Button itself condenses into the 3D Shard) ---------- */
+
+:global(html[data-design="classic"]) .actions {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  gap: 0.65rem;
+  transition: opacity 240ms ease-out;
+}
+
+:global(html[data-design="classic"]) .actions[data-dimmed] {
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+/* Host button has NO clip-path so [data-cp-acquire="dive"] brackets and outer cyan focus ring stay unclipped */
+:global(html[data-design="classic"]) .diveBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-width: min(100%, 20.5rem);
+  max-width: 100%;
+  min-height: 58px;
+  padding: 0.85rem 2.15rem;
+  border: 0;
+  background: transparent;
+  color: var(--cp-on-action);
+  font-family: var(--cp-font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-extrabold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  filter: drop-shadow(0 0 14px rgb(245 233 0 / 0.34));
+  transition: color 160ms, filter 160ms;
+}
+
+:global(html[data-design="classic"]) .divePlate {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      -55deg,
+      rgb(5 6 8 / 0.11) 0 6px,
+      transparent 6px 14px
+    ),
+    var(--cp-action);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+  transition: background-color 160ms, box-shadow 160ms;
+}
+
+:global(html[data-design="classic"]) .diveBtn[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* Wireframe footprint left behind after the button condenses & launches as the 3D Shard */
+:global(html[data-design="classic"]) .diveBtn[data-forged] {
+  filter: none;
+  color: transparent;
+  background: rgb(5 6 8 / 0.42);
+  border: 1px dashed rgb(0 240 255 / 0.3);
+}
+
+:global(html[data-design="classic"]) .diveBtn[data-forged] .divePlate,
+:global(html[data-design="classic"]) .diveBtn[data-forged] .diveLabel,
+:global(html[data-design="classic"]) .diveBtn[data-forged] .diveChevron {
+  opacity: 0;
+}
+
+:global(html[data-design="classic"]) .forgeRing {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cp-data);
+  box-shadow: 0 0 14px rgb(0 240 255 / 0.8);
+  pointer-events: none;
+  opacity: 0;
+  animation: hero-forge-ring 240ms 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes hero-forge-ring {
+  0% { transform: scale(0.5); opacity: 0.92; border-color: var(--cp-action); }
+  100% { transform: scale(2.6); opacity: 0; border-color: var(--cp-data); }
+}
+
+:global(html[data-design="classic"]) .diveBtn:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: var(--cp-focus-offset);
+}
+
+:global(html[data-design="classic"]) .diveLabel {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .diveChevron {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  transition: transform 160ms var(--cp-ease-snap);
+}
+
+:global(html[data-design="classic"]) .whisper {
+  margin: 0;
+  font-family: var(--cp-font-data);
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+  opacity: 0.74;
+  transition: color 160ms, opacity 160ms;
+}
+
+/* ---------- Persistent Bottom Scroll-Down Skip Hint Note ---------- */
+
+/* Host link has NO clip-path so outer cyan :focus-visible ring renders unclipped (WCAG 2.4.7). */
+:global(html[data-design="classic"]) .scrollCue {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(0.95rem, 2.8dvh, 1.85rem);
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  max-width: calc(100% - 2rem);
+  padding: 0.5rem 1.1rem;
+  color: rgb(238 247 250 / 0.84);
+  font-family: var(--cp-font-data);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 180ms, opacity 200ms ease-out, transform 200ms ease-out;
+}
+
+:global(html[data-design="classic"]) .scrollCue::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid rgb(0 240 255 / 0.28);
+  background: rgb(5 6 8 / 0.72);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: border-color 180ms, box-shadow 180ms;
+}
+
+:global(html[data-design="classic"]) .scrollCue[data-returning]::before {
+  border-color: rgb(0 240 255 / 0.5);
+  box-shadow: 0 0 14px rgb(0 240 255 / 0.16);
+}
+
+:global(html[data-design="classic"]) .scrollCue[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+}
+
+:global(html[data-design="classic"]) .scrollCue:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: var(--cp-focus-offset);
+}
+
+:global(html[data-design="classic"]) .scrollRail {
+  position: relative;
+  display: inline-block;
+  width: 2px;
+  height: 16px;
+  background: rgb(0 240 255 / 0.28);
+  flex: none;
+}
+
+:global(html[data-design="classic"]) .scrollBead {
+  position: absolute;
+  left: -1px;
+  top: 0;
+  width: 4px;
+  height: 4px;
+  background: var(--cp-data);
+  box-shadow: 0 0 6px var(--cp-data);
+  animation: hero-scroll-bead 2.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes hero-scroll-bead {
+  0% { transform: translateY(0); opacity: 0; }
+  25% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(12px); opacity: 0; }
+}
+
+:global(html[data-design="classic"]) .scrollText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:global(html[data-design="classic"]) .scrollArrow {
+  flex: none;
+  color: var(--cp-data);
+  animation: hero-scroll-bob 2.2s 180ms ease-in-out infinite;
+}
+
+@keyframes hero-scroll-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+
+/* Tactile fine-pointer hover feedback */
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .diveBtn:not([aria-disabled="true"]):hover {
+    filter: drop-shadow(0 0 22px rgb(245 233 0 / 0.56));
+  }
+
+  :global(html[data-design="classic"]) .diveBtn:not([aria-disabled="true"]):hover .divePlate {
+    background:
+      repeating-linear-gradient(
+        -55deg,
+        rgb(5 6 8 / 0.14) 0 6px,
+        transparent 6px 14px
+      ),
+      var(--cp-action-hover);
+  }
+
+  :global(html[data-design="classic"]) .diveBtn:not([aria-disabled="true"]):hover .diveChevron {
+    transform: translateX(4px);
+  }
+
+  :global(html[data-design="classic"]) .actions:has(.diveBtn:not([aria-disabled="true"]):hover) .whisper {
+    color: var(--cp-data);
+    opacity: 1;
+  }
+
+  :global(html[data-design="classic"]) .camera:has(.diveBtn:not([aria-disabled="true"]):hover) .name {
+    text-shadow:
+      -2.2px 0 0 rgb(0 240 255 / 0.72),
+      2.2px 0 0 rgb(255 48 79 / 0.62),
+      0 0 32px rgb(0 240 255 / 0.34);
+  }
+
+  :global(html[data-design="classic"]) .scrollCue:hover {
+    color: var(--cp-cold-white);
+  }
+
+  :global(html[data-design="classic"]) .scrollCue:hover::before {
+    border-color: var(--cp-data);
+    box-shadow: 0 0 16px rgb(0 240 255 / 0.24);
+  }
+}
+
+@media (max-width: 35.99rem) {
+  :global(html[data-design="classic"]) .diveBtn {
+    min-width: 0;
+    width: min(100%, 19rem);
+    padding-inline: var(--space-4);
+    font-size: var(--text-base);
+  }
+
+  :global(html[data-design="classic"]) .diveLabel {
+    white-space: normal;
+  }
+
+  :global(html[data-design="classic"]) .scrollCue {
+    font-size: 0.64rem;
+    letter-spacing: 0.11em;
+    padding: 0.45rem 0.85rem;
+  }
+}
+
+/* ---------- Reduced Motion & Forced Colors ---------- */
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  :global(html[data-design="classic"]) .holoStage {
+    transform: none;
+  }
+
+  :global(html[data-design="classic"]) .name {
+    text-shadow: none;
+  }
+
+  :global(html[data-design="classic"]) .nameMain,
+  :global(html[data-design="classic"]) .nameTop,
+  :global(html[data-design="classic"]) .nameBot,
+  :global(html[data-design="classic"]) .busTrace,
+  :global(html[data-design="classic"]) .holoCone,
+  :global(html[data-design="classic"]) .holoScan::after,
+  :global(html[data-design="classic"]) .emitterCore,
+  :global(html[data-design="classic"]) .shockwave,
+  :global(html[data-design="classic"]) .sparks i,
+  :global(html[data-design="classic"]) .forgeRing,
+  :global(html[data-design="classic"]) .scrollBead,
+  :global(html[data-design="classic"]) .scrollArrow {
+    animation: none;
+  }
+
+  :global(html[data-design="classic"]) .nameTop,
+  :global(html[data-design="classic"]) .nameBot,
+  :global(html[data-design="classic"]) .holoScan,
+  :global(html[data-design="classic"]) .sparks,
+  :global(html[data-design="classic"]) .shockwave,
+  :global(html[data-design="classic"]) .forgeRing {
+    display: none;
+  }
+
+  :global(html[data-design="classic"]) .reticle,
+  :global(html[data-design="classic"]) .tag,
+  :global(html[data-design="classic"]) .nameWrap,
+  :global(html[data-design="classic"]) .emitterBase,
+  :global(html[data-design="classic"]) .whisper,
+  :global(html[data-design="classic"]) .diveBtn,
+  :global(html[data-design="classic"]) .divePlate,
+  :global(html[data-design="classic"]) .diveChevron,
+  :global(html[data-design="classic"]) .portHousing,
+  :global(html[data-design="classic"]) .clampJaw,
+  :global(html[data-design="classic"]) .portSlotRim,
+  :global(html[data-design="classic"]) .ledBar i,
+  :global(html[data-design="classic"]) .cableFiberMid,
+  :global(html[data-design="classic"]) .portGuides,
+  :global(html[data-design="classic"]) .deckTag,
+  :global(html[data-design="classic"]) .deckSignal i,
+  :global(html[data-design="classic"]) .socketReadout,
+  :global(html[data-design="classic"]) .actions,
+  :global(html[data-design="classic"]) .scrollCue,
+  :global(html[data-design="classic"]) .scrollCue::before {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .netCanvas,
+  :global(html[data-design="classic"]) .gridBackdrop,
+  :global(html[data-design="classic"]) .holoCone,
+  :global(html[data-design="classic"]) .emitterBase,
+  :global(html[data-design="classic"]) .portWorld {
+    display: none;
+  }
+
+  :global(html[data-design="classic"]) .diveBtn,
+  :global(html[data-design="classic"]) .diveBtn[data-forged] {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    filter: none;
+  }
+
+  :global(html[data-design="classic"]) .divePlate {
+    display: none;
+  }
+
+  :global(html[data-design="classic"]) .scrollCue {
+    border: 1px solid LinkText;
+    background: Canvas;
+    color: LinkText;
+  }
+
+  :global(html[data-design="classic"]) .scrollCue::before {
+    display: none;
+  }
+}

@@ -1,0 +1,352 @@
+/*
+ * Cyberpunk entry gate (design stored as `classic`; the gate never opens in
+ * Pixel). A full-screen modal <dialog>: void backdrop with the Phase 2 red
+ * grid, the identity card in the middle, the dive and skip controls below.
+ * Spec: docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md, 5.2.
+ */
+
+.dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--cp-text-primary);
+  /* The backdrop is drawn by .veil, so the dive can open a hole in it. */
+  background: transparent;
+  opacity: 1;
+  transition: opacity 200ms ease-out;
+}
+
+.dialog::backdrop {
+  background: var(--cp-surface-page);
+}
+
+/* The 200 ms exit fade (Gate.tsx FADE_MS). Reduced motion closes at once. */
+.dialog[data-phase="closing"] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog {
+    transition: none;
+  }
+}
+
+/* The gate's backdrop, behind everything in the dialog (canvas and traces sit above it, the card above them). */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-color: var(--cp-surface-page);
+  background-image:
+    radial-gradient(ellipse 40% 45% at 50% 38%, rgb(0 240 255 / 0.12), transparent),
+    var(--cp-scanlines),
+    var(--cp-grid);
+  background-size: auto, auto, var(--cp-grid-size), var(--cp-grid-size);
+  pointer-events: none;
+}
+
+.inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-6);
+  min-height: 100%;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+}
+
+@media (min-width: 56rem) {
+  .inner {
+    padding: var(--space-6) var(--space-10) var(--space-12);
+  }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.tag {
+  margin: 0;
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+  color: var(--cp-structure);
+}
+
+/* Booting: the card waits hidden for its photo and font; a single status line holds the screen. */
+.boot {
+  display: none;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  text-align: center;
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+  color: var(--cp-data);
+  pointer-events: none;
+}
+
+.dialog[data-booting] .boot {
+  display: block;
+}
+
+.dialog[data-booting] .stage {
+  visibility: hidden;
+}
+
+/* Once arrived, the Dive port lights up once to draw the eye (no loop). */
+.dialog:not([data-booting]):not([data-stage]) .port {
+  animation: gate-port-wake 700ms ease-out 2200ms both;
+}
+
+@keyframes gate-port-wake {
+  40% {
+    border-color: var(--cp-data);
+    background: rgb(0 240 255 / 0.35);
+    box-shadow: 0 0 14px rgb(0 240 255 / 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog .port {
+    animation: none;
+  }
+}
+
+.stage {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-6);
+}
+
+/* Identity's name typography at a smaller size, so the handoff reads as one object scaling into place (spec §8, R2). */
+.name {
+  margin: 0;
+  font-family: var(--cp-font-display);
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+  font-weight: var(--weight-extrabold);
+  font-variation-settings: "wght" 800;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.02;
+  color: var(--cp-text-primary);
+}
+
+/* Dive is the one obvious action; Skip sits underneath, small and quiet (spec §8.3, R5). */
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Shared control shape: square, display type, uppercase (Phase 2 buttons). */
+.dive,
+.ghost,
+.skip {
+  min-height: 44px;
+  font-family: var(--cp-font-display);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.dive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  width: min(100%, 24rem);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-8);
+  border: 0;
+  background: linear-gradient(225deg, transparent 12px, var(--cp-action) 12px);
+  color: var(--cp-on-action);
+  font-size: var(--text-lg);
+  letter-spacing: 0.08em;
+  filter: drop-shadow(0 0 14px rgb(245 233 0 / 0.35));
+}
+
+.dive:hover {
+  background: linear-gradient(225deg, transparent 12px, var(--cp-action-hover) 12px);
+  filter: drop-shadow(0 0 20px rgb(245 233 0 / 0.55));
+}
+
+.dive:active {
+  background: linear-gradient(225deg, transparent 12px, var(--cp-action-active) 12px);
+  filter: drop-shadow(0 0 8px rgb(245 233 0 / 0.3));
+  translate: 0 1px;
+}
+
+/* Phones: tighter side padding, so the larger shard port and the label share one line. */
+@media (max-width: 35.99rem) {
+  .dive {
+    padding-inline: var(--space-4);
+    gap: var(--space-3);
+  }
+}
+
+/* The port: a recessed slot on the button holding the shard on its side until it ejects. */
+.port {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 76px;
+  height: 32px;
+  border: 1px solid rgb(5 6 8 / 0.55);
+  background: rgb(5 6 8 / 0.18);
+}
+
+.portShard {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.ghost {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--cp-border-control);
+  background: transparent;
+  color: var(--cp-text-primary);
+  font-size: var(--text-sm);
+}
+
+.ghost:hover {
+  border-color: var(--cp-structure);
+  background: var(--cp-warning-soft);
+}
+
+/* Small and quiet, but a full 44×44 px target. */
+.skip {
+  min-width: 44px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--cp-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-decoration: underline;
+  text-decoration-color: var(--cp-structure-dim);
+  text-underline-offset: 0.35em;
+}
+
+.skip:hover {
+  color: var(--cp-text-primary);
+}
+
+.skip:hover {
+  text-decoration-color: var(--cp-action);
+}
+
+/*
+ * Controls (interactions spec I11, 7.3): the acquire layer's ::after draws the frame, so the
+ * buttons' own borders stay transparent. Skip intro has no frame at rest; it appears in yellow
+ * on acquire.
+ */
+.ghost,
+.ghost:hover {
+  border-color: transparent;
+}
+
+.skip {
+  --cp-control-frame: transparent;
+}
+
+.dive:focus-visible,
+.ghost:focus-visible,
+.skip:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: var(--cp-focus-offset);
+}
+
+/* Windows High Contrast: plain system colors and outlines. */
+@media (forced-colors: active) {
+  .dialog {
+    background: Canvas;
+  }
+
+  .dive {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+}
+
+/* ---------- The dive: neural insertion and handoff (spec §8.2; dive.ts drives it, data-stage names the beat) ---------- */
+
+/* The opening the page appears through: a registered length so it can animate. Without @property it simply opens at once. */
+@property --gate-aperture {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/*
+ * No scrolling inside the gate while a dive beat runs: the zoom scales the stage past the dialog's edges, and
+ * scrollbars appearing mid-zoom (classic Windows scrollbars) would shift the card away from the shard's path.
+ * The scroll position is kept.
+ */
+.dialog[data-stage] {
+  overflow: hidden;
+}
+
+/*
+ * Layering during a dive (spec §9.6). The shard flies inside the card, so the whole stage (card and shard) is
+ * drawn above the Dive button it leaves, including while the button fades out. The zoomed stage would then
+ * cover Skip, so the stage stops taking clicks and Skip alone is lifted above it: Skip stays visible and
+ * clickable at every beat.
+ */
+.dialog[data-stage] .stage {
+  position: relative;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.dialog[data-stage] .skip {
+  position: relative;
+  z-index: 4;
+}
+
+.dialog[data-aperture]::backdrop {
+  background: transparent;
+}
+
+.dialog[data-aperture] .veil {
+  mask-image: radial-gradient(
+    circle at var(--gate-ax, 50%) var(--gate-ay, 50%),
+    transparent var(--gate-aperture),
+    #000 calc(var(--gate-aperture) + 80px)
+  );
+}
+
+/*
+ * Controls step back as the beats advance. Each is hidden for real once faded,
+ * so focus can never land on a control nobody can see. Skip (which holds focus
+ * during the dive) stays visible until the gate closes; Esc works throughout.
+ */
+.dialog[data-stage] .header,
+.dialog:is([data-stage="align"], [data-stage="insert"], [data-stage="locked"], [data-stage="read"], [data-stage="pulse"], [data-stage="dissolve"], [data-stage="release"], [data-stage="handoff"], [data-stage="landing"]) .dive,
+.dialog:is([data-stage="dissolve"], [data-stage="release"], [data-stage="handoff"], [data-stage="landing"]) [data-gate-shard-flight] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 200ms ease-out,
+    visibility 0s 200ms;
+}

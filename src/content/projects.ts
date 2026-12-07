@@ -1,10 +1,10 @@
-import type { Project } from './types'
+import type { Project } from './types.ts'
 
 /**
- * Every claim here was checked against the project's repository
- * history on 2026-11-21/22 (Pasa-Buy re-checked 2026-11-25 against
- * Clive-04/Pasa-Buy main 9b29641 and its live demo). Update only after
- * verified milestones.
+ * Every claim here was checked against each project's GitHub repository,
+ * AEGIS handoff records, and the SmartFeather capstone paper
+ * (`Envizio.Capstone.Paper.FinalRevised (1).pdf`) on 2026-12-06. Update
+ * only after verified milestones.
  */
 export const projects: Project[] = [
   {
@@ -37,9 +37,9 @@ export const projects: Project[] = [
       'Responsive workspace with a public landing page',
     ],
     validation: [
-      'Component tests with Vitest and end-to-end tests with Playwright on desktop and mobile',
-      'Backend test suite',
-      'Dedicated security-hardening phase; the live site serves CSP, HSTS, and anti-framing headers',
+      '35 Vitest unit/component tests and 14 Playwright desktop + mobile E2E tests (mocked API)',
+      '66 backend unittest checks covering auth, resource ownership, S3 uploads, and Supabase Data API lockdown',
+      'Security-hardening pass: HttpOnly JWT cookies + CSRF, HSTS/anti-framing headers, and migration d8a0b2c4e6f7 revoking public PostgREST access',
     ],
     links: {
       repository: 'https://github.com/Clive-04/CareerTrack',
@@ -53,7 +53,25 @@ export const projects: Project[] = [
         height: 768,
       },
     ],
-    limitations: ['The backend runs on a free hosting tier, so the first request after idle can be slow.'],
+    limitations: [
+      'Free hosting tiers: Render Free sleeps after idle (~1 min cold start) and inactive Supabase Free projects can pause.',
+      'Production CSP still allows inline scripts/styles for Next.js; per-request nonces and gateway rate limits are deferred.',
+      'Per-user isolation is enforced in FastAPI rather than database-level FORCE RLS (non-owner role deferred).',
+    ],
+    flow: [
+      { label: 'Next.js app', detail: 'The Next.js and React frontend on Vercel proxies /api so the JWT auth cookies stay first-party.' },
+      { label: 'FastAPI', detail: 'The FastAPI backend on Render validates the JWT and CSRF token, runs the business logic, and orchestrates AI analysis.' },
+      { label: 'Gemini analysis', detail: 'The Gemini API compares a résumé against job requirements to surface missing skills and improvements.' },
+      { label: 'Supabase', detail: 'Supabase keeps the relational data in RLS-locked PostgreSQL and stores résumés in a private bucket.' },
+    ],
+    ownership: {
+      owned: [
+        'The whole Next.js workspace, including the Career Dossier UI redesign',
+        'The FastAPI API, the SQLAlchemy and Alembic schema, and the Gemini integration',
+        'Vitest and Playwright end-to-end tests',
+        'The security audit (CSP, HSTS, RLS) and free-tier deployment',
+      ],
+    },
   },
   {
     slug: 'pasa-buy',
@@ -86,10 +104,10 @@ export const projects: Project[] = [
       'Admin dashboard with charts, user suspension, request filters, and CSV export',
     ],
     validation: [
-      '233 automated PHPUnit tests, including concurrency races for payments and price approval',
-      'GitHub Actions CI on PHP 8.2 and 8.3 against MySQL 8 and MariaDB 10.6',
-      'Staging rehearsals of fresh install, upgrade, backup restore, and rollback',
-      'Content-Security-Policy with no inline scripts, verified with zero violations',
+      '233 automated PHPUnit tests (1,115 assertions), including multi-process MySQL concurrency races for payments and price approval',
+      'GitHub Actions CI running composer audit, PHP lint, and PHPUnit across PHP 8.2/8.3 and MySQL 8.0/MariaDB 10.6',
+      'Local production-mode staging rehearsals: 51/51 smoke checks, upgrade, checksummed backup/restore, and rollback',
+      'Enforced Content-Security-Policy with externalized scripts (no inline scripts), verified with zero violations',
     ],
     links: {
       repository: 'https://github.com/Clive-04/Pasa-Buy',
@@ -105,9 +123,25 @@ export const projects: Project[] = [
       },
     ],
     limitations: [
-      'Runs as a demo on free hosting: payments use test mode and wallet credits are simulated.',
-      'The free host blocks incoming webhooks, so top-ups are confirmed with a “Check payment” step.',
+      'Portfolio demo on temporary InfinityFree hosting: Xendit runs in test mode and wallet credits are simulated (no real money or refunds).',
+      'Free host blocks inbound webhooks and cron backups, so top-ups rely on a manual “Check payment” step.',
+      'No WebSockets or email delivery: notification badges poll every 30 s and referrals are recorded only.',
     ],
+    flow: [
+      { label: 'Errand post', detail: 'A requester posts an errand in the CodeIgniter 4 app, with live coordination through TalkJS and a native MySQL fallback.' },
+      { label: 'Price lock', detail: 'A private receipt upload and approval of the actual item price come before any payment.' },
+      { label: 'Atomic ledger', detail: 'Integer-centavo money math, a 10% platform fee on the service fee, and row-locked wallet and COD settlement.' },
+      { label: 'Admin & CI', detail: 'Reconciliation, moderation, a CSP with no inline scripts, and PHPUnit tests run by GitHub Actions CI.' },
+    ],
+    ownership: {
+      owned: [
+        'Frontend views and CSS',
+        'Profiles, private-attachment messaging, notifications, wallet, user search, ratings, and referrals',
+        'Directed and verified the release hardening, CI, and InfinityFree demo deployment',
+      ],
+      team: ['A collaborator built the initial authentication, the core request backend, the models, and the filters.'],
+      ai: ['The later hardening pass was executed with Claude Code and Codex under my direction and review.'],
+    },
   },
   {
     slug: 'pedalya',
@@ -134,7 +168,11 @@ export const projects: Project[] = [
       'Payment preview and result pages',
       'Customer dashboard and profile',
     ],
-    validation: ['k6 load test ramping to 10 virtual users with pass/fail thresholds'],
+    validation: [
+      'k6 load tests on frontend-customer-portal (ramping to 10 VUs, p95 < 2000 ms, < 5% errors) plus a fixed-load check',
+      '10 Laravel Manager feature tests covering booking review, schedule, repairs lifecycle, and activity logs',
+      'Maya webhook re-verifies payment status directly via Maya’s API before updating records; Google OAuth refresh tokens stored encrypted',
+    ],
     links: {
       repository: 'https://github.com/Alcoreza/Pedalya',
     },
@@ -146,7 +184,25 @@ export const projects: Project[] = [
         height: 768,
       },
     ],
-    limitations: ['Not publicly deployed yet.'],
+    limitations: [
+      'Not publicly deployed yet; Maya Checkout defaults to sandbox (pg-sandbox.paymaya.com) and Google Calendar OAuth targets local dev.',
+      'Automated feature tests cover Manager pages only — customer booking/payment flows have no automated suite or GitHub Actions CI yet.',
+      'Shop hours and slot capacity are still config-driven (config/booking.php) rather than database-backed manager settings.',
+    ],
+    flow: [
+      { label: '4-step booking', detail: 'A Laravel 12 and Blade flow takes the customer from service to schedule to review to confirmation.' },
+      { label: 'Maya checkout', detail: 'Payment runs through Maya Checkout, with a Laravel webhook handler for the result.' },
+      { label: 'Calendar sync', detail: 'Google Calendar OAuth keeps encrypted refresh tokens in Supabase PostgreSQL and pushes Asia/Manila events.' },
+      { label: 'Shop ops & tracking', detail: 'The Manager portal updates schedules, repairs, and activity while the Customer dashboard tracks live repair progress.' },
+    ],
+    ownership: {
+      owned: [
+        'The customer-facing frontend (26 commits): shared layout, responsive nav, and the 4-step booking flow',
+        'Customer dashboard, bookings list and detail, repair tracking, payment preview and result pages, and profile',
+        'A k6 load test ramping to 10 virtual users with pass/fail thresholds',
+      ],
+      team: ['Teammates built the Manager portal, the Laravel controllers, the Maya and Google Calendar integrations, and the automated tests.'],
+    },
   },
   {
     slug: 'smartfeather',
@@ -172,7 +228,11 @@ export const projects: Project[] = [
       'Sensor data presented in readable dashboards',
       'Responsive sidebar and navigation',
     ],
-    validation: [],
+    validation: [
+      '18 modules across Manager/Admin web and Flockman mobile passed 100% of functional testing by round 3 (capstone paper)',
+      '50-respondent evaluation: FURPS quality 4.24 web / 4.22 mobile (Excellent); TAM acceptance 4.49 web / 4.50 mobile (Excellent)',
+      'Rule-based engine validates live ESP32 readings (temperature, ammonia, feed, water) against thresholds before gpt-4o-mini summarizes guidance',
+    ],
     links: {
       repository: 'https://github.com/Alcoreza/SmartFeather',
       live: 'https://smartfeather.org/',
@@ -185,6 +245,25 @@ export const projects: Project[] = [
         height: 768,
       },
     ],
-    limitations: ['Sign-in is limited to the client’s staff, so public visitors only see the landing page.'],
+    limitations: [
+      'Staff-only deployment for MJBJ Corporation (public visitors see only the landing page); evaluated on a single client farm.',
+      'Monitoring & advisory only — no automated hardware actuators, medical decisions, camera/CV checks, or humidity/airflow/light sensors.',
+      'Requires internet connectivity (no offline auto-sync or SMS alerts yet), and the Laravel repository ships without automated feature tests.',
+    ],
+    flow: [
+      { label: 'ESP32 & mobile APIs', detail: 'ESP32 nodes stream temperature, ammonia, feed, and water readings alongside Kotlin mobile logs for tasks and biosecurity.' },
+      { label: 'Alert webhooks', detail: 'Threshold and overdue-task services evaluate incoming readings and dispatch push notifications through Firebase Cloud Messaging.' },
+      { label: 'Rule + AI engine', detail: 'A rule-based engine classifies pen conditions first, then gpt-4o-mini turns those findings into plain-language farm guidance.' },
+      { label: 'Manager & admin portals', detail: 'Laravel web portals display live houses, flock batches, inventory, PDF/CSV reports, and Supabase Storage photo logs.' },
+    ],
+    ownership: {
+      owned: [
+        'Co-built the manager and admin web frontend (153 commits)',
+        'Dashboards, house, inventory, sensor-maintenance, and report views',
+        'Responsive collapsible sidebar, floating flock-batch panel, pagination, login and logout modals, and accessibility',
+        'Decision-support UI refinements',
+      ],
+      team: ['Teammates built the mobile worker APIs, the IoT webhooks, Firebase push alerts, and Supabase Storage photo uploads.'],
+    },
   },
 ]

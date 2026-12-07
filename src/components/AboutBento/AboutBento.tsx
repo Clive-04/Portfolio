@@ -1,26 +1,10 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import type { Profile } from '../../content/types'
+import { useManilaTime } from '../../lib/useManilaTime'
+import { usePreferences } from '../../lib/usePreferences'
 import { PixelIcon } from '../PixelIcon/PixelIcon'
 import type { PixelIconName } from '../PixelIcon/bitmaps'
 import styles from './AboutBento.module.css'
-
-const manilaTime = new Intl.DateTimeFormat('en-US', {
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZone: 'Asia/Manila',
-})
-
-/** Live local time in Manila, refreshed every 30 seconds. */
-function useManilaTime() {
-  const [time, setTime] = useState('')
-  useEffect(() => {
-    const update = () => setTime(manilaTime.format(new Date()))
-    update()
-    const timer = window.setInterval(update, 30_000)
-    return () => window.clearInterval(timer)
-  }, [])
-  return time
-}
 
 /**
  * Pixel design: a generic symbol for each focus area in profile.ts (drawn for
@@ -46,6 +30,7 @@ interface AboutBentoProps {
 /** About as a bento grid: one large bio tile surrounded by small fact tiles. */
 export function AboutBento({ profile, stats }: AboutBentoProps) {
   const time = useManilaTime()
+  const isCyberpunk = usePreferences().design === 'classic'
   const tile = (index: number) => ({ '--reveal-delay': `${index * 70}ms` }) as CSSProperties
 
   return (
@@ -57,7 +42,7 @@ export function AboutBento({ profile, stats }: AboutBentoProps) {
         ))}
       </article>
 
-      <section className={`${styles.tile} ${styles.look}`} data-reveal data-companion-anchor="about" data-companion-place="top below beside" style={tile(1)} aria-label="Looking for">
+      <section className={`${styles.tile} ${styles.look}`} data-cp-chamfer={isCyberpunk ? 'frame' : undefined} data-reveal data-companion-anchor="about" data-companion-place="top below beside" style={tile(1)} aria-label="Looking for">
         <p className={styles.label}>
           <span className={styles.dot} aria-hidden="true" />
           <PixelIcon name="briefcase" className={styles.labelIcon} />
@@ -71,7 +56,7 @@ export function AboutBento({ profile, stats }: AboutBentoProps) {
           <PixelIcon name="pin" className={styles.labelIcon} />
           Based in
         </p>
-        <p className={styles.big}>Manila</p>
+        <p className={styles.big}>{profile.location}</p>
         <p className={styles.muted}>
           Philippines · <span className={styles.time}>{time || '—'}</span> local time
         </p>

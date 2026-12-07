@@ -47,3 +47,33 @@
 :global(html[data-design="pixel"]) .neutral {
   border-color: var(--color-tag-border);
 }
+
+
+/* Cyberpunk design (stored as `classic`): outlined, square telemetry chips; the themed word is uppercase. */
+:global(html[data-design="classic"]) .badge {
+  border-radius: 0;
+  border: 1px solid var(--cp-border-control);
+  background: var(--cp-surface-page);
+  color: var(--cp-text-primary);
+  font-size: var(--text-xs);
+}
+
+:global(html[data-design="classic"]) .badge [data-cyber-status] {
+  font-family: var(--cp-font-data);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+}
+
+:global(html[data-design="classic"]) .done {
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .progress {
+  border-color: var(--cp-action);
+  color: var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .pending {
+  border-style: dashed;
+  color: var(--cp-text-muted);
+}

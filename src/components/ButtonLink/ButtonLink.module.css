@@ -65,7 +65,6 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
   transform: translateX(-120%);
   transition: transform 600ms var(--motion-ease-out);
 }
@@ -113,15 +112,10 @@
   /* Bright teal with dark text: 7.84:1 to 9.22:1 across the gradient. */
   background: var(--gradient-accent);
   color: var(--color-on-accent);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 1px 2px rgb(0 0 0 / 0.4),
-    0 8px 22px -8px var(--glow-accent);
 }
 
 .primary:hover {
-  background: linear-gradient(180deg, #7ae0d2, var(--color-accent-hover));
   color: var(--color-on-accent);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 1px 2px rgb(0 0 0 / 0.4),
-    0 14px 32px -10px rgb(46 196 176 / 0.55);
 }
 
 /* Surface pill with a control-strength outline; fills with soft teal on hover. */
@@ -132,9 +126,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.secondary::after {
-  background: linear-gradient(105deg, transparent 30%, rgb(46 196 176 / 0.14) 50%, transparent 70%);
-}
 
 .secondary:hover {
   background: var(--color-accent-soft);
@@ -150,25 +141,19 @@
   box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.5);
 }
 
-.light::after {
-  background: linear-gradient(105deg, transparent 30%, rgb(1 121 111 / 0.14) 50%, transparent 70%);
-}
 
 .light:hover {
   /* Pale teal: stays light so the ink text keeps its contrast. */
-  background: #c9efe8;
   color: var(--color-ink);
 }
 
 /* On ink: outlined, light text. */
 .ghost {
-  border-color: rgb(255 255 255 / 0.45);
   color: var(--color-on-ink);
 }
 
 .ghost:hover {
   border-color: var(--color-on-ink-accent);
-  background: rgb(255 255 255 / 0.08);
   color: var(--color-on-ink-accent);
 }
 
@@ -269,5 +254,287 @@
   :global(html[data-design="pixel"]) .light:hover,
   :global(html[data-design="pixel"]) .ghost:hover {
     box-shadow: 4px 4px 0 var(--color-on-ink-accent);
+  }
+}
+
+/* ==========================================================================
+   Cyberpunk design (stored as `classic`): "seat and lock" buttons
+   (docs/superpowers/specs/2026-11-29-cyberpunk-interactions-design.md, I1-I4,
+   I6, 5.1, 5.4). ButtonLayers renders three layers in Cyberpunk only:
+     base     the recessed socket (primary, light) or the outlined frame
+              (secondary, ghost)
+     circuit  the strip along the base edge that the confirm pulse runs along
+     plate    the label and icons
+   Only the plate moves (magnet, press), and no layer takes pointer events, so
+   the button's own box, the click target, never moves (I6). The acquire
+   brackets come from src/styles/cyberpunk-interactions.css. The top-right
+   corner is cut with a gradient, not clip-path, so the focus ring is never
+   clipped.
+   ========================================================================== */
+
+:global(html[data-design="classic"]) .button {
+  /* The brackets sit outside the box, so nothing may clip them. */
+  overflow: visible;
+  /* The plate carries the padding, so it fills the whole box. */
+  padding: 0;
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+  font-family: var(--cp-font-display);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: none;
+  /* Cancel the shared hover lift, press scale, and hover glow: the box stays put. */
+  translate: none;
+  transform: none;
+  filter: none;
+  /* The icon's press nudge: 3px, and 0 under reduced motion (press depth 0). */
+  --_nudge: calc(var(--cp-press-depth) * 1.5);
+}
+
+:global(html[data-design="classic"]) .button::after {
+  display: none;
+}
+
+:global(html[data-design="classic"]) .button > [data-cp-layer] {
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .button > [data-cp-layer="base"],
+:global(html[data-design="classic"]) .button > [data-cp-layer="circuit"] {
+  position: absolute;
+}
+
+:global(html[data-design="classic"]) .button > [data-cp-layer="base"] {
+  z-index: -1;
+}
+
+:global(html[data-design="classic"]) .button > [data-cp-layer="plate"] {
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-6);
+  transition:
+    translate var(--cp-duration-instant) var(--cp-ease-snap),
+    transform var(--cp-duration-fast) var(--cp-ease-glide);
+}
+
+:global(html[data-design="classic"]) .sm > [data-cp-layer="plate"] {
+  padding: var(--space-1) var(--space-4);
+}
+
+/* The circuit is dark until a press; then one pulse runs along it, end to end. */
+:global(html[data-design="classic"]) .button > [data-cp-layer="circuit"] {
+  z-index: 1;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--cp-action-hover), transparent) no-repeat;
+  background-size: 40% 100%;
+  background-position: -60% 0;
+}
+
+:global(html[data-design="classic"]) .button[data-cp-pulse] > [data-cp-layer="circuit"] {
+  animation: cp-button-pulse var(--cp-pulse-duration) var(--cp-ease-glide) 1;
+}
+
+@keyframes cp-button-pulse {
+  from {
+    opacity: 1;
+    background-position: -60% 0;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    background-position: 160% 0;
+  }
+}
+
+/*
+ * The icons hold still on hover (acquire is the brackets); they nudge on press.
+ * [data-icon] lifts this above the shared `.button[data-icon]:hover .icon` moves.
+ */
+:global(html[data-design="classic"]) .button[data-icon] .icon {
+  transform: none;
+  transition: transform var(--cp-duration-instant) var(--cp-ease-snap);
+}
+
+/* ---------- Primary and light: a yellow plate on a recessed base ---------- */
+
+:global(html[data-design="classic"]) .primary,
+:global(html[data-design="classic"]) .light {
+  --_plate: var(--cp-action);
+  color: var(--cp-on-action);
+}
+
+/* The base reaches 3px below the box: the dark edge the plate sits on. */
+:global(html[data-design="classic"]) :is(.primary, .light) > [data-cp-layer="base"] {
+  inset: 0 0 -3px;
+  background: linear-gradient(225deg, transparent 9px, color-mix(in srgb, var(--cp-action) 32%, var(--cp-void)) 9px);
+  filter: drop-shadow(var(--cp-base-edge));
+}
+
+:global(html[data-design="classic"]) :is(.primary, .light) > [data-cp-layer="circuit"] {
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  height: 3px;
+}
+
+:global(html[data-design="classic"]) :is(.primary, .light) > [data-cp-layer="plate"] {
+  padding-left: calc(var(--space-6) + 6px);
+  background:
+    repeating-linear-gradient(-45deg, #000 0 3px, var(--_plate) 3px 6px) left / 6px 100% no-repeat,
+    var(--_plate);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
+  color: var(--cp-on-action);
+}
+
+:global(html[data-design="classic"]) :is(.primary, .light).sm > [data-cp-layer="plate"] {
+  padding-left: calc(var(--space-4) + 6px);
+}
+
+:global(html[data-design="classic"]) :is(.primary, .light) > [data-cp-layer="base"] {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+/* Acquire: the plate brightens; keyboard focus matches pointing (I3). */
+:global(html[data-design="classic"]) :is(.primary, .light):focus-visible {
+  --_plate: var(--cp-action-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) :is(.primary, .light):hover {
+    --_plate: var(--cp-action-hover);
+    color: var(--cp-on-action);
+  }
+}
+
+/* Magnetic pull (I4): fine pointers only, never with reduced motion; at most --cp-magnet-max. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :global(html[data-design="classic"]) :is(.primary, .light) > [data-cp-layer="plate"] {
+    transform: translate(
+      clamp(calc(-1 * var(--cp-magnet-max)), var(--cp-mag-x, 0px), var(--cp-magnet-max)),
+      clamp(calc(-1 * var(--cp-magnet-max)), var(--cp-mag-y, 0px), var(--cp-magnet-max))
+    );
+  }
+}
+
+/* Confirm: the plate seats into its base, darkens, and the icon nudges toward its destination. */
+:global(html[data-design="classic"]) :is(.primary, .light):is(:active, [data-cp-pulse]) {
+  --_plate: var(--cp-action-active);
+}
+
+:global(html[data-design="classic"]) :is(.primary, .light):is(:active, [data-cp-pulse]) > [data-cp-layer="plate"] {
+  translate: 0 var(--cp-press-depth);
+}
+
+:global(html[data-design="classic"]) :is(.primary, .light):is(:active, [data-cp-pulse]):is([data-icon="arrow"], [data-icon="mail"]) .icon {
+  transform: translateX(var(--_nudge));
+}
+
+:global(html[data-design="classic"]) :is(.primary, .light):is(:active, [data-cp-pulse])[data-icon="down"] .icon {
+  transform: translateY(var(--_nudge));
+}
+
+:global(html[data-design="classic"]) :is(.primary, .light):is(:active, [data-cp-pulse])[data-icon="external"] .icon {
+  transform: translate(var(--_nudge), calc(-1 * var(--_nudge)));
+}
+
+/* ---------- Secondary and ghost: an outlined frame that turns yellow (I2) ---------- */
+
+:global(html[data-design="classic"]) .secondary,
+:global(html[data-design="classic"]) .ghost {
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .secondary > [data-cp-layer="base"] {
+  background: rgb(0 240 255 / 0.1);
+  border-color: rgb(0 240 255 / 0.6);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow: inset 0 0 0 1px rgb(0 240 255 / 0.6);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .secondary:hover,
+  :global(html[data-design="classic"]) .secondary:focus-visible {
+    color: var(--cp-void);
+  }
+
+  :global(html[data-design="classic"]) .secondary:hover > [data-cp-layer="base"],
+  :global(html[data-design="classic"]) .secondary:focus-visible > [data-cp-layer="base"] {
+    background: var(--cp-data);
+    border-color: var(--cp-data);
+    box-shadow: 0 0 22px rgb(0 240 255 / 0.48);
+  }
+}
+
+:global(html[data-design="classic"]) .secondary,
+:global(html[data-design="classic"]) .ghost {
+  --_frame: var(--cp-border-control);
+  --_seat: 0px;
+  /* The frame has no plate to lean (spec 5.1): no magnet. */
+  --cp-magnet-max: 0px;
+}
+
+:global(html[data-design="classic"]) :is(.secondary, .ghost) > [data-cp-layer="base"] {
+  inset: var(--_seat);
+  border: 1px solid var(--_frame);
+  transition:
+    inset var(--cp-duration-instant) var(--cp-ease-snap),
+    border-color var(--cp-duration-fast) var(--cp-ease-snap);
+}
+
+:global(html[data-design="classic"]) :is(.secondary, .ghost) > [data-cp-layer="circuit"] {
+  right: var(--_seat);
+  bottom: var(--_seat);
+  left: var(--_seat);
+  height: 2px;
+  transition: inset var(--cp-duration-instant) var(--cp-ease-snap);
+}
+
+:global(html[data-design="classic"]) :is(.secondary, .ghost):focus-visible {
+  --_frame: var(--cp-action);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) :is(.secondary, .ghost):hover {
+    --_frame: var(--cp-action);
+    border-color: transparent;
+    background: none;
+  }
+}
+
+/* Confirm: the frame insets 2px (0 under reduced motion) and darkens; one pulse. */
+:global(html[data-design="classic"]) :is(.secondary, .ghost):is(:active, [data-cp-pulse]) {
+  --_frame: var(--cp-action-active);
+  --_seat: var(--cp-press-depth);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .button[data-cp-pulse] > [data-cp-layer="circuit"] {
+    animation: none;
+  }
+}
+
+/* Forced colors: system-color edges; the pulse layer is dropped. */
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .primary,
+  :global(html[data-design="classic"]) .light {
+    border-color: ButtonText;
+  }
+
+  :global(html[data-design="classic"]) :is(.secondary, .ghost) > [data-cp-layer="base"] {
+    border-color: ButtonText;
+  }
+
+  :global(html[data-design="classic"]) .button > [data-cp-layer="circuit"] {
+    display: none;
   }
 }

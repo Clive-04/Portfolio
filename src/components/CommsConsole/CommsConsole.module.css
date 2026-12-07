@@ -1,0 +1,406 @@
+/*
+ * Cyberpunk's Secure Comms CLI (FUI v6 spec 7.7). Cyberpunk only, scoped to html[data-design="classic"].
+ * Chamfered panel (12/6), no corner ticks, text nodes only, reduced motion prints at once.
+ */
+
+:global(html[data-design="classic"]) .term {
+  --cp-notch-a: 16px;
+  --cp-notch-b: 12px;
+  --cp-chamfer-frame: rgb(0 240 255 / 0.42);
+  position: relative;
+  max-width: 56rem;
+  font: 500 var(--text-sm) / 1.65 var(--cp-font-data);
+  background: rgb(5 8 12 / 0.92);
+  border: 1px solid transparent;
+  box-shadow: 0 0 28px rgb(0 240 255 / 0.1);
+}
+
+:global(html[data-design="classic"]) .term:focus-within {
+  --cp-chamfer-frame: var(--cp-data);
+  outline: 2px solid var(--cp-data);
+  outline-offset: -3px;
+}
+
+:global(html[data-design="classic"]) .bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: rgb(16 23 32 / 0.94);
+  border-bottom: 1px solid rgb(0 240 255 / 0.28);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .barPath {
+  color: var(--cp-data);
+  font-weight: 700;
+}
+
+:global(html[data-design="classic"]) .cmds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px dashed var(--cp-border-control);
+}
+
+:global(html[data-design="classic"]) .cmd {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid rgb(0 240 255 / 0.35);
+  background: rgb(0 240 255 / 0.08);
+  color: var(--cp-data);
+  font: 700 var(--text-sm) var(--cp-font-data);
+  white-space: pre;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  transition: background-color 140ms, color 140ms, border-color 140ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .cmd:hover {
+    background: var(--cp-action);
+    color: var(--cp-on-action);
+    border-color: var(--cp-action);
+  }
+  :global(html[data-design="classic"]) .cmd:hover .cmdPrefix {
+    color: var(--cp-on-action);
+  }
+}
+
+:global(html[data-design="classic"]) .cmdPrefix {
+  color: var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .cmd[aria-current="true"] {
+  color: var(--cp-action);
+  box-shadow: inset 0 -2px var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .log {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  min-height: 12rem;
+}
+
+:global(html[data-design="classic"]) .echo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+:global(html[data-design="classic"]) .prompt {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+:global(html[data-design="classic"]) .user { color: var(--cp-data); }
+:global(html[data-design="classic"]) .path { color: var(--cp-text-muted); }
+:global(html[data-design="classic"]) .sigil { color: var(--cp-action); margin-left: 0.15rem; }
+
+:global(html[data-design="classic"]) .ln {
+  color: var(--cp-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Two-column grid: [OK] / [ERR] / [INFO] token, then message or channel row. */
+:global(html[data-design="classic"]) .row {
+  display: grid;
+  grid-template-columns: 6.2rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+:global(html[data-design="classic"]) .tok {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .err .tok { color: var(--cp-structure); }
+:global(html[data-design="classic"]) .info .tok { color: var(--cp-action); }
+
+:global(html[data-design="classic"]) .msg {
+  color: var(--cp-text-primary);
+  overflow-wrap: anywhere;
+}
+
+:global(html[data-design="classic"]) .channelRow {
+  align-items: center;
+  padding: 0.45rem 0.75rem;
+  background: rgb(14 22 30 / 0.88);
+  border: 1px solid rgb(0 240 255 / 0.24);
+}
+
+:global(html[data-design="classic"]) .channelTok {
+  color: var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .channelBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem var(--space-3);
+  min-width: 0;
+}
+
+:global(html[data-design="classic"]) .channelLabel {
+  min-width: 4.5rem;
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .addr {
+  flex: 1 1 12rem;
+  color: var(--cp-text-primary);
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+:global(html[data-design="classic"]) .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+:global(html[data-design="classic"]) .btn {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.95rem;
+  border: 1px solid transparent;
+  background: rgb(0 240 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(0 240 255 / 0.55);
+  color: var(--cp-data);
+  font: 700 var(--text-xs) var(--cp-font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transition: background-color 140ms, color 140ms, box-shadow 140ms;
+}
+
+:global(html[data-design="classic"]) .primary {
+  padding-left: 1.15rem;
+  background:
+    repeating-linear-gradient(-45deg, #000 0 3px, var(--cp-action) 3px 6px) left / 6px 100% no-repeat,
+    var(--cp-action);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
+  color: var(--cp-on-action);
+  --cp-control-frame: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .btn:not(.primary):hover {
+    background: var(--cp-data);
+    color: var(--cp-void);
+    box-shadow: 0 0 18px rgb(0 240 255 / 0.48);
+  }
+  :global(html[data-design="classic"]) .primary:hover {
+    background:
+      repeating-linear-gradient(-45deg, #000 0 3px, #fff668 3px 6px) left / 6px 100% no-repeat,
+      #fff668;
+    box-shadow: 0 0 20px rgb(245 233 0 / 0.5);
+  }
+}
+
+:global(html[data-design="classic"]) .promptBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--cp-border-subtle);
+  background: rgb(4 7 9 / 0.65);
+}
+
+:global(html[data-design="classic"]) .input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--cp-text-primary);
+  font: 500 1rem / 1.4 var(--cp-font-data);
+  outline: none;
+}
+
+:global(html[data-design="classic"]) .input::placeholder {
+  color: var(--cp-text-muted);
+  opacity: 0.75;
+}
+
+:global(html[data-design="classic"]) .caret {
+  flex: none;
+  width: 0.55rem;
+  height: 1.1rem;
+  background: var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .cmd:focus-visible,
+:global(html[data-design="classic"]) .btn:focus-visible {
+  outline: 3px solid var(--cp-data);
+  outline-offset: 2px;
+}
+
+:global(html[data-design="classic"]) .status {
+  min-height: 1.7em;
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .type {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Stepped clip-path reveal; full text is in the DOM from frame 1. */
+@keyframes cliType {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes cliFade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Block caret blinks 530/530ms three times after typing, then stays solid. */
+@keyframes caretBlink {
+  0%, 49.9% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+:global(html[data-design="classic"]) .play .type {
+  animation: cliType var(--t) steps(var(--n), end) var(--d) both;
+}
+
+:global(html[data-design="classic"]) .play .row {
+  animation: cliFade 140ms var(--cp-ease-glide) var(--d) both;
+}
+
+:global(html[data-design="classic"]) .caretBlink {
+  animation: caretBlink 1060ms steps(1, end) var(--d, 0ms) 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .play .type,
+  :global(html[data-design="classic"]) .play .row,
+  :global(html[data-design="classic"]) .caretBlink {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .term {
+    --cp-chamfer-frame: CanvasText;
+  }
+  :global(html[data-design="classic"]) .cmd,
+  :global(html[data-design="classic"]) .btn {
+    border-color: CanvasText;
+  }
+  :global(html[data-design="classic"]) .caret {
+    display: none;
+  }
+}
+
+:global(html[data-design="classic"]) .standby {
+  display: grid;
+  gap: 0.65rem;
+}
+
+:global(html[data-design="classic"]) .standby code {
+  padding: 0.08rem 0.35rem;
+  border: 1px solid rgb(0 240 255 / 0.32);
+  background: rgb(0 240 255 / 0.08);
+  color: var(--cp-data);
+  font-family: var(--cp-font-data);
+  font-size: 0.88em;
+}
+
+:global(html[data-design="classic"]) .consoleBody {
+  overflow: hidden;
+}
+
+/*
+ * Two-stage entrance when `#contact` enters view (finishes inside DONE_MS = 1000ms):
+ * Stage 1 (0..525ms): top bar + quick-command buttons pop in staggered left-to-right.
+ * Stage 2 (340..800ms): command prompt log & input chassis unroll downward from under the buttons.
+ */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :global(html[data-design="classic"]) .term[data-phase="pre"] .bar,
+  :global(html[data-design="classic"]) .term[data-phase="pre"] .cmd,
+  :global(html[data-design="classic"]) .term[data-phase="pre"] .consoleBody {
+    opacity: 0;
+  }
+
+  :global(html[data-design="classic"]) .term[data-phase="go"] .bar {
+    animation: commsBarIn 220ms var(--cp-ease-glide) backwards;
+  }
+
+  :global(html[data-design="classic"]) .term[data-phase="go"] .cmd {
+    animation: commsCmdIn 240ms cubic-bezier(0.16, 1, 0.3, 1) calc(60ms + min(var(--i, 0), 8) * 45ms) backwards;
+  }
+
+  :global(html[data-design="classic"]) .term[data-phase="go"] .consoleBody {
+    animation: commsDrawerDown 460ms cubic-bezier(0.16, 1, 0.3, 1) 340ms backwards;
+  }
+
+  @keyframes commsBarIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes commsCmdIn {
+    0% { opacity: 0; transform: translateY(-10px) scale(0.92); }
+    100% { opacity: 1; transform: none; }
+  }
+
+  @keyframes commsDrawerDown {
+    0% {
+      opacity: 0;
+      clip-path: inset(0 0 100% 0);
+      transform: translateY(-14px);
+    }
+    25% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+      clip-path: inset(0 0 0 0);
+      transform: none;
+    }
+  }
+}
+
+@media (max-width: 30rem) {
+  :global(html[data-design="classic"]) .row {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  :global(html[data-design="classic"]) .promptBar {
+    flex-wrap: wrap;
+  }
+}

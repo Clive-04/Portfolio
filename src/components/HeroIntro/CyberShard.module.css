@@ -1,0 +1,116 @@
+/*
+ * Cyberpunk 2077–inspired 3D Biochip Shard (`34 x 92 x 7px`), scoped strictly to
+ * `html[data-design="classic"]` so Pixel mode stays isolated.
+ */
+
+:global(html[data-design="classic"]) .shard {
+  --shard-w: 34px;
+  --shard-l: 92px;
+  --shard-d: 7px;
+  position: relative;
+  display: block;
+  width: var(--shard-w);
+  height: var(--shard-l);
+  transform-style: preserve-3d;
+}
+
+:global(html[data-design="classic"]) .face {
+  position: absolute;
+  backface-visibility: hidden;
+}
+
+:global(html[data-design="classic"]) .front,
+:global(html[data-design="classic"]) .back {
+  inset: 0;
+  overflow: hidden;
+}
+
+:global(html[data-design="classic"]) .front {
+  transform: translateZ(calc(var(--shard-d) / 2));
+}
+
+:global(html[data-design="classic"]) .back {
+  transform: rotateY(180deg) translateZ(calc(var(--shard-d) / 2));
+}
+
+:global(html[data-design="classic"]) .art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+:global(html[data-design="classic"]) .sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, transparent 34%, rgb(232 241 242 / 0.34) 47%, rgb(0 240 255 / 0.22) 52%, transparent 62%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  pointer-events: none;
+}
+
+/* 3D side walls: titanium cap -> red/yellow collar -> glowing cyan fiber-optic spine -> gold blade */
+:global(html[data-design="classic"]) .edgeLeft,
+:global(html[data-design="classic"]) .edgeRight {
+  top: 0;
+  left: 50%;
+  width: var(--shard-d);
+  height: 100%;
+  margin-left: calc(var(--shard-d) / -2);
+  background:
+    linear-gradient(
+      180deg,
+      transparent 0 35%,
+      rgb(0 240 255 / 0.95) 36% 82%,
+      transparent 83% 100%
+    ) center / 2px 100% no-repeat,
+    linear-gradient(
+      180deg,
+      #3b4752 0 7%,
+      #141a20 7% 9%,
+      #333f49 9% 13%,
+      #141a20 13% 15%,
+      #2b3640 15% 24%,
+      #ff304f 24% 28%,
+      #f5e900 28% 32%,
+      #1a232b 32% 35%,
+      #0c242c 35% 83%,
+      #d8ab31 83% 100%
+    );
+  box-shadow: inset 0 0 2px rgb(0 0 0 / 0.7);
+}
+
+:global(html[data-design="classic"]) .edgeLeft {
+  transform: rotateY(-90deg) translateZ(calc(var(--shard-w) / 2));
+}
+
+:global(html[data-design="classic"]) .edgeRight {
+  transform: rotateY(90deg) translateZ(calc(var(--shard-w) / 2));
+  filter: brightness(0.86);
+}
+
+:global(html[data-design="classic"]) .top,
+:global(html[data-design="classic"]) .bottom {
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: var(--shard-d);
+  margin-top: calc(var(--shard-d) / -2);
+}
+
+:global(html[data-design="classic"]) .top {
+  transform: rotateX(90deg) translateZ(calc(var(--shard-l) / 2));
+  background:
+    linear-gradient(90deg, transparent 36%, var(--cp-action) 38% 62%, transparent 64%) center / 100% 2px no-repeat,
+    linear-gradient(90deg, #5d6c78, #28333c 55%, #161d23);
+}
+
+:global(html[data-design="classic"]) .bottom {
+  transform: rotateX(-90deg) translateZ(calc(var(--shard-l) / 2));
+  background: repeating-linear-gradient(90deg, #070d11 0 2px, #ecc03b 2px 5px);
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .shard {
+    display: none;
+  }
+}

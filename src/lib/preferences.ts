@@ -2,7 +2,10 @@
  * Display preferences, kept as two separate concerns:
  *
  * 1. Design mode (`data-design` on <html>): `pixel` is the main 8-bit design
- *    and the default; `classic` is the original look, chosen from a button.
+ *    and the default; `classic` is the Cyberpunk design, chosen from a button.
+ *    The stored value stays `classic` (it was the original look's name) so
+ *    saved choices and public/theme-init.js keep working; only the visible
+ *    name changed, through DESIGN_LABELS.
  * 2. Color theme (`data-color-theme` on <html>): `day` (light) or `night`
  *    (dark). Only the pixel design reads it; both themes share one layout.
  *
@@ -25,8 +28,14 @@ export const STORAGE_KEYS = {
   soundPromptDismissed: 'portfolio:sound-prompt-dismissed',
 } as const
 
-/** Pixel is the main design (2026-11-25); Classic stays available from a button. */
+/** Pixel is the main design (2026-11-25); Cyberpunk stays available from a button. */
 export const DEFAULT_DESIGN: DesignMode = 'pixel'
+
+/**
+ * What visitors see for each design. `classic` is shown as "Cyberpunk"
+ * (2026-11-27); never rename the stored value itself.
+ */
+export const DESIGN_LABELS: Record<DesignMode, string> = { classic: 'Cyberpunk', pixel: 'Pixel' }
 
 export interface Preferences {
   design: DesignMode
@@ -98,4 +107,8 @@ export function loadPreferences(storage: StorageLike | null, prefersDark: boolea
 export function applyToDocument(root: HTMLElement, prefs: Pick<Preferences, 'design' | 'colorTheme'>) {
   root.dataset.design = prefs.design
   root.dataset.colorTheme = prefs.colorTheme
+  // Same favicon choice as public/theme-init.js, kept in step on a live design switch.
+  root.ownerDocument
+    ?.querySelector('link[rel="icon"]')
+    ?.setAttribute('href', prefs.design === 'classic' ? '/favicon-cyber.svg' : '/favicon-pixel.svg')
 }

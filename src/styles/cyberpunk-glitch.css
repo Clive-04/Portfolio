@@ -1,0 +1,324 @@
+/*
+ * Section arrival glitch (FUI v6 spec 7.2). useSectionGlitch sets data-glitch on the arriving
+ * [data-scene] for 300 ms: "1" is the desktop glitch, "lite" moves only the heading and the stack edge.
+ * Only transform, translate, opacity and clip-path animate; text opacity never drops. The hook never
+ * sets the attribute under reduced motion or forced colors; the queries here are a second guard.
+ */
+
+/* Desktop: the photo backdrop slips in three hard frames (0, 100, 200 ms). */
+html[data-design="classic"] [data-scene][data-glitch="1"] [data-scene-backdrop] {
+  animation: cp-glitch-slip 300ms steps(1) both;
+}
+
+@keyframes cp-glitch-slip {
+  0% { clip-path: inset(0 0 42% 0); transform: translateX(6px); }
+  33.3% { clip-path: inset(38% 0 0 0); transform: translateX(-4px); }
+  66.6% { clip-path: inset(0 0 0 0); transform: translateX(2px); }
+  100% { clip-path: none; transform: none; }
+}
+
+/* One decorative band overlay: cyan and magenta, never white, 0.25 opacity at most. */
+html[data-design="classic"] [data-scene][data-glitch="1"] [data-scene-backdrop]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0 14%,
+    rgb(0 240 255 / 0.22) 14% 22%,
+    transparent 22% 48%,
+    rgb(255 0 200 / 0.2) 48% 55%,
+    transparent 55% 76%,
+    rgb(0 240 255 / 0.18) 76% 82%,
+    transparent 82%
+  );
+  animation: cp-glitch-bands 300ms steps(1) both;
+}
+
+html[data-design="classic"] [data-scene][data-glitch="1"][data-glitch-dir="up"] [data-scene-backdrop]::after {
+  animation-name: cp-glitch-bands-up;
+}
+
+@keyframes cp-glitch-bands {
+  0% { transform: translateY(-9%); }
+  33.3% { transform: translateY(6%); }
+  66.6% { transform: translateY(-2%); }
+  100% { transform: none; opacity: 0; }
+}
+
+@keyframes cp-glitch-bands-up {
+  0% { transform: translateY(9%); }
+  33.3% { transform: translateY(-6%); }
+  66.6% { transform: translateY(2%); }
+  100% { transform: none; opacity: 0; }
+}
+
+/* The heading jitters 3, -2, 0 px (`translate`, so it never fights an entrance's transform). */
+html[data-design="classic"] [data-scene][data-glitch="1"] h2 {
+  animation: cp-glitch-h2 180ms steps(1) both;
+}
+
+html[data-design="classic"] [data-scene][data-glitch="lite"] h2 {
+  animation: cp-glitch-h2 200ms steps(1) both;
+}
+
+/* Lite: the arrival edge line jolts sideways too. */
+html[data-design="classic"] [data-scene][data-glitch="lite"] > [data-stack-edge] {
+  animation: cp-glitch-edge 200ms steps(1) both;
+}
+
+@keyframes cp-glitch-h2 {
+  0% { translate: 3px 0; }
+  50% { translate: -2px 0; }
+  100% { translate: 0 0; }
+}
+
+@keyframes cp-glitch-edge {
+  0% { transform: translateX(6px); }
+  50% { transform: translateX(-4px); }
+  100% { transform: none; }
+}
+
+/*
+ * Full-viewport v6 Glitch-Out / Glitch-In & 3-Band RGB Slice Tear (Clive 2026-12-06):
+ * Outgoing [data-scene] runs 280 ms secGlitchOut while 3 RGB/yellow slice bands tear across
+ * the viewport, scroll instant-swaps at 110 ms, and incoming [data-scene] runs 300 ms secGlitchIn.
+ * Compositor-only (transform, opacity, clip-path); cyan/crimson/yellow only, never white.
+ */
+html[data-design="classic"][data-glitch-cut] main > [data-window][data-scene][data-glitch-phase="out"],
+html[data-design="classic"] main > [data-window][data-scene][data-glitch-phase="out"],
+html[data-design="classic"] [data-scene][data-glitch-phase="out"] {
+  animation-timeline: auto;
+  animation: cp-sec-glitch-out 280ms steps(3, end) forwards;
+}
+
+html[data-design="classic"][data-glitch-cut] main > [data-window][data-scene][data-glitch-phase="in"],
+html[data-design="classic"] main > [data-window][data-scene][data-glitch-phase="in"],
+html[data-design="classic"] [data-scene][data-glitch-phase="in"] {
+  animation-timeline: auto;
+  animation: cp-sec-glitch-in 300ms steps(3, end) forwards;
+}
+
+@keyframes cp-sec-glitch-out {
+  0% {
+    opacity: 1;
+    transform: translateX(0) skewX(0);
+    clip-path: inset(0 0 0 0);
+  }
+  33% {
+    opacity: 0.9;
+    transform: translateX(-16px) skewX(-5deg);
+    clip-path: inset(12% 0 28% 0);
+  }
+  66% {
+    opacity: 0.65;
+    transform: translateX(22px) skewX(7deg);
+    clip-path: inset(48% 0 10% 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-30px) scale(1.03);
+    clip-path: inset(82% 0 0 0);
+  }
+}
+
+@keyframes cp-sec-glitch-in {
+  0% {
+    opacity: 0.35;
+    transform: translateX(20px) skewX(6deg);
+    clip-path: inset(0 0 65% 0);
+  }
+  40% {
+    opacity: 0.85;
+    transform: translateX(-10px) skewX(-3deg);
+    clip-path: inset(18% 0 12% 0);
+  }
+  75% {
+    opacity: 1;
+    transform: translateX(4px);
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+html[data-design="classic"] [data-glitch-curtain] {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  display: none;
+}
+
+html[data-design="classic"][data-glitch-cut] [data-glitch-curtain] {
+  display: block;
+}
+
+html[data-design="classic"] [data-glitch-band] {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+html[data-design="classic"][data-glitch-cut] [data-glitch-band="1"] {
+  top: 18%;
+  height: 14%;
+  background: rgb(0 240 255 / 0.18);
+  border-top: 2px solid var(--cp-data);
+  animation: cp-band-l 260ms steps(2, end) forwards;
+}
+
+html[data-design="classic"][data-glitch-cut] [data-glitch-band="2"] {
+  top: 46%;
+  height: 8%;
+  background: rgb(255 48 79 / 0.22);
+  border-bottom: 2px solid var(--cp-structure);
+  animation: cp-band-r 260ms steps(2, end) forwards;
+}
+
+html[data-design="classic"][data-glitch-cut] [data-glitch-band="3"] {
+  top: 72%;
+  height: 4px;
+  background: var(--cp-action);
+  box-shadow: 0 0 20px var(--cp-action);
+  animation: cp-band-l 220ms steps(2, end) forwards;
+}
+
+@keyframes cp-band-l {
+  0% { transform: translateX(40px); opacity: 1; }
+  50% { transform: translateX(-28px); opacity: 0.9; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+
+@keyframes cp-band-r {
+  0% { transform: translateX(-44px); opacity: 1; }
+  50% { transform: translateX(32px); opacity: 0.9; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+
+/*
+ * Neural Dive Aperture (Clive 2026-12-06):
+ * Completing the Hero "Dive into the net" shard lock plays a radial neural iris handoff
+ * (`data-neural-dive` + `[data-neural-veil]` + `[data-neural-arrive="dive"]`) into Node 01.
+ * All wheel/key/nav section moves (including Hero <-> Node 01) use the 3-band RGB glitch-cut above.
+ * Strictly scoped to `html[data-design="classic"]`; compositor-only; never flashes white.
+ */
+html[data-design="classic"][data-neural-dive] main > [data-window][data-scene][data-neural-arrive="dive"],
+html[data-design="classic"] main > [data-window][data-scene][data-neural-arrive="dive"],
+html[data-design="classic"] [data-scene][data-neural-arrive="dive"] {
+  animation-timeline: auto;
+  animation: cp-neural-arrive 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes cp-neural-arrive {
+  0% { opacity: 0.4; transform: scale(1.045); }
+  100% { opacity: 1; transform: none; }
+}
+
+html[data-design="classic"] [data-neural-veil] {
+  position: fixed;
+  inset: 0;
+  z-index: 205;
+  pointer-events: none;
+  display: none;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 46%, rgb(0 240 255 / 0.16), rgb(5 6 8 / 0.94) 56%, rgb(5 6 8 / 0.98) 100%);
+}
+
+html[data-design="classic"][data-neural-dive] [data-neural-veil] {
+  display: block;
+}
+
+html[data-design="classic"][data-neural-dive="in"] [data-neural-veil] {
+  animation: cp-neural-veil-in 200ms cubic-bezier(0.45, 0, 0.25, 1) forwards;
+}
+
+html[data-design="classic"][data-neural-dive="out"] [data-neural-veil] {
+  animation: cp-neural-veil-out 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+html[data-design="classic"] [data-neural-ring] {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  border: 2px solid var(--cp-data);
+  box-shadow: 0 0 28px rgb(0 240 255 / 0.85), inset 0 0 18px rgb(245 233 0 / 0.35);
+  opacity: 0;
+}
+
+html[data-design="classic"][data-neural-dive="in"] [data-neural-ring] {
+  animation: cp-neural-ring-in 200ms ease-in forwards;
+}
+
+html[data-design="classic"][data-neural-dive="out"] [data-neural-ring] {
+  animation: cp-neural-ring-out 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+html[data-design="classic"] [data-neural-beam] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cp-data) 24%, var(--cp-action) 50%, var(--cp-data) 76%, transparent);
+  box-shadow: 0 0 18px rgb(0 240 255 / 0.85);
+  opacity: 0;
+}
+
+html[data-design="classic"][data-neural-dive="out"] [data-neural-beam] {
+  animation: cp-link-beam-down 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes cp-neural-veil-in {
+  from { opacity: 0; }
+  to { opacity: 0.96; }
+}
+
+@keyframes cp-neural-veil-out {
+  from { opacity: 0.96; }
+  to { opacity: 0; }
+}
+
+@keyframes cp-neural-ring-in {
+  from { opacity: 0.9; transform: scale(0.6); }
+  to { opacity: 0.7; transform: scale(14); }
+}
+
+@keyframes cp-neural-ring-out {
+  from { opacity: 0.85; transform: scale(14); }
+  to { opacity: 0; transform: scale(28); }
+}
+
+@keyframes cp-link-beam-down {
+  0% { opacity: 0; transform: translateY(-34vh) scaleX(0.35); }
+  30% { opacity: 0.9; transform: translateY(0) scaleX(1); }
+  100% { opacity: 0; transform: translateY(44vh) scaleX(0.6); }
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  html[data-design="classic"] [data-scene][data-glitch] [data-scene-backdrop],
+  html[data-design="classic"] [data-scene][data-glitch] [data-scene-backdrop]::after,
+  html[data-design="classic"] [data-scene][data-glitch] h2,
+  html[data-design="classic"] [data-scene][data-glitch] > [data-stack-edge],
+  html[data-design="classic"] [data-scene][data-glitch-phase],
+  html[data-design="classic"] [data-scene][data-neural-arrive] {
+    animation: none;
+    transform: none;
+    clip-path: none;
+    opacity: 1;
+  }
+
+  html[data-design="classic"][data-glitch-cut] [data-glitch-curtain],
+  html[data-design="classic"][data-neural-dive] [data-neural-veil] {
+    animation: none;
+    display: none;
+  }
+}

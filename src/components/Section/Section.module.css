@@ -28,6 +28,13 @@
   padding-inline: var(--gutter);
 }
 
+/* Cyberpunk, where the node line shows: the content's right edge clears the line and its label (--cp-rail-gutter, cyberpunk-tokens.css); the free space beside a centered, capped column counts toward it. */
+@media (min-width: 56rem) and (min-height: 38.01rem) {
+  :global(html[data-design="classic"]) .inner {
+    padding-inline-end: max(var(--gutter), calc(var(--cp-rail-gutter) - max(0px, (100% - var(--content-max)) / 2)));
+  }
+}
+
 .header {
   position: relative;
   isolation: isolate;
@@ -53,9 +60,6 @@
   pointer-events: none;
 }
 
-.section[data-tone="ink"] .bigIndex {
-  -webkit-text-stroke-color: rgb(255 255 255 / 0.14);
-}
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -189,4 +193,117 @@
 :global(html[data-design="pixel"]) .section[data-tone="ink"] .index,
 :global(html[data-design="pixel"]) .section[data-tone="ink"] .motif {
   color: var(--color-on-ink-accent);
+}
+
+
+/* ==========================================================================
+   Cyberpunk design (stored as `classic`): node kicker, themed heading with a
+   short plain anchor, red keylines between sections, no tinted bands
+   (docs/superpowers/specs/2026-11-27-cyberpunk-shell-design.md, 5.5).
+   ========================================================================== */
+
+:global(html[data-design="classic"]) .section,
+:global(html[data-design="classic"]) .section[data-tone="band"],
+:global(html[data-design="classic"]) .section[data-tone="ink"] {
+  background: none;
+  border-block: 0;
+  color: var(--cp-text-primary);
+}
+
+/*
+ * Every section after the first opens with a red hairline and a small diamond node marker.
+ * Each section sits in its own SectionScene wrapper (data-scene), so the rule follows the wrapper.
+ */
+:global(html[data-design="classic"] [data-scene] + [data-scene]) > .section .inner {
+  position: relative;
+  padding-top: var(--section-space);
+  border-top: 1px solid var(--cp-structure-dim);
+}
+
+:global(html[data-design="classic"] [data-scene] + [data-scene]) > .section {
+  padding-top: 0;
+}
+
+:global(html[data-design="classic"] [data-scene] + [data-scene]) > .section .inner::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: var(--gutter);
+  width: 8px;
+  height: 8px;
+  background: var(--cp-structure);
+  rotate: 45deg;
+}
+
+.kicker {
+  margin-bottom: var(--space-3);
+  font-family: var(--cp-font-data);
+  font-size: var(--text-xs);
+  letter-spacing: var(--cp-tracking-telemetry);
+  text-transform: uppercase;
+  color: var(--cp-structure);
+}
+
+.cyberTitle,
+.plainTitle {
+  display: block;
+}
+
+:global(html[data-design="classic"]) .header {
+  margin-bottom: var(--space-6);
+}
+
+:global(html[data-design="classic"]) .title {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid rgb(255 48 79 / 0.32);
+}
+
+/* Thick crimson accent segment on the left of the hairline red rule (v6 mockup). */
+:global(html[data-design="classic"]) .title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 84px;
+  height: 3px;
+  background: var(--cp-structure);
+}
+
+:global(html[data-design="classic"]) .cyberTitle {
+  display: inline;
+  font-family: var(--cp-font-display);
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+:global(html[data-design="classic"]) .plainTitle {
+  display: inline;
+  margin-top: 0;
+  font-family: var(--cp-font-body);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .section .intro,
+:global(html[data-design="classic"]) .section[data-tone="ink"] .intro {
+  color: var(--cp-text-muted);
+}
+
+/* The ink section's own focus and link colors would turn yellow here; keep Cyberpunk's cyan focus and plain links. */
+:global(html[data-design="classic"]) .section[data-tone="ink"] :focus-visible {
+  outline-color: var(--cp-focus-color);
+}
+
+:global(html[data-design="classic"]) .section[data-tone="ink"] a:not([class]) {
+  color: var(--cp-text-primary);
 }

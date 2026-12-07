@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { cpHooks } from '../../lib/cpHooks'
 import { playSound, setSoundEnabled } from '../../lib/sound'
 import { usePreferences } from '../../lib/usePreferences'
 import { PixelIcon } from '../PixelIcon/PixelIcon'
@@ -34,6 +35,10 @@ export function SoundPrompt() {
     moveFocus()
   }
 
+  // Controls family (interactions spec 7.3). The prompt renders in Pixel only today, so this
+  // adds nothing; it keeps the buttons in the family if the prompt ever shows in Cyberpunk.
+  const control = cpHooks(design, 'control')
+
   return (
     <aside className={styles.prompt} aria-labelledby={titleId}>
       <PixelIcon name="speakerOff" size={32} className={styles.icon} />
@@ -44,10 +49,10 @@ export function SoundPrompt() {
         <p className={styles.body}>Enable sounds for more immersion.</p>
       </div>
       <div className={styles.actions}>
-        <button type="button" className={`${styles.button} ${styles.primary}`} onClick={enable}>
+        <button type="button" className={`${styles.button} ${styles.primary}`} onClick={enable} {...control}>
           Enable sound
         </button>
-        <button type="button" className={styles.button} onClick={notNow}>
+        <button type="button" className={styles.button} onClick={notNow} {...control}>
           Not now
         </button>
       </div>

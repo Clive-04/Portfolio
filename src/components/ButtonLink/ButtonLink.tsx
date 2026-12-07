@@ -1,5 +1,10 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { cpHooks } from '../../lib/cpHooks'
+import { useMagnetic } from '../../lib/useMagnetic'
+import { usePreferences } from '../../lib/usePreferences'
+import { usePulse } from '../../lib/usePulse'
 import { Icon, type IconName } from '../Icon/Icon'
+import { ButtonLayers } from './ButtonLayers'
 import styles from './ButtonLink.module.css'
 
 interface ButtonLinkProps {
@@ -31,19 +36,27 @@ export function ButtonLink({
   data,
 }: ButtonLinkProps) {
   const trailing = icon ?? (external ? 'external' : undefined)
+  const ref = useRef<HTMLAnchorElement>(null)
+  const { design } = usePreferences()
+  useMagnetic(ref)
+  usePulse(ref)
   return (
     <a
+      ref={ref}
       href={href}
       className={[styles.button, styles[variant], size === 'sm' && styles.sm].filter(Boolean).join(' ')}
       data-icon={trailing}
       {...(external && { target: '_blank', rel: 'noopener noreferrer' })}
       {...(download && { download: true })}
       {...data}
+      {...cpHooks(design, 'button')}
     >
-      {leadingIcon && <Icon name={leadingIcon} className={styles.leading} />}
-      <span className={styles.label}>{children}</span>
-      {trailing && <Icon name={trailing} className={styles.icon} />}
-      {external && <span className="visually-hidden"> (opens in a new tab)</span>}
+      <ButtonLayers>
+        {leadingIcon && <Icon name={leadingIcon} className={styles.leading} />}
+        <span className={styles.label}>{children}</span>
+        {trailing && <Icon name={trailing} className={styles.icon} />}
+        {external && <span className="visually-hidden"> (opens in a new tab)</span>}
+      </ButtonLayers>
     </a>
   )
 }

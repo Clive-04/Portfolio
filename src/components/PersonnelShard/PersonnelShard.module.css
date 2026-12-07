@@ -1,0 +1,308 @@
+/*
+ * Personnel shard (shard reader v2 spec V20 + FUI v6 spec 7.6). Cyberpunk only, so every selector
+ * is scoped to html[data-design="classic"]. The line and marks are decorative; the cards carry the content.
+ */
+
+:global(html[data-design="classic"]) .shard {
+  display: flex;
+  flex-direction: column;
+  max-width: 61rem;
+}
+
+:global(html[data-design="classic"]) .strip {
+  --cp-notch-a: 12px;
+  --cp-notch-b: 6px;
+  --cp-chamfer-frame: var(--cp-border-strong);
+  position: relative;
+  height: 5.5rem;
+  margin: 0 0 1.15rem;
+  padding: 0 0.6rem;
+  background: rgb(7 10 14 / 0.88);
+  border: 1px solid transparent;
+}
+
+:global(html[data-design="classic"]) .line {
+  position: absolute;
+  inset: 1.9rem 0.6rem auto;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cp-structure), var(--cp-data), var(--cp-action));
+  box-shadow: 0 0 10px rgb(0 240 255 / 0.45);
+  transform-origin: left;
+}
+
+:global(html[data-design="classic"]) .scanTrack {
+  position: absolute;
+  inset: 1.25rem 0 auto;
+  height: 1.35rem;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .scanner {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to left, var(--cp-action) 0 4px, rgb(0 240 255 / 0.35) 4px 28px, transparent 28px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-100%);
+}
+
+:global(html[data-design="classic"]) .mark {
+  position: absolute;
+  top: 1.45rem;
+  left: var(--x);
+  width: 2px;
+  height: 0.9rem;
+  margin: 0 0 0 -1px;
+  background: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .mark::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  background: rgb(0 240 255 / 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms var(--cp-ease-snap);
+}
+
+:global(html[data-design="classic"]) .mark.main {
+  top: 1.9rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin: -0.425rem 0 0 -0.425rem;
+  transform: rotate(45deg);
+  border: 2px solid var(--cp-action);
+  background: var(--cp-action);
+  box-shadow: 0 0 14px rgb(245 233 0 / 0.65);
+  transition: transform 160ms var(--cp-ease-snap);
+}
+
+:global(html[data-design="classic"]) .mark.main::after {
+  inset: -6px;
+  background: rgb(245 233 0 / 0.5);
+  opacity: 0.35;
+}
+
+:global(html[data-design="classic"]) .mark.main[data-lit="true"] {
+  transform: rotate(45deg) scale(1.22);
+}
+
+:global(html[data-design="classic"]) .mark.main[data-lit="true"]::after {
+  opacity: 0.95;
+}
+
+:global(html[data-design="classic"]) .year {
+  position: absolute;
+  top: 3.5rem;
+  left: var(--x);
+  transform: translateX(-50%);
+  color: var(--cp-text-muted);
+  font: 500 0.75rem var(--cp-font-data);
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(html[data-design="classic"]) .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .card {
+  --cp-notch-a: 16px;
+  --cp-notch-b: 12px;
+  --cp-chamfer-frame: rgb(169 181 189 / 0.28);
+  padding: 1rem 1.15rem;
+  background: rgb(9 13 18 / 0.9);
+  border: 1px solid transparent;
+  transition: transform 220ms var(--cp-ease-snap), background-color 200ms, box-shadow 200ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .card:hover {
+    transform: translateY(-4px);
+    background: rgb(14 21 29 / 0.96);
+    --cp-chamfer-frame: rgb(0 240 255 / 0.75);
+    box-shadow: 0 10px 26px rgb(0 0 0 / 0.55), 0 0 22px rgb(0 240 255 / 0.16);
+  }
+
+  :global(html[data-design="classic"]) .card:hover::before {
+    width: 68px;
+    background: var(--cp-data);
+  }
+}
+
+:global(html[data-design="classic"]) .card:focus-visible {
+  outline: 2px solid var(--cp-data);
+  outline-offset: -3px;
+}
+
+:global(html[data-design="classic"]) .card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 2px;
+  background: var(--cp-structure);
+  pointer-events: none;
+  transition: width 220ms var(--cp-ease-snap), background-color 180ms;
+}
+
+:global(html[data-design="classic"]) .card[data-current="true"] {
+  --cp-chamfer-frame: rgb(245 233 0 / 0.55);
+}
+
+/* Yellow top-left bar on the current role card (v6 mockup). */
+:global(html[data-design="classic"]) .card[data-current="true"]::before {
+  width: 52px;
+  background: var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+:global(html[data-design="classic"]) .span {
+  color: var(--cp-data);
+  font: 500 0.75rem var(--cp-font-data);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:global(html[data-design="classic"]) .cardMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+:global(html[data-design="classic"]) .recIdx {
+  color: var(--cp-text-muted);
+  opacity: 0.7;
+  font: 600 0.7rem var(--cp-font-data);
+  letter-spacing: 0.1em;
+}
+
+:global(html[data-design="classic"]) .activeTag {
+  padding: 0.12rem 0.4rem;
+  background: var(--cp-action);
+  color: var(--cp-void);
+  font: 700 0.7rem var(--cp-font-data);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+:global(html[data-design="classic"]) .card h3 {
+  margin: 0.25rem 0;
+  font: 700 1rem var(--cp-font-display);
+  letter-spacing: 0.04em;
+}
+
+:global(html[data-design="classic"]) .card p {
+  margin: 0;
+  color: var(--cp-text-muted);
+  font-size: 1rem;
+}
+
+:global(html[data-design="classic"]) .note {
+  order: -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+  color: var(--cp-text-muted);
+  font: 600 0.8rem var(--cp-font-data);
+  letter-spacing: 0.08em;
+}
+
+:global(html[data-design="classic"]) .note a {
+  color: var(--cp-data);
+  text-underline-offset: 0.2em;
+}
+
+/*
+ * Entrance (spec 7.6): scanner head sweeps left to right over 700 ms while the line draws;
+ * each mark ignites at igniteDelay(x) (capped at 760 ms, 220 ms duration -> <= 980 ms);
+ * each card rises at its mark's delay (220 ms duration -> <= 980 ms).
+ * Transform and opacity only; reduced motion starts at done, so none of this applies there.
+ */
+@media (forced-colors: none) {
+  :global(html[data-design="classic"]) .shard[data-phase="pre"] :is(.mark, .year, .card) { opacity: 0; }
+  :global(html[data-design="classic"]) .shard[data-phase="pre"] .line { transform: scaleX(0); }
+
+  :global(html[data-design="classic"]) .shard[data-phase="go"] .line {
+    animation: draw 700ms var(--cp-ease-glide) backwards;
+  }
+  :global(html[data-design="classic"]) .shard[data-phase="go"] .scanner {
+    animation: sweep 700ms var(--cp-ease-glide) both;
+  }
+  :global(html[data-design="classic"]) .shard[data-phase="go"] .mark {
+    animation: ignite 220ms var(--cp-ease-glide) min(var(--delay, 120ms), 760ms) backwards;
+  }
+  :global(html[data-design="classic"]) .shard[data-phase="go"] .mark::after {
+    animation: glowIn 220ms var(--cp-ease-glide) min(var(--delay, 120ms), 760ms) backwards;
+  }
+  :global(html[data-design="classic"]) .shard[data-phase="go"] .year {
+    animation: fade 240ms ease-out min(var(--delay, 120ms), 740ms) backwards;
+  }
+  :global(html[data-design="classic"]) .shard[data-phase="go"] .card {
+    animation: rise 220ms var(--cp-ease-glide) min(var(--delay, 120ms), 760ms) backwards;
+  }
+
+  @keyframes draw { from { transform: scaleX(0); } }
+  @keyframes sweep {
+    0% { opacity: 1; transform: translateX(-100%); }
+    85% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(0); }
+  }
+  @keyframes ignite {
+    0% { opacity: 0; transform: rotate(45deg) scale(0); }
+    65% { opacity: 1; transform: rotate(45deg) scale(1.25); }
+    100% { opacity: 1; transform: rotate(45deg) scale(1); }
+  }
+  @keyframes glowIn { from { opacity: 0; } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .scanner,
+  :global(html[data-design="classic"]) .mark::after,
+  :global(html[data-design="classic"]) .card[data-current="true"]::before {
+    display: none;
+  }
+
+  :global(html[data-design="classic"]) .card,
+  :global(html[data-design="classic"]) .card[data-current="true"] {
+    --cp-chamfer-frame: CanvasText;
+  }
+
+  :global(html[data-design="classic"]) .cardMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+:global(html[data-design="classic"]) .recIdx {
+  color: var(--cp-text-muted);
+  opacity: 0.7;
+  font: 600 0.7rem var(--cp-font-data);
+  letter-spacing: 0.1em;
+}
+
+:global(html[data-design="classic"]) .activeTag {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

@@ -1,0 +1,701 @@
+/*
+ * Cyberpunk Loadout: clean Orbital Cyber-Core + Holo Spec Panel with real project proof cards.
+ * Zero competing bars, zero cramped labels, triggered lock-on & scan transitions only.
+ * Cyberpunk only, so every selector is scoped to html[data-design="classic"].
+ */
+
+:global(html[data-design="classic"]) .layout {
+  display: grid;
+  grid-template-columns: minmax(22rem, 26.5rem) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+/* ---------- Left: Roomy Orbital Cyber-Core ---------- */
+
+:global(html[data-design="classic"]) .coreWrap {
+  min-width: 0;
+  padding: 0.75rem 0.5rem;
+}
+
+:global(html[data-design="classic"]) .coreStage {
+  position: relative;
+  width: 100%;
+  max-width: 26rem;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+:global(html[data-design="classic"]) .coreSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+:global(html[data-design="classic"]) .lockRing {
+  transform-origin: 210px 210px;
+  transition: transform 360ms var(--cp-ease-glide);
+}
+
+:global(html[data-design="classic"]) .ringOuter {
+  fill: none;
+  stroke: rgb(255 48 79 / 0.35);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+
+:global(html[data-design="classic"]) .lockArc {
+  fill: none;
+  stroke: var(--cp-action);
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgb(245 233 0 / 0.65));
+}
+
+:global(html[data-design="classic"]) .ringMid {
+  fill: none;
+  stroke: rgb(0 240 255 / 0.28);
+  stroke-width: 1.5;
+}
+
+:global(html[data-design="classic"]) .ringInner {
+  fill: rgb(6 12 16 / 0.94);
+  stroke: var(--cp-data);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 12px rgb(0 240 255 / 0.35));
+}
+
+:global(html[data-design="classic"]) .spoke {
+  stroke: var(--cp-border-strong);
+  stroke-width: 1.5;
+  transition: stroke var(--cp-duration-base) var(--cp-ease-snap), stroke-width var(--cp-duration-base);
+}
+
+:global(html[data-design="classic"]) .spoke[data-on="true"] {
+  stroke: var(--cp-data);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 6px var(--cp-data));
+}
+
+:global(html[data-design="classic"]) .lockPulse {
+  fill: none;
+  stroke: var(--cp-data);
+  stroke-width: 2;
+  transform-origin: 210px 210px;
+  animation: corePulse 420ms var(--cp-ease-glide) both;
+}
+
+@keyframes corePulse {
+  from { opacity: 0.85; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.65); }
+}
+
+:global(html[data-design="classic"]) .centerTop {
+  font: 700 34px var(--cp-font-display);
+  fill: var(--cp-text-primary);
+  text-anchor: middle;
+}
+
+:global(html[data-design="classic"]) .centerSub {
+  font: 600 13px var(--cp-font-data);
+  fill: var(--cp-data);
+  text-anchor: middle;
+  letter-spacing: 0.14em;
+}
+
+:global(html[data-design="classic"]) .orbLayer {
+  position: absolute;
+  inset: 0;
+}
+
+:global(html[data-design="classic"]) .layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  max-width: 68rem;
+}
+
+:global(html[data-design="classic"]) .coreWrap {
+  --cp-notch-a: 12px;
+  --cp-notch-b: 6px;
+  --cp-chamfer-frame: var(--cp-border-strong);
+  padding: 0.75rem;
+  background: rgb(7 10 14 / 0.9);
+  border: 1px solid transparent;
+}
+
+:global(html[data-design="classic"]) .sectorList {
+  display: grid;
+  gap: 0.5rem;
+}
+
+:global(html[data-design="classic"]) .orb {
+  all: unset;
+  box-sizing: border-box;
+  --cp-notch-a: 8px;
+  --cp-notch-b: 4px;
+  --cp-chamfer-frame: var(--cp-border-strong);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  font: 700 0.85rem / 1.15 var(--cp-font-display);
+  letter-spacing: 0.04em;
+  color: var(--cp-text-muted);
+  background: rgb(16 22 28 / 0.94);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 150ms var(--cp-ease-snap), color 150ms, background 150ms;
+}
+
+:global(html[data-design="classic"]) .orb:hover {
+  transform: translateX(4px);
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .orb:focus-visible {
+  outline: 2px solid var(--cp-data);
+  outline-offset: -3px;
+}
+
+:global(html[data-design="classic"]) .orb[aria-pressed="true"] {
+  --cp-chamfer-frame: var(--cp-action);
+  color: var(--cp-action);
+  background: rgb(245 233 0 / 0.12);
+}
+
+:global(html[data-design="classic"]) .sectorCount {
+  font: 600 0.75rem var(--cp-font-data);
+  color: var(--cp-data);
+}
+
+/* ---------- Right: Calm Holo Spec Panel ---------- */
+
+:global(html[data-design="classic"]) .holo {
+  --cp-notch-a: 14px;
+  --cp-notch-b: 8px;
+  --cp-chamfer-frame: rgb(0 240 255 / 0.42);
+  position: relative;
+  min-width: 0;
+  padding: 1.25rem 1.75rem;
+  background: linear-gradient(135deg, rgb(0 240 255 / 0.08), rgb(8 12 16 / 0.92) 40%, rgb(8 12 16 / 0.96));
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 28px rgb(0 240 255 / 0.06);
+  overflow: hidden;
+}
+
+:global(html[data-design="classic"]) .holo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(0 240 255 / 0.03) 0 1px, transparent 1px 4px);
+}
+
+:global(html[data-design="classic"]) .ticks {
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .ticks i {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border: 0 solid var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .ticks i:nth-child(1) { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+:global(html[data-design="classic"]) .ticks i:nth-child(2) { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+:global(html[data-design="classic"]) .ticks i:nth-child(3) { right: -1px; bottom: -1px; border-width: 0 2px 2px 0; }
+:global(html[data-design="classic"]) .ticks i:nth-child(4) { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+
+:global(html[data-design="classic"]) .holoBody {
+  position: relative;
+}
+
+:global(html[data-design="classic"]) .scanSweep {
+  position: absolute;
+  right: 0;
+  left: 0;
+  top: 0;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--cp-data), transparent);
+  box-shadow: 0 0 14px var(--cp-data);
+  animation: holoScan 280ms var(--cp-ease-glide) both;
+}
+
+@keyframes holoScan {
+  0% { top: 0; opacity: 0.95; }
+  85% { top: 100%; opacity: 0.7; }
+  100% { top: 100%; opacity: 0; }
+}
+
+:global(html[data-design="classic"]) .panelHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px dashed rgb(0 240 255 / 0.3);
+}
+
+:global(html[data-design="classic"]) .boardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+:global(html[data-design="classic"]) .heading {
+  margin: 0;
+  font: 800 1.35rem / 1.1 var(--cp-font-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--cp-text-primary);
+}
+
+:global(html[data-design="classic"]) .slotTag {
+  padding: 0.18rem 0.55rem;
+  border: 1px solid rgb(255 48 79 / 0.45);
+  font: 700 0.72rem var(--cp-font-data);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cp-structure);
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .counts {
+  padding: 0.18rem 0.55rem;
+  background: rgb(0 240 255 / 0.1);
+  border: 1px solid rgb(0 240 255 / 0.42);
+  font: 700 0.72rem var(--cp-font-data);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cp-data);
+  white-space: nowrap;
+}
+
+/* ---------- Wiring board (spec V19): skills left, projects right, circuit traces between ---------- */
+
+:global(html[data-design="classic"]) .chipsLabel {
+  margin: 1.15rem 0 0.6rem;
+  font: 600 0.82rem var(--cp-font-data);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .board {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem minmax(0, 1fr);
+  row-gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+
+:global(html[data-design="classic"]) .colHead {
+  grid-column: 1;
+  font: 600 0.75rem var(--cp-font-data);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .colHeadR {
+  grid-column: 3;
+}
+
+:global(html[data-design="classic"]) .wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+:global(html[data-design="classic"]) .trace {
+  fill: none;
+  stroke: var(--cp-border-strong);
+  stroke-width: 1.2;
+}
+
+:global(html[data-design="classic"]) .trace[data-lit] {
+  stroke: var(--cp-data);
+  stroke-width: 2.3;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 0 5px rgb(0 240 255 / 0.85));
+  animation: traceDraw 400ms var(--cp-ease-glide) backwards;
+}
+
+:global(html[data-design="classic"]) .spark {
+  fill: none;
+  stroke: var(--cp-action);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.14 2;
+  stroke-dashoffset: 0.14;
+  filter: drop-shadow(0 0 8px var(--cp-action));
+  animation: travelSpark 520ms var(--cp-ease-glide) 100ms forwards;
+}
+
+@keyframes traceDraw {
+  from { stroke-dashoffset: 1; }
+}
+
+@keyframes travelSpark {
+  0% { stroke-dashoffset: 0.14; opacity: 1; }
+  100% { stroke-dashoffset: -1.06; opacity: 0; }
+}
+
+:global(html[data-design="classic"]) .col {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .colSkills { grid-column: 1; }
+
+:global(html[data-design="classic"]) .colProjects {
+  grid-column: 3;
+  justify-content: space-around;
+}
+
+:global(html[data-design="classic"]) .node {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.35rem;
+  padding: 0.35rem 0.8rem;
+  font: 600 0.84rem var(--cp-font-body);
+  color: var(--cp-text-primary);
+  background: rgb(16 22 28 / 0.92);
+  border: 1px solid rgb(169 181 189 / 0.24);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  cursor: pointer;
+  transition: border-color 160ms, color 160ms, background-color 160ms, opacity 160ms, transform 160ms var(--cp-ease-snap), box-shadow 160ms;
+}
+
+:global(html[data-design="classic"]) .node:hover {
+  transform: translateY(-2px);
+}
+
+/* The square port a trace plugs into. */
+:global(html[data-design="classic"]) .node::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  background: rgb(7 10 14);
+  border: 1px solid var(--cp-border-strong);
+}
+
+:global(html[data-design="classic"]) .nodeSkill::after { right: -4px; }
+:global(html[data-design="classic"]) .nodeProject::after { left: -4px; }
+
+:global(html[data-design="classic"]) .nodeProject {
+  min-height: 2.75rem;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+
+:global(html[data-design="classic"]) .nodeCount {
+  font: 500 0.75rem var(--cp-font-data);
+  color: var(--cp-text-muted);
+  white-space: nowrap;
+}
+
+:global(html[data-design="classic"]) .node[data-state="sel"] {
+  border-color: var(--cp-action);
+  color: var(--cp-action);
+  background: rgb(245 233 0 / 0.14);
+  box-shadow: inset 0 0 0 1px var(--cp-action), 0 0 12px rgb(245 233 0 / 0.18);
+}
+
+:global(html[data-design="classic"]) .node[data-state="lit"] {
+  border-color: var(--cp-data);
+  color: #ccfaff;
+  background: rgb(0 240 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(0 240 255 / 0.5);
+}
+
+:global(html[data-design="classic"]) .node[data-state="sel"]::after {
+  background: var(--cp-action);
+  border-color: var(--cp-action);
+  box-shadow: 0 0 6px var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .node[data-state="lit"]::after {
+  background: var(--cp-data);
+  border-color: var(--cp-data);
+  box-shadow: 0 0 6px var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .node[data-state="dim"] {
+  opacity: 0.34;
+}
+:global(html[data-design="classic"]) .tag {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* ---------- Phone rows (no traces) ---------- */
+
+:global(html[data-design="classic"]) .rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .rows > li {
+  border-top: 1px solid rgb(0 240 255 / 0.18);
+}
+
+:global(html[data-design="classic"]) .row {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  font: 600 0.95rem var(--cp-font-body);
+  color: var(--cp-text-primary);
+  cursor: pointer;
+}
+
+:global(html[data-design="classic"]) .row[aria-pressed="true"] {
+  background: rgb(245 233 0 / 0.07);
+  box-shadow: inset 3px 0 var(--cp-action);
+}
+
+:global(html[data-design="classic"]) .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.2rem 0.6rem 0.7rem;
+  list-style: none;
+}
+
+:global(html[data-design="classic"]) .tag {
+  min-height: 2.75rem;
+  padding: 0.3rem 0.8rem;
+  font: 700 0.85rem var(--cp-font-data);
+  color: var(--cp-action);
+  border: 1px solid rgb(245 233 0 / 0.55);
+}
+
+/* ---------- Focus and fine-pointer hover ---------- */
+
+:global(html[data-design="classic"]) .orb:focus-visible,
+:global(html[data-design="classic"]) .node:focus-visible,
+:global(html[data-design="classic"]) .row:focus-visible,
+:global(html[data-design="classic"]) .tag:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-design="classic"]) .orb:hover,
+  :global(html[data-design="classic"]) .node:hover {
+    border-color: var(--cp-data);
+    box-shadow: 0 0 14px rgb(0 240 255 / 0.28);
+  }
+  :global(html[data-design="classic"]) .tag:hover {
+    color: var(--cp-action-hover);
+  }
+}
+
+/* ---------- Responsive (stacked under 62rem; compact phone grid under 34rem) ---------- */
+
+@media (max-width: 62rem) {
+  :global(html[data-design="classic"]) .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  :global(html[data-design="classic"]) .coreWrap {
+    padding: 0.5rem 0;
+  }
+}
+
+/* Side by side: a slimmer core column leaves the wiring board room. */
+@media (min-width: 62rem) {
+  :global(html[data-design="classic"]) .layout {
+    grid-template-columns: minmax(17rem, 19rem) minmax(0, 1fr);
+  }
+}
+
+/* Phone: the themed slot tag is decoration, so it goes. */
+@media (max-width: 45rem) {
+  :global(html[data-design="classic"]) .slotTag {
+    display: none;
+  }
+}
+
+@media (max-width: 34rem) {
+  :global(html[data-design="classic"]) .coreStage {
+    aspect-ratio: auto;
+    max-width: 100%;
+  }
+  :global(html[data-design="classic"]) .coreSvg {
+    display: none;
+  }
+  :global(html[data-design="classic"]) .orbLayer {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+  :global(html[data-design="classic"]) .orb {
+    position: static;
+    transform: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 0;
+    width: 100%;
+    white-space: normal;
+  }
+  :global(html[data-design="classic"]) .orb[aria-pressed="true"] {
+    transform: none;
+  }
+  :global(html[data-design="classic"]) .holo {
+    padding: 1.1rem;
+  }
+}
+
+/* ---------- Reduced motion and forced colors ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-design="classic"]) .lockRing,
+  :global(html[data-design="classic"]) .spoke,
+  :global(html[data-design="classic"]) .orb,
+  :global(html[data-design="classic"]) .node {
+    transition: none;
+  }
+  :global(html[data-design="classic"]) .lockPulse,
+  :global(html[data-design="classic"]) .scanSweep,
+  :global(html[data-design="classic"]) .trace[data-lit] {
+    animation: none;
+  }
+  :global(html[data-design="classic"]) .orb[aria-pressed="true"] {
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (forced-colors: active) {
+  :global(html[data-design="classic"]) .holo{
+    background: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+    clip-path: none;
+  }
+  :global(html[data-design="classic"]) .coreSvg,
+  :global(html[data-design="classic"]) .ticks,
+  :global(html[data-design="classic"]) .scanSweep {
+    display: none;
+  }
+  :global(html[data-design="classic"]) .coreStage {
+    aspect-ratio: auto;
+  }
+  :global(html[data-design="classic"]) .orbLayer {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+  :global(html[data-design="classic"]) .orb {
+    position: static;
+    transform: none;
+    min-width: 0;
+    width: 100%;
+  }
+  :global(html[data-design="classic"]) .orb,
+  :global(html[data-design="classic"]) .node,
+  :global(html[data-design="classic"]) .row,
+  :global(html[data-design="classic"]) .tag {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+    box-shadow: none;
+    clip-path: none;
+  }
+  :global(html[data-design="classic"]) .orb[aria-pressed="true"],
+  :global(html[data-design="classic"]) .node[data-state="sel"],
+  :global(html[data-design="classic"]) .row[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+  :global(html[data-design="classic"]) .node::after {
+    background: ButtonFace;
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+  :global(html[data-design="classic"]) .node[data-state="sel"]::after,
+  :global(html[data-design="classic"]) .node[data-state="lit"]::after {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  :global(html[data-design="classic"]) .trace {
+    stroke: GrayText;
+  }
+  :global(html[data-design="classic"]) .trace[data-lit] {
+    stroke: Highlight;
+    filter: none;
+  }
+}
+
+/*
+ * Entrance (shard reader v2 spec V16): the core powers on ring by ring, then the category nodes; the right panel fades in.
+ * The root's data-phase is pre (hidden), go (plays, under 1 s), then done (the plain styles above: nothing animates).
+ * Transform and opacity only; reduced motion starts at done, so none of this applies there.
+ */
+@media (forced-colors: none) {
+  :global(html[data-design="classic"]) .layout[data-phase="pre"] .coreSvg > *,
+  :global(html[data-design="classic"]) .layout[data-phase="pre"] .orb,
+  :global(html[data-design="classic"]) .layout[data-phase="pre"] .holo { opacity: 0; }
+  /* The first lit traces wait for the panel to show, so their draw-in is seen. */
+  :global(html[data-design="classic"]) .layout[data-phase="pre"] .trace[data-lit] { animation-play-state: paused; }
+
+  :global(html[data-design="classic"]) .layout[data-phase="go"] :is(.ringInner, .centerTop, .centerSub, .ringMid, .lockRing) {
+    transform-box: fill-box;
+    animation: powerOn 340ms var(--cp-ease-glide) var(--at, 0ms) backwards;
+  }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] .ringInner { --at: 0ms; }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] :is(.centerTop, .centerSub) { --at: 120ms; }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] .ringMid { --at: 200ms; }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] .spoke { animation: powerFade 240ms var(--cp-ease-glide) 300ms backwards; }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] .lockRing { --at: 380ms; transform-box: view-box; }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] .orb { animation: nodeOn 220ms var(--cp-ease-glide) calc(480ms + min(var(--i), 6) * 40ms) backwards; }
+  :global(html[data-design="classic"]) .layout[data-phase="go"] .holo { animation: powerFade 420ms var(--cp-ease-glide) 360ms backwards; }
+
+  @keyframes powerOn { from { opacity: 0; scale: 0.88; } }
+  @keyframes powerFade { from { opacity: 0; } }
+  @keyframes nodeOn { from { opacity: 0; scale: 0.6; } }
+}

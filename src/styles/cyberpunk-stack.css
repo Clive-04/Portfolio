@@ -1,0 +1,236 @@
+/*
+ * Stacked sections, one per window (shard reader v2 spec V13, V14; approved mockup
+ * section-transitions-v2). Each SectionScene is a window (data-window) that sticks
+ * while the next one rises over it; the one underneath recedes (smaller, back, dimmer,
+ * a little blur and a scanline veil). Scroll stays native. src/lib/sectionStack.ts sets
+ * html[data-stack] ("fit" or "tall") only when motion is allowed and colors are not
+ * forced, so everything here is off for a plain page. Motion uses transform, opacity
+ * and filter only. Every rule starts with html[data-design="classic"], so Pixel is
+ * never touched (designIsolation.test.ts).
+ */
+
+html[data-design="classic"][data-stack] {
+  /* Recede tuning; phones get a lighter one. */
+  --stack-rs: 0.9;
+  --stack-ry: -4dvh;
+  --stack-blur: 2.5px;
+  --stack-dim: 0.5;
+}
+
+@media (max-width: 640px) {
+  html[data-design="classic"][data-stack] {
+    --stack-rs: 0.94;
+    --stack-ry: -2dvh;
+    --stack-blur: 0.6px;
+    --stack-dim: 0.62;
+  }
+}
+
+/*
+ * Where the node line is a pinned top bar, windows stick below it (--stack-inset, the bar's height), so a
+ * section is never under the bar.
+ */
+@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem) {
+  html[data-design="classic"][data-stack] {
+    --stack-inset: var(--cp-strip-height);
+  }
+}
+
+/* A window fills the screen below the bar; a taller one has a lower top, so it scrolls to its end, then pins. */
+html[data-design="classic"][data-stack] main > [data-window] {
+  position: sticky;
+  top: calc(var(--stack-inset, 0px) + var(--stack-top, 0px));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(100vh - var(--stack-inset, 0px));
+  min-height: calc(100dvh - var(--stack-inset, 0px));
+  margin-bottom: var(--stack-hold, 0px);
+  /* Recede toward the middle of what is on screen (the bottom of a tall window). */
+  transform-origin: 50% calc(100% - 50dvh);
+}
+
+html[data-design="classic"] [data-stack-veil],
+html[data-design="classic"] [data-stack-edge] {
+  display: none;
+}
+
+/* A jump focuses its section (so Tab continues from there); the section itself shows no ring. */
+html[data-design="classic"] main > [data-window][tabindex="-1"]:focus,
+html[data-design="classic"] main > [data-window] section[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* The receding window's holographic scan fade. */
+html[data-design="classic"][data-stack] [data-stack-veil] {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    repeating-linear-gradient(0deg, rgb(0 240 255 / 0.1) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, rgb(0 240 255 / 0.1), rgb(5 6 8 / 0.35) 55%, rgb(5 6 8 / 0.6));
+}
+
+/* The arriving window's top edge glows, then dims as it settles. */
+html[data-design="classic"][data-stack] main > [data-window]:not([data-window="1"]) > [data-stack-edge] {
+  display: block;
+  position: absolute;
+  top: -1px;
+  right: 0;
+  left: 0;
+  z-index: 8;
+  height: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--cp-data) 14%, #c8feff 50%, var(--cp-data) 86%, transparent);
+  box-shadow: 0 0 22px 4px rgb(0 240 255 / 0.55), 0 0 90px 22px rgb(0 240 255 / 0.18);
+}
+
+/*
+ * Once the next window covers it completely, a receded window drops its filter and fades out: nobody
+ * sees it, and painting it under the one on top is costly. It stays focusable; focus brings it back.
+ */
+@keyframes cp-stack-recede {
+  99.9% {
+    transform: translate3d(0, var(--stack-ry), 0) scale(var(--stack-rs));
+    filter: brightness(var(--stack-dim)) saturate(0.7) blur(var(--stack-blur));
+  }
+
+  to {
+    transform: none;
+    filter: none;
+    opacity: 0;
+  }
+}
+
+@keyframes cp-stack-veil {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cp-stack-edge {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.35;
+  }
+}
+
+/*
+ * Tier 1: native scroll-driven animations. Window N recedes while window N+1's view timeline plays. sectionStack.ts
+ * names the timelines by each window's place in the page: --stack-own (its own view timeline), --stack-next (the one
+ * of the window rising over it) and timeline-scope on main, and marks a window data-stack-own / data-stack-next only
+ * when that timeline exists. A window without the mark has no animation at all, so it stays plain: an animation
+ * with no timeline would run to its hidden end state. Any number of windows works.
+ */
+@supports (animation-timeline: view()) and (timeline-scope: --a) {
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-own] {
+    view-timeline: var(--stack-own) block;
+  }
+
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-next],
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-next] > [data-stack-veil],
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-own] > [data-stack-edge] {
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+    animation-range: cover 0 cover 100dvh;
+  }
+
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-next] { animation-name: cp-stack-recede; animation-timeline: var(--stack-next); }
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-next] > [data-stack-veil] { animation-name: cp-stack-veil; animation-timeline: var(--stack-next); }
+  html[data-design="classic"][data-stack] main > [data-window][data-stack-own] > [data-stack-edge] { animation-name: cp-stack-edge; animation-timeline: var(--stack-own); }
+}
+
+/*
+ * Tier 2: the same look from a passive scroll frame, which writes --stack-p (receding) and --stack-q (arriving).
+ * Only a window that is receding (data-stack-active) gets a transform and filter, so the rest carry no layer.
+ */
+html[data-design="classic"][data-stack][data-stack-js] main > [data-window][data-stack-active] {
+  transform: translate3d(0, calc(var(--stack-p, 0) * var(--stack-ry)), 0) scale(calc(1 - var(--stack-p, 0) * (1 - var(--stack-rs))));
+  filter: brightness(calc(1 - var(--stack-p, 0) * (1 - var(--stack-dim)))) saturate(calc(1 - var(--stack-p, 0) * 0.3)) blur(calc(var(--stack-p, 0) * var(--stack-blur)));
+}
+
+html[data-design="classic"][data-stack][data-stack-js] main > [data-window][data-stack-covered] {
+  opacity: 0;
+}
+
+html[data-design="classic"][data-stack][data-stack-js] [data-stack-veil] {
+  opacity: var(--stack-p, 0);
+}
+
+html[data-design="classic"][data-stack][data-stack-js] [data-stack-edge] {
+  opacity: calc(1 - var(--stack-q, 0) * 0.65);
+}
+
+/*
+ * One window per section (V14): where the one-window layout applies, the spacing around each
+ * section follows the viewport height. Text and targets keep their sizes.
+ */
+html[data-design="classic"][data-stack="fit"] main > [data-window] > section:not(#top) {
+  padding-block: 0 clamp(16px, 4dvh, 40px);
+}
+
+html[data-design="classic"][data-stack="fit"] main > [data-window] > section:not(#top) > div {
+  padding-top: clamp(24px, 5dvh, 56px);
+}
+
+html[data-design="classic"][data-stack="fit"] main > [data-window] > section:not(#top) > div > header {
+  margin-bottom: clamp(12px, 2.4dvh, 28px);
+}
+
+/*
+ * Skills (spec V19, Clive 2026-12-05): no inner scroll. The window is at least one viewport and grows
+ * on short screens, so the panel always shows whole. Side by side layout only (62rem+).
+ */
+@media (min-width: 62rem) {
+  html[data-design="classic"][data-stack="fit"] main > [data-window]:has([data-loadout]) {
+    min-height: calc(100vh - var(--stack-inset, 0px));
+    min-height: calc(100dvh - var(--stack-inset, 0px));
+  }
+
+  /* Trimmed edges, so the tallest category still fits one 800px-tall screen. */
+  html[data-design="classic"][data-stack="fit"] main > [data-window]:has([data-loadout]) > section:not(#top) {
+    padding-bottom: 0.5rem;
+  }
+
+  html[data-design="classic"][data-stack="fit"] main > [data-window]:has([data-loadout]) > section:not(#top) > div {
+    padding-top: 1.5rem;
+  }
+}
+
+/* A plain page, even if the attribute lingers for a frame. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-design="classic"] main > [data-window] {
+    position: relative !important;
+    margin-bottom: 0 !important;
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  html[data-design="classic"] [data-stack-veil],
+  html[data-design="classic"] [data-stack-edge] {
+    display: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-design="classic"] main > [data-window] {
+    position: relative !important;
+    margin-bottom: 0 !important;
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  html[data-design="classic"] [data-stack-veil],
+  html[data-design="classic"] [data-stack-edge] {
+    display: none !important;
+  }
+}

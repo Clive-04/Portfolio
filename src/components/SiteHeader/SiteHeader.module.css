@@ -2,7 +2,6 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: rgb(11 22 21 / 0.72);
   backdrop-filter: blur(14px) saturate(1.4);
   border-bottom: 1px solid transparent;
   transition: background-color var(--motion-duration-base) var(--motion-ease-out),
@@ -12,7 +11,6 @@
 
 /* After the page scrolls, the header firms up and casts a soft shadow. */
 .header[data-scrolled="true"] {
-  background: rgb(17 33 31 / 0.88);
   border-bottom-color: var(--color-border);
   box-shadow: 0 8px 24px -16px rgb(0 0 0 / 0.8);
 }
@@ -308,7 +306,6 @@
 .cta:hover {
   background: var(--color-accent-hover);
   color: var(--color-on-accent);
-  box-shadow: 0 10px 24px -8px rgb(46 196 176 / 0.55);
 }
 
 .cta:active {
@@ -655,6 +652,209 @@
   }
 
   :global(html[data-design="pixel"]) .progress {
+    display: none;
+  }
+}
+
+
+/* ==========================================================================
+   Cyberpunk design (stored as `classic`): a status strip that scrolls away
+   with the page (docs/superpowers/specs/2026-11-27-cyberpunk-shell-design.md, 5.2).
+   ========================================================================== */
+
+:global(html[data-design="classic"]) .header,
+:global(html[data-design="classic"]) .header[data-scrolled="true"] {
+  position: static;
+  background: var(--cp-surface-page);
+  backdrop-filter: none;
+  border-bottom: 1px solid var(--cp-structure);
+  box-shadow: none;
+}
+
+/* The dot line shows progress instead. */
+:global(html[data-design="classic"]) .progress {
+  display: none;
+}
+
+:global(html[data-design="classic"]) .mark {
+  border-radius: 0;
+  background: var(--cp-action);
+  color: var(--cp-on-action);
+  font-family: var(--cp-font-display);
+  font-weight: var(--weight-bold);
+  box-shadow: none;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+:global(html[data-design="classic"]) .brand:hover .mark {
+  transform: none;
+}
+
+:global(html[data-design="classic"]) .brandName {
+  font-family: var(--cp-font-display);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+}
+
+/* Telemetry tag: wide screens only; decorative (aria-hidden). */
+.tag {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  :global(html[data-design="classic"]) .tag {
+    display: inline;
+    font-family: var(--cp-font-data);
+    font-size: var(--text-xs);
+    letter-spacing: var(--cp-tracking-telemetry);
+    color: var(--cp-structure);
+    white-space: nowrap;
+  }
+}
+
+/* Where the dot line shows (wide + fine pointer), it is the Cyberpunk navigation, so the header's nav is removed (display:none keeps one nav exposed). */
+@media (min-width: 56rem) and (pointer: fine) {
+  :global(html[data-design="classic"]) .panel nav {
+    display: none;
+  }
+}
+
+/* ---------- Cyberpunk phone menu: node rows (phones and wide touch screens; spec 5.4) ---------- */
+
+.nodeCode,
+.nodeCyber,
+.nodePlain {
+  display: block;
+}
+
+@media (max-width: 55.99rem), (pointer: coarse) {
+  :global(html[data-design="classic"]) .panel {
+    border-radius: 0;
+    border: 0;
+    border-top: 2px solid var(--cp-structure);
+    background: var(--cp-surface-panel);
+    box-shadow: var(--cp-shadow-hard);
+  }
+
+  :global(html[data-design="classic"]) .link,
+  :global(html[data-design="classic"]) .cta {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: 0;
+    --cp-notch-a: 8px;
+    --cp-notch-b: 4px;
+    background: none;
+    color: var(--cp-text-primary);
+    box-shadow: none;
+    text-align: left;
+  }
+
+  :global(html[data-design="classic"]) .link:hover,
+  :global(html[data-design="classic"]) .cta:hover {
+    background: var(--cp-surface-raised);
+    color: var(--cp-text-primary);
+  }
+
+  /* Current row: raised carbon in bold (no yellow tint: the red node code stays at 4.69:1). */
+  :global(html[data-design="classic"]) .link[aria-current="location"],
+  :global(html[data-design="classic"]) .cta[aria-current="location"] {
+    background: var(--cp-surface-raised);
+    font-weight: 700;
+  }
+
+  :global(html[data-design="classic"]) .link:focus-visible,
+  :global(html[data-design="classic"]) .cta:focus-visible {
+    outline-offset: -3px;
+  }
+
+  :global(html[data-design="classic"]) .nodeCode {
+    font-family: var(--cp-font-data);
+    font-size: 10px;
+    letter-spacing: var(--cp-tracking-telemetry);
+    color: var(--cp-structure);
+  }
+
+  :global(html[data-design="classic"]) .nodeCyber {
+    font-family: var(--cp-font-display);
+    font-size: var(--text-base);
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  :global(html[data-design="classic"]) .nodePlain {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--cp-text-muted);
+  }
+
+  :global(html[data-design="classic"]) .toggle {
+    border-radius: 0;
+    border-color: var(--cp-border-control);
+    font-family: var(--cp-font-display);
+    text-transform: uppercase;
+  }
+}
+
+/*
+ * Phones and touch screens: the strip stays pinned at the top so the Menu button is
+ * always reachable (no dot line there). Wide screens with a mouse keep it in flow;
+ * the dot line navigates there.
+ */
+@media (max-width: 55.99rem), (pointer: coarse) {
+  :global(html[data-design="classic"]) .header,
+  :global(html[data-design="classic"]) .header[data-scrolled="true"] {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+}
+
+/*
+ * Wide touch screens (tablets in landscape, touch laptops): no dot line, so the
+ * Cyberpunk header keeps the menu button and dropdown panel that phones use,
+ * undoing the wide-screen inline layout above.
+ */
+@media (min-width: 56rem) and (pointer: coarse) {
+  :global(html[data-design="classic"]) .toggle {
+    display: inline-flex;
+  }
+
+  :global(html[data-design="classic"]) .panel,
+  :global(html[data-design="classic"]) .panel[data-open="true"] {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: block;
+    padding: var(--space-3) var(--gutter) var(--space-5);
+  }
+
+  :global(html[data-design="classic"]) .panel {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-2)));
+    transition: opacity var(--motion-duration-base) var(--motion-ease-out),
+      transform var(--motion-duration-base) var(--motion-ease-out), visibility 0s linear var(--motion-duration-base);
+  }
+
+  :global(html[data-design="classic"]) .panel[data-open="true"] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  :global(html[data-design="classic"]) .list {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :global(html[data-design="classic"]) .link::after {
     display: none;
   }
 }

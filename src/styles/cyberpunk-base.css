@@ -1,0 +1,266 @@
+/*
+ * Cyberpunk design (stored as `classic`): page-wide rules that are not tokens.
+ * Every selector is scoped to the Cyberpunk design, so nothing here can reach
+ * Pixel (designIsolation.test.ts checks this). Spec:
+ * docs/superpowers/specs/2026-11-27-cyberpunk-shell-design.md, sections 5.7–5.10.
+ */
+
+/*
+ * Backdrop: a faint red grid and scanlines, fixed behind everything and never
+ * interactive. Both are static. The tokens turn them off under
+ * prefers-contrast: more and forced-colors (cyberpunk-tokens.css).
+ */
+html[data-design="classic"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--cp-scanlines), var(--cp-grid);
+  background-size: auto, var(--cp-grid-size), var(--cp-grid-size);
+}
+
+/* Display type: the name, section headings, and card titles. Body copy stays in Plus Jakarta Sans. */
+html[data-design="classic"] :is(h1, h2, h3) {
+  font-family: var(--cp-font-display);
+}
+
+/*
+ * Plain text links: cold white with a red underline (cyan stays rare).
+ * Hover turns the underline yellow; visited links are steel.
+ */
+html[data-design="classic"] a:not([class]) {
+  color: var(--cp-text-primary);
+  text-decoration-color: var(--cp-structure);
+}
+
+html[data-design="classic"] a:not([class]):hover {
+  color: var(--cp-text-primary);
+  text-decoration-color: var(--cp-action);
+}
+
+html[data-design="classic"] a:not([class]):visited {
+  color: var(--cp-text-muted);
+  text-decoration-color: var(--cp-structure-dim);
+}
+
+/*
+ * Acquire (interactions spec 5.1): the underline thickens into a trace, on
+ * hover (fine pointers) and on keyboard focus alike; text links get no
+ * brackets. Hooked links (footer, credentials) get the same trace from
+ * cyberpunk-interactions.css.
+ */
+html[data-design="classic"] a:not([class]) {
+  transition:
+    text-decoration-thickness var(--cp-duration-fast) var(--cp-ease-snap),
+    text-decoration-color var(--cp-duration-fast) var(--cp-ease-snap),
+    text-underline-offset var(--cp-duration-fast) var(--cp-ease-snap);
+}
+
+html[data-design="classic"] a:not([class]):focus-visible {
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--cp-action);
+  text-underline-offset: 0.3em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design="classic"] a:not([class]):hover {
+    text-decoration-thickness: 3px;
+  }
+}
+
+/* The node line floats over the right edge, so section jumps need only a small margin (v2 spec 5.1). */
+html[data-design="classic"] {
+  --cp-strip-height: 3.5rem;
+  /* The page must not shift sideways when the viewer locks scrolling: the emitter hand-off is pixel-exact (V6g). */
+  scrollbar-gutter: stable;
+}
+
+html[data-design="classic"] [id] {
+  scroll-margin-top: var(--space-4);
+}
+
+/* In the top bar (below 56rem, or under 38rem tall) it is pinned (NodeLine.module.css), so jumps clear its height; on short screens it scrolls away. */
+@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem) {
+  html[data-design="classic"] [id] {
+    scroll-margin-top: calc(var(--cp-strip-height) + var(--space-4));
+  }
+}
+
+/*
+ * Entry gate cover (Phase 3). public/theme-init.js sets data-gate="pending"
+ * before the first paint when the gate will open, so the page never flashes
+ * before the gate. React swaps it to "open" once the dialog is up. The cover
+ * hides itself after 3 seconds no matter what, so the page can never be stuck
+ * behind it if scripts fail. Spec: 2026-11-28-cyberpunk-gate-design.md, 5.1.
+ */
+html[data-design="classic"][data-gate="pending"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background: var(--cp-surface-page);
+  pointer-events: none;
+  animation: gate-cover-release 0s 3s forwards;
+}
+
+@keyframes gate-cover-release {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* While the gate is open the page behind it does not scroll; the gutter stays, so nothing shifts. */
+html[data-design="classic"][data-gate="open"] {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+/*
+ * Chamfer (spec 7.1): --cp-clip-corner resolves --cp-notch on html, so a child
+ * cannot resize it. These rules write the polygon on the element itself instead:
+ * --cp-notch-a is the top-right cut, --cp-notch-b the bottom-left.
+ *
+ * [data-cp-chamfer] clips the element. [data-cp-chamfer="frame"] also draws a
+ * 1px frame on ::after as a ring polygon (a border would be cut on the
+ * diagonals); set the color with --cp-chamfer-frame. The element keeps a
+ * transparent 1px border so its layout does not change.
+ *
+ * Tactical buttons ([data-cp-acquire="control"], 8/4) clip the host with
+ * room to spare on every side and cut out only the two corner triangles, so
+ * the outside acquire brackets (::before) stay whole; their ::after is the ring.
+ */
+@layer cp-chamfer {
+  html[data-design="classic"] [data-cp-chamfer] {
+    position: relative;
+  }
+}
+
+html[data-design="classic"] [data-cp-chamfer] {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cp-notch-a, var(--cp-notch))) 0,
+    100% var(--cp-notch-a, var(--cp-notch)),
+    100% 100%,
+    var(--cp-notch-b, 6px) 100%,
+    0 calc(100% - var(--cp-notch-b, 6px))
+  );
+}
+
+html[data-design="classic"] [data-cp-acquire="control"] {
+  --cp-notch-a: 8px;
+  --cp-notch-b: 4px;
+  --_cp-room: calc(2 * var(--cp-acquire-offset));
+  clip-path: polygon(
+    evenodd,
+    calc(-1 * var(--_cp-room)) calc(-1 * var(--_cp-room)),
+    calc(100% + var(--_cp-room)) calc(-1 * var(--_cp-room)),
+    calc(100% + var(--_cp-room)) calc(100% + var(--_cp-room)),
+    calc(-1 * var(--_cp-room)) calc(100% + var(--_cp-room)),
+    calc(-1 * var(--_cp-room)) calc(-1 * var(--_cp-room)),
+    calc(100% - var(--cp-notch-a)) 0,
+    100% 0,
+    100% var(--cp-notch-a),
+    calc(100% - var(--cp-notch-a)) 0,
+    calc(-1 * var(--_cp-room)) calc(-1 * var(--_cp-room)),
+    0 calc(100% - var(--cp-notch-b)),
+    0 100%,
+    var(--cp-notch-b) 100%,
+    0 calc(100% - var(--cp-notch-b)),
+    calc(-1 * var(--_cp-room)) calc(-1 * var(--_cp-room))
+  );
+}
+
+html[data-design="classic"] [data-cp-chamfer="frame"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--cp-chamfer-frame, transparent);
+  pointer-events: none;
+}
+
+/* The ring: the outer chamfer minus the same shape 1px in (diagonals offset by 1px of true width, 0.41px along each axis). */
+html[data-design="classic"] :is([data-cp-chamfer="frame"], [data-cp-acquire="control"])::after {
+  --_a: var(--cp-notch-a, var(--cp-notch));
+  --_b: var(--cp-notch-b, 6px);
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    calc(100% - var(--_a)) 0,
+    100% var(--_a),
+    100% 100%,
+    var(--_b) 100%,
+    0 calc(100% - var(--_b)),
+    0 0,
+    1px 1px,
+    calc(100% - var(--_a) - 0.41px) 1px,
+    calc(100% - 1px) calc(var(--_a) + 0.41px),
+    calc(100% - 1px) calc(100% - 1px),
+    calc(var(--_b) + 0.41px) calc(100% - 1px),
+    1px calc(100% - var(--_b) - 0.41px),
+    1px 1px
+  );
+  /* A forced-colors background would turn Canvas and hide the frame. */
+  forced-color-adjust: none;
+}
+
+@media (forced-colors: active) {
+  html[data-design="classic"] [data-cp-chamfer="frame"] {
+    --cp-chamfer-frame: CanvasText;
+  }
+
+  html[data-design="classic"] [data-cp-acquire="control"] {
+    --_cp-frame: CanvasText;
+  }
+}
+
+/* Left HUD telemetry ruler (mockup v6): wide desktop only, purely decorative. */
+html[data-design="classic"] [data-hud-ruler] {
+  display: none;
+}
+
+@media (min-width: 78rem) {
+  html[data-design="classic"] [data-hud-ruler] {
+    position: fixed;
+    left: 12px;
+    top: 4.5rem;
+    bottom: 1.5rem;
+    width: 22px;
+    z-index: 40;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    opacity: 0.62;
+  }
+
+  html[data-design="classic"] [data-hud-ruler] span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font: 600 0.625rem var(--cp-font-data);
+    letter-spacing: 0.18em;
+    color: var(--cp-structure);
+    white-space: nowrap;
+  }
+
+  html[data-design="classic"] [data-hud-ruler-ticks] {
+    flex: 1;
+    width: 100%;
+    margin: 0.75rem 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgb(255 48 79 / 0.45) 0 1px,
+      transparent 1px 12px,
+      rgb(0 240 255 / 0.3) 12px 13px,
+      transparent 13px 24px
+    );
+    mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-design="classic"] [data-hud-ruler] {
+    display: none;
+  }
+}

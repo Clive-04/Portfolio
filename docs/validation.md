@@ -554,3 +554,395 @@ Owner report: once the companion teleported to the sidebar, the space after "Ema
 ### Not checked
 
 Firefox, Safari/iOS, a real phone, and a real screen reader.
+
+## Run 22 — 2026-11-27 (Cyberpunk redesign Phase 0 and 1: Pixel baseline, design isolation; automated)
+
+Scope: Phases 0 and 1 of the Cyberpunk redesign only. Classic is shown as **Cyberpunk**; the stored and runtime value stays `classic`. Pixel must not change. Ownership model and Pixel regression checklist: `docs/design/design-mode-ownership.md`.
+
+### Changes
+
+- The design switch reads "Switch to Cyberpunk" / "Switch to Pixel" (`DESIGN_LABELS` in `src/lib/preferences.ts`). Storage, `data-design`, and `public/theme-init.js` are unchanged.
+- `src/styles/tokens.css` now holds only shared tokens (fonts, type scale, weights, spacing, motion timing, layout).
+- The original Classic presentation tokens moved unchanged to the new `src/styles/cyberpunk-tokens.css`, scoped to `html[data-design="classic"]` plus `html:not([data-design])` as a no-script fallback.
+- The same file adds the Cyberpunk palette and semantic `--cp-*` foundation tokens, with reduced-motion, more-contrast, and forced-colors fallbacks.
+- First visible Cyberpunk changes: a cyan keyboard focus ring (`#00f0ff`, 13.08:1 on the current background) and browser theme color `#050608`. The rest of the Cyberpunk view keeps the original Classic look until Phase 2.
+- New `npm run qa:snapshot` (`scripts/qa/design-snapshot.mjs`, no new dependencies) captures full-page screenshots, every `<html>` custom property, and a computed-style fingerprint of every element, then compares two captures.
+
+### Results
+
+| Check | Result |
+|---|---|
+| Baseline before changes: `npm run lint` / `npm test` / `npm run build` | Passed / 152 of 152 / Passed |
+| `qa:snapshot` stability (two captures, no code change) | **Passed**: 0 differences in all 4 Pixel states |
+| After changes: `npm run lint` / `npm test` / `npm run build` | Passed / **164 of 164** (12 new: label map, real `theme-init.js` run with saved and invalid values, style isolation and contrast) / Passed (CSS 108.17 kB, 18.45 kB gzip; JS 307.24 kB, 96.50 kB gzip) |
+| Pixel regression: `qa:snapshot` compare, Day and Night × desktop 1280 and mobile 390, reduced motion | **Passed**: 0 differences in every state (about 1,520 elements and 112 tokens each). The only Pixel change is the button text, "Switch to Classic" → "Switch to Cyberpunk", which the fingerprint does not record (checked in the browser). |
+| `npm run qa:companion` (companion route and docking, scroll reveals, axe in Day, Night, and Classic) | **81 passed, 0 failed** |
+| Browser pane (dev server) | Saved `classic` and `pixel` both load. Switching both ways sets and saves `classic` / `pixel`. Reload keeps the choice. `--cp-*` tokens are unset in Pixel. Keyboard Tab shows the cyan ring in Cyberpunk. With `data-design` removed, the full dark token set still applies. |
+| Reduced motion (headless Edge emulation) | `--cp-duration-*` 0.01ms, `--cp-depth-*` 0px, `--cp-tilt-max` 0deg in Cyberpunk |
+
+Baselines (git-ignored, local): `qa-baselines/2026-11-27-pixel-before-phase1/`, `qa-baselines/2026-11-27-pixel-after-phase1/`, `qa-baselines/2026-11-27-cyberpunk-phase1/`.
+
+### Not checked
+
+- The production build under the real CSP (`vite preview`).
+- The eight Pixel interaction rows in the regression checklist, by hand. Navigation, Day/Night, sound prompt, project cards, case-study dialog, and contact actions were covered only to the extent of the suites above.
+- Firefox, Safari/iOS, a real phone, and a real screen reader.
+
+## Run 23 — 2026-11-27 (Phase 0/1 gate: production CSP preview, manual Pixel pass, decisions)
+
+Scope: finish the Phase 0/1 checks before any Phase 2 work. No Phase 2 code was written.
+
+### Reconciliation with Run 22
+
+Working tree matches Run 22 and the Phase 0/1 handoff.
+
+- Branch `feature/pixel-companion`: HEAD, `main`, `origin/main`, and `origin/feature/pixel-companion` all at `5efa19e`. Nothing committed or pushed.
+- `public/theme-init.js`, `pixel-tokens.css`, `pixel-font.css`, `vercel.json`, and `package-lock.json` are byte-identical to HEAD. Only the `qa:snapshot` script was added to `package.json`; no dependencies.
+- Production (`clive-benito.vercel.app`) serves `index-cvFWDZVK.js`, the pre-change build, which contains "Switch to Classic".
+
+### Production build under the real CSP
+
+`npm run build`, then `dist/` served by a local static server that applies every header from `vercel.json` (all six security headers confirmed with `curl -I`, CSP byte-identical). Checked with a headless Edge DevTools-protocol script, Edge on Windows 11, at desktop 1280×800 and mobile 390×844, Pixel Day, Pixel Night, and Cyberpunk.
+
+| Check | Result |
+|---|---|
+| CSP violations (`securitypolicyviolation` events and console) / console errors / exceptions / failed requests | **Passed**: 0 in every state |
+| Fonts | **Passed**: Plus Jakarta Sans everywhere; Pixelify Sans UI in Pixel |
+| Images | **Passed**: all images outside closed dialogs load. The 4 lazy copies inside closed case-study dialogs load only when a dialog opens (by design, commit `9caff43`); each one was seen loading on open in the manual pass. |
+| Saved `pixel` / `classic` load as `data-design="pixel"` / `"classic"` | **Passed** |
+| Switching through the real button writes `classic` / `pixel` only (every `setItem` recorded: pixel, classic, pixel); reload keeps the choice | **Passed** |
+| `--cp-*` unset in Pixel, set in Cyberpunk | **Passed** |
+| Keyboard focus ring | **Passed**: Pixel cobalt `rgb(36 90 165)`, Cyberpunk cyan `rgb(0 240 255)`. The first read was taken mid-transition (the brand link has `transition: all`); after 400 ms both match. |
+| No `data-design` (scripts disabled) | **Passed**: dark `color-scheme`, `--color-bg` `#0b1615`, `--cp-surface-page` `#050608` |
+| Total | **47 passed, 0 failed** |
+
+### Manual Pixel interaction pass (browser pane, production build under the CSP)
+
+Real clicks, keys, and wheel scrolling; JavaScript only read state.
+
+| # | Row | Desktop Day | Desktop Night | Mobile Day | Mobile Night |
+|---|---|---|---|---|---|
+| 1 | Navigation and active section | Passed | Passed (one unreproduced misplaced jump, see below) | Passed (menu link) | Passed (active section while scrolling; menu opens, Esc closes, focus returns to Menu) |
+| 2 | Day/Night switching (diamond wipe, `aria-pressed`, saved, reload) | Passed (Day→Night) | Passed | Passed | Passed (switched in menu) |
+| 3 | Cyberpunk/Pixel switching | Passed | Passed | Not Run separately (same control as mobile Night) | Passed (in menu) |
+| 4 | Sound prompt and preference | Passed ("Not now", switch on/off, reload) | Not Run separately | Passed ("Enable sound", then off from the menu switch) | Not Run separately |
+| 5 | Companion tour, lines, goodbye, docking | Passed | Passed | **Blocked**: browser pane hidden, page got 0 animation frames per second, companion froze at Contact. Covered by `npm run qa:companion` (390 px Day: route, goodbye, docking). | Passed |
+| 6 | Project cards (hover lift, links) | Passed (−4 px, 8 px shadow, cobalt keyline; 7 card links `_blank` + `noopener noreferrer`) | Passed | Passed (tap opens) | Not Run separately |
+| 7 | Case-study dialog: open, Next, Previous, Close / Esc, focus return, scroll lock | Passed (mouse; Esc and Close) | Passed (keyboard: Enter, Previous, Esc) | Passed (tap; Next, Previous, ✕) | Not Run separately |
+| 8 | Contact actions | Passed (mailto, LinkedIn, GitHub targets; résumé PDF 200 `application/pdf`, 179,687 bytes) | Passed (layout; same links) | Passed (layout, Back to top) | Passed (layout, no overflow) |
+
+Email, LinkedIn, and GitHub were checked by their link targets; no mail client or external site was opened.
+
+Observations, not caused by Phase 0/1 (no navigation or companion code changed):
+
+- **Active section stays on the last section after Back to top.** Mobile, after scrolling to the end, Back to top lands on the hero, but "Contact" stays `aria-current`. Reproduced on production (pre-change build `index-cvFWDZVK.js`), so it is existing behavior.
+- **One misplaced section jump right after a scripted reload.** Desktop Night: clicking Skills landed in Certifications once. It did not reproduce in four later attempts, including two right after reloads. Root cause unknown; likely the browser's scroll restoration racing the smooth scroll. Recheck later.
+- **Back to top passes the first-visit sound prompt.** The prompt sits above `#top` in normal page flow, so Back to top scrolls past it. Existing layout.
+
+### Automated regression
+
+| Check | Result |
+|---|---|
+| `npm run lint` | **Passed** (exit 0) |
+| `npm test` | **Passed**: 164 of 164 |
+| `npm run build` | **Passed**: same asset hashes as Run 22 (`index-BYVIdDVG.css`, `index-iUpEt0Xg.js`) |
+| `npm run qa:snapshot -- compare qa-baselines/2026-11-27-pixel-before-phase1 qa-baselines/2026-11-27-pixel-pre-phase2-gate` | **Passed**: 0 differences in all 4 Pixel states. The Phase 0 baseline was not touched. |
+| Baseline rebuilt from `5efa19e` (temporary worktree, port 5175) vs the Phase 0 baseline | **Passed**: 0 differences, after the compare step was changed to ignore the page's own `localhost:<port>` origin (the brand sprite URL differed only by port) |
+| `npm run qa:companion` | **Passed**: 81 passed, 0 failed |
+
+### Decisions
+
+Clive approved all six pending choices on 2026-11-27: cyan focus; one red for warning and error, told apart by icon, label, and surface; display font chosen in Phase 2; minimal visible use in Phase 1; no `<noscript>` for now; baselines stay out of git. Recorded in `docs/design/design-mode-ownership.md`.
+
+### Not checked
+
+Firefox, Safari/iOS, a real phone, and a real screen reader. Mobile Day companion docking by hand (blocked; see row 5).
+
+## Run 24 — 2026-11-28 (Cyberpunk shell, roadmap Phase 2; automated and manual)
+
+Scope: the Cyberpunk shell from `docs/superpowers/specs/2026-11-27-cyberpunk-shell-design.md`, built from `docs/superpowers/plans/2026-11-27-cyberpunk-shell.md` on branch `feature/cyberpunk-shell`. Pixel must not change.
+
+### What was built (Cyberpunk only, stored as `classic`)
+
+- **Status strip:** CB mark, name, `CLV-04 // NETRUNNER PROFILE`, Switch to Pixel. It scrolls away on wide screens with a mouse and stays pinned on phones and touch screens.
+- **Dot line:** diamonds on the right edge with cyan hologram labels on hover and keyboard focus. The current node glows yellow; there is no current node on the hero, and none after Back to top. Shown only at ≥ 56rem with a fine pointer; the current label stays visible only at ≥ 104rem.
+- **Phone and touch menu:** node rows (`NODE 02 / GIG ARCHIVE / Projects`).
+- **Headings and chips:** themed headings with short plain anchors ("GIG ARCHIVE / Projects"); themed status chips ("CONTRACT CLOSED · Completed").
+- **Look:** Chakra Petch (self-hosted, 4 files, about 38 kB); red-structure color roles; a static red grid and scanline backdrop.
+- **Literal cleanup:** all 31 Classic teal and pine literals removed from shared rules, with one rule allowlisted (see the ownership doc).
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint` | **Passed** (exit 0) |
+| `npm test` | **Passed**: 180 of 180 (16 new: vocabulary, dot-line logic, font file, base file, red-role contrast, Classic-literal guard) |
+| `npm run build` | **Passed** (CSS 122.56 kB, 19.88 kB gzip; JS 310.96 kB, 97.58 kB gzip; Chakra Petch shipped as separate `.woff2` files) |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1` after every task and after the review fixes | **Passed**: 0 differences in all 4 states each time. The compare step now skips elements hidden (`display: none`) in both captures; a planted rendered change and a `display` flip are still reported. |
+| Pixel hover styles: production (pre-change build) vs local production build, 14 targets × Day/Night | **Passed**: 0 differ (buttons, project and cert cards, sidebar link) |
+| `npm run qa:cyberpunk` (new) | **Passed**: 27 of 27, including touch at 1024px, no overlap at 896/1024/1280px, label not over content at 1440px, footer focus, contrast of the current phone row, reduced motion, forced colors, deep link, design switching, and "pixel: no Cyberpunk markup" |
+| `npm run build && npm run qa:csp` (new; serves `dist/` with every `vercel.json` header) | **Passed**: 47 of 47. 0 CSP violations and 0 console errors in all states; Pixel never downloads Chakra Petch; only `classic` or `pixel` is ever written; no-script fallback is dark. |
+| `npm run qa:companion` | **Passed**: 81 of 81 (Pixel companion, axe in Day, Night, and Cyberpunk) |
+| Manual Cyberpunk keyboard pass (browser pane, 1280×800) | **Passed**: the skip link appears on the first Tab and moves focus into the page; cyan rings throughout; a case study opens by keyboard with focus on Close; the dialog covers the dot line |
+| Final whole-branch review (fresh reviewer) | "With fixes". One critical issue (wide touch screens had no navigation) and four important ones (dot line over content at mid widths, persistent label over content at 1440px, yellow footer focus, current phone row contrast 3.86:1), each fixed test-first; the minor items are recorded in the plan's ledger |
+
+### Not checked
+
+- Firefox, Safari/iOS, and real phones and tablets (touch is emulated in headless Edge).
+- A real screen reader.
+- A full manual Pixel interaction pass. Not repeated this run: Pixel CSS changes were limited to removing declarations Pixel already overrides. Covered by the snapshot (0 differences), the hover comparison (0 differences), and the companion suite.
+
+## Run 25 — 2026-11-28 (Cyberpunk entry gate and identity card, roadmap Phase 3; automated and manual)
+
+Scope: the entry gate from `docs/superpowers/specs/2026-11-28-cyberpunk-gate-design.md`, built from `docs/superpowers/plans/2026-11-28-cyberpunk-gate.md` on branch `feature/cyberpunk-gate`. Pixel must not change.
+
+### What was built (Cyberpunk only, stored as `classic`)
+
+- **Entry gate:** a full-screen modal with Clive's holographic profile (cyan-tinted cut-out photo, scanlines, wireframe frame), name, role, and availability. It has Dive into the net, Skip intro, and Switch to Pixel buttons. It opens once per browser tab session, on a Cyberpunk load at the top of the page or right after switching from Pixel. Section links (`#projects`) skip it.
+- **Pre-paint cover:** `theme-init.js` covers the page before the first paint when the gate will open, so the site never flashes first. The cover clears itself after 3 s if React never mounts.
+- **Dive:** an original shard slides into the socket. The photo breaks into points sampled from its real pixels, and the points stream into the hero portrait while the name, role, and status glide down (View Transition). Mid-page, the points fade in place and the scroll position is kept. Reduced motion gets a 200 ms fade. Skip and Esc stop any phase.
+- **Hero:** the Cyberpunk hero is now the same identity card (pointer tilt up to 6°, mouse only, no idle motion); the name stays the page's only `h1`.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `tsc -b` | **Passed** (exit 0) |
+| `npm test` | **Passed**: 202 of 202 (22 new: gate rules, pre-paint flag, particle sampling, tilt math, dive plan, hologram content) |
+| `npm run build` | **Passed** (CSS 131.14 kB, 21.52 kB gzip; JS 325.00 kB, 102.34 kB gzip) |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1`, after every task and after the review fixes | **Passed**: 0 differences in all 4 states each time |
+| Pixel hover styles: live production vs local production build, 14 targets × Day/Night | **Passed**: 0 differ |
+| `npm run qa:cyberpunk` | **Passed**: 44 of 44, including 17 new gate checks (once per session, section links and Pixel, Esc and Skip, Switch to Pixel, reform, mid-page reload and switch keep scroll, double Dive, reduced motion, no View Transitions, CLS 0, cover never traps the page, and the four review fixes) |
+| `npm run build && npm run qa:csp` | **Passed**: 49 of 49. A full motion dive under the production headers: 0 CSP violations, 0 console errors. With the app bundle blocked, the cover is drawn and then hidden after 3 s. |
+| `npm run qa:companion` | **Passed**: 81 of 81 (Pixel companion, axe in Day, Night, and Cyberpunk) |
+| Dive frames (headless Edge, 1280×800 and 390×844) | **Passed**: shard, dissolve, reform, and final hero reviewed frame by frame; ends with no dialog, no canvas, hero at full opacity, focus on `<main>`, scroll 0 |
+| Manual keyboard pass (browser pane, production build) | **Passed**: focus starts on Dive; Tab cycles Dive → Skip → Switch to Pixel inside the gate with a visible ring; Enter dives; focus ends on `<main>` |
+| Final whole-branch review (fresh reviewer) | "With fixes". 0 critical. One important issue: the dive's View Transition styles were removed about 350 ms early, causing a stale-frame flash. Three minors were re-graded to important: the gate text was hidden 0.5 s under reduced motion, faded controls could take focus during the dissolve, and diving mid swing-in sampled a squashed photo. Each was fixed test-first. Five minors are deferred and recorded in the plan's ledger. |
+
+### Known issue
+
+- `reload mid-page: dive keeps scroll` failed once in three full `qa:cyberpunk` runs (scroll read as 0 after the reload). Eight isolated repeats all restored the position before the gate rendered and kept it through the dive, so the product behaves correctly. The flaky part is the browser's own scroll restoration timing on the dev server. The test is unchanged.
+
+### Not checked
+
+- The browser pane stayed hidden, so the animations were reviewed from headless frame captures, not watched live.
+- Firefox, Safari/iOS (View Transitions fallback is covered only by deleting the API in Edge), and real phones and tablets.
+- A real screen reader.
+- A full manual Pixel interaction pass. Pixel's code is unchanged apart from the shared `heroActions` refactor; covered by the snapshot, the hover comparison, and the companion suite.
+
+## Run 26 — 2026-11-28 (Phase 3 refinement: neural insertion and handoff; automated and manual)
+
+Scope: Clive's review of the first gate build (spec §8, approved R1–R6), built from Tasks 8–12 of `docs/superpowers/plans/2026-11-28-cyberpunk-gate.md` on `feature/cyberpunk-gate`. Still Phase 3; no Phase 4 work. Pixel must not change.
+
+### What changed (Cyberpunk only, stored as `classic`)
+
+- **Insertion:**
+  - The shard rides in the Dive button's port and lifts out.
+  - It lines up over the keyed socket and holds there, then slides in with deceleration and a 1 px overshoot lock.
+  - The contacts flash and the socket lights. Circuit traces carry the pulse up into the frame, the brackets light bottom to top, and a scan sweep triggers the dissolve.
+- **Handoff:**
+  - The page is revealed through an opening that grows from the card.
+  - The frame, name, role, and status travel and scale to their exact hero positions, while the points stream into the hero portrait.
+  - Each gate line steps aside the moment its hero line starts reconstructing.
+  - No View Transitions.
+- **Buttons:** Dive is the clear primary action: 64 px tall, larger type, glow, and the shard port. Skip intro is small, quiet text underneath, with a 44×44 px target.
+- **Text:** lines reconstruct in offset scan bands with a short glyph scramble, through `aria-hidden`, inert copies. The real text is never rewritten.
+- **Gate name:** same typography as the hero name.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `tsc -b` | **Passed** |
+| `npm test` | **Passed**: 214 of 214 (12 new: shard path, handoff deltas, text scale, opening radius, glyph scramble, beat plan) |
+| `npm run build` | **Passed** (CSS 132.24 kB, 21.80 kB gzip; JS 334.44 kB, 105.39 kB gzip) |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1`, after every task and the fixes | **Passed**: 0 differences in all 4 states |
+| Pixel hover: live production vs local build, 14 targets × Day/Night | **Passed**: 0 differ |
+| `npm run qa:cyberpunk` | **Passed**: 62 of 62 (18 new: CTA hierarchy at 1280 and 390, gate name style, text reconstruction ×3, beat order, shard alignment, handoff lands on the hero lines at 1280 and 390, no blank frame, no leftovers after completion, Esc at every one of the 8 beats, hidden tab, plus the 5 review checks) |
+| `npm run build && npm run qa:csp` | **Passed**: 49 of 49; full motion dive under the production headers: 0 CSP violations, 0 console errors |
+| `npm run qa:companion` | **Passed**: 81 of 81 |
+| Frame captures (headless Edge, 1280×800 and 390×844) | Reviewed at eject, align, insert, pulse, dissolve, early/mid/late handoff, landing, reconstruction, and final hero. One visual bug was found and fixed: traces stayed as a static box. |
+| Keyboard-only (production build, browser pane) | **Passed**: focus on Dive; Tab → Skip (visible ring); Shift+Tab → Switch to Pixel; Enter dives; ends on `<main>`, scroll 0 |
+| Reduced motion; forced colors | **Passed**: plain fade, no canvas, text visible at once |
+| No View Transitions support | **Passed** (`startViewTransition` deleted; same result; the refinement no longer uses it) |
+| Double activation; Skip/Esc at every beat; hidden-tab timers; mid-page scroll | **Passed** |
+| Final review (fresh reviewer, Opus) | "With fixes". 0 critical. Two important issues: a mid-page release hid a partly visible hero, and an error mid-dive could leave the gate stuck. Three minors were re-graded to important: the focused Skip was invisible during the handoff, link copies were focusable inside `aria-hidden` layers, and forced colors played the handoff over an opaque sheet. All five were fixed test-first. Eight minors are deferred in the ledger. |
+
+### Found and fixed during the build
+
+- **Scroll-reveal collision:** the gate's opening first used `data-reveal`, which the site's scroll-reveal system hides. The whole gate vanished for 67 frames of the handoff. It's now `data-aperture`.
+- **Layout shift:** copies of the per-letter hero name reflowed as glyphs scrambled (CLS 0.0123). They're now plain text (CLS 0).
+- **Double effects:** React's development double effect let a stale reconstruction un-hide lines. Each line now has one owner.
+
+### Not checked
+
+- Animations watched live in a visible browser pane (reviewed from headless frame captures).
+- Firefox and Safari (`@property` and custom-property animation, the scan bands), and real phones.
+- A real screen reader.
+- `package.json` / `package-lock.json` list `cybercore-css`: Clive added it as a reference only (not to be used). Nothing imports it; it's left uncommitted and untouched.
+
+## Run 27 — 2026-11-28 (Phase 3 second refinement: visible first load and a 3D shard in the neck port; automated and manual)
+
+Scope: Clive's second review (spec §9 and §9.4), built from plan Tasks 13–16 on `feature/cyberpunk-gate`. Still Phase 3. Pixel must not change.
+
+### Why
+
+- **The arrival played before the photo existed.** It started when React mounted, not when the photo was ready. On a cold, throttled load (fresh profile), the swing-in ran 1290–2490 ms while the photo arrived at 2962 ms.
+- **It was too short.** Even on a fast connection, the arrival was over about 1.5 s after the page opened.
+- **The shard looked flat.** Clive asked for a bigger, realistic, 3D shard inserted the way shards are slotted in the game and the series (a neck port under the ear), with a zoom into his photo.
+
+### What changed (Cyberpunk only, stored as `classic`)
+
+- **Boot:**
+  - The gate shows "Establishing link…" until the photo is decoded and the display font has loaded, at most 2.5 s.
+  - It then arrives: the hologram projects up from a scanline and swings in over 1.6 s with an even ease, the text reconstructs at 1.3 s, and the Dive port lights once.
+  - A Dive pressed while booting gets the plain fade. A Dive pressed mid-arrival settles the text at once.
+- **The 3D shard:**
+  - A six-face slab: smoked glass with a layered data core, bright glass edges, a carbon grip cap with the index stripe, and brass contacts.
+  - Drawn at 32×82 px, carried on its side in the Dive button.
+- **The neck-port insertion:**
+  1. A neural port opens under the hologram's right ear, and the camera pushes in on it: up to 2.2×, adapted so phones keep the shard on screen (about 1.5× at 390 px).
+  2. The shard spins edge-on, levels with the port, holds on guide ticks, and slides into the neck in two stages until only the grip cap shows.
+  3. It locks with sparks. The hologram glitches as it reads, and "SHARD ACCEPTED // IDENTITY" types beside the neck.
+  4. A pulse ripples out as the camera pulls back, then the dissolve and handoff continue as before.
+  5. The card port and circuit traces are gone.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `tsc -b` | **Passed** |
+| `npm test` | **Passed**: 219 of 219 (5 new: `settleWithin`, neck insertion path, port point) |
+| `npm run build` | **Passed** (CSS 135.82 kB, 22.70 kB gzip; JS 339.80 kB, 107.06 kB gzip) |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1`, after every task and the fix | **Passed**: 0 differences in all 4 states |
+| Pixel hover: live production vs local build, 14 targets × Day/Night | **Passed**: 0 differ |
+| `npm run qa:cyberpunk` | **Passed**: 78 of 78. New checks cover:<ul><li>the arrival waits for the photo; the boot line shows until ready; the arrival is slow enough to see</li><li>the neck port waits hidden on the hologram; the shard is a 3D object lying in the Dive port</li><li>the shard lies level with the port; the zoom pushes in and returns before the dissolve</li><li>the shard goes into the neck; the readout types</li><li>the zoom never makes the gate scroll, at 1280 and 390</li><li>Dive and Skip while booting; Dive mid-arrival</li></ul> |
+| `npm run build && npm run qa:csp` | **Passed**: 49 of 49; the full motion dive under the production headers: 0 CSP violations, 0 console errors |
+| `npm run qa:companion` | **Passed**: 81 of 81 |
+| Frame captures (headless Edge) | Reviewed:<ul><li>the arrival strip (boot, projection, text)</li><li>the insertion at 1280×800 and 390×844: approach, lined up, detent, seated, read, pulse</li></ul>Fixed from them:<ul><li>a port on the jawline (moved onto the neck)</li><li>clutter while zoomed</li><li>a cropped readout</li><li>a phone zoom that pushed the shard off screen</li></ul> |
+| Final review (fresh reviewer, Opus) | "With fixes". 0 critical. Important: the zoom made the gate scrollable (classic Windows scrollbars would shift the card off the shard's path; QA hides scrollbars). Fixed, proven RED without the fix and GREEN with it. Also important: one vacuous QA check and missing booting / mid-arrival / phone coverage, now added. Eight minors deferred in the ledger. |
+
+### Not checked
+
+- The animation watched live in a visible browser (reviewed from headless frame captures).
+- Firefox and Safari (CSS 3D faces, `@property`), real phones, a screen reader.
+- Classic (non-overlay) scrollbars in a real Windows browser; covered by the computed-overflow check, since QA hides scrollbars.
+
+## Run 28 — 2026-11-28 (Phase 3: the shard goes into a side port on the card; automated and manual)
+
+Scope: Clive asked for the shard to go into a port jutting out of the card, on the side, instead of the neck (spec §9.5, plan Task 17) on `feature/cyberpunk-gate`. Still Phase 3. Pixel must not change.
+
+### What changed (Cyberpunk only, stored as `classic`)
+
+- **The port:**
+  - A dark-metal housing with a keyed slot, a status light, and the yellow index stripe juts out of the card's left side, level with the middle of the photo.
+  - It's mounted on a lit stretch of the frame's left edge, so it reads as part of the card.
+  - At rest it sits folded flush; Dive extends it.
+- **The camera** zooms (up to 2.2×) and pans so the shard's approach, the housing, and the readout fit on screen: about 1.9× at 390 px, 2.2× at 1280.
+- **Unchanged:** the readout (now centered above the port), sparks, glitch, pulse, dissolve, and handoff.
+- **Removed:** the neck port on the hologram.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `tsc -b` | **Passed** |
+| `npm test` | **Passed**: 222 of 222 (new: `cameraFor` caps the zoom, fits narrow screens, never zooms below 1, and centers the span) |
+| `npm run build` | **Passed** |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1` | **Passed**: 0 differences in all 4 states |
+| `npm run qa:cyberpunk` | **Passed**: 81 of 81. New checks:<ul><li>the side port juts out of the card, folded at rest (RED before the build)</li><li>the camera keeps the shard and readout on screen at 1280 and 390</li><li>the shard goes into the card port</li><li>forced colors draws no side port (RED before the fix)</li></ul> |
+| `npm run build && npm run qa:csp` | **Passed**: 49 of 49, 0 CSP violations |
+| `npm run qa:companion` | **Passed**: 81 of 81 |
+| Frame captures (headless Edge), 1280×800 and 390×844: rest, eject, approach, aligned, detent, seated, read, pulse | Reviewed. Fixed from them: the housing floated beside the hologram (no solid card edge), so it now mounts on a lit frame rail |
+| Fresh review (Opus) | 0 critical. Important, fixed: the port showed in forced colors at rest (test-first); the ownership doc still described the neck port. Minors deferred (below) |
+
+### Deferred minors
+
+- The camera measures before `data-stage` hides a classic scrollbar, so its pan can be off by about 8 px there.
+- The camera fits the shard's approach and readout but not the start of its flight from the Dive button, so on phones the shard enters the zoomed view mid-flight.
+- The readout is measured once before the display font may have loaded; the on-screen nudge covers it.
+- `readoutOn` could be stronger (assert no nudge was needed).
+
+### Not checked
+
+- The animation watched live in a visible browser (headless frame captures instead).
+- Firefox and Safari, real phones, a screen reader.
+
+## Run 29 — 2026-11-29 (Phase 3: a smaller shard seated in a machined slot; automated and manual)
+
+Scope: Clive asked for the shard and port to connect properly, be smaller, and look realistically designed (spec §9.6, plan Task 18) on `feature/cyberpunk-gate`. He approved after a still preview. Still Phase 3. Pixel must not change.
+
+### What changed (Cyberpunk only, stored as `classic`)
+
+- **Smaller:** the shard is 24 × 60 × 5 (was 32 × 82 × 7); the camera stops at 1.8× (was 2.2×); the Dive-button bay is 76 × 32.
+- **A real slot:**
+  - The side port is a machined 3D block (front plate with screws and status light, top, bottom, a dark throat with cyan light deep inside).
+  - Its end plate is built around a slit cut to the shard's cross-section (26 × 7), with a lit lip and a yellow key notch.
+  - It's turned slightly toward the viewer so the slit shows.
+- **Connected:** the flying shard is a child of the port's 3D world, so the housing's front plate hides the inserted part (the clip at an edge is gone).
+- **Review fixes (approved by Clive: 1, 2, 3, 5):**
+  1. The start is corrected for the card's pointer tilt by measuring where the shard lands. A real mouse click was 15.3 px off; now 0.1 px.
+  2. A 3D identity matrix keeps every approach keyframe on one interpolation path.
+  3. The stage is drawn above the Dive button for the whole dive, and Skip is lifted above the zoomed stage. Before this, **Skip couldn't be clicked with a mouse during the zoom**. An intermediate version let the fading Dive button cover the shard at the align beat; frame captures caught it.
+  5. Stronger QA (below).
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `tsc -b`, `npm run build` | **Passed** |
+| `npm test` | **Passed**: 222 of 222 |
+| `npm run qa:cyberpunk` | **Passed**: 88 of 88. New or changed checks:<ul><li>shard is 24 × 60; the slit is cut to its height and thickness</li><li>the flight starts over the Dive button (0 px), and after a real mouse click with the card tilted (0.1 px; 15.3 px before the fix)</li><li>the shard goes into the card port inside the 3D world with nothing flattening it, at 1280 and 390</li><li>the insert zoom is 1.6–1.8×</li><li>the approach keyframes share one matrix type</li><li>Skip stays on top during the zoom, at 1280 and 390</li><li>the shard is drawn above the Dive button at eject and align</li></ul>Each new check failed before its fix (RED); the layering check was also proven RED against the intermediate rule. |
+| `npm run build && npm run qa:csp` | **Passed**: 49 of 49, 0 CSP violations |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1` | **Passed**: 0 differences in all 4 states |
+| `npm run qa:companion` | **Passed**: 81 of 81 |
+| Frame captures (headless Edge), 1280×800 and 390×844, magnified port crops | Reviewed: the slit, lip, and key show; seated, only the cap and a sliver of glass stay outside; the shard is crisp above the Dive button at eject |
+| Fresh review (Code Reviewer subagent, Opus) | 0 critical, 0 important, 7 minor. Clive approved fixes 1, 2, 3, and 5 (done above). Not taken: 4 (the `SLIT_H` constant has no effect), 6 (stale "rim" wording; sparks drift slightly when the card is tilted), 7 (the approach spin now uses the card's flatter perspective; judge by eye) |
+
+### Not checked
+
+- The animation watched live in a visible browser (headless frame captures only).
+- Firefox and Safari (3D depth sorting of intersecting planes, `@property`), real phones, a screen reader.
+
+## Run 30 — 2026-11-29 (Phase 4a: the "seat and lock" interaction layer; automated)
+
+Scope: Phase 4a of the interactions spec (`docs/superpowers/specs/2026-11-29-cyberpunk-interactions-design.md`; the re-scope box wins) on `feature/cyberpunk-interactions`. Commits: `4b45df9`, `badd2fe`, `7558a28` (the shared acquire layer and tokens), `cdd8649`, `4924364` (buttons and the magnet), and `cbd67c4` (controls, links, and Dive). Pixel must not change. The results below were run at the end of Task 5, after the review fixes (cert-card lift cancelled, decode made safe to overlap). Results from earlier tasks are in their own task reports, not repeated here.
+
+### What changed (Cyberpunk only, stored as `classic`)
+
+- **Brackets and acquire:**
+  - Four corner brackets lock onto a target on hover (fine pointers) or keyboard focus.
+  - The hooks render only in Cyberpunk (`cpHooks`).
+- **Buttons:**
+  - Base, circuit, and plate layers.
+  - A magnetic pull of at most 3 px on the plate, with the box never moving.
+  - Press seats the plate, one pulse runs, and the icon nudges.
+  - Secondary buttons turn yellow on acquire.
+- **Controls:** the design switch, the Verify pills (they keep their pill), and the gate's Skip intro and Switch to Pixel. Each gets brackets, a yellow frame on acquire, and a 2 px inset on press. No layers and no magnet. The old shared press scale is cancelled. SoundPrompt is hooked, but it renders only in Pixel.
+- **Text links:**
+  - Plain body links (`a:not([class])`) and the footer's Back to top get a thicker underline trace (1 px → 3 px, yellow) on hover and on focus alike.
+  - On press, one short segment runs along the trace.
+  - No segment under reduced motion or forced colors.
+- **Dive:** brackets only (I11). Its existing 1 px press translate is unchanged.
+- **Decode helper:** `src/lib/decode.ts` (an `aria-hidden` overlay copy; the real text is never changed) with a pure, tested `decodeFrame`. A second decode on the same label stops the running one and restores only the label's original opacity. Nothing calls it yet; the hero buttons come with the Shard Reader.
+- **No hover lift (I6):** certificate cards no longer lift 4 px on hover in Cyberpunk (review fix), so the Verify pills stay put. Project cards already didn't lift.
+- **Unchanged:** the skip link, the card family's brackets and shadow (later), nav, and tabs.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `tsc -b`, `npm run build` | **Passed** |
+| `npm test` | **Passed**: 245 of 245. New: `decodeFrame` settles to the real text at t = 1, keeps the label's length at every t, is scrambled before the end, keeps spaces, and is deterministic. It was RED first (module missing) |
+| `npm run qa:cyberpunk` | **Passed**: 113 of 113 (after the review fixes). New in Task 5:<ul><li>controls carry the hook with no layers</li><li>controls: hover equals focus (yellow brackets and frame), and focus adds a solid ring</li><li>controls: the raw viewport box never moves (Verify included; RED until the certificate-card lift was cancelled), the frame insets 2 px on press, and there is no magnet</li><li>links: the underline thickens on hover and focus alike, with no brackets</li><li>links: one segment on press, gone after 400 ms</li><li>links: no segment under reduced motion or forced colors</li><li>the skip link's focused look is unchanged</li><li>Dive: brackets on focus and hover, no layers in the gate</li><li>Skip intro and Switch to Pixel get the control treatment</li><li>decode: two overlapping runs on one label (the module loaded in the page) leave it visible at opacity 1, its text unchanged, and no copy behind; RED before the fix (left at opacity 0)</li></ul>The first version of these checks went RED before the build (2 passed, 6 failed). The existing dive checks still pass: the flight starts over the Dive button at 0 px scripted and 0.1 px with a real mouse (limit 4 px) |
+| `npm run build && npm run qa:csp` | **Passed**: 49 of 49 |
+| Pixel snapshot vs `qa-baselines/2026-11-27-pixel-before-phase1` | **Passed**: 0 differences in all 4 states |
+| Pixel state fingerprint vs `qa-baselines/2026-11-29-pixel-states-before-phase4` | **Passed**: 0 differences in all 8 states (hover, focus, pressed; both motion modes) |
+
+### Not checked
+
+- `npm run qa:companion` (not run in Task 5).
+- Frame captures at 1280 and 390 for the UI Designer, and Clive watching it live.
+- The code review at the end (Code Reviewer).
+- Firefox and Safari, real phones, a screen reader.
+- The plain-link segment also runs on classless links that have no underline (the Skills matrix headers); those belong to the tabs family, which comes later.

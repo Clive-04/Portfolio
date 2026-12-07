@@ -1,81 +1,16 @@
 /*
- * Design tokens: the single source for colour, type, spacing, radius,
- * shadow, and motion. Components use these variables instead of raw values,
- * so a visual change is made once here.
+ * Shared design tokens: the values both designs use unchanged (fonts, type
+ * scale, weights, spacing, motion timing, and layout).
+ *
+ * Each design's look lives in its own file, scoped to its `data-design`
+ * value, so a change to one design can never leak into the other:
+ *   - cyberpunk-tokens.css: html[data-design="classic"] (shown as "Cyberpunk")
+ *   - pixel-tokens.css:     html[data-design="pixel"]
+ * See docs/design/design-mode-ownership.md. A test
+ * (designIsolation.test.ts) keeps colors, shadows, gradients, radii, and
+ * tracking out of this file.
  */
 :root {
-  /*
-   * Colour: a dark theme built on Figma's "Mountain mist" palette. Deep
-   * pine-charcoal surfaces, light text, and a brightened pine teal accent
-   * (the original #01796F is too dark to read on a dark background).
-   * Misty blue stays for decorative glows. Every text pair below was
-   * measured at WCAG AA or better; control borders meet 3:1.
-   */
-  color-scheme: dark;
-
-  --color-bg: #0b1615;
-  --color-surface: #11211f; /* raised cards */
-  --color-surface-muted: #162a27; /* insets inside cards */
-  --color-band: #0e1c1a; /* section bands */
-  --color-border: #1f3532; /* decorative hairlines */
-  --color-border-strong: #2b4743;
-  /* Outlines of interactive controls: 3.71:1 on surface, 4.11:1 on bg (WCAG 1.4.11). */
-  --color-border-control: #5e7d78;
-  --color-text: #e8f1ef; /* 16.02:1 on bg, 14.48:1 on surface */
-  --color-text-muted: #9db3af; /* 8.34:1 on bg, 6.81:1 on surface-muted */
-  --color-accent: #2ec4b0; /* 8.46:1 on bg, 7.64:1 on surface */
-  --color-accent-hover: #5fd3c3; /* lighter on hover in a dark theme */
-  --color-accent-soft: #12332f; /* teal-tinted fill; accent text on it 6.26:1 */
-  --color-mist: #b0c4de; /* decorative only */
-  --color-slate: #7f97a8; /* 5.47:1 on surface */
-  --color-on-accent: #04201d; /* dark text on teal fills: 7.84:1 */
-  --color-focus: #5fd3c3; /* 10.17:1 on bg */
-
-  /* Deepest pine for the contact panel and footer, below the page background. */
-  --color-ink: #071110;
-  --color-ink-raised: #0f2624;
-  --color-on-ink: #ffffff; /* 19.15:1 */
-  --color-on-ink-muted: #a7c4c2; /* 10.32:1 */
-  --color-on-ink-accent: #5fd3c3;
-
-  /* Technology tags. */
-  --color-tag-bg: #142826;
-  --color-tag-border: #22403c;
-  --color-tag-text: #c5d8d4; /* 10.39:1 */
-
-  /* Status colours for evidence and project badges. */
-  --color-status-done-bg: #0f3a28;
-  --color-status-done-text: #6ee7a8; /* 8.25:1 */
-  --color-status-progress-bg: #3a2a0c;
-  --color-status-progress-text: #fbbf5a; /* 8.38:1 */
-  --color-status-pending-bg: #1c2e2b;
-  --color-status-pending-text: #b7cbc7; /* 8.39:1 */
-
-  /* Shadows go darker and lean on a faint teal glow instead of grey. */
-  --glow-accent: rgb(46 196 176 / 0.35);
-  /* Cursor spotlight on cards (global.css). */
-  --spotlight: rgb(46 196 176 / 0.1);
-
-  /* Decorative gradients (never behind body text without a contrast check). */
-  --gradient-hero: radial-gradient(56rem 30rem at 92% -18%, rgb(46 196 176 / 0.16), transparent 62%),
-    radial-gradient(46rem 28rem at -12% 4%, rgb(176 196 222 / 0.08), transparent 60%),
-    linear-gradient(to bottom, #0f1e1d, var(--color-bg));
-  /* Section bands: a faint lift toward the top centre. */
-  --gradient-band: radial-gradient(70rem 30rem at 50% 0%, rgb(46 196 176 / 0.06), transparent 70%),
-    linear-gradient(to bottom, var(--color-band), var(--color-bg));
-  --gradient-name: linear-gradient(120deg, var(--color-text) 35%, var(--color-accent) 100%);
-  --gradient-rule: linear-gradient(90deg, var(--color-accent), var(--color-mist));
-  --gradient-ink: radial-gradient(40rem 20rem at 100% 0%, rgb(95 211 195 / 0.14), transparent 60%),
-    linear-gradient(160deg, var(--color-ink-raised), var(--color-ink));
-  /* Solid teal fill for primary buttons and the highlighted tile (dark text on it). */
-  --gradient-accent: linear-gradient(180deg, #46d3c0, var(--color-accent));
-  /*
-   * Film grain: tiny SVG noise tiles layered over gradients for a tactile
-   * finish. Inline data URIs are allowed by the CSP (img-src 'self' data:).
-   */
-  --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --texture-grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-
   /* Typography: Plus Jakarta Sans, self-hosted, with system fallbacks. */
   --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial,
     sans-serif;
@@ -99,11 +34,6 @@
   --weight-bold: 700;
   --weight-extrabold: 800;
 
-  /* Large display text reads better with slightly tighter tracking. */
-  --tracking-display: -0.03em;
-  --tracking-heading: -0.02em;
-  --tracking-label: 0.08em;
-
   /* Spacing scale (4px base). */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -117,16 +47,6 @@
   --space-16: 4rem;
   --space-20: 5rem;
   --space-24: 6rem;
-
-  /* Shape and depth. */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 14px;
-  --radius-xl: 22px;
-  --radius-full: 999px;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-md: 0 8px 20px -6px rgb(0 0 0 / 0.55), 0 2px 4px rgb(0 0 0 / 0.3);
-  --shadow-lg: 0 24px 50px -14px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(46 196 176 / 0.06);
 
   /* Motion: short and subtle. Turned off under reduced motion in global.css. */
   --motion-duration-fast: 120ms;
