@@ -4,6 +4,7 @@ import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
 import { KineticName } from '../components/KineticName/KineticName'
 import { PixelIcon } from '../components/PixelIcon/PixelIcon'
+import { PixelSky } from '../components/PixelSky/PixelSky'
 import { ProjectCard } from '../components/ProjectCard/ProjectCard'
 import { Section } from '../components/Section/Section'
 import { SiteFooter } from '../components/SiteFooter/SiteFooter'
@@ -38,6 +39,7 @@ export function PixelPage() {
 
   return (
     <>
+      <PixelSky />
       <SiteHeader name={profile.name} />
 
       <main id="main" tabIndex={-1} className={styles.main}>

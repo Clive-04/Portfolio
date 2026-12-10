@@ -32,6 +32,8 @@
  * at this size Pixelify's "C" reads like an "O", and the copyright line names Clive.
  */
 :global(html[data-design="pixel"]) .footer {
+  position: relative;
+  z-index: 1; /* above the fixed sky canvas */
   border-top: var(--pixel-line) dashed color-mix(in srgb, var(--color-on-ink) 30%, transparent);
 }
 

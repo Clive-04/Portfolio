@@ -346,6 +346,7 @@ describe('component styles', () => {
     '../components/Section/Section.module.css',
     '../components/SiteFooter/SiteFooter.module.css',
     '../components/SiteHeader/SiteHeader.module.css',
+    '../components/PixelSky/PixelSky.module.css',
   ]
 
   /*

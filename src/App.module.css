@@ -2,6 +2,12 @@
   outline: none;
 }
 
+/* Pixel: keep page content above the fixed sky canvas (z-index 0). */
+:global(html[data-design="pixel"]) .main {
+  position: relative;
+  z-index: 1;
+}
+
 /* ---------- Hero ---------- */
 
 .hero {
