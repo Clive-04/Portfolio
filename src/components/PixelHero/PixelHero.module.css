@@ -269,3 +269,14 @@
     display: none;
   }
 }
+
+@media (max-width: 39.99rem) {
+  :global(html[data-design="pixel"]) .stat {
+    padding-inline: 2px;
+  }
+
+  :global(html[data-design="pixel"]) .stat dt {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+}
