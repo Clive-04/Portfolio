@@ -3,12 +3,12 @@ import { AboutBento } from '../components/AboutBento/AboutBento'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
 import { KineticName } from '../components/KineticName/KineticName'
+import { PixelHud } from '../components/PixelHud/PixelHud'
 import { PixelIcon } from '../components/PixelIcon/PixelIcon'
 import { PixelSky } from '../components/PixelSky/PixelSky'
 import { ProjectCard } from '../components/ProjectCard/ProjectCard'
 import { Section } from '../components/Section/Section'
 import { SiteFooter } from '../components/SiteFooter/SiteFooter'
-import { SiteHeader } from '../components/SiteHeader/SiteHeader'
 import { SkillsMatrix } from '../components/SkillsMatrix/SkillsMatrix'
 import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
 import { TechMarquee } from '../components/TechMarquee/TechMarquee'
@@ -40,7 +40,7 @@ export function PixelPage() {
   return (
     <>
       <PixelSky />
-      <SiteHeader name={profile.name} />
+      <PixelHud name={profile.name} />
 
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />

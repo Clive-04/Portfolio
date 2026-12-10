@@ -231,18 +231,13 @@ a:not([class]):hover {
   }
 }
 
-/*
- * Pixel design: the header becomes a fixed sidebar from 56rem, so the page
- * shifts right by its width and section jumps no longer clear a top bar.
- */
-@media (min-width: 56rem) {
-  html[data-design="pixel"] {
-    --header-height: 0rem;
-  }
+/* Pixel design: the HUD is fixed at the top (88px of clearance), so the page starts below it. */
+html[data-design="pixel"] {
+  --header-height: 5.5rem;
+}
 
-  html[data-design="pixel"] body {
-    padding-inline-start: var(--sidebar-width);
-  }
+html[data-design="pixel"] body {
+  padding-top: var(--header-height);
 }
 
 /*

@@ -347,6 +347,7 @@ describe('component styles', () => {
     '../components/SiteFooter/SiteFooter.module.css',
     '../components/SiteHeader/SiteHeader.module.css',
     '../components/PixelSky/PixelSky.module.css',
+    '../components/PixelHud/PixelHud.module.css',
   ]
 
   /*
