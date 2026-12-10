@@ -71,6 +71,22 @@ export function PixelHud({ name }: { name: string }) {
           <span className={styles.brandName}>{name}</span>
         </a>
 
+        <button
+          ref={toggleRef}
+          type="button"
+          className={styles.toggle}
+          aria-expanded={menuOpen}
+          aria-controls={menuId}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span className={styles.toggleIcon} aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <span className={styles.label}>{menuOpen ? 'Close' : 'Menu'}</span>
+        </button>
+
         <div id={menuId} className={styles.panel} data-open={menuOpen}>
           <nav aria-label="Main" className={styles.nav}>
             <ul role="list" className={styles.list}>
@@ -94,22 +110,6 @@ export function PixelHud({ name }: { name: string }) {
             <DisplayControls />
           </div>
         </div>
-
-        <button
-          ref={toggleRef}
-          type="button"
-          className={styles.toggle}
-          aria-expanded={menuOpen}
-          aria-controls={menuId}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span className={styles.toggleIcon} aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
-          <span className={styles.label}>{menuOpen ? 'Close' : 'Menu'}</span>
-        </button>
       </div>
     </header>
   )

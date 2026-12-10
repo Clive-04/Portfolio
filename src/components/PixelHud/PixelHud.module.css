@@ -235,6 +235,12 @@
   box-shadow: 0 0 0 4px var(--color-bg);
 }
 
+/* The brand plate is clipped to its stepped corners, so its ring sits inside the clip. */
+:global(html[data-design="pixel"]) .header .brand:focus-visible {
+  outline-offset: -6px;
+  box-shadow: inset 0 0 0 2px var(--color-surface);
+}
+
 /* ---------- Display controls ---------- */
 
 /* Collapsed: parked outside the plate (clipped, still focusable, so Tab expands the plate). */
@@ -419,8 +425,11 @@
     clip-path: inset(50%);
   }
 
+  /* The toggle comes before the sheet in the DOM (tab order); order puts it last in the plate. */
   :global(html[data-design="pixel"]) .toggle {
     display: grid;
+    order: 1;
+    margin-left: auto;
   }
 
   /* Closed: the panel steps out of the layout so the nav's icons sit in the plate. */
@@ -439,11 +448,7 @@
 
   :global(html[data-design="pixel"]) .list li {
     flex: 1 1 0;
-    min-width: 0;
-  }
-
-  :global(html[data-design="pixel"]) .link {
-    min-width: 0;
+    min-width: 44px;
   }
 
   :global(html[data-design="pixel"]) .controls {
@@ -496,6 +501,13 @@
   :global(html[data-design="pixel"]) .panel[data-open="true"] .controls > * {
     padding-left: 0;
     border-left: 0;
+  }
+}
+
+/* Too narrow for six 44px icons: the plate keeps the mark and Menu; the sheet holds the nav. */
+@media (max-width: 23.99rem) {
+  :global(html[data-design="pixel"]) .panel:not([data-open="true"]) .nav {
+    display: none;
   }
 }
 
