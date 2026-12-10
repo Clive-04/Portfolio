@@ -146,7 +146,7 @@ const WATCH = `(async () => {
   const t0 = performance.now(), now = () => Math.round(performance.now() - t0)
   w.log = []
   let shown = null
-  new MutationObserver(() => {
+  const onBubble = () => {
     if (bubble.hidden || bubble.style.visibility === 'hidden') {
       if (shown) w.log.push({ t: now(), ev: 'close', text: shown })
       shown = null
@@ -166,7 +166,9 @@ const WATCH = `(async () => {
     const head = document.querySelector('header').getBoundingClientRect(), top = head.width >= innerWidth * 0.9 ? head.bottom : 0
     const inView = r.top >= top && r.bottom <= innerHeight && r.left >= 0 && r.right <= document.documentElement.clientWidth
     w.log.push({ t: now(), ev: 'say', text: shown, tail: bubble.dataset.tail, overText, overControls, inView, overHim: hit(s.getBoundingClientRect()) })
-  }).observe(bubble, { attributes: true, attributeFilter: ['hidden', 'style'], childList: true })
+  }
+  new MutationObserver(onBubble).observe(bubble, { attributes: true, attributeFilter: ['hidden', 'style'], childList: true })
+  onBubble()
   if (email) new MutationObserver(() => email.hasAttribute('data-companion-press') && w.log.push({ t: now(), ev: 'press' })).observe(email, { attributes: true, attributeFilter: ['data-companion-press'] })
   new MutationObserver(() => document.documentElement.dataset.companion === 'sidebar' && w.log.push({ t: now(), ev: 'docked' })).observe(document.documentElement, { attributes: true, attributeFilter: ['data-companion'] })
   new MutationObserver(() => {
