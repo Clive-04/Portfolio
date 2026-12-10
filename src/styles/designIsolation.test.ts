@@ -348,6 +348,7 @@ describe('component styles', () => {
     '../components/SiteHeader/SiteHeader.module.css',
     '../components/PixelSky/PixelSky.module.css',
     '../components/PixelHud/PixelHud.module.css',
+    '../components/PixelHero/PixelHero.module.css',
   ]
 
   /*

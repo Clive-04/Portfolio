@@ -4,10 +4,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { certifications } from './certifications.ts'
-import { courseBadges, email, examCertifications, marqueeItems, published, stats } from './derived.ts'
+import { courseBadges, email, examCertifications, published, stats } from './derived.ts'
 import { profile } from './profile.ts'
 import { projects } from './projects.ts'
-import { skillGroups } from './skills.ts'
 
 describe('derived content', () => {
   it('counts match the content files', () => {
@@ -28,10 +27,5 @@ describe('derived content', () => {
   it('assembles the email only when the profile has one', () => {
     if (profile.email) assert.equal(email, `${profile.email.user}@${profile.email.domain}`)
     else assert.equal(email, undefined)
-  })
-
-  it('lists each technology once, in skills order', () => {
-    assert.equal(new Set(marqueeItems).size, marqueeItems.length)
-    assert.equal(marqueeItems[0], skillGroups[0].skills[0].name)
   })
 })

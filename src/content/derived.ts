@@ -2,7 +2,6 @@ import type { PixelIconName } from '../components/PixelIcon/bitmaps.ts'
 import { certifications } from './certifications.ts'
 import { profile } from './profile.ts'
 import { projects } from './projects.ts'
-import { skillGroups } from './skills.ts'
 
 export const published = certifications.filter((item) => item.published)
 export const examCertifications = published.filter((item) => item.kind === 'certification')
@@ -18,6 +17,3 @@ export const stats: { value: number; label: string; icon: PixelIconName }[] = [
 
 // Assembled at render time so the full address is never a single string in the page source.
 export const email = profile.email ? `${profile.email.user}@${profile.email.domain}` : undefined
-
-// The ticker shows each technology once, in the order the skills list them.
-export const marqueeItems = [...new Set(skillGroups.flatMap((group) => group.skills.map((skill) => skill.name)))]
