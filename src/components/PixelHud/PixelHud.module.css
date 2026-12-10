@@ -318,7 +318,7 @@
 
 /* ---------- Tablet and desktop: expand on hover or keyboard focus ---------- */
 
-@media (min-width: 36rem) {
+@media (min-width: 36rem) and (hover: hover) {
   /* Tablet: the icon plate sits at the right, clear of the brand plate. */
   :global(html[data-design="pixel"]) .panel {
     margin-inline: auto 0;
@@ -382,7 +382,8 @@
 
 /* ---------- Phone: one plate, and a sheet that opens on the Menu button ---------- */
 
-@media (max-width: 35.99rem) {
+/* Touch devices (no hover) of any width use this layout: the expand-on-hover plate is unreachable for them. */
+@media (max-width: 35.99rem), (hover: none) {
   :global(html[data-design="pixel"]) .bar {
     position: relative;
     box-sizing: border-box;
