@@ -120,6 +120,7 @@
   --pixel-on-vermilion: #ffffff; /* 5.63:1 */
   --halftone-ink: rgb(23 50 77 / 0.9); /* navy dots over the portrait */
   --pixel-shadow: #17324d;
+  --pixel-window-shadow: var(--pixel-shadow);
 
   --glow-accent: rgb(36 90 165 / 0.25);
   --shadow-sm: 2px 2px 0 var(--pixel-shadow);
@@ -184,6 +185,7 @@
   --pixel-on-vermilion: #101a33; /* 6.71:1 on coral */
   --halftone-ink: rgb(5 10 24 / 0.9);
   --pixel-shadow: #050a18;
+  --pixel-window-shadow: #34558f; /* near-black would vanish on the night sky */
   /* Near-black shadows vanish on navy, so hover lifts onto a mid blue instead. */
   --shadow-hover: 8px 8px 0 #34558f;
   --shadow-hover-sm: 4px 4px 0 #34558f;

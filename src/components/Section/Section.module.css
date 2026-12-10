@@ -195,6 +195,47 @@
   color: var(--color-on-ink-accent);
 }
 
+/* Windows: the section is transparent so the sky shows between them; .inner is the opaque RPG window. The hard shadow sits on the unclipped section because clip-path would cut it off. */
+:global(html[data-design="pixel"]) .section,
+:global(html[data-design="pixel"]) .section[data-tone="band"],
+:global(html[data-design="pixel"]) .section[data-tone="ink"] {
+  padding-block: 24px;
+  border-block: 0;
+  background: none;
+  filter: drop-shadow(6px 6px 0 var(--pixel-window-shadow));
+}
+
+:global(html[data-design="pixel"]) .section .inner,
+:global(html[data-design="pixel"]) .section[data-tone="plain"] + .section[data-tone="plain"] .inner {
+  max-width: min(var(--content-max), calc(100% - 48px));
+  padding: 32px;
+  border: var(--pixel-frame) solid var(--color-border-strong);
+  background: var(--gradient-hero);
+  box-shadow: inset 0 0 0 2px var(--color-surface);
+  clip-path: var(--pixel-step);
+}
+
+:global(html[data-design="pixel"]) .section[data-tone="band"] .inner {
+  background: var(--gradient-band);
+}
+
+:global(html[data-design="pixel"]) .section[data-tone="ink"] .inner {
+  background: var(--gradient-ink);
+  box-shadow: inset 0 0 0 2px var(--color-on-ink-accent);
+}
+
+:global(html[data-design="pixel"]) .section[data-tone="plain"] + .section[data-tone="plain"] {
+  padding-top: 24px;
+}
+
+@media (max-width: 35.99rem) {
+  :global(html[data-design="pixel"]) .section .inner,
+  :global(html[data-design="pixel"]) .section[data-tone="plain"] + .section[data-tone="plain"] .inner {
+    max-width: calc(100% - 24px);
+    padding: 20px;
+  }
+}
+
 
 /* ==========================================================================
    Cyberpunk design (stored as `classic`): node kicker, themed heading with a

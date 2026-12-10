@@ -34,7 +34,26 @@
 :global(html[data-design="pixel"]) .footer {
   position: relative;
   z-index: 1; /* above the fixed sky canvas */
-  border-top: var(--pixel-line) dashed color-mix(in srgb, var(--color-on-ink) 30%, transparent);
+  padding-block: 24px;
+  background: none;
+  filter: drop-shadow(6px 6px 0 var(--pixel-window-shadow));
+}
+
+/* Same ink window as the Contact section. */
+:global(html[data-design="pixel"]) .inner {
+  max-width: min(var(--content-max), calc(100% - 48px));
+  padding: 32px;
+  border: var(--pixel-frame) solid var(--color-border-strong);
+  background: var(--color-ink);
+  box-shadow: inset 0 0 0 2px var(--color-on-ink-accent);
+  clip-path: var(--pixel-step);
+}
+
+@media (max-width: 35.99rem) {
+  :global(html[data-design="pixel"]) .inner {
+    max-width: calc(100% - 24px);
+    padding: 20px;
+  }
 }
 
 .topIcon {
