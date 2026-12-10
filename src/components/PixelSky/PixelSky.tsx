@@ -46,7 +46,7 @@ export function PixelSky() {
       const view = { w: scene.w, h: scene.h }
       const offsets = Object.fromEntries(
         Object.entries(LAYER_FACTORS).map(([key, factor]) => [
-          key, parallaxOffset(factor, cursor, view, window.scrollY),
+          key, parallaxOffset(factor, cursor, view, reduced.matches ? 0 : window.scrollY),
         ]),
       ) as Parameters<typeof drawScene>[2]
       drawScene(ctx, scene, offsets, scene.time)
