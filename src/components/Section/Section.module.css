@@ -182,14 +182,6 @@
   text-transform: uppercase;
 }
 
-:global(html[data-design="pixel"]) .section[data-tone="band"] {
-  border-block: var(--pixel-line) solid var(--color-border);
-}
-
-:global(html[data-design="pixel"]) .section[data-tone="plain"] + .section[data-tone="plain"] .inner {
-  border-top: var(--pixel-line) dashed var(--color-border);
-}
-
 :global(html[data-design="pixel"]) .section[data-tone="ink"] .index,
 :global(html[data-design="pixel"]) .section[data-tone="ink"] .motif {
   color: var(--color-on-ink-accent);

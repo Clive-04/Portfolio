@@ -453,13 +453,6 @@
    Pixel design: hero
    ========================================================================== */
 
-/* A dithered dot field in the top-right corner instead of the teal grid. */
-:global(html[data-design="pixel"]) .hero::before {
-  background-image: radial-gradient(color-mix(in srgb, var(--pixel-cobalt) 28%, transparent) 1px, transparent 1.5px);
-  background-size: 12px 12px;
-  mask-image: radial-gradient(40rem 22rem at 100% 0%, black, transparent 70%);
-}
-
 :global(html[data-design="pixel"]) .status {
   border: var(--pixel-line) solid var(--color-border-strong);
   border-radius: 0;
