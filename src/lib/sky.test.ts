@@ -84,6 +84,8 @@ describe('isSkyClick', () => {
   it('is true only for html, body and main', () => {
     assert.equal(isSkyClick({ tagName: 'MAIN' }), true)
     assert.equal(isSkyClick({ tagName: 'body' }), true)
+    assert.equal(isSkyClick({ tagName: 'SECTION' }), true)
+    assert.equal(isSkyClick({ tagName: 'FOOTER' }), true)
     assert.equal(isSkyClick({ tagName: 'A' }), false)
     assert.equal(isSkyClick(null), false)
   })

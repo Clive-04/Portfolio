@@ -226,5 +226,5 @@ export function addEffect(scene: Scene, x: number, y: number): void {
 
 /** True for clicks on the page background (the canvas itself ignores pointer events). */
 export function isSkyClick(target: Pick<Element, 'tagName'> | null): boolean {
-  return target !== null && ['HTML', 'BODY', 'MAIN'].includes(target.tagName.toUpperCase())
+  return target !== null && ['HTML', 'BODY', 'MAIN', 'SECTION', 'FOOTER'].includes(target.tagName.toUpperCase())
 }
