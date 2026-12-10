@@ -18,27 +18,43 @@ export function PixelSky() {
     if (!canvas || !ctx) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-    // Builds the scene for the current window and returns its cleanup.
-    const start = () => {
-      const scale = skyScale(window.innerWidth, window.innerHeight)
-      const { w, h } = backingSize(window.innerWidth, window.innerHeight, scale)
+    let scene = createScene(colorTheme, 1, 1, 7)
+    let scale = 0
+    let cursor: Point | null = null
+
+    // Sizes the canvas to the window. The scene is rebuilt only when its width or scale
+    // changes; a height-only change (phone address bar) keeps clouds, birds and effects.
+    const fit = () => {
+      const nextScale = skyScale(window.innerWidth, window.innerHeight)
+      const { w, h } = backingSize(window.innerWidth, window.innerHeight, nextScale)
       canvas.width = w
       canvas.height = h
-      canvas.style.width = `${w * scale}px`
-      canvas.style.height = `${h * scale}px`
+      canvas.style.width = `${w * nextScale}px`
+      canvas.style.height = `${h * nextScale}px`
       ctx.imageSmoothingEnabled = false // resizing the canvas resets this
-      const scene = createScene(colorTheme, w, h, 7)
-      let cursor: Point | null = null
-
-      const render = () => {
-        const offsets = Object.fromEntries(
-          Object.entries(LAYER_FACTORS).map(([key, factor]) => [
-            key, parallaxOffset(factor, cursor, { w, h }, window.scrollY),
-          ]),
-        ) as Parameters<typeof drawScene>[2]
-        drawScene(ctx, scene, offsets, scene.time)
+      if (w !== scene.w || nextScale !== scale) {
+        scene = createScene(colorTheme, w, h, 7)
+      } else {
+        // The horizon hangs from the bottom, so lit windows move with it.
+        for (const win of scene.windows) win.y += h - scene.h
+        scene.h = h
       }
+      scale = nextScale
+    }
 
+    const render = () => {
+      const view = { w: scene.w, h: scene.h }
+      const offsets = Object.fromEntries(
+        Object.entries(LAYER_FACTORS).map(([key, factor]) => [
+          key, parallaxOffset(factor, cursor, view, window.scrollY),
+        ]),
+      ) as Parameters<typeof drawScene>[2]
+      drawScene(ctx, scene, offsets, scene.time)
+    }
+
+    // Starts the loop and listeners for the current motion preference; returns cleanup.
+    const start = () => {
+      fit()
       if (reduced.matches) {
         render()
         return () => {}
@@ -77,11 +93,13 @@ export function PixelSky() {
 
     let stop = start()
     const restart = () => { stop(); stop = start() }
-    window.addEventListener('resize', restart)
+    // Resizing clears the canvas; the running loop repaints next frame, the static frame needs a redraw.
+    const onResize = () => { fit(); if (reduced.matches) render() }
+    window.addEventListener('resize', onResize)
     reduced.addEventListener('change', restart)
     return () => {
       stop()
-      window.removeEventListener('resize', restart)
+      window.removeEventListener('resize', onResize)
       reduced.removeEventListener('change', restart)
     }
   }, [colorTheme])
