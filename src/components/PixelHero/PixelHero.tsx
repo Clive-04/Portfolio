@@ -49,7 +49,7 @@ export function PixelHero() {
         </div>
         )}
 
-        <dl className={styles.stats}>
+        <dl className={styles.stats} data-companion-anchor="start" data-companion-place="ledge" data-companion-act>
           {stats.map((stat) => (
             <div key={stat.label} className={styles.stat}>
               {/* The icon sits inside <dt>: a <dl> group may only contain <dt> and <dd>. */}
