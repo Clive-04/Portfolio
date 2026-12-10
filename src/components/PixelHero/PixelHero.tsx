@@ -17,7 +17,7 @@ export function PixelHero() {
           {/* Companion: where he says hello on load when the hero is taller than the screen (phones). */}
           <p className={styles.badge} data-companion-anchor="start" data-companion-place="beside" data-companion-early data-companion-act>
             <PixelIcon name="star" size={16} />
-            <span>Quest</span>
+            <span className={styles.questLabel}>Quest</span>
             <span className={styles.divider} aria-hidden="true" />
             <span>{profile.status}</span>
           </p>
@@ -49,7 +49,7 @@ export function PixelHero() {
         </div>
         )}
 
-        <dl className={styles.stats} data-companion-anchor="start" data-companion-place="ledge" data-companion-act>
+        <dl className={styles.stats} data-companion-anchor="start" data-companion-place="below" data-companion-act>
           {stats.map((stat) => (
             <div key={stat.label} className={styles.stat}>
               {/* The icon sits inside <dt>: a <dl> group may only contain <dt> and <dd>. */}

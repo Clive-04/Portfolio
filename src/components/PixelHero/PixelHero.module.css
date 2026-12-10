@@ -279,4 +279,19 @@
     flex-direction: column;
     gap: var(--space-1);
   }
+
+  /* Phones: a narrower badge leaves the companion room to greet beside it. */
+  :global(html[data-design="pixel"]) .questLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  :global(html[data-design="pixel"]) .divider {
+    display: none;
+  }
 }
