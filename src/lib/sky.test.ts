@@ -43,10 +43,12 @@ describe('createScene', () => {
   it('is deterministic for a seed', () => {
     assert.deepEqual(createScene('night', 360, 225, 7), createScene('night', 360, 225, 7))
   })
-  it('keeps the horizon within 22% of the canvas height', () => {
-    const { horizon } = createScene('day', 360, 225, 3)
-    assert.equal(horizon.length, 360)
-    assert.ok(Math.max(...horizon) <= Math.floor(225 * 0.22))
+  it('keeps hills and ridge within their maximums and 22% of the height together', () => {
+    const { hills, ridge } = createScene('day', 360, 225, 3)
+    assert.equal(hills.length, 360)
+    assert.equal(ridge.length, 360)
+    assert.ok(Math.max(...hills) <= 40 && Math.max(...ridge) <= 28)
+    for (let x = 0; x < 360; x++) assert.ok(hills[x] + ridge[x] <= Math.floor(225 * 0.22), `column ${x}`)
   })
 })
 

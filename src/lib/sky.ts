@@ -69,8 +69,10 @@ export interface Scene {
   stars: Star[]
   fireflies: Firefly[]
   effects: Effect[]
-  /** Ridge height in px above the canvas bottom, one entry per column. */
-  horizon: number[]
+  /** Far-hills height (up to 40px) above the canvas bottom, one entry per column. */
+  hills: number[]
+  /** Near-ridge height (treeline and village roofs, up to 28px), same units; hills + ridge stay within 22% of the height. */
+  ridge: number[]
   /** Lit windows (Night), in canvas coordinates. */
   windows: Array<{ x: number; y: number }>
   time: number
@@ -94,32 +96,33 @@ function makeHorizon(scene: Scene): void {
   const { w, h } = scene
   const cap = Math.floor(h * 0.22)
   const scale = Math.min(1, cap / 68) // far hills 40px + ridge 28px, squeezed on short canvases
+  const ridgeMax = Math.floor(28 * scale)
   const p1 = random(scene) * 6.28
   const p2 = random(scene) * 6.28
   for (let x = 0; x < w; x++) {
-    const far = 40 * scale * (0.55 + 0.45 * Math.sin(x / 41 + p1))
-    const ridge = 28 * scale * (0.55 + 0.45 * Math.sin(x / 6 + p2) * Math.sin(x / 23))
-    scene.horizon.push(Math.round(far + ridge))
+    scene.hills.push(Math.floor(40 * scale * (0.55 + 0.45 * Math.sin(x / 41 + p1))))
+    // Treeline stays under ridgeMax so village roofs have room on top.
+    scene.ridge.push(Math.floor(22 * scale * (0.55 + 0.45 * Math.sin(x / 6 + p2) * Math.sin(x / 23))))
   }
   // Village: small roofs sitting on the ridge; Night lights 6-8 of the 8 houses.
   const houses: Array<{ x: number; base: number }> = []
   for (let i = 0; i < 8; i++) {
     const x = Math.max(0, Math.min(w - 9, Math.floor(w * 0.1 + random(scene) * w * 0.8 - 4)))
-    houses.push({ x, base: scene.horizon[x + 4] })
+    houses.push({ x, base: scene.ridge[x + 4] })
   }
   for (const { x, base } of houses) {
-    for (let i = 0; i < 9; i++) scene.horizon[x + i] = Math.min(cap, base + 6 - Math.abs(i - 4))
+    for (let i = 0; i < 9; i++) scene.ridge[x + i] = Math.min(ridgeMax, base + 6 - Math.abs(i - 4))
   }
   if (scene.theme === 'night') {
     const lit = 6 + Math.floor(random(scene) * 3)
-    for (const { x, base } of houses.slice(0, lit)) scene.windows.push({ x: x + 4, y: h - Math.min(cap, base + 3) })
+    for (const { x, base } of houses.slice(0, lit)) scene.windows.push({ x: x + 4, y: h - Math.min(ridgeMax, base + 3) })
   }
 }
 
 export function createScene(theme: ColorTheme, w: number, h: number, seed: number): Scene {
   const scene: Scene = {
     theme, w, h, clouds: [], birds: [], stars: [], fireflies: [], effects: [],
-    horizon: [], windows: [], time: 0, nextFlock: 0, rng: seed >>> 0,
+    hills: [], ridge: [], windows: [], time: 0, nextFlock: 0, rng: seed >>> 0,
   }
   makeHorizon(scene)
   if (theme === 'day') {
