@@ -22,6 +22,18 @@ export function formatManila(date: Date, seconds: boolean): string {
   return (seconds ? manilaClock : manilaTime).format(date)
 }
 
+const manilaHourFormat = new Intl.DateTimeFormat('en-US', { timeZone: CLOCK_ZONE, hour: 'numeric', hourCycle: 'h23' })
+
+/** The hour in Manila, 0-23. */
+export function manilaHour(date: Date): number {
+  return Number(manilaHourFormat.format(date))
+}
+
+/** Daytime in Manila is 06:00 up to 18:00. */
+export function isManilaDaytime(hour: number): boolean {
+  return hour >= 6 && hour < 18
+}
+
 /** Milliseconds from `nowMs` to the next whole second (a full second when already on one). */
 export function msToNextSecond(nowMs: number): number {
   return 1000 - (nowMs % 1000)

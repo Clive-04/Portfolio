@@ -12,13 +12,13 @@ const sources = readdirSync(root, { recursive: true, encoding: 'utf8' })
   .filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'))
   .map((f) => ({ f, text: readFileSync(join(root, f), 'utf8') }))
 
-/** Code lines only: comments and the `useManilaTime` hook name are not displayed facts. */
+/** Code lines only: comments and the Manila time helper names are not displayed facts. */
 const code = (text: string) =>
   text
     .split('\n')
     .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
     .join('\n')
-    .replace(/useManilaTime/g, '')
+    .replace(/(?:use|is)Manila\w*/g, '')
 
 describe('profile facts', () => {
   it('has the location, status and short school name', () => {

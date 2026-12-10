@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { AboutBento } from '../components/AboutBento/AboutBento'
+import { AdventurerSheet } from '../components/AdventurerSheet/AdventurerSheet'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
 import { PixelHero } from '../components/PixelHero/PixelHero'
@@ -11,7 +11,7 @@ import { SiteFooter } from '../components/SiteFooter/SiteFooter'
 import { SkillsMatrix } from '../components/SkillsMatrix/SkillsMatrix'
 import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
 import { credlyProfile } from '../content/certifications'
-import { courseBadges, email, examCertifications, stats } from '../content/derived'
+import { courseBadges, email, examCertifications } from '../content/derived'
 import { profile } from '../content/profile'
 import { projects } from '../content/projects'
 import { skillGroups } from '../content/skills'
@@ -45,7 +45,7 @@ export function PixelPage() {
         <PixelHero />
 
         <Section id="about" index="01" title="About">
-          <AboutBento profile={profile} stats={stats} />
+          <AdventurerSheet profile={profile} />
         </Section>
 
         <Section

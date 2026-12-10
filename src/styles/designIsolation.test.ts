@@ -338,7 +338,7 @@ describe('component styles', () => {
   const MODULE_FILES = [
     '../App.module.css',
     '../components/ButtonLink/ButtonLink.module.css',
-    '../components/AboutBento/AboutBento.module.css',
+    '../components/AdventurerSheet/AdventurerSheet.module.css',
     '../components/ProjectCard/ProjectCard.module.css',
     '../components/ProjectCard/CaseStudy.module.css',
     '../components/SkillsMatrix/SkillsMatrix.module.css',
