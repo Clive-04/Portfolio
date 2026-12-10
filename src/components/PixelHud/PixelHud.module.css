@@ -378,6 +378,11 @@
   :global(html[data-design="pixel"]) .panel {
     margin-inline: auto;
   }
+
+  /* The companion engine docks only if this name is at least 32px tall at 1x. */
+  :global(html[data-design="pixel"]) .brandName {
+    line-height: 2rem;
+  }
 }
 
 /* ---------- Phone: one plate, and a sheet that opens on the Menu button ---------- */
