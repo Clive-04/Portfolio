@@ -946,3 +946,31 @@ Scope: Phase 4a of the interactions spec (`docs/superpowers/specs/2026-11-29-cyb
 - The code review at the end (Code Reviewer).
 - Firefox and Safari, real phones, a screen reader.
 - The plain-link segment also runs on classless links that have no underline (the Skills matrix headers); those belong to the tabs family, which comes later.
+
+## Run 31 — 2026-12-10 (Pixel JRPG Phase 1: sky canvas, RPG windows, top HUD; automated and manual)
+
+Scope: Phase 1 of the Pixel 16-bit JRPG plan (`docs/superpowers/plans/2026-12-10-pixel-jrpg-phase1.md`; spec in AEGIS `02-Projects/Portfolio/Portfolio Pixel 16-bit JRPG Redesign Plan.md`) on `feature/pixel-jrpg`, branched from `main` = `ad6bd6e`. Commits `702370d`..`abe34c2` (12). Cyberpunk must not change. Results below were run after the final-review fix wave.
+
+### What changed (Pixel only)
+
+- **Sky:** `src/lib/sky.ts` (pure, tested scene model) and `src/components/PixelSky/` (fixed `<canvas>`, integer-scaled, Day clouds and birds, Night stars, moon, fireflies and lit windows, two-layer horizon). Cursor and scroll parallax, hover reactions, click sparkle (Day) or shooting star (Night) in the sky gutters only. Pauses while the tab is hidden; reduced motion draws one static frame.
+- **Windows:** sections, hero and footer float as opaque stepped-corner windows over the sky (`--pixel-window-shadow`, Night `#34558f`).
+- **HUD:** `src/components/PixelHud/` replaces the fixed left sidebar on PixelPage. Collapsed plates (brand + six section icons, the active one glows), expanded on hover or keyboard focus into labels plus DisplayControls; phones and touch tablets (`hover: none`) use the Menu sheet. `--header-height` is 5.5rem at all widths. `SiteHeader` is now unused (Phase 6 cleanup).
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `npm run build` | **Passed** |
+| `npm test` | **Passed**: 396 of 396 (new `sky.test.ts`: 11, RED first; `designIsolation` covers both new modules) |
+| `npm run test:dist` | **Passed** |
+| `npm run build && npm run qa:csp` | **48 of 49**. The failing check, "Cyberpunk dive", is pre-existing on `main`: it waits for `dialog[aria-labelledby="gate-name"]`, but `Gate` is no longer mounted since HeroIntro replaced it. The check needs updating, not the site |
+| `npm run qa:companion` | **Passed**: 81 of 81 (after the fix wave; the first run failed "reduced motion … docks": the HUD name was 26.4 px, too short for a whole-pixel 32 px sprite at 1x, fixed with a 32 px line box). The script then crashes in its temp-profile cleanup (`EPERM` on `rm`), after all checks |
+| Browser (in-app, dev server) | Sky at 1440×900: backing 360×225, crisp, Day and Night. Windows over the sky with no horizontal overflow at 1440, 1280, 1024, 384. HUD collapsed and hover-expanded at 1280; 384 px plate: six 45×44 links plus a 44 px Menu |
+| Pixel snapshot compare | **Not run on purpose**: Pixel's layout was replaced, so every element differs. Cyberpunk safety rests on the diff (no Cyberpunk file changed) and `designIsolation` |
+
+### Not checked
+
+- Reduced motion and `hover: none` in a real browser (the in-app browser cannot emulate them; the companion suite covers reduced motion for the companion only).
+- A real touch tablet or phone, Firefox, Safari, a screen reader; 600–900 px layouts by eye.
+- Visual calls left for Clive: the Night moon reads as a ring; the expanded HUD wraps to two rows below ~1400 px and covers the brand plate while open; the first window sits close under the HUD; shooting star and sparkle are smaller than the designer's values.
