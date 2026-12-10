@@ -19,13 +19,19 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene, offsets: 
     const o = offsets.orb
     const mx = w * 0.82 + o.x
     const my = h * 0.16 + o.y
-    ctx.globalAlpha = 0.18
-    rect(a.glow, mx - 11, my - 11, 22, 22)
-    ctx.globalAlpha = 1
-    rect(a.moon, mx - 6, my - 6, 12, 12)
-    rect(a.moon, mx - 8, my - 4, 16, 8)
-    rect(a.moon, mx - 4, my - 8, 8, 16)
-    rect(palette.bands[1], mx - 1, my - 4, 6, 6) // crescent bite
+    // Crescent = pixel disc minus an offset disc, so the sky shows through the bite (no painted hole).
+    for (let dy = -10; dy <= 10; dy++) {
+      for (let dx = -10; dx <= 10; dx++) {
+        const d = dx * dx + dy * dy
+        const lit = d <= 49 && (dx - 4) ** 2 + (dy + 3) ** 2 > 36
+        if (lit) rect(a.moon, mx + dx, my + dy, 1, 1)
+        else if (d <= 100) {
+          ctx.globalAlpha = 0.12
+          rect(a.glow, mx + dx, my + dy, 1, 1)
+          ctx.globalAlpha = 1
+        }
+      }
+    }
     for (const s of scene.stars) {
       // Twinkling stars swap between two frames every half period.
       const dim = s.twinkle && Math.floor((nowMs + s.phase) / (s.period / 2)) % 2 === 1
