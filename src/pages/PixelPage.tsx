@@ -21,6 +21,8 @@ import { useSpotlight } from '../lib/useSpotlight'
 import styles from '../App.module.css'
 import { contactAnchor, neighbour } from './shared'
 import { ResumeDownload } from './SharedParts'
+import { WipeProvider } from '../components/FieldGuide/Wipe'
+import '../styles/field-guide/base.css'
 
 const { github, linkedin } = profile.links
 
@@ -36,7 +38,7 @@ export function PixelPage() {
   useInterfaceSounds()
 
   return (
-    <>
+    <WipeProvider>
       <PixelSky />
       <PixelHud name={profile.name} />
 
@@ -161,6 +163,6 @@ export function PixelPage() {
       </main>
 
       <SiteFooter name={profile.name} />
-    </>
+    </WipeProvider>
   )
 }
