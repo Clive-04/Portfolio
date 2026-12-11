@@ -641,8 +641,14 @@
 }
 
 :global(html[data-design="pixel"]) .close:active {
-  transform: translate(2px, 2px);
+  transform: none;
   box-shadow: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-design="pixel"]) .close:active {
+    transform: translate(2px, 2px);
+  }
 }
 
 /* ---------- Left column ---------- */
@@ -812,8 +818,14 @@
 }
 
 :global(html[data-design="pixel"]) .pagerButton:active {
-  transform: translate(2px, 2px);
+  transform: none;
   box-shadow: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-design="pixel"]) .pagerButton:active {
+    transform: translate(2px, 2px);
+  }
 }
 
 /* Phones: the bottom sheet keeps square corners. */
