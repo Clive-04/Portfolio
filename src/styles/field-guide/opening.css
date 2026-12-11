@@ -1,0 +1,48 @@
+/* Opening route (hero). Ported from the approved mockup; scoped to Pixel. */
+html[data-design="pixel"] {
+  /* ===== 1. Opening route ===== */
+  .hero { position: relative; min-height: 100svh; overflow: hidden; display: grid; align-items: center; isolation: isolate; }
+  .layer { position: absolute; inset: -6% -4%; will-change: transform; }
+  .sky { background: linear-gradient(180deg, #050c17 0%, #0a1d33 45%, #16365a 78%, #1d4466 100%); }
+  #stars { width: 100%; height: 100%; }
+  .moon { position: absolute; right: 14%; top: 12%; width: clamp(80px, 11vw, 150px); aspect-ratio: 1; background: #e9f5f3; clip-path: polygon(30% 0, 70% 0, 70% 6%, 85% 6%, 85% 15%, 94% 15%, 94% 30%, 100% 30%, 100% 70%, 94% 70%, 94% 85%, 85% 85%, 85% 94%, 70% 94%, 70% 100%, 30% 100%, 30% 94%, 15% 94%, 15% 85%, 6% 85%, 6% 70%, 0 70%, 0 30%, 6% 30%, 6% 15%, 15% 15%, 15% 6%, 30% 6%); }
+  .moon-glow { position: absolute; right: calc(14% - 160px); top: calc(12% - 160px); width: 480px; height: 480px; background: radial-gradient(circle, rgba(115, 230, 232, .16), transparent 65%); }
+  .clouds svg { position: absolute; fill: #2a4d70; opacity: .55; animation: drift 120s linear infinite; }
+  .clouds svg:nth-child(2) { fill: #1f3f60; animation-duration: 170s; animation-delay: -60s; }
+  .clouds svg:nth-child(3) { fill: #355b80; opacity: .35; animation-duration: 210s; animation-delay: -140s; }
+  .ridge svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
+  .fireflies span, .motes span { position: absolute; width: 4px; height: 4px; background: var(--green); box-shadow: 0 0 8px 2px rgba(183, 243, 107, .6); animation: float var(--d, 9s) ease-in-out var(--delay, 0s) infinite alternate, blink 3s steps(2) var(--delay, 0s) infinite; }
+  .hero-inner { position: relative; z-index: 3; display: grid; grid-template-columns: 1.15fr .85fr; gap: 2rem; align-items: end; padding-block: 7rem 9rem; }
+  .hero-name { font: 400 1rem var(--font-pixel); color: var(--cyan); display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+  .hero-name span + span { color: var(--mist); }
+  .hero h1 { font-size: clamp(2.6rem, 6.4vw, 5.2rem); font-weight: 800; letter-spacing: -0.035em; margin: 1rem 0 1.4rem; max-width: 14ch; text-wrap: balance; }
+  .hero .lede { font-size: 1.15rem; color: #cfdae4; max-width: 34rem; }
+  .hero .ctas { display: flex; flex-wrap: wrap; gap: 1.4rem 1.6rem; margin-top: 2.4rem; }
+  .hero .status { margin-top: 2rem; display: inline-flex; align-items: center; gap: .55rem; font: 400 .85rem var(--font-pixel); color: var(--green); }
+  .hero .status::before { content: ''; width: 8px; height: 8px; background: var(--green); animation: blink 1.6s steps(2) infinite; }
+  .creature-stage { position: relative; justify-self: center; width: min(100%, 380px); }
+  .creature-stage .rock { position: absolute; left: 10%; right: 6%; bottom: -10px; height: 34px; background: #08131f; clip-path: polygon(6% 100%, 6% 40%, 16% 40%, 16% 16%, 40% 16%, 40% 0, 72% 0, 72% 20%, 88% 20%, 88% 44%, 96% 44%, 96% 100%); }
+  .creature-stage { display: grid; justify-items: center; }
+  .creature-stage .lumikit { filter: brightness(.92) drop-shadow(0 0 22px rgba(115, 230, 232, .35)); }
+  .encounter-tag { position: relative; margin: 0 0 1.2rem; text-align: center; background: var(--abyss); padding: .5rem .9rem; font: 400 .78rem/1.4 var(--font-pixel); color: var(--mist); box-shadow: 0 0 0 2px var(--cyan), 0 0 0 5px var(--abyss); }
+  .encounter-tag::after { content: ''; position: absolute; left: 50%; bottom: -12px; width: 12px; height: 8px; translate: -50% 0; background: var(--cyan); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  .encounter-tag b { color: var(--cloud); font-weight: 400; display: block; font-size: .9rem; }
+  .scroll-cue { position: absolute; z-index: 3; left: 50%; bottom: 2rem; translate: -50% 0; font: 400 .78rem var(--font-pixel); color: var(--mist); text-decoration: none; display: grid; justify-items: center; gap: .4rem; }
+  .scroll-cue::after { content: ''; width: 10px; height: 10px; border-right: 2px solid var(--mist); border-bottom: 2px solid var(--mist); transform: rotate(45deg); animation: nudge 1.8s ease-in-out infinite; }
+  .intro .sky, .intro .stars-layer, .intro .moon-layer { animation: fadeIn 1.4s ease both; }
+  .intro .clouds, .intro .ridge { animation: fadeIn 1.6s ease .2s both; }
+  .intro .hero-name { animation: rise .8s var(--ease) .7s both; }
+  .intro h1 { animation: rise .9s var(--ease) .9s both; }
+  .intro .creature-stage { animation: enter 1.1s var(--ease) 1.35s both; }
+  .intro .lede, .intro .status { animation: fadeIn .9s ease 1.8s both; }
+  .intro .ctas { animation: rise .6s var(--ease) 2.25s both; }
+  .intro .scroll-cue { animation: fadeIn .6s ease 2.8s both; }
+}
+
+@keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+@keyframes float { to { transform: translate(var(--fx, 30px), var(--fy, -40px)); } }
+@keyframes blink { 50% { opacity: .2; } }
+@keyframes nudge { 50% { translate: 0 5px; } }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+@keyframes enter { from { opacity: 0; transform: translate(40px, 10px) scale(.94); filter: blur(4px); } }

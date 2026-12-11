@@ -1,0 +1,26 @@
+/* Field notes. Ported from the approved mockup; scoped to Pixel. */
+html[data-design="pixel"] {
+  /* ===== 6. Field notes ===== */
+  .map { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5rem 2.5rem; }
+  .map .trail { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 0; }
+  .map .trail .base { fill: none; stroke: rgba(115, 230, 232, .2); stroke-width: 3; stroke-dasharray: 6 8; }
+  .map .trail .draw { fill: none; stroke: var(--cyan); stroke-width: 3; stroke-dasharray: 1 1; stroke-dashoffset: calc(1 - var(--draw, 0)); filter: drop-shadow(0 0 4px rgba(115, 230, 232, .6)); }
+  .map .trail .marks circle { fill: none; stroke: var(--cyan); stroke-width: 2; opacity: .55; }
+  .note { position: relative; z-index: 1; background: #f1f0e6; color: #1b2a3a; padding: 1.3rem 1.3rem 1.4rem; box-shadow: 6px 6px 0 rgba(0, 0, 0, .35); transform: rotate(var(--tilt, 0deg)); background-image: repeating-linear-gradient(transparent 0 27px, rgba(16, 42, 67, .12) 27px 28px); opacity: 0; transition: transform 300ms var(--ease), box-shadow 300ms var(--ease); }
+  .note.in { opacity: 1; animation: pinDrop 760ms cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(var(--i, 0) * 140ms); }
+  .note.in .pin { animation: pinBounce 500ms cubic-bezier(.3, 1.8, .5, 1) both; animation-delay: calc(var(--i, 0) * 140ms + 600ms); }
+  .note.settled { animation: none; opacity: 1; }
+  .note.settled:hover { transform: rotate(0deg) translateY(-6px); box-shadow: 10px 14px 0 rgba(0, 0, 0, .35); }
+  .note::after { content: ''; position: absolute; right: 0; bottom: 0; width: 0; height: 0; background: linear-gradient(135deg, #c9c5b0 50%, #0c2236 50%); transition: width 300ms var(--ease), height 300ms var(--ease); }
+  .note:hover::after { width: 26px; height: 26px; }
+  .note:nth-of-type(3n + 2) { margin-top: 3rem; }
+  .note:nth-of-type(3n + 3) { margin-top: 6rem; }
+  .note .pin { position: absolute; top: -10px; left: 50%; width: 16px; height: 16px; margin-left: -8px; background: var(--ember); box-shadow: 0 0 0 3px #07111f; }
+  .note small { font: 400 .78rem var(--font-pixel); color: #4a6178; display: flex; justify-content: space-between; gap: .5rem; }
+  .note h3 { font-size: 1.15rem; margin: .5rem 0; line-height: 1.25; }
+  .note p { font-size: .95rem; line-height: 1.7; }
+  .note .kind { color: #7a4bd6; }
+}
+
+@keyframes pinDrop { 0% { opacity: 0; transform: translateY(-60px) rotate(calc(var(--tilt) * -6)); } 60% { opacity: 1; } 100% { opacity: 1; transform: rotate(var(--tilt)); } }
+@keyframes pinBounce { from { transform: translateY(-14px) scale(1.4); opacity: 0; } }

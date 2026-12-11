@@ -1,0 +1,50 @@
+/* Quest board. Ported from the approved mockup; scoped to Pixel. */
+html[data-design="pixel"] {
+  /* ===== 5. Quests: cartridges + console ===== */
+  .arcade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; align-items: center; }
+  .console-wrap { position: relative; padding-top: 6rem; }
+  .console { position: relative; z-index: 2; width: min(100%, 34rem); margin-inline: auto; animation: float2 4s ease-in-out infinite; }
+  .console.shake { animation: shake 300ms steps(4); }
+  .c-slot { position: absolute; left: 50%; top: -6px; width: 42%; height: 12px; translate: -50% 0; background: #120d26; z-index: 3; box-shadow: 0 -3px 0 #2a2258; }
+  .c-body { position: relative; display: grid; grid-template-columns: 1fr 2.6fr 1fr; align-items: center; gap: 1.1rem; padding: 1.4rem 1.3rem 2.4rem; background: linear-gradient(180deg, #6a58bd 0%, #4b3a8a 60%, #3d2f7a 100%); clip-path: polygon(0 10%, 4% 0, 96% 0, 100% 10%, 100% 90%, 96% 100%, 4% 100%, 0 90%); }
+  .c-body::before { content: ''; position: absolute; left: 4%; right: 4%; top: 6px; height: 4px; background: rgba(255, 255, 255, .18); }
+  .dpad { position: relative; width: 70%; aspect-ratio: 1; justify-self: center; }
+  .dpad::before, .dpad::after { content: ''; position: absolute; background: #1b1838; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+  .dpad::before { left: 34%; right: 34%; top: 0; bottom: 0; }
+  .dpad::after { top: 34%; bottom: 34%; left: 0; right: 0; }
+  .bezel { position: relative; background: #1b1838; padding: 12px 14px 8px 18px; display: grid; gap: 6px; }
+  .c-led { position: absolute; left: 6px; top: 46%; width: 5px; height: 5px; background: #3a1a1a; }
+  .c-led.on { background: #ff5a3d; box-shadow: 0 0 6px #ff5a3d; }
+  .brand { font: 400 .62rem var(--font-pixel); color: #8f84c9; text-align: center; }
+  .screen { position: relative; aspect-ratio: 3 / 2; background: #0d1f18; overflow: hidden; display: grid; place-items: center; text-align: center; color: var(--green); font: 400 .85rem var(--font-pixel); }
+  .screen::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px); pointer-events: none; }
+  .screen .idle { padding: 0 1rem; }
+  .screen .idle span { animation: blink 1.4s steps(2) infinite; }
+  .screen .idle small { display: block; color: #6f9a5a; margin-top: .4rem; font-size: .72rem; }
+  .screen.boot { animation: powerOn 300ms ease-out; background: #10251c; }
+  .boot-logo { display: grid; justify-items: center; gap: .25rem; animation: logoDrop 650ms cubic-bezier(.3, 1.4, .5, 1) both; }
+  .boot-logo .mini { width: 52px; }
+  .boot-logo b { font: 400 1rem var(--font-pixel); color: var(--cloud); }
+  .boot-logo small { font-size: .7rem; }
+  .loadbar { width: 9rem; height: 6px; background: #0a1712; box-shadow: 0 0 0 1px #2c5d40; margin-top: .3rem; }
+  .loadbar i { display: block; height: 100%; width: 0; background: var(--green); animation: load 900ms steps(10) 450ms forwards; }
+  .ab { display: flex; align-items: flex-start; gap: 8%; justify-content: center; width: 100%; transform: rotate(-20deg); }
+  .ab span { width: 38%; max-width: 34px; aspect-ratio: 1; border-radius: 50%; background: var(--ember); display: grid; place-items: center; font: 400 .7rem var(--font-pixel); color: #5a2a10; box-shadow: 0 3px 0 #8a3e14; }
+  .ab span:last-child { margin-top: -30%; }
+  .c-chin { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; z-index: 3; display: flex; gap: 1.2rem; }
+  .c-chin span { width: 34px; height: 6px; background: #2a2258; transform: rotate(-20deg); }
+  .carts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.6rem 1.3rem; }
+  .cart-info { margin-top: 1.8rem; padding: 1.2rem 1.3rem; display: grid; gap: .55rem; }
+  .cart-info h3 { font-size: 1.5rem; font-weight: 800; }
+  .cart-info p { color: #d3dde6; }
+  .cart-info .meta-role { font: 400 .8rem var(--font-pixel); color: var(--cyan); }
+  .cart-info .btn { justify-self: start; margin-top: .4rem; }
+  .fly { position: absolute !important; z-index: 1; pointer-events: none; margin: 0; }
+  @media (max-width: 60rem) { .arcade { grid-template-columns: 1fr; } }
+}
+
+@keyframes float2 { 50% { transform: translateY(-6px); } }
+@keyframes shake { 25% { transform: translate(-3px, 2px); } 50% { transform: translate(3px, -1px); } 75% { transform: translate(-2px, 1px); } }
+@keyframes powerOn { 0% { background: #f4f7f5; } }
+@keyframes logoDrop { from { transform: translateY(-140%); } }
+@keyframes load { to { width: 100%; } }

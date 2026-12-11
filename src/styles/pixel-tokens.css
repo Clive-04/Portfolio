@@ -205,8 +205,3 @@
 
 /* ---------- Base type ---------- */
 
-/* Pixelify Sans for short headings only; paragraphs stay in Plus Jakarta Sans. */
-:root[data-design="pixel"] :is(h1, h2) {
-  font-family: var(--font-display);
-  font-weight: var(--weight-bold);
-}

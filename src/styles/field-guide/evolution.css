@@ -1,0 +1,39 @@
+/* Evolution route. Ported from the approved mockup; scoped to Pixel. */
+html[data-design="pixel"] {
+  /* ===== 7. Evolution ===== */
+  .kind-key { display: flex; flex-wrap: wrap; gap: 1.2rem; justify-content: center; margin-bottom: 3rem; font: 400 .8rem var(--font-pixel); color: var(--mist); }
+  .kind-key span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: .45rem; background: var(--k); transform: rotate(45deg); }
+  .route-wrap { position: relative; max-width: 56rem; margin: 0 auto; }
+  .route-wrap::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; translate: -50% 0; background: repeating-linear-gradient(to bottom, var(--line) 0 8px, transparent 8px 16px); }
+  .route-fill { position: absolute; left: 50%; top: 0; width: 4px; height: 100%; translate: -50% 0; background: linear-gradient(var(--violet), var(--cyan), var(--ember), var(--green)); transform-origin: top; transform: scaleY(var(--route, 0)); box-shadow: 0 0 12px rgba(115, 230, 232, .5); }
+  .traveler { position: absolute; left: 50%; top: calc(var(--route, 0) * 100%); width: 52px; translate: -50% -88%; z-index: 3; pointer-events: none; }
+  .traveler .lumikit { animation: walk 500ms steps(2) infinite; }
+  .route { list-style: none; margin: 0; padding: 0; }
+  .stop { position: relative; width: 50%; padding: 0 2.5rem 3rem 0; text-align: right; }
+  .stop:nth-child(even) { margin-left: 50%; padding: 0 0 3rem 2.5rem; text-align: left; }
+  .stop .check { position: absolute; top: 1rem; right: -12px; width: 24px; height: 24px; background: var(--abyss); box-shadow: 0 0 0 3px var(--line); transform: rotate(45deg); transition: background 400ms, box-shadow 400ms, transform 500ms var(--ease); z-index: 2; }
+  .stop:nth-child(even) .check { right: auto; left: -12px; }
+  .stop .check::after { content: ''; position: absolute; inset: -6px; border: 2px solid var(--kind); opacity: 0; }
+  .stop.reached .check { background: var(--kind); box-shadow: 0 0 0 3px var(--abyss), 0 0 0 5px var(--kind), 0 0 18px 4px color-mix(in srgb, var(--kind) 50%, transparent); transform: rotate(45deg) scale(1.1); }
+  .stop.reached .check::after { animation: ring 900ms ease-out; }
+  .stop .card { display: inline-block; text-align: inherit; padding: 1rem 1.2rem; background: rgba(16, 42, 67, .55); opacity: 0; transform: translateX(-30px); transition: opacity 600ms var(--ease) 150ms, transform 600ms var(--ease) 150ms, box-shadow var(--mid); }
+  .stop:nth-child(even) .card { transform: translateX(30px); }
+  .stop.reached .card { opacity: 1; transform: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--kind) 40%, transparent); }
+  .stop time { font: 400 .82rem var(--font-pixel); color: var(--kind); }
+  .stop h3 { font-size: 1.2rem; margin: .25rem 0 .35rem; }
+  .stop p { color: var(--mist); font-size: .96rem; opacity: 0; transform: translateY(8px); transition: opacity 300ms 380ms, transform 300ms var(--ease) 380ms; }
+  .stop.reached p { opacity: 1; transform: none; }
+  .stop time { display: inline-block; clip-path: inset(0 100% 0 0); transition: clip-path 300ms steps(6) 80ms; }
+  .stop.reached time { clip-path: inset(0 0 0 0); }
+  .stop .w { display: inline-block; opacity: 0; transform: translateY(.7em) rotate(5deg); filter: blur(3px); transition: opacity 260ms var(--ease), transform 260ms cubic-bezier(.3, 1.5, .5, 1), filter 260ms; transition-delay: calc(140ms + var(--w) * 30ms); }
+  .stop.reached .w { opacity: 1; transform: none; filter: none; }
+  .stop[data-kind='edu'] { --kind: var(--violet); }
+  .stop[data-kind='cert'] { --kind: var(--cyan); }
+  .stop[data-kind='quest'] { --kind: var(--ember); }
+  .stop[data-kind='next'] { --kind: var(--green); }
+  .flag { display: inline-block; width: 14px; height: 10px; background: var(--green); margin-left: .4rem; animation: wave 1s steps(2) infinite; transform-origin: left; }
+}
+
+@keyframes walk { 50% { transform: translateY(-3px); } }
+@keyframes ring { from { opacity: 1; transform: scale(.6); } to { opacity: 0; transform: scale(2.4); } }
+@keyframes wave { 50% { transform: skewY(-12deg) scaleX(.85); } }

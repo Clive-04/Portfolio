@@ -1,0 +1,56 @@
+/* Final encounter (end credits). Ported from the approved mockup; scoped to Pixel. */
+html[data-design="pixel"] {
+  /* ===== 8. Final encounter ===== */
+  .encounter { background: linear-gradient(180deg, #0d1630 0%, #040a14 45%); overflow: hidden; padding: clamp(6rem, 12vw, 10rem) 0 4rem; isolation: isolate; }
+  .encounter::before { content: ''; position: absolute; inset: auto -20% -30% -20%; height: 90%; z-index: -1; background: radial-gradient(ellipse at 50% 100%, rgba(255, 138, 61, .35), rgba(255, 138, 61, .08) 45%, transparent 70%); animation: flicker 4s ease-in-out infinite; }
+  .embers { position: absolute; inset: 30% 10% 0; z-index: -1; }
+  .embers span { position: absolute; width: 3px; height: 3px; background: var(--ember); box-shadow: 0 0 6px 1px rgba(255, 138, 61, .7); animation: rise2 var(--d) linear var(--delay) infinite; }
+  .encounter .lede { color: #d9cfc6; margin: 1rem 0 2rem; max-width: 34rem; font-size: 1.1rem; }
+  /* End credits */
+  .credits { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
+  .the-end { text-align: center; display: grid; justify-items: center; gap: 1rem; }
+  .the-end .lk-wrap { width: 200px; }
+  .the-end h2 { font: 400 clamp(2.6rem, 6vw, 4.4rem)/1 var(--font-pixel); color: var(--cloud); text-shadow: 4px 4px 0 var(--ember); letter-spacing: 0; }
+  .roll-box { position: relative; height: 24rem; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent); }
+  .roll { display: grid; gap: 1.8rem; text-align: center; padding: 24rem 0; animation: roll 26s linear infinite; }
+  .roll-box:hover .roll, .roll-box:focus-within .roll { animation-play-state: paused; }
+  .roll dt { font: 400 .85rem var(--font-pixel); color: var(--ember); }
+  .roll dd { margin: .25rem 0 0; font-size: 1.1rem; font-weight: 600; }
+  .credits-cta { display: flex; flex-wrap: wrap; gap: 1.2rem 1.4rem; justify-content: center; margin-top: 1.6rem; }
+  @media (max-width: 60rem) { .credits { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .roll { animation: none; padding: 0; } .roll-box { height: auto; -webkit-mask-image: none; mask-image: none; } }
+  html.rm .roll { animation: none; padding: 0; } html.rm .roll-box { height: auto; -webkit-mask-image: none; mask-image: none; }
+  footer { position: relative; z-index: 2; text-align: center; padding: 2.5rem 1rem 7rem; font: 400 .8rem var(--font-pixel); color: #5f7489; background: #040a14; }
+
+  @media (max-width: 60rem) {
+    .hero-inner { grid-template-columns: 1fr; padding-block: 6rem 7rem; }
+    .creature-stage { width: min(70%, 280px); justify-self: start; order: -1; }
+    .about-grid, .encounter-grid, .case, .qlog, .bag { grid-template-columns: 1fr; }
+    .portrait { max-width: 24rem; justify-self: center; }
+    .map { grid-template-columns: 1fr 1fr; }
+    .note:nth-of-type(n) { margin-top: 0; }
+    .note:nth-of-type(even) { margin-top: 2.5rem; }
+    .pockets { grid-auto-flow: column; overflow-x: auto; }
+    .shelf { grid-template-columns: repeat(2, 1fr); row-gap: 3rem; }
+  }
+  @media (max-width: 52rem) { .area { padding-top: 6rem; } .hero-inner { padding-top: 5.5rem; } }
+  @media (max-width: 40rem) {
+    .map { grid-template-columns: 1fr; gap: 2rem; }
+    .note:nth-of-type(n) { margin-top: 0; }
+    .map .trail { display: none; }
+    .route-wrap::before, .route-fill, .traveler { left: 12px; }
+    .stop, .stop:nth-child(even) { width: 100%; margin-left: 0; padding: 0 0 2.25rem 3rem; text-align: left; }
+    .stop .check, .stop:nth-child(even) .check { left: 0; right: auto; }
+    .links, .passport, .cart-info { grid-template-columns: 1fr; }
+    .fields { max-width: none; }
+    .pedestals { grid-template-columns: repeat(3, 1fr); }
+    .stat-row { grid-template-columns: repeat(2, 1fr); }
+    .stamp { position: static; display: inline-block; margin-bottom: 1rem; }
+    .encounter-tag { display: none; }
+    .worldmap { aspect-ratio: 3 / 4; }
+  }
+}
+
+@keyframes flicker { 50% { opacity: .82; } }
+@keyframes rise2 { from { transform: translateY(0); opacity: 1; } to { transform: translate(var(--fx), -260px); opacity: 0; } }
+@keyframes roll { to { transform: translateY(-100%); } }

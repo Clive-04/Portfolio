@@ -1,0 +1,30 @@
+/* Section biomes: one day, camp to summit. Ported from the approved mockup; scoped to Pixel. */
+html[data-design="pixel"] {
+  /* ===== Section biomes ===== */
+  .trainer { background: radial-gradient(40rem 18rem at 70% 92%, rgba(255, 138, 61, .14), transparent 70%), linear-gradient(180deg, #0d0b24 0%, #1b1442 40%, #2a1f55 78%, #1a1638 100%); }
+  /* Night fair beside the camp: the wheel rises behind the hills, the tent stands on the ground */
+  .fair-wheel { position: absolute; left: 2%; bottom: 40px; height: 270px; aspect-ratio: 140 / 150; z-index: 0; pointer-events: none; }
+  .fair-wheel .wheel { transform-origin: 70px 62px; animation: spin 48s linear infinite; }
+  .fair-tent { position: absolute; right: 11%; bottom: 26px; height: 118px; aspect-ratio: 120 / 84; z-index: 0; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .fair-wheel .wheel { animation: none; } }
+  html.rm .fair-wheel .wheel { animation: none; }
+  @media (max-width: 40rem) { .fair-wheel { height: 200px; left: -6%; } .fair-tent { height: 80px; } }
+  .trainer .aurora { position: absolute; inset: 0 -20% auto; height: 60%; z-index: -1; opacity: .5; background: linear-gradient(100deg, transparent 20%, rgba(167, 139, 250, .35) 35%, rgba(115, 230, 232, .25) 50%, transparent 65%); filter: blur(30px); animation: aurora 18s ease-in-out infinite alternate; }
+  .area.skills { padding-top: clamp(2.5rem, 4vw, 3.5rem); }
+  .skills { background: radial-gradient(70rem 22rem at 60% calc(100% - 210px), rgba(255, 170, 120, .3), transparent 70%), linear-gradient(180deg, #120e2c 0, #120e2c 30px, #1a1638 220px, #262a5c 45%, #4a3f74 78%, #0b2a24 100%); }
+  .skills .rays { position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(105deg, transparent 0 90px, rgba(183, 243, 107, .05) 90px 150px, transparent 150px 280px); -webkit-mask-image: linear-gradient(180deg, transparent 0 120px, #000 260px, transparent 75%); mask-image: linear-gradient(180deg, transparent 0 120px, #000 260px, transparent 75%); animation: sway 14s ease-in-out infinite alternate; }
+  .motes { position: absolute; inset: 20% 0 0; z-index: 0; }
+  .creds { background: radial-gradient(26rem 22rem at 18% 0, rgba(255, 226, 168, .14), transparent 70%), radial-gradient(50rem 24rem at 50% 30%, rgba(167, 139, 250, .16), transparent 70%), linear-gradient(180deg, #0b2a24 0%, #140f2a 18%, #120d26 100%); }
+  .creds .stalactites { position: absolute; left: 0; right: 0; top: 0; height: 70px; transform: scaleY(-1); z-index: 0; }
+  .glint { animation: blink 2.4s steps(2) infinite; }
+  .quests { background: radial-gradient(60rem 22rem at 50% calc(100% - 60px), rgba(255, 170, 90, .26), transparent 70%), linear-gradient(180deg, #120d26 0%, #1c2f55 35%, #2f5480 80%, #3a5f86 100%); }
+  .win { animation: blink 5s steps(2) infinite; }
+  .quests .moonbeam { position: absolute; right: 10%; top: 0; width: 30rem; height: 100%; z-index: -1; background: linear-gradient(200deg, rgba(115, 230, 232, .08), transparent 60%); }
+  .notes { background: linear-gradient(rgba(115, 230, 232, .05) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, rgba(115, 230, 232, .05) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(180deg, #3a5f86 0%, #4a3a66 45%, #6e3a50 100%); }
+  .notes .motes span { background: #ffe2a8; box-shadow: 0 0 6px 1px rgba(255, 226, 168, .5); width: 3px; height: 3px; }
+  .evolution { background: linear-gradient(180deg, #6e3a50 0%, #3b2550 28%, #1a1f45 70%, #0d1630 100%); }
+  .evolution .mist { position: absolute; left: -10%; right: -10%; bottom: 90px; height: 120px; z-index: 0; background: linear-gradient(90deg, transparent, rgba(168, 184, 200, .12), transparent); filter: blur(14px); animation: aurora 22s ease-in-out infinite alternate; }
+}
+
+@keyframes aurora { to { transform: translateX(12%) skewX(-8deg); } }
+@keyframes sway { to { transform: translateX(60px) skewX(-4deg); } }

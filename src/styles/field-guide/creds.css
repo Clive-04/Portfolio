@@ -1,0 +1,55 @@
+/* Credentials passport. Ported from the approved mockup; scoped to Pixel. */
+html[data-design="pixel"] {
+  /* ===== 4. Credentials: field passport ===== */
+  .passport { position: relative; perspective: 2200px; background: linear-gradient(180deg, #6b4632, #4e3224); padding: 12px; box-shadow: 0 0 0 4px var(--abyss), 0 30px 50px -20px rgba(0, 0, 0, .7); }
+  .spread { display: grid; grid-template-columns: 1fr 1fr; min-height: 28rem; position: relative; }
+  .spread::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 20px; translate: -50% 0; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .16) 45%, rgba(0, 0, 0, .26) 50%, rgba(0, 0, 0, .16) 55%, transparent); pointer-events: none; z-index: 2; }
+  .page { position: relative; padding: 1.6rem 1.7rem; color: #1b2a3a; background-color: #ece6d3; background-image: repeating-linear-gradient(0deg, rgba(91, 59, 42, .07) 0 1px, transparent 1px 24px); }
+  .page h3 { font: 400 .85rem var(--font-pixel); color: #5b3b2a; margin-bottom: 1.1rem; display: flex; justify-content: space-between; letter-spacing: 0; }
+  .stamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem .8rem; }
+  .stamp-btn { display: grid; justify-items: center; gap: .3rem; padding: .6rem .3rem; background: none; border: 2px dashed var(--sc); color: var(--sc); cursor: pointer; transform: rotate(var(--r)); transition: transform 300ms var(--ease), background var(--fast); }
+  .stamp-btn img { width: 58px; }
+  .stamp-btn b { font: 400 .68rem/1.2 var(--font-pixel); }
+  .stamp-btn small { font: 400 .62rem var(--font-pixel); }
+  .stamp-btn:hover { transform: rotate(0) scale(1.07); background: rgba(255, 255, 255, .55); }
+  .passport.stamped .stamp-btn { animation: stampIn 420ms cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(var(--i) * 110ms); }
+  .leaf { position: absolute; top: 12px; bottom: 12px; left: 50%; width: calc(50% - 12px); transform-origin: left center; transform-style: preserve-3d; pointer-events: none; visibility: hidden; z-index: 4; }
+  .leaf > .page { position: absolute; inset: 0; backface-visibility: hidden; overflow: hidden; }
+  .leaf .lb { transform: rotateY(180deg); }
+  .leaf .lf::after, .leaf .lb::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+  .leaf .lf::after { background: linear-gradient(90deg, rgba(0, 0, 0, .22), transparent 40%); }
+  .leaf .lb::after { background: linear-gradient(270deg, rgba(0, 0, 0, .22), transparent 40%); }
+  .leaf.fwd, .leaf.bwd { visibility: visible; animation: turn 900ms cubic-bezier(.45, .05, .35, 1) both; }
+  .leaf.fwd .lf::after, .leaf.bwd .lf::after { animation: shadeFront 900ms both; }
+  .leaf.fwd .lb::after, .leaf.bwd .lb::after { animation: shadeBack 900ms both; }
+  .leaf.bwd, .leaf.bwd .lf::after, .leaf.bwd .lb::after { animation-direction: reverse; }
+  .badge-page { display: grid; justify-items: center; align-content: center; gap: .9rem; text-align: center; height: 100%; }
+  .badge-page .kind { font: 400 .75rem var(--font-pixel); color: var(--sc); }
+  .badge-page .seal { position: relative; width: min(12rem, 70%); aspect-ratio: 1; display: grid; place-items: center; }
+  .badge-page .seal::before { content: ''; position: absolute; inset: -7%; border: 3px dashed var(--sc); border-radius: 50%; animation: spin 18s linear infinite; }
+  .badge-page .seal img { width: 82%; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .25)); }
+  .badge-page h4 { font: 800 1.2rem/1.25 var(--font-body); color: #1b2a3a; max-width: 22ch; }
+  .badge-page .date-stamp { font: 400 .8rem var(--font-pixel); color: var(--sc); border: 2px solid var(--sc); padding: .25rem .6rem; transform: rotate(-6deg); }
+  .info-page { display: flex; flex-direction: column; gap: .9rem; height: 100%; }
+  .info-page h4 { font: 400 .8rem var(--font-pixel); color: #5b3b2a; outline-offset: 4px; }
+  .info-page dl { margin: 0; display: grid; gap: .5rem; }
+  .info-page dl div { display: flex; gap: .6rem; align-items: baseline; }
+  .info-page dt { font: 400 .75rem var(--font-pixel); color: #8a6a50; min-width: 6.5rem; }
+  .info-page dd { margin: 0; font-weight: 600; }
+  .info-page ul { margin: 0; padding-left: 1.1rem; }
+  .info-page .verify { --btn-bg: #1b2a3a; --btn-edge: #8a6a50; align-self: flex-start; }
+  .pnav { display: flex; justify-content: space-between; gap: .5rem; margin-top: auto; padding-top: 1rem; border-top: 2px dashed rgba(91, 59, 42, .3); }
+  .pnav button { background: none; border: 0; cursor: pointer; font: 400 .8rem var(--font-pixel); color: #5b3b2a; padding: .35rem .4rem; }
+  .pnav button:hover { color: #1b2a3a; text-decoration: underline; }
+  .ink > * { animation: ink 520ms var(--ease) both; }
+  .ink > .seal { animation: none; }
+  .ink > :nth-child(2) { animation-delay: 90ms; } .ink > :nth-child(3) { animation-delay: 180ms; } .ink > :nth-child(4) { animation-delay: 270ms; } .ink > :nth-child(5) { animation-delay: 360ms; } .ink > :nth-child(6) { animation-delay: 450ms; }
+  @media (max-width: 40rem) { .spread { grid-template-columns: 1fr; } .spread::after, .leaf { display: none; } .stamps { grid-template-columns: repeat(2, 1fr); } }
+}
+
+@keyframes stampIn { from { opacity: 0; transform: rotate(var(--r)) scale(1.8); } }
+@keyframes turn { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
+@keyframes shadeFront { from { background: linear-gradient(90deg, rgba(0, 0, 0, .22), transparent 40%); } 50% { background: linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .25)); } }
+@keyframes shadeBack { 50% { background: linear-gradient(270deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .25)); } to { background: linear-gradient(270deg, rgba(0, 0, 0, .22), transparent 40%); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes ink { from { opacity: 0; filter: blur(3px); transform: translateY(6px); } }

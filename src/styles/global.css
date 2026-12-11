@@ -231,15 +231,6 @@ a:not([class]):hover {
   }
 }
 
-/* Pixel design: the HUD is fixed at the top (88px of clearance), so the page starts below it. */
-html[data-design="pixel"] {
-  --header-height: 5.5rem;
-}
-
-html[data-design="pixel"] body {
-  padding-top: var(--header-height);
-}
-
 /*
  * Day / Night switch (src/lib/themeTransition.ts): a stepped diamond wipe from
  * the clicked button instead of a color fade. The new theme is revealed in ten

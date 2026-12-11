@@ -67,88 +67,29 @@
   }
 }
 
-/* ---------- Pixel ---------- */
+/* ---------- Pixel (Field Guide): a compact row in the bottom-left corner ---------- */
 
 :global(html[data-design="pixel"]) .controls {
-  display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: var(--pixel-line) solid var(--color-border-strong);
-}
-
-:global(html[data-design="pixel"]) .segmented {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+  display: flex;
+  gap: .5rem;
+  margin: 0;
 }
 
 :global(html[data-design="pixel"]) .button {
-  width: 100%;
-  border: var(--pixel-line) solid var(--color-border-strong);
+  gap: .45rem;
+  padding: .45rem .7rem;
+  border: 2px solid var(--line);
   border-radius: 0;
-  background: var(--color-surface);
-  font-family: var(--font-display);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  box-shadow: var(--shadow-sm);
+  background: rgb(7 17 31 / .88);
+  color: var(--cloud);
+  font: 400 .75rem/1 var(--font-pixel);
 }
 
-:global(html[data-design="pixel"]) .button:hover {
-  background: var(--color-surface-muted);
-}
-
-/* Pressed: the shadow disappears and the button sits one step lower. */
-:global(html[data-design="pixel"]) .button:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-
-:global(html[data-design="pixel"]) .button[aria-pressed="true"] {
-  background: var(--color-selected);
-}
-
-:global(html[data-design="pixel"]) .button[aria-pressed="true"] .icon {
-  color: var(--pixel-vermilion);
-}
-
-:global(html[data-design="pixel"]) .switch {
-  justify-content: space-between;
-}
-
-/* Sound off shows a vermilion speaker; on shows cobalt. */
-:global(html[data-design="pixel"]) .switch[aria-checked="false"] .icon {
-  color: var(--pixel-vermilion);
-}
-
-:global(html[data-design="pixel"]) .switch[aria-checked="true"] .icon {
-  color: var(--pixel-cobalt);
-}
-
-:global(html[data-design="pixel"]) .state {
-  border-radius: 0;
-}
-
-/* ---------- Stronger hover (shared tokens in pixel-tokens.css) ---------- */
-@media (hover: hover) {
-  :global(html[data-design="pixel"]) .button:hover {
-    translate: var(--hover-shift-sm) var(--hover-shift-sm);
-    box-shadow: var(--shadow-hover-sm);
-  }
-}
-
-/* "Switch to Classic": an alternative look, so a quieter dashed button (still a 44px target). */
-:global(html[data-design="pixel"]) .designButton {
-  border-style: dashed;
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  box-shadow: none;
-}
-
-:global(html[data-design="pixel"]) .designButton:hover {
-  border-style: solid;
-  color: var(--color-text);
-}
-
+:global(html[data-design="pixel"]) .button:hover { border-color: var(--cyan); }
+:global(html[data-design="pixel"]) .switch[aria-checked="false"] .icon { color: var(--ember); }
+:global(html[data-design="pixel"]) .switch[aria-checked="true"] .icon { color: var(--green); }
+:global(html[data-design="pixel"]) .state { border-radius: 0; }
+:global(html[data-design="pixel"]) .designButton { border-style: dashed; color: var(--mist); }
 
 /*
  * ---------- Cyberpunk design (stored as `classic`): a ghost button in the status strip ----------

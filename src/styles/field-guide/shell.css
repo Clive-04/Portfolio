@@ -52,3 +52,17 @@ html[data-design="pixel"] {
   .skip { position: fixed; }
   @media (max-width: 52rem) { .fg-controls { left: .75rem; bottom: .75rem; } }
 }
+
+/* The sound offer floats over the hero instead of pushing it down. */
+html[data-design="pixel"] {
+  .fg-sound { position: fixed; top: 1rem; left: 50%; translate: -50% 0; z-index: 70; width: min(36rem, 100% - 2rem); }
+  .fg-sound > * { margin: 0; width: 100%; }
+  .fg-sound:empty { display: none; }
+  @media (max-width: 52rem) { .fg-sound { top: 3.5rem; } }
+}
+
+/* Areas start at the top of the screen; on phones the rail strip sits over them. */
+html[data-design="pixel"] {
+  [id] { scroll-margin-top: 0; }
+  @media (max-width: 52rem) { [id] { scroll-margin-top: 2.75rem; } }
+}

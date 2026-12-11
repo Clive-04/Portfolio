@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { AdventurerSheet } from '../components/AdventurerSheet/AdventurerSheet'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
-import { PixelHero } from '../components/PixelHero/PixelHero'
+import { OpeningRoute } from '../components/FieldGuide/OpeningRoute'
 import { PixelSky } from '../components/PixelSky/PixelSky'
 import { ProjectCard } from '../components/ProjectCard/ProjectCard'
 import { Section } from '../components/Section/Section'
@@ -23,6 +23,15 @@ import { ResumeDownload } from './SharedParts'
 import { WipeProvider } from '../components/FieldGuide/Wipe'
 import '../styles/field-guide/base.css'
 import '../styles/field-guide/shell.css'
+import '../styles/field-guide/biomes.css'
+import '../styles/field-guide/opening.css'
+import '../styles/field-guide/trainer.css'
+import '../styles/field-guide/skills.css'
+import '../styles/field-guide/creds.css'
+import '../styles/field-guide/quests.css'
+import '../styles/field-guide/notes.css'
+import '../styles/field-guide/evolution.css'
+import '../styles/field-guide/encounter.css'
 import { useEffect } from 'react'
 import { DisplayControls } from '../components/DisplayControls/DisplayControls'
 import { Expedition } from '../components/FieldGuide/Expedition'
@@ -61,10 +70,10 @@ export function PixelPage() {
       <Expedition current={current} percent={percent} />
       <Guide area={FIELD_SECTIONS[current].id} />
       <div className="fg-controls"><DisplayControls /></div>
+      <div className="fg-sound"><SoundPrompt /></div>
 
       <main id="main" tabIndex={-1} className={styles.main}>
-        <SoundPrompt />
-        <PixelHero />
+        <OpeningRoute />
 
         <Section id="about" index="01" title="About">
           <AdventurerSheet profile={profile} />
