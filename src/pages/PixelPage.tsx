@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { DisplayControls } from '../components/DisplayControls/DisplayControls'
+import { Credits } from '../components/FieldGuide/Credits'
 import { EvolutionRoute } from '../components/FieldGuide/EvolutionRoute'
 import { Expedition } from '../components/FieldGuide/Expedition'
 import { FieldNotes } from '../components/FieldGuide/FieldNotes'
@@ -12,10 +12,7 @@ import { QuestView } from '../components/FieldGuide/QuestView'
 import { SkillsSatchel } from '../components/FieldGuide/SkillsSatchel'
 import { TrainerProfile } from '../components/FieldGuide/TrainerProfile'
 import { WipeProvider } from '../components/FieldGuide/Wipe'
-import { Section } from '../components/Section/Section'
-import { SiteFooter } from '../components/SiteFooter/SiteFooter'
 import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
-import { email } from '../content/derived'
 import { FIELD_SECTIONS, legacyHash } from '../content/fieldGuide'
 import { profile } from '../content/profile'
 import { projects } from '../content/projects'
@@ -27,7 +24,6 @@ import { useWipe } from '../lib/fieldGuide/useWipe'
 import { useInterfaceSounds } from '../lib/useInterfaceSounds'
 import { useReveal } from '../lib/useReveal'
 import styles from '../App.module.css'
-import { contactAnchor } from './shared'
 import '../styles/field-guide/base.css'
 import '../styles/field-guide/shell.css'
 import '../styles/field-guide/biomes.css'
@@ -44,7 +40,7 @@ import '../styles/field-guide/quest-page.css'
 const AREA_IDS = FIELD_SECTIONS.map((s) => s.id)
 const SLUGS = projects.map((p) => p.slug)
 const PAGE_TITLE = document.title
-const { github, linkedin } = profile.links
+const YEAR = new Date().getFullYear()
 
 /** The Pixel design: the Monster Field Guide. */
 export function PixelPage() {
@@ -126,36 +122,10 @@ function FieldGuide() {
         <QuestBoard onInsert={(slug) => openQuest(slug, 'tiles')} focusSlug={returnTo} />
         <FieldNotes />
         <EvolutionRoute />
-
-        <Section
-          id="contact"
-          index="06"
-          tone="ink"
-          title="Let’s work together"
-          intro="Email is the fastest way to reach me. You can also find me on LinkedIn and GitHub."
-        >
-          <div className={`${styles.actions} ${styles.contactActions}`}>
-            {email && (
-              <ButtonLink href={`mailto:${email}`} variant="light" icon="mail" data={contactAnchor('beside below top')}>
-                Email me
-              </ButtonLink>
-            )}
-            {linkedin.href && (
-              <ButtonLink href={linkedin.href} variant="ghost" leadingIcon="linkedin" external>
-                {linkedin.label}
-              </ButtonLink>
-            )}
-            {github.href && (
-              <ButtonLink href={github.href} variant="ghost" leadingIcon="github" external data={contactAnchor('beside')}>
-                {github.label}
-              </ButtonLink>
-            )}
-          </div>
-          {email && <p className={styles.contactEmail}>{email}</p>}
-        </Section>
+        <Credits />
       </main>
 
-      <SiteFooter name={profile.name} />
+      <footer>{profile.name}, {YEAR}. Original creatures and pixel art.</footer>
     </>
   )
 }
