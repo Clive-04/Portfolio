@@ -1,13 +1,11 @@
 /**
- * Display preferences, kept as two separate concerns:
+ * Display preferences.
  *
- * 1. Design mode (`data-design` on <html>): `pixel` is the main 8-bit design
- *    and the default; `classic` is the Cyberpunk design, chosen from a button.
- *    The stored value stays `classic` (it was the original look's name) so
- *    saved choices and public/theme-init.js keep working; only the visible
- *    name changed, through DESIGN_LABELS.
- * 2. Color theme (`data-color-theme` on <html>): `day` (light) or `night`
- *    (dark). Only the pixel design reads it; both themes share one layout.
+ * Design mode (`data-design` on <html>): `pixel` is the main 8-bit design
+ * and the default; `classic` is the Cyberpunk design, chosen from a button.
+ * The stored value stays `classic` (it was the original look's name) so
+ * saved choices and public/theme-init.js keep working; only the visible
+ * name changed, through DESIGN_LABELS.
  *
  * Sound and the one-time sound prompt are stored here too. Everything goes
  * through try/catch: storage can be missing or throw (private windows,
@@ -19,11 +17,9 @@
  */
 
 export type DesignMode = 'classic' | 'pixel'
-export type ColorTheme = 'day' | 'night'
 
 export const STORAGE_KEYS = {
   design: 'portfolio:design',
-  colorTheme: 'portfolio:color-theme',
   sound: 'portfolio:sound',
   soundPromptDismissed: 'portfolio:sound-prompt-dismissed',
 } as const
@@ -39,9 +35,6 @@ export const DESIGN_LABELS: Record<DesignMode, string> = { classic: 'Cyberpunk',
 
 export interface Preferences {
   design: DesignMode
-  colorTheme: ColorTheme
-  /** False while the color theme still follows the system setting. */
-  colorThemeChosen: boolean
   /** Off by default; sound never plays until the visitor turns it on. */
   sound: boolean
   soundPromptDismissed: boolean
@@ -83,30 +76,18 @@ export function parseDesign(value: string | null): DesignMode | null {
   return value === 'classic' || value === 'pixel' ? value : null
 }
 
-export function parseColorTheme(value: string | null): ColorTheme | null {
-  return value === 'day' || value === 'night' ? value : null
-}
-
-export function systemColorTheme(prefersDark: boolean): ColorTheme {
-  return prefersDark ? 'night' : 'day'
-}
-
 /** Reads saved choices; anything missing or invalid falls back to the defaults. */
-export function loadPreferences(storage: StorageLike | null, prefersDark: boolean): Preferences {
-  const savedTheme = parseColorTheme(readValue(storage, STORAGE_KEYS.colorTheme))
+export function loadPreferences(storage: StorageLike | null): Preferences {
   return {
     design: parseDesign(readValue(storage, STORAGE_KEYS.design)) ?? DEFAULT_DESIGN,
-    colorTheme: savedTheme ?? systemColorTheme(prefersDark),
-    colorThemeChosen: savedTheme !== null,
     sound: readValue(storage, STORAGE_KEYS.sound) === 'on',
     soundPromptDismissed: readValue(storage, STORAGE_KEYS.soundPromptDismissed) === 'true',
   }
 }
 
-/** Mirrors the two display choices onto <html>, where the CSS reads them. */
-export function applyToDocument(root: HTMLElement, prefs: Pick<Preferences, 'design' | 'colorTheme'>) {
+/** Mirrors the design onto <html>, where the CSS reads it. */
+export function applyToDocument(root: HTMLElement, prefs: Pick<Preferences, 'design'>) {
   root.dataset.design = prefs.design
-  root.dataset.colorTheme = prefs.colorTheme
   // Same favicon choice as public/theme-init.js, kept in step on a live design switch.
   root.ownerDocument
     ?.querySelector('link[rel="icon"]')

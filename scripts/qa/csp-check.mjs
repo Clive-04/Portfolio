@@ -77,8 +77,7 @@ const ASSETS = `(async () => {
 for (const vp of [{ n: 'desktop 1280', w: 1280, h: 800, m: false }, { n: 'mobile 390', w: 390, h: 844, m: true }]) {
   await b.size(vp.w, vp.h, vp.m)
   for (const [label, prefs, want] of [
-    ['Pixel Day', { design: 'pixel', 'color-theme': 'day' }, { design: 'pixel', focus: '#245aa5', fonts: ['Plus Jakarta Sans Variable', 'Pixelify Sans UI'] }],
-    ['Pixel Night', { design: 'pixel', 'color-theme': 'night' }, { design: 'pixel', focus: '#72a7ff', fonts: ['Plus Jakarta Sans Variable', 'Pixelify Sans UI'] }],
+    ['Pixel', { design: 'pixel' }, { design: 'pixel', focus: '#72a7ff', fonts: ['Plus Jakarta Sans Variable', 'DotGothic16'] }],
     ['Cyberpunk', { design: 'classic' }, { design: 'classic', focus: '#00f0ff', fonts: ['Plus Jakarta Sans Variable', 'Chakra Petch UI'] }],
   ]) {
     await load(prefs)
@@ -99,7 +98,7 @@ for (const vp of [{ n: 'desktop 1280', w: 1280, h: 800, m: false }, { n: 'mobile
 
 // Switching through the real buttons writes only `classic` or `pixel`, and reload keeps it.
 await b.size(1280, 800, false)
-await load({ design: 'pixel', 'color-theme': 'day' })
+await load({ design: 'pixel' })
 const click = (text) => b.evaluate(`(() => { const x = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === '${text}'); x?.click(); return !!x })()`)
 check('switch: Pixel shows "Switch to Cyberpunk"', await click('Switch to Cyberpunk'))
 await sleep(500)

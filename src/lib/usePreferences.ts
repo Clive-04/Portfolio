@@ -1,9 +1,8 @@
 import { createContext, useContext } from 'react'
-import type { ColorTheme, DesignMode, Preferences } from './preferences'
+import type { DesignMode, Preferences } from './preferences'
 
 export interface PreferencesContextValue extends Preferences {
   setDesign: (design: DesignMode) => void
-  setColorTheme: (theme: ColorTheme) => void
   setSound: (on: boolean) => void
   dismissSoundPrompt: () => void
 }

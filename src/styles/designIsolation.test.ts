@@ -338,25 +338,10 @@ describe('component styles', () => {
   const MODULE_FILES = [
     '../App.module.css',
     '../components/ButtonLink/ButtonLink.module.css',
-    '../components/AdventurerSheet/AdventurerSheet.module.css',
-    '../components/ProjectCard/ProjectCard.module.css',
-    '../components/ProjectCard/CaseStudy.module.css',
-    '../components/SkillsMatrix/SkillsMatrix.module.css',
-    '../components/CertificationList/CertificationList.module.css',
     '../components/Section/Section.module.css',
     '../components/SiteFooter/SiteFooter.module.css',
     '../components/SiteHeader/SiteHeader.module.css',
-    '../components/PixelSky/PixelSky.module.css',
-    '../components/PixelHud/PixelHud.module.css',
-    '../components/PixelHero/PixelHero.module.css',
   ]
-
-  /*
-   * Kept on purpose: the pine wash over project screenshots. Pixel forces it to
-   * opacity 0, so it never shows there, but removing it would still change
-   * Pixel's computed style. Cyberpunk overrides it in ProjectCard.module.css.
-   */
-  const ALLOWED = new Set(['../components/ProjectCard/ProjectCard.module.css: .cover::after'])
 
   it('no Classic literal remains in an unscoped component rule', () => {
     const offenders: string[] = []
@@ -364,7 +349,7 @@ describe('component styles', () => {
       for (const rule of rules(read(file))) {
         const scoped = selectors(rule.selector).every((s) => /data-design="(classic|pixel)"/.test(s))
         const where = `${file}: ${rule.selector.replace(/\s+/g, ' ')}`
-        if (!scoped && !ALLOWED.has(where) && CLASSIC_LITERALS.test(rule.body)) offenders.push(where)
+        if (!scoped && CLASSIC_LITERALS.test(rule.body)) offenders.push(where)
       }
     }
     assert.deepEqual(offenders, [], `unscoped Classic literals:\n${offenders.join('\n')}`)

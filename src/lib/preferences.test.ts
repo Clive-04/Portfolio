@@ -11,7 +11,6 @@ import {
   DESIGN_LABELS,
   STORAGE_KEYS,
   loadPreferences,
-  parseColorTheme,
   parseDesign,
   readValue,
   writeValue,
@@ -38,11 +37,9 @@ const throwingStorage: StorageLike = {
 
 describe('loadPreferences', () => {
   it('uses the defaults on a first visit', () => {
-    const prefs = loadPreferences(memoryStorage(), false)
+    const prefs = loadPreferences(memoryStorage())
     assert.deepEqual(prefs, {
       design: 'pixel',
-      colorTheme: 'day',
-      colorThemeChosen: false,
       sound: false,
       soundPromptDismissed: false,
     })
@@ -50,51 +47,36 @@ describe('loadPreferences', () => {
   })
 
   it('keeps a saved Classic choice', () => {
-    assert.equal(loadPreferences(memoryStorage({ [STORAGE_KEYS.design]: 'classic' }), false).design, 'classic')
-  })
-
-  it('follows the system dark setting until a theme is chosen', () => {
-    assert.equal(loadPreferences(memoryStorage(), true).colorTheme, 'night')
+    assert.equal(loadPreferences(memoryStorage({ [STORAGE_KEYS.design]: 'classic' })).design, 'classic')
   })
 
   it('restores saved choices', () => {
     const storage = memoryStorage({
       [STORAGE_KEYS.design]: 'pixel',
-      [STORAGE_KEYS.colorTheme]: 'night',
       [STORAGE_KEYS.sound]: 'on',
       [STORAGE_KEYS.soundPromptDismissed]: 'true',
     })
-    assert.deepEqual(loadPreferences(storage, false), {
+    assert.deepEqual(loadPreferences(storage), {
       design: 'pixel',
-      colorTheme: 'night',
-      colorThemeChosen: true,
       sound: true,
       soundPromptDismissed: true,
     })
   })
 
-  it('a saved theme wins over the system setting', () => {
-    const storage = memoryStorage({ [STORAGE_KEYS.colorTheme]: 'day' })
-    assert.equal(loadPreferences(storage, true).colorTheme, 'day')
-  })
-
   it('ignores invalid saved values', () => {
     const storage = memoryStorage({
       [STORAGE_KEYS.design]: 'retro',
-      [STORAGE_KEYS.colorTheme]: 'dark',
       [STORAGE_KEYS.sound]: 'yes',
     })
-    const prefs = loadPreferences(storage, false)
+    const prefs = loadPreferences(storage)
     assert.equal(prefs.design, 'pixel')
-    assert.equal(prefs.colorTheme, 'day')
-    assert.equal(prefs.colorThemeChosen, false)
     assert.equal(prefs.sound, false)
   })
 
   it('keeps sound off when storage is unavailable or throws', () => {
-    assert.equal(loadPreferences(null, false).sound, false)
-    assert.equal(loadPreferences(throwingStorage, false).sound, false)
-    assert.equal(loadPreferences(throwingStorage, false).design, 'pixel')
+    assert.equal(loadPreferences(null).sound, false)
+    assert.equal(loadPreferences(throwingStorage).sound, false)
+    assert.equal(loadPreferences(throwingStorage).design, 'pixel')
   })
 })
 
@@ -119,8 +101,6 @@ describe('parsers', () => {
     // The visible name changed to Cyberpunk; the stored value did not.
     assert.equal(parseDesign('cyberpunk'), null)
     assert.equal(parseDesign('PIXEL'), null)
-    assert.equal(parseColorTheme('night'), 'night')
-    assert.equal(parseColorTheme(null), null)
   })
 })
 
@@ -135,7 +115,7 @@ describe('public/theme-init.js', () => {
 
   it('reads the same storage keys as the app', () => {
     assert.ok(script.includes(`'${STORAGE_KEYS.design}'`))
-    assert.ok(script.includes(`'${STORAGE_KEYS.colorTheme}'`))
+    assert.ok(!script.includes('color-theme'), 'the Day/Night theme is gone')
   })
 
   it('defaults to the pixel design, like DEFAULT_DESIGN', () => {

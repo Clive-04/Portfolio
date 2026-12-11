@@ -15,7 +15,6 @@ Every file in this repository that was not written or drawn for this site is lis
 | Asset | Used for | Source | Licence | Added |
 |---|---|---|---|---|
 | Plus Jakarta Sans (variable) | Body text, details, longer reading | [Fontsource `@fontsource-variable/plus-jakarta-sans`](https://fontsource.org/fonts/plus-jakarta-sans); upstream [tokotype/PlusJakartaSans](https://github.com/tokotype/PlusJakartaSans) | OFL 1.1 | 2026-11-22 |
-| Pixelify Sans (variable) | Pixel design: headings, navigation, section numbers, short UI labels | [Fontsource `@fontsource-variable/pixelify-sans` 5.3.0](https://fontsource.org/fonts/pixelify-sans); upstream [eifetx/Pixelify-Sans](https://github.com/eifetx/Pixelify-Sans), © 2021 The Pixelify Sans Project Authors | OFL 1.1 | 2026-11-25 |
 | DotGothic16 | Pixel design (Field Guide): headings, route captions, short UI labels | [Fontsource `@fontsource/dotgothic16` 5.3.2](https://fontsource.org/fonts/dotgothic16), self-hosted in `src/assets/fonts/`; upstream [fontworks-fonts/DotGothic16](https://github.com/fontworks-fonts/DotGothic16), © 2020 The DotGothic16 Project Authors | OFL 1.1 | 2026-12-11 |
 | Chakra Petch | Cyberpunk design: name, section headings, navigation labels, buttons (weights 500 and 700, Latin and Latin Extended) | [Fontsource `@fontsource/chakra-petch` 5.3.0](https://fontsource.org/fonts/chakra-petch); upstream [m4rc1e/Chakra-Petch](https://github.com/m4rc1e/Chakra-Petch), © 2018 The Chakra Petch Project Authors | OFL 1.1 | 2026-11-27 |
 

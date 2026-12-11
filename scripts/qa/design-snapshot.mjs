@@ -1,12 +1,12 @@
 // Design-mode regression snapshots (Pixel protection for the Cyberpunk redesign).
 //
-// For each design / color theme / viewport it records:
+// For each design / viewport it records (Pixel keeps its old "night" name in file names):
 //   - a full-page screenshot (PNG), for looking at;
 //   - every CSS custom property on <html> (the token values);
 //   - a computed-style fingerprint of every element and its ::before/::after,
 //     for an exact before/after comparison.
-// The companion and its speech bubble move over time, so they are left out of
-// the fingerprint (their own suite, `npm run qa:companion`, covers them).
+// Moving sprites and speech bubbles change over time, so they are left out of
+// the fingerprint.
 //
 // Drives an installed Edge or Chrome over the DevTools protocol, so it needs no
 // extra dependencies. Reduced motion is emulated so scroll reveals settle at once.
@@ -266,7 +266,7 @@ if (mode === 'states') {
   }
 
   for (const design of designs) {
-    const themes = design === 'pixel' ? ['day', 'night'] : ['day']
+    const themes = design === 'pixel' ? ['night'] : ['day']
     for (const theme of themes) {
       for (const vp of viewports) {
         for (const motion of ['reduce', 'motion']) {
@@ -427,7 +427,7 @@ const FINGERPRINT = `(async () => {
 
 const index = []
 for (const design of DESIGNS) {
-  const themes = design === 'pixel' ? ['day', 'night'] : ['day']
+  const themes = design === 'pixel' ? ['night'] : ['day']
   for (const theme of themes) {
     for (const vp of VIEWPORTS) {
       const name = design === 'pixel' ? `${design}-${theme}-${vp.name}` : `${design}-${vp.name}`
