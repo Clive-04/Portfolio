@@ -22,3 +22,13 @@ describe('field guide content', () => {
     assert.equal(legacyHash('#skills'), null)
   })
 })
+
+describe('skill emblems', () => {
+  it('abbreviates a skill name to two letters', async () => {
+    const { abbr } = await import('./fieldGuide.ts')
+    assert.equal(abbr('Python · FastAPI'), 'PF')
+    assert.equal(abbr('React'), 'Re')
+    assert.equal(abbr('HTML & CSS'), 'HC')
+    assert.equal(abbr('git'), 'Gi')
+  })
+})

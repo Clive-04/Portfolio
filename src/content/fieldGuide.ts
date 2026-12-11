@@ -49,3 +49,13 @@ export function legacyHash(hash: string): string | null {
   const id = LEGACY[hash.replace(/^#/, '')]
   return id ? `#${id}` : null
 }
+
+/** Pocket colors for the skills satchel, in skillGroups order. */
+export const POCKET_COLORS = ['#73e6e8', '#ff8a3d', '#a78bfa', '#b7f36b', '#f4f7f5', '#a8b8c8']
+
+/** Two-letter emblem for a skill: initials of its first two words, else its first two letters. */
+export function abbr(name: string): string {
+  const words = name.replace(/[·&]/g, ' ').split(/\s+/).filter(Boolean)
+  const two = words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)
+  return two.replace(/^./, (c) => c.toUpperCase())
+}

@@ -1,5 +1,6 @@
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
+import { SkillsSatchel } from '../components/FieldGuide/SkillsSatchel'
 import { TrainerProfile } from '../components/FieldGuide/TrainerProfile'
 import { useFieldReveal } from '../lib/fieldGuide/useFieldReveal'
 import { OpeningRoute } from '../components/FieldGuide/OpeningRoute'
@@ -7,13 +8,11 @@ import { PixelSky } from '../components/PixelSky/PixelSky'
 import { ProjectCard } from '../components/ProjectCard/ProjectCard'
 import { Section } from '../components/Section/Section'
 import { SiteFooter } from '../components/SiteFooter/SiteFooter'
-import { SkillsMatrix } from '../components/SkillsMatrix/SkillsMatrix'
 import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
 import { credlyProfile } from '../content/certifications'
 import { courseBadges, email, examCertifications } from '../content/derived'
 import { profile } from '../content/profile'
 import { projects } from '../content/projects'
-import { skillGroups } from '../content/skills'
 import { useInterfaceSounds } from '../lib/useInterfaceSounds'
 import { useReveal } from '../lib/useReveal'
 import { useSpotlight } from '../lib/useSpotlight'
@@ -76,6 +75,7 @@ export function PixelPage() {
         <OpeningRoute />
 
         <TrainerProfile />
+        <SkillsSatchel />
 
         <Section
           id="projects"
@@ -98,14 +98,6 @@ export function PixelPage() {
           </ul>
         </Section>
 
-        <Section
-          id="skills"
-          index="03"
-          title="Skills"
-          intro="Pick a category to see each skill and the projects that show it."
-        >
-          <SkillsMatrix groups={skillGroups} />
-        </Section>
 
         <Section
           id="certifications"
