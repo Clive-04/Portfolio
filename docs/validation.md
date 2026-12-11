@@ -1035,3 +1035,7 @@ Scope: the Pixel design rebuilt as the "Monster Field Guide" from the approved m
 - A real phone, Firefox, Safari, a screen reader (the live-region fixes are checked in the DOM only).
 - Reduced motion by the operating-system setting (covered by the snapshot's emulation only).
 - `package.json` still lists `qa:companion` (its script is deleted) and `@fontsource-variable/pixelify-sans` (unused): waiting for Clive's OK, as that file also holds his `cybercore-css` change.
+
+### Release (2026-12-11)
+
+Clive approved the merge and deploy. `main` fast-forwarded from `ad6bd6e` to `6f429e4` (42 commits: Pixel JRPG Phases 1–2 from `feature/pixel-jrpg` plus the Field Guide). On `main` before the push: `npm test` 295/295, lint, build and `test:dist` **Passed**. Vercel production deploy **Passed** (commit status success). Live check at https://clive-benito.vercel.app: Pixel design with the eight Field Guide sections, Plus Jakarta Sans and DotGothic16 loaded, `theme-color` `#07111f`, `?quest=pedalya` opens the quest view with 5 camps, 0 console errors.
