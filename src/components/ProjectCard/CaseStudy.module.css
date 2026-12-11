@@ -596,7 +596,7 @@
   backdrop-filter: none;
 }
 
-/* Tab plate: ink tab with a decorative "Quest" prefix. */
+/* Tab plate: ink tab. */
 :global(html[data-design="pixel"]) .counter {
   padding: 0 var(--space-3);
   background: var(--color-ink);
@@ -605,10 +605,6 @@
   font-size: 1rem;
   letter-spacing: 0;
   text-transform: none;
-}
-
-:global(html[data-design="pixel"]) .counter::before {
-  content: "Quest " / "";
 }
 
 :global(html[data-design="pixel"]) .counter strong {
