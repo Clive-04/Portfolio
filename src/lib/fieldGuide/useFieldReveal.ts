@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
 
-/** Marks `.reveal`, `.note` and `.page` elements as seen the first time a fifth of them is on screen. */
-export function useFieldReveal() {
+/**
+ * Marks `.reveal`, `.note` and `.page` elements as seen the first time a fifth of them is on screen.
+ * Pass a `view` key that changes when the page swaps its <main> (the quest view), so the observers move to the new one.
+ */
+export function useFieldReveal(view?: unknown) {
   useEffect(() => {
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (!e.isIntersecting) return
@@ -14,5 +17,5 @@ export function useFieldReveal() {
     const mo = new MutationObserver(watch)
     mo.observe(document.getElementById('main') ?? document.body, { childList: true, subtree: true })
     return () => { io.disconnect(); mo.disconnect() }
-  }, [])
+  }, [view])
 }

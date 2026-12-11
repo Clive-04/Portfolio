@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { guideLines, type AreaId } from '../../content/fieldGuide'
+import { SAY } from '../../lib/fieldGuide/lumikitSay'
 import { Lumikit } from './Lumikit'
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -7,10 +8,11 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 /**
  * Lumikit in the corner: types one line on reaching an area, hides the bubble
  * after 5s, and cycles tips when tapped. Closing the bubble mutes new areas
- * until Lumikit is tapped again. Away in areas with no lines.
+ * until Lumikit is tapped again. Away in areas with no lines, unless a page
+ * gives it `tips`; any page can also make it speak with `lumikitSay(text)` (lib/fieldGuide/lumikitSay).
  */
-export function Guide({ area }: { area: AreaId }) {
-  const lines = guideLines[area]
+export function Guide({ area, tips }: { area?: AreaId; tips?: string[] }) {
+  const lines = tips ?? (area ? guideLines[area] : undefined)
   const [text, setText] = useState('')
   const [shown, setShown] = useState(false)
   const pal = useRef<HTMLButtonElement>(null)
@@ -31,10 +33,15 @@ export function Guide({ area }: { area: AreaId }) {
 
   useEffect(() => {
     tip.current = 0
-    const first = guideLines[area]?.[0]
+    const first = area ? guideLines[area]?.[0] : undefined
     if (first && !muted.current) speak(first)
     // Speak only when the area changes.
   }, [area])
+  useEffect(() => {
+    const onSay = (e: Event) => speak((e as CustomEvent<string>).detail)
+    addEventListener(SAY, onSay)
+    return () => removeEventListener(SAY, onSay)
+  })
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
   return (
