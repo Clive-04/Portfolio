@@ -8,7 +8,7 @@ html[data-design="pixel"] {
     --abyss: #07111f; --midnight: #102a43; --deep: #0b1b2e;
     --cyan: #73e6e8; --ember: #ff8a3d; --violet: #a78bfa; --green: #b7f36b;
     --cloud: #f4f7f5; --mist: #a8b8c8; --line: #24476a; --px: 4px;
-    --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-body: var(--font-sans);
     --font-pixel: 'DotGothic16', ui-monospace, monospace;
     --fast: 140ms; --mid: 320ms; --ease: cubic-bezier(.2, .8, .2, 1);
     color-scheme: dark;
