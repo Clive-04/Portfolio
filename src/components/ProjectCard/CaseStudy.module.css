@@ -580,12 +580,13 @@
 :global(html[data-design="pixel"]) .dialog {
   border: var(--pixel-frame) solid var(--color-border-strong);
   border-radius: 0;
-  box-shadow: 8px 8px 0 var(--pixel-shadow);
+  box-shadow: inset 0 0 0 3px var(--color-surface), inset 0 0 0 5px var(--color-accent),
+    8px 8px 0 var(--pixel-window-shadow);
 }
 
-/* A deep-navy dimmer with a faint dot screen; ::backdrop gets literal colors for older engines. */
+/* A deep-navy dimmer; ::backdrop gets a literal color for older engines. */
 :global(html[data-design="pixel"]) .dialog::backdrop {
-  background: radial-gradient(rgb(114 167 255 / 0.12) 1px, transparent 1.5px) 0 0 / 8px 8px, rgb(5 10 24 / 0.74);
+  background: rgb(10 18 38 / 0.72);
   backdrop-filter: none;
 }
 
@@ -595,19 +596,35 @@
   backdrop-filter: none;
 }
 
+/* Tab plate: ink tab with a decorative "Quest" prefix. */
 :global(html[data-design="pixel"]) .counter {
+  padding: 0 var(--space-3);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
   font-family: var(--font-display);
-  font-size: var(--text-sm);
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:global(html[data-design="pixel"]) .counter::before {
+  content: "Quest " / "";
 }
 
 :global(html[data-design="pixel"]) .counter strong {
-  color: var(--pixel-vermilion);
+  color: var(--color-on-ink-accent);
 }
 
 :global(html[data-design="pixel"]) .kbd {
   border: var(--pixel-line) solid var(--color-border-strong);
   border-radius: 0;
   font-family: var(--font-display);
+}
+
+@media (max-width: 39.99rem) {
+  :global(html[data-design="pixel"]) .kbd {
+    display: none;
+  }
 }
 
 /* Close: square, 44px, presses in instead of rotating. */
@@ -622,8 +639,8 @@
 
 :global(html[data-design="pixel"]) .close:hover {
   border-color: var(--color-border-strong);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--pixel-vermilion);
+  color: var(--pixel-on-vermilion);
   transform: none;
 }
 
@@ -644,8 +661,23 @@
   box-shadow: var(--shadow-md);
 }
 
+/* Cartridge shell strip: same grip pattern as the project cards. */
 :global(html[data-design="pixel"]) .chrome {
+  position: relative;
   border-bottom: var(--pixel-line) solid var(--color-border-strong);
+  background: var(--color-surface-muted);
+}
+
+:global(html[data-design="pixel"]) .chrome::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: repeating-linear-gradient(90deg, var(--color-border-strong) 0 4px, transparent 4px 8px);
+  opacity: 0.4;
+  pointer-events: none;
 }
 
 /* Window buttons: square, vermilion / yellow / cobalt (no green). */
@@ -682,7 +714,23 @@
 :global(html[data-design="pixel"]) .sectionLabel,
 :global(html[data-design="pixel"]) .meta dt {
   font-family: var(--font-display);
-  font-size: var(--text-sm);
+  font-size: 1rem;
+}
+
+:global(html[data-design="pixel"]) .sectionLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--pixel-line) solid var(--color-border-strong);
+}
+
+:global(html[data-design="pixel"]) .sectionLabel::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--pixel-vermilion);
 }
 
 :global(html[data-design="pixel"]) .team {
@@ -693,6 +741,12 @@
 :global(html[data-design="pixel"]) .timeline h5 {
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
+}
+
+:global(html[data-design="pixel"]) .title {
+  color: var(--color-text);
+  padding-bottom: var(--space-2);
+  background: var(--gradient-rule) 0 100% / 100% 2px no-repeat;
 }
 
 :global(html[data-design="pixel"]) .meta {
@@ -712,11 +766,11 @@
 :global(html[data-design="pixel"]) .step {
   border: var(--pixel-line) solid var(--color-border-strong);
   border-radius: 0;
-  background: var(--pixel-yellow);
-  color: var(--pixel-on-yellow);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
   font-family: var(--font-display);
-  font-size: var(--text-sm);
-  box-shadow: 2px 2px 0 var(--color-border-strong);
+  font-size: 1rem;
+  box-shadow: inset 0 0 0 2px var(--color-surface);
 }
 
 /* ---------- Feature, testing, and limitation lists ---------- */
@@ -746,6 +800,7 @@
 :global(html[data-design="pixel"]) .pagerButton {
   border: var(--pixel-line) solid var(--color-border-strong);
   border-radius: 0;
+  min-height: 2.75rem;
   font-family: var(--font-display);
   box-shadow: var(--shadow-sm);
 }
@@ -770,7 +825,24 @@
   :global(html[data-design="pixel"]) .dialog {
     border-width: var(--pixel-frame) 0 0;
     border-radius: 0;
-    box-shadow: none;
+    box-shadow: inset 0 0 0 3px var(--color-surface), inset 0 0 0 5px var(--color-accent);
+  }
+}
+
+@media (max-width: 39.99rem) {
+  :global(html[data-design="pixel"]) .pager {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :global(html[data-design="pixel"]) .pagerButton[data-direction="next"] {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 22.5rem) {
+  :global(html[data-design="pixel"]) .url,
+  :global(html[data-design="pixel"]) .dots {
+    display: none;
   }
 }
 
