@@ -103,6 +103,13 @@
   clip-path: var(--pixel-step);
 }
 
+/* Night: the Day band pair collapses to near-identical blues, so use the ink pair. */
+:global(html[data-design="pixel"][data-color-theme="night"]) .frame {
+  background:
+    linear-gradient(var(--color-border-strong), var(--color-border-strong)) bottom / 100% 6px no-repeat,
+    repeating-linear-gradient(to bottom, var(--color-surface-muted) 0 8px, var(--color-ink-raised) 8px 16px);
+}
+
 :global(html[data-design="pixel"]) .frame::before {
   content: "";
   position: absolute;
@@ -218,6 +225,17 @@
   :global(html[data-design="pixel"]) .window {
     grid-template-columns: minmax(0, 1fr) 17.5rem;
     gap: 2.5rem;
+  }
+}
+
+@media (max-width: 22.5rem) {
+  :global(html[data-design="pixel"]) .window {
+    padding: 16px;
+  }
+
+  :global(html[data-design="pixel"]) .stat dt {
+    letter-spacing: 0;
+    font-size: 0.75rem;
   }
 }
 
