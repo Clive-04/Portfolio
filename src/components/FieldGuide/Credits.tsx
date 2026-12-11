@@ -37,7 +37,7 @@ export function Credits() {
               {resume.href && <a className="btn btn--ghost" href={resume.href}>Résumé</a>}
             </div>
           </div>
-          <div className="roll-box reveal from-right" tabIndex={0} aria-label="Credits, hover or focus to pause">
+          <div className="roll-box reveal from-right" role="region" tabIndex={0} aria-label="Credits, hover or focus to pause">
             <dl className="roll">
               {ROLL.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
             </dl>

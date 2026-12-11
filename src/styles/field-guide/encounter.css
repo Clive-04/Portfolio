@@ -19,7 +19,6 @@ html[data-design="pixel"] {
   .credits-cta { display: flex; flex-wrap: wrap; gap: 1.2rem 1.4rem; justify-content: center; margin-top: 1.6rem; }
   @media (max-width: 60rem) { .credits { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { .roll { animation: none; padding: 0; } .roll-box { height: auto; -webkit-mask-image: none; mask-image: none; } }
-  html.rm .roll { animation: none; padding: 0; } html.rm .roll-box { height: auto; -webkit-mask-image: none; mask-image: none; }
   footer { position: relative; z-index: 2; text-align: center; padding: 2.5rem 1rem 7rem; font: 400 .8rem var(--font-pixel); color: #5f7489; background: #040a14; }
 
   @media (max-width: 60rem) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { DisplayControls } from '../components/DisplayControls/DisplayControls'
 import { Credits } from '../components/FieldGuide/Credits'
 import { EvolutionRoute } from '../components/FieldGuide/EvolutionRoute'
@@ -60,12 +60,15 @@ function FieldGuide() {
   // A project opens as its own quest page at ?quest=<slug>; Back and Forward move between them.
   const [quest, setQuest] = useState(() => questFromSearch(location.search, SLUGS))
   useFieldReveal(quest)
+  const questRef = useRef(quest)
+  useEffect(() => { questRef.current = quest })
   const [returnTo, setReturnTo] = useState<string | null>(null)
 
   useEffect(() => {
     const onPop = () => {
       const next = questFromSearch(location.search, SLUGS)
-      setQuest((was) => { if (!next && was) setReturnTo(was); return next })
+      if (!next && questRef.current) setReturnTo(questRef.current)
+      setQuest(next)
     }
     addEventListener('popstate', onPop)
     return () => removeEventListener('popstate', onPop)

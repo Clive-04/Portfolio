@@ -2,13 +2,16 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { FIELD_SECTIONS } from '../../content/fieldGuide'
 import { useWipe } from '../../lib/fieldGuide/useWipe'
 
+// Areas already announced this page view; outlives a remount (returning from a quest).
+const announced = new Set<string>(['route'])
+
 /**
  * The expedition rail (a top strip on phones), the "new area" toast, and the
  * blinds wipe for every in-page area link (`a[data-wipe]` and the rail).
  */
 export function Expedition({ current, percent }: { current: number; percent: number }) {
   const { cover } = useWipe()
-  const seen = useRef(new Set<string>(['route']))
+  const seen = useRef(announced)
   const [toast, setToast] = useState<string | null>(null)
 
   useEffect(() => {

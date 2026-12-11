@@ -50,7 +50,7 @@ function startStars(cv: HTMLCanvasElement, hero: HTMLElement) {
     const onResize = () => { size(); draw(0) }
     size(); raf = requestAnimationFrame(loop)
     addEventListener('resize', onResize)
-    const io = new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) raf = requestAnimationFrame(loop) })
+    const io = new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop) } })
     io.observe(hero)
     return () => { on = false; cancelAnimationFrame(raf); removeEventListener('resize', onResize); io.disconnect() }
   }

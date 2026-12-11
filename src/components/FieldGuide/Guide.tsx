@@ -14,6 +14,8 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 export function Guide({ area, tips }: { area?: AreaId; tips?: string[] }) {
   const lines = tips ?? (area ? guideLines[area] : undefined)
   const [text, setText] = useState('')
+  // The whole line, set once: screen readers hear it once, not letter by letter.
+  const [said, setSaid] = useState('')
   const [shown, setShown] = useState(false)
   const pal = useRef<HTMLButtonElement>(null)
   const tip = useRef(0)
@@ -24,6 +26,7 @@ export function Guide({ area, tips }: { area?: AreaId; tips?: string[] }) {
     timers.current.forEach(clearTimeout)
     timers.current = []
     setShown(true)
+    setSaid(line)
     const el = pal.current
     if (el) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop') }
     const done = () => timers.current.push(window.setTimeout(() => setShown(false), 5000))
@@ -37,18 +40,22 @@ export function Guide({ area, tips }: { area?: AreaId; tips?: string[] }) {
     if (first && !muted.current) speak(first)
     // Speak only when the area changes.
   }, [area])
+  // The listener stays put; it reads the latest speak through a ref.
+  const speakRef = useRef(speak)
+  useEffect(() => { speakRef.current = speak })
   useEffect(() => {
-    const onSay = (e: Event) => speak((e as CustomEvent<string>).detail)
+    const onSay = (e: Event) => speakRef.current((e as CustomEvent<string>).detail)
     addEventListener(SAY, onSay)
     return () => removeEventListener(SAY, onSay)
-  })
+  }, [])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
   return (
-    <aside className={`guide${lines ? '' : ' away'}`} aria-label="Lumikit, your guide">
-      <div className={`bubble${shown ? '' : ' hidden'}`} role="status" aria-live="polite">
-        <span className="who">Lumikit</span>
-        <span className="say">{text}</span>
+    <aside className={`guide${lines ? '' : ' away'}`} aria-label="Lumikit, your guide" inert={!lines}>
+      <p className="sr-only" role="status">{said}</p>
+      <div className={`bubble${shown ? '' : ' hidden'}`} inert={!shown}>
+        <span className="who" aria-hidden="true">Lumikit</span>
+        <span className="say" aria-hidden="true">{text}</span>
         <button className="close" type="button" aria-label="Hide Lumikit’s message" onClick={() => { muted.current = true; setShown(false) }}>×</button>
       </div>
       <button

@@ -97,7 +97,8 @@ export function SkillsSatchel() {
               </button>
             ))}
           </div>
-          <div key={`${gi}-${ki}`} className="inspect swap" aria-live="polite" style={cssVars({ '--c': color })}>
+          <p className="sr-only" aria-live="polite">{group.skills[ki].name}</p>
+          <div key={`${gi}-${ki}`} className="inspect swap" style={cssVars({ '--c': color })}>
             <Inspect skill={group.skills[ki]} group={group.title} />
           </div>
         </div>

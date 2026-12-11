@@ -1,7 +1,6 @@
 import { memo } from 'react'
 
 /** Lumikit, the original lantern-tailed guide (28x22 pixel sprite, ported from docs/mockups/field-guide-data.js). */
-export type LumikitMode = 'day' | 'night' | 'ember'
 type Run = [number, number, string]
 
 const runs: Run[] = [
@@ -29,11 +28,7 @@ const tailRuns: Run[] = [
 const lanternRuns: Run[] = [[2, 3, 'oo'], [3, 2, 'otto'], [4, 1, 'otyyto'], [5, 1, 'otyyto'], [6, 1, 'otyyto'], [7, 2, 'otto']]
 const eyeRuns: Run[] = [[7, 11, 'hee'], [8, 11, 'eee'], [9, 11, 'eee'], [7, 20, 'hee'], [8, 20, 'eee'], [9, 20, 'eee']]
 
-const palettes: Record<LumikitMode, Record<string, string>> = {
-  day: { o: '#0a1626', b: '#3f7fa8', l: '#6fb0d0', d: '#2c5d80', c: '#e8efe9', g: '#b7f36b', G: '#6aa83a', e: '#07111f', h: '#f4f7f5', n: '#07111f', m: '#2c5d80', p: '#ffb48a', t: '#ff8a3d', y: '#ffe2a8' },
-  night: { o: '#02060c', b: '#1c4161', l: '#2c5d80', d: '#143049', c: '#3c5f7a', g: '#5f9a46', G: '#3d6b2e', e: '#73e6e8', h: '#f4f7f5', n: '#0a1626', m: '#1c4161', p: '#1c4161', t: '#73e6e8', y: '#e9ffff' },
-  ember: { o: '#1a0f08', b: '#3f7fa8', l: '#ffb48a', d: '#2c5d80', c: '#f6e6d6', g: '#b7f36b', G: '#6aa83a', e: '#1a0f08', h: '#fff4e0', n: '#1a0f08', m: '#2c5d80', p: '#ff9a6a', t: '#ff8a3d', y: '#ffe2a8' },
-}
+const palette: Record<string, string> = { o: '#0a1626', b: '#3f7fa8', l: '#6fb0d0', d: '#2c5d80', c: '#e8efe9', g: '#b7f36b', G: '#6aa83a', e: '#07111f', h: '#f4f7f5', n: '#07111f', m: '#2c5d80', p: '#ffb48a', t: '#ff8a3d', y: '#ffe2a8' }
 
 function paint(list: Run[], p: Record<string, string>) {
   return list.flatMap(([r, c, cells], j) =>
@@ -42,8 +37,8 @@ function paint(list: Run[], p: Record<string, string>) {
 }
 
 /** With no label the sprite is decorative and hidden from assistive tech. */
-export const Lumikit = memo(function Lumikit({ mode = 'day', label }: { mode?: LumikitMode; label?: string }) {
-  const p = palettes[mode]
+export const Lumikit = memo(function Lumikit({ label }: { label?: string }) {
+  const p = palette
   return (
     <svg className="lumikit" viewBox="0 0 28 22" shapeRendering="crispEdges" {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
       <g className="lk-tail">{paint(tailRuns, p)}<g className="lk-lantern">{paint(lanternRuns, p)}</g></g>

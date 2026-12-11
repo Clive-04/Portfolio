@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { abbr, questLabels } from '../../content/fieldGuide'
 import { projects } from '../../content/projects'
 import type { Project } from '../../content/types'
@@ -75,15 +75,20 @@ function camps(p: Project): Camp[] {
 
 /** Types a line into the journal bar, one letter at a time (at once under reduced motion). */
 function useTyped(text: string) {
-  const [shown, setShown] = useState('')
+  // Progress is tied to its line, so a new line starts empty instead of flashing the old one.
+  const [typed, setTyped] = useState({ text: '', n: 0 })
   useEffect(() => {
     if (reducedMotion()) return
     let n = 0
-    const id = setInterval(() => { n++; setShown(text.slice(0, n)); if (n >= text.length) clearInterval(id) }, 22)
+    const id = setInterval(() => { n++; setTyped({ text, n }); if (n >= text.length) clearInterval(id) }, 22)
     return () => clearInterval(id)
   }, [text])
-  return reducedMotion() ? text : shown
+  if (reducedMotion()) return text
+  return typed.text === text ? text.slice(0, typed.n) : ''
 }
+
+/** A plain left click: modified or middle clicks keep the browser's own behavior (new tab, new window). */
+const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 
 /** The expedition log: a lantern trail of camps (ARIA tabs); the walker and the cleared fog follow the selected camp. */
 function LanternTrail({ list }: { list: Camp[] }) {
@@ -211,10 +216,11 @@ export function QuestView({ slug, onBoard, onQuest }: { slug: string; onBoard: (
   ].filter((l): l is { label: string; href: string } => !!l)
 
   useEffect(() => {
+    const was = document.title
     document.title = `${q.title}: quest ${i + 1} of ${projects.length}`
     const raf = requestAnimationFrame(() => setGo(true))
     const t = setTimeout(() => lumikitSay(`${label?.foe ?? 'Fog'}? My lantern clears fog. Follow me!`), reducedMotion() ? 0 : 1800)
-    return () => { cancelAnimationFrame(raf); clearTimeout(t) }
+    return () => { cancelAnimationFrame(raf); clearTimeout(t); document.title = was }
   }, [q.title, i, label])
 
   // Party: open on wide screens, a dropdown on phones.
@@ -237,7 +243,8 @@ export function QuestView({ slug, onBoard, onQuest }: { slug: string; onBoard: (
     return () => removeEventListener('scroll', onScroll)
   }, [])
 
-  const travel = (to: string) => (e: MouseEvent) => { e.preventDefault(); onQuest(to, 'sweep') }
+  const travel = (to: string) => (e: MouseEvent) => { if (!plainClick(e)) return; e.preventDefault(); onQuest(to, 'sweep') }
+  const trail = useMemo(() => camps(q), [q])
 
   return (
     <div className={`quest-page${go ? ' go' : ''}`} style={css({ '--qc': label?.color ?? 'var(--cyan)' })}>
@@ -248,7 +255,7 @@ export function QuestView({ slug, onBoard, onQuest }: { slug: string; onBoard: (
         <div className="shade" />
       </div>
       <nav className="bar" aria-label="Quest navigation">
-        <a href="#quests" onClick={(e) => { e.preventDefault(); onBoard() }}>← Quest board</a>
+        <a href={`${location.pathname}#quests`} onClick={(e) => { if (!plainClick(e)) return; e.preventDefault(); onBoard() }}>← Quest board</a>
         <span className="count">Quest {i + 1} of {projects.length}</span>
         <span className="pn">
           <a href={`?quest=${prev.slug}`} aria-label={`Previous quest: ${prev.title}`} onClick={travel(prev.slug)}>◂ Prev</a>
@@ -282,7 +289,7 @@ export function QuestView({ slug, onBoard, onQuest }: { slug: string; onBoard: (
         </details>
         <section className="battle" id="battle" aria-labelledby="battle-title">
           <h2 className="section-label" id="battle-title">Expedition log</h2>
-          <LanternTrail key={q.slug} list={camps(q)} />
+          <LanternTrail key={q.slug} list={trail} />
         </section>
         <section aria-labelledby="loot-title">
           <h2 className="section-label" id="loot-title">Loot (links)</h2>

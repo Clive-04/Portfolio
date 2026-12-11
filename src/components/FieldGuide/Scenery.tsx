@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react'
 import { bands, type BandName } from '../../lib/fieldGuide/scenery'
 
 /**
@@ -8,7 +8,7 @@ import { bands, type BandName } from '../../lib/fieldGuide/scenery'
  */
 export function Scenery({ band, seed, height, className = 'scenery' }: { band: BandName; seed: number; height?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
-  const { viewBox, body } = bands[band](seed)
+  const { viewBox, body } = useMemo(() => bands[band](seed), [band, seed])
   useLayoutEffect(() => {
     ref.current?.querySelectorAll<SVGElement>('[data-d]').forEach((el) => { el.style.animationDelay = `${el.dataset.d}s` })
   }, [body])

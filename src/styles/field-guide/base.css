@@ -26,7 +26,6 @@ html[data-design="pixel"] {
   .wrap { width: min(72rem, 100% - 2.5rem); margin-inline: auto; position: relative; }
   .skip { position: absolute; left: 1rem; top: -4rem; z-index: 100; background: var(--green); color: var(--abyss); padding: .5rem 1rem; font-weight: 700; }
   .skip:focus { top: 1rem; }
-  .cursor-light { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(420px circle at var(--cx, 50%) var(--cy, 30%), rgba(115, 230, 232, .07), transparent 60%); }
 
   /* Pixel window frame used across sections */
   .window { background: var(--midnight); box-shadow: 0 0 0 2px var(--line), 0 0 0 6px var(--abyss), 0 0 0 8px #1a3858; }
@@ -47,12 +46,11 @@ html[data-design="pixel"] {
   .btn--ghost { --btn-bg: rgba(16, 42, 67, .6); }
   .btn--small { padding: .6rem 1rem; font-size: .92rem; }
 
-  .sparkle { position: fixed; width: 0; height: 0; pointer-events: none; z-index: 90; }
-  .sparkle i { position: absolute; width: 6px; height: 6px; background: var(--green); opacity: 0; }
-  .sparkle.go i { animation: spark 520ms var(--ease) forwards; }
 
   /* Route wipe (iris) */
   .wipe { position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; }
+  /* While the screen is covered, clicks must not reach the links underneath. */
+  .wipe.in { pointer-events: auto; }
   .wipe i { position: absolute; display: block; background: var(--midnight); }
   /* tiles */
   .wipe.k-tiles { display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); }
@@ -61,18 +59,15 @@ html[data-design="pixel"] {
   .wipe.k-tiles::before { content: ''; position: absolute; inset: 0; background: var(--cloud); opacity: 0; z-index: 1; }
   .wipe.k-tiles.in::before { animation: twinFlash 220ms steps(1); }
   .wipe.k-tiles.in i { animation: tileIn 140ms steps(2) both; animation-delay: calc(220ms + var(--d) * 420ms); }
-  .wipe.k-tiles.cover i { transform: scale(1.06); }
   .wipe.k-tiles.out i { animation: tileIn 140ms steps(2) reverse both; animation-delay: calc((1 - var(--d)) * 420ms); }
   /* blinds */
   .wipe.k-blinds i { left: 0; right: 0; top: calc(var(--n) * 100% / 12 - 1px); height: calc(100% / 12 + 2px); transform-origin: var(--o); transform: scaleX(0); background: linear-gradient(90deg, var(--midnight), #0e2640); }
   .wipe.k-blinds.in i { animation: blind 320ms cubic-bezier(.7, 0, .3, 1) both; animation-delay: calc(var(--n) * 20ms); }
-  .wipe.k-blinds.cover i { transform: none; }
   .wipe.k-blinds.out i { animation: blind 320ms cubic-bezier(.7, 0, .3, 1) reverse both; animation-delay: calc((11 - var(--n)) * 20ms); }
   /* sweep */
   .wipe.k-sweep i { top: 0; bottom: 0; left: -70%; width: 240%; transform: translateX(-110%) skewX(-16deg);
     background: linear-gradient(90deg, var(--ember) 0 10px, var(--cyan) 10px 18px, var(--midnight) 18px calc(100% - 18px), var(--cyan) calc(100% - 18px) calc(100% - 10px), var(--ember) calc(100% - 10px)); }
   .wipe.k-sweep.in i { animation: sweepIn 460ms cubic-bezier(.7, 0, .3, 1) both; }
-  .wipe.k-sweep.cover i { transform: translateX(0) skewX(-16deg); }
   .wipe.k-sweep.out i { animation: sweepOut 520ms cubic-bezier(.7, 0, .3, 1) both; }
 
   .area-toast { position: fixed; left: 50%; top: 4.5rem; z-index: 85; translate: -50% 0; padding: .7rem 1.2rem .8rem; background: var(--abyss); text-align: center; box-shadow: 0 0 0 2px var(--cyan), 0 0 0 6px var(--abyss), 0 0 0 8px var(--line); opacity: 0; transform: translateY(-12px); pointer-events: none; transition: opacity var(--mid), transform var(--mid) var(--ease); }
@@ -106,7 +101,7 @@ html[data-design="pixel"] {
   @media (prefers-reduced-motion: reduce) {
     & { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
-    .fx, .cursor-light { display: none !important; }
+    .fx { display: none !important; }
     .reveal { opacity: 1; filter: none; transform: none; }
   }
 
@@ -131,7 +126,6 @@ html[data-design="pixel"] {
     background-image: radial-gradient(1.5px 1.5px at 6% 14%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 18% 34%, #dff 50%, transparent 51%), radial-gradient(2px 2px at 29% 8%, #73e6e8 50%, transparent 51%), radial-gradient(1px 1px at 41% 26%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 57% 12%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 66% 38%, #a78bfa 50%, transparent 51%), radial-gradient(2px 2px at 78% 20%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 89% 6%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 94% 30%, #73e6e8 50%, transparent 51%), radial-gradient(1px 1px at 12% 44%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 48% 46%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 84% 42%, #fff 50%, transparent 51%); }
 }
 
-@keyframes spark { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(.4); } }
 @keyframes twinFlash { 0%, 50% { opacity: .5; } 25%, 75% { opacity: 0; } }
 @keyframes blind { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes sweepIn { from { transform: translateX(-110%) skewX(-16deg); } to { transform: translateX(0) skewX(-16deg); } }

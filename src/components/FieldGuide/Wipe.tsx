@@ -13,8 +13,13 @@ export function WipeProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
   const cover = useCallback((kind: WipeKind, then: () => void) => {
-    if (reducedMotion() || busy.current) { then(); return }
+    // A second request while the screen is covered is dropped: running both would jump twice.
+    if (busy.current) return
+    if (reducedMotion()) { then(); return }
     busy.current = true
+    // A new wipe owns the overlay; the last one's out-phase timer must not end it early.
+    timers.current.forEach(clearTimeout)
+    timers.current = []
     setState({ kind, phase: 'in', cols: Math.ceil(innerWidth / 64), rows: Math.ceil(innerHeight / 64) })
     timers.current.push(window.setTimeout(() => {
       then()

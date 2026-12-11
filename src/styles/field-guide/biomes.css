@@ -7,7 +7,6 @@ html[data-design="pixel"] {
   .fair-wheel .wheel { transform-origin: 70px 62px; animation: spin 48s linear infinite; }
   .fair-tent { position: absolute; right: 11%; bottom: 26px; height: 118px; aspect-ratio: 120 / 84; z-index: 0; pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .fair-wheel .wheel { animation: none; } }
-  html.rm .fair-wheel .wheel { animation: none; }
   @media (max-width: 40rem) { .fair-wheel { height: 200px; left: -6%; } .fair-tent { height: 80px; } }
   .trainer .aurora { position: absolute; inset: 0 -20% auto; height: 60%; z-index: -1; opacity: .5; background: linear-gradient(100deg, transparent 20%, rgba(167, 139, 250, .35) 35%, rgba(115, 230, 232, .25) 50%, transparent 65%); filter: blur(30px); animation: aurora 18s ease-in-out infinite alternate; }
   .area.skills { padding-top: clamp(2.5rem, 4vw, 3.5rem); }

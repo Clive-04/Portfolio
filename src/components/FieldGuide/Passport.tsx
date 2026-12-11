@@ -42,6 +42,13 @@ export function Passport() {
     focusAfter.current = null
   }, [view, turn])
 
+  // If the turn's animation never ends (a resize to the flat layout mid-turn), settle it anyway.
+  useEffect(() => {
+    if (!turn) return
+    const t = window.setTimeout(() => { setView(turn.to); setTurn(null) }, 1500)
+    return () => clearTimeout(t)
+  }, [turn])
+
   const onLeafEnd = (e: AnimationEvent<HTMLDivElement>) => {
     if (e.target !== leaf.current || !turn) return
     setView(turn.to)

@@ -22,10 +22,16 @@ export function QuestBoard({ onInsert, focusSlug }: { onInsert: (slug: string) =
   const slot = useRef<HTMLSpanElement>(null)
   const carts = useRef<(HTMLButtonElement | null)[]>([])
   const timer = useRef(0)
+  // False once the board unmounts (a design switch mid-insert): the insert must stop there.
+  const alive = useRef(true)
+  const flying = useRef<Animation[]>([])
   const q = projects[cur]
   const label = questLabels[q.slug]
 
-  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false; clearTimeout(timer.current); flying.current.forEach((a) => a.cancel()) }
+  }, [])
   useEffect(() => {
     if (!focusSlug) return
     document.getElementById('quests')?.scrollIntoView({ behavior: 'instant', block: 'start' })
@@ -47,16 +53,24 @@ export function QuestBoard({ onInsert, focusSlug }: { onInsert: (slug: string) =
     cart.classList.add('gone')
     const k = (sr.width * 0.9) / c.width, th = c.height * k
     const dx = sr.left + (sr.width - c.width * k) / 2 - c.left, dy = sr.top - th + 4 - c.top
-    await fly.animate([
-      { transform: 'translate(0,0) rotate(0) scale(1)' },
-      { transform: `translate(${dx * 0.55}px, ${Math.min(dy, 0) - 90}px) rotate(-10deg) scale(${(1 + k) / 2})`, offset: 0.55 },
-      { transform: `translate(${dx}px, ${dy}px) rotate(0) scale(${k})` },
-    ], { duration: 700, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }).finished
-    await fly.animate([
-      { transform: `translate(${dx}px, ${dy}px) scale(${k})` },
-      { transform: `translate(${dx}px, ${dy + th * 0.6}px) scale(${k})` },
-    ], { duration: 360, easing: 'cubic-bezier(.7,0,.9,.5)', fill: 'forwards' }).finished
+    const run = (a: Animation) => { flying.current = [a]; return a.finished }
+    try {
+      await run(fly.animate([
+        { transform: 'translate(0,0) rotate(0) scale(1)' },
+        { transform: `translate(${dx * 0.55}px, ${Math.min(dy, 0) - 90}px) rotate(-10deg) scale(${(1 + k) / 2})`, offset: 0.55 },
+        { transform: `translate(${dx}px, ${dy}px) rotate(0) scale(${k})` },
+      ], { duration: 700, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }))
+      if (!alive.current) return
+      await run(fly.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(${k})` },
+        { transform: `translate(${dx}px, ${dy + th * 0.6}px) scale(${k})` },
+      ], { duration: 360, easing: 'cubic-bezier(.7,0,.9,.5)', fill: 'forwards' }))
+    } catch {
+      return // Cancelled on unmount.
+    }
+    if (!alive.current) return
     timer.current = window.setTimeout(() => {
+      if (!alive.current) return
       fly.remove()
       cart.classList.remove('gone')
       setBooting(false)
