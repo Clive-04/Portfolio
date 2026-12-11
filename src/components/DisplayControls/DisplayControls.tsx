@@ -3,7 +3,6 @@ import { cpHooks } from '../../lib/cpHooks'
 import { DESIGN_LABELS } from '../../lib/preferences'
 import { playSound, setSoundEnabled } from '../../lib/sound'
 import { holdPlace, restorePlace } from '../../lib/switchPlace'
-import { switchThemeWithWipe } from '../../lib/themeTransition'
 import { usePreferences } from '../../lib/usePreferences'
 import { PixelIcon } from '../PixelIcon/PixelIcon'
 import styles from './DisplayControls.module.css'
@@ -11,7 +10,6 @@ import styles from './DisplayControls.module.css'
 /**
  * Display controls in the header/sidebar.
  *
- * - Day / Night: the pixel color theme (pixel design only).
  * - Sound: off by default; always visible in the pixel design.
  * - "Switch to Cyberpunk" / "Switch to Pixel": Pixel is the main design;
  *   Cyberpunk (stored as `classic`) stays available as an alternative look.
@@ -20,7 +18,7 @@ import styles from './DisplayControls.module.css'
  * announce "Sound, switch, off" and the name never changes with the state.
  */
 export function DisplayControls() {
-  const { design, colorTheme, sound, setDesign, setColorTheme, setSound } = usePreferences()
+  const { design, sound, setDesign, setSound } = usePreferences()
   const isPixel = design === 'pixel'
   const otherDesign = isPixel ? 'classic' : 'pixel'
   const designRef = useRef<HTMLButtonElement>(null)
@@ -32,21 +30,6 @@ export function DisplayControls() {
     document.documentElement.dataset.design = design
     restorePlace(designRef.current)
   }, [design])
-
-  function chooseTheme(theme: typeof colorTheme, event: MouseEvent<HTMLButtonElement>) {
-    playSound('confirm')
-    // Already showing: just save it as the visitor's choice, no wipe.
-    if (theme === colorTheme) {
-      setColorTheme(theme)
-      return
-    }
-    // The wipe grows from the centre of the pressed button (also for keyboard presses).
-    const rect = event.currentTarget.getBoundingClientRect()
-    switchThemeWithWipe({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }, () => {
-      document.documentElement.dataset.colorTheme = theme
-      setColorTheme(theme)
-    })
-  }
 
   function toggleSound() {
     if (sound) {
@@ -71,27 +54,6 @@ export function DisplayControls() {
     <div className={styles.controls}>
       {isPixel && (
         <>
-          <div role="group" aria-label="Color theme" className={styles.segmented}>
-            <button
-              type="button"
-              className={styles.button}
-              aria-pressed={colorTheme === 'day'}
-              onClick={(event) => chooseTheme('day', event)}
-            >
-              <PixelIcon name="sun" className={styles.icon} />
-              Day
-            </button>
-            <button
-              type="button"
-              className={styles.button}
-              aria-pressed={colorTheme === 'night'}
-              onClick={(event) => chooseTheme('night', event)}
-            >
-              <PixelIcon name="moon" className={styles.icon} />
-              Night
-            </button>
-          </div>
-
           <button
             type="button"
             role="switch"

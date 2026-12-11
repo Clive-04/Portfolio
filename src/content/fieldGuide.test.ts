@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { explored, FIELD_SECTIONS, legacyHash, questLabels } from './fieldGuide.ts'
+import { projects } from './projects.ts'
+
+describe('field guide content', () => {
+  it('labels every project as a quest', () => {
+    for (const p of projects) assert.ok(questLabels[p.slug], p.slug)
+  })
+  it('lists the eight areas in route order', () => {
+    assert.deepEqual(FIELD_SECTIONS.map((s) => s.id), ['route', 'trainer', 'skills', 'creds', 'quests', 'notes', 'evolution', 'encounter'])
+  })
+  it('turns scroll into an explored percentage', () => {
+    assert.equal(explored(0, 1000), 0)
+    assert.equal(explored(1000, 1000), 100)
+    assert.equal(explored(500, 0), 100)
+    assert.equal(explored(-20, 1000), 0)
+  })
+  it('maps the old section links to the new areas', () => {
+    assert.equal(legacyHash('#projects'), '#quests')
+    assert.equal(legacyHash('#about'), '#trainer')
+    assert.equal(legacyHash('#skills'), null)
+  })
+})

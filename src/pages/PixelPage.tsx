@@ -3,7 +3,6 @@ import { AdventurerSheet } from '../components/AdventurerSheet/AdventurerSheet'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
 import { PixelHero } from '../components/PixelHero/PixelHero'
-import { PixelHud } from '../components/PixelHud/PixelHud'
 import { PixelSky } from '../components/PixelSky/PixelSky'
 import { ProjectCard } from '../components/ProjectCard/ProjectCard'
 import { Section } from '../components/Section/Section'
@@ -23,6 +22,15 @@ import { contactAnchor, neighbour } from './shared'
 import { ResumeDownload } from './SharedParts'
 import { WipeProvider } from '../components/FieldGuide/Wipe'
 import '../styles/field-guide/base.css'
+import '../styles/field-guide/shell.css'
+import { useEffect } from 'react'
+import { DisplayControls } from '../components/DisplayControls/DisplayControls'
+import { Expedition } from '../components/FieldGuide/Expedition'
+import { Guide } from '../components/FieldGuide/Guide'
+import { FIELD_SECTIONS, legacyHash } from '../content/fieldGuide'
+import { useAreas } from '../lib/fieldGuide/useAreas'
+
+const AREA_IDS = FIELD_SECTIONS.map((s) => s.id)
 
 const { github, linkedin } = profile.links
 
@@ -36,11 +44,23 @@ export function PixelPage() {
   useReveal()
   useSpotlight()
   useInterfaceSounds()
+  const { current, percent } = useAreas(AREA_IDS)
+
+  // Links shared before the Field Guide used other section names.
+  useEffect(() => {
+    const next = legacyHash(location.hash)
+    if (!next) return
+    history.replaceState(history.state, '', next)
+    document.querySelector(next)?.scrollIntoView({ behavior: 'instant', block: 'start' })
+  }, [])
 
   return (
     <WipeProvider>
       <PixelSky />
-      <PixelHud name={profile.name} />
+      <a className="skip" href="#main">Skip to content</a>
+      <Expedition current={current} percent={percent} />
+      <Guide area={FIELD_SECTIONS[current].id} />
+      <div className="fg-controls"><DisplayControls /></div>
 
       <main id="main" tabIndex={-1} className={styles.main}>
         <SoundPrompt />

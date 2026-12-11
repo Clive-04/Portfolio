@@ -1,0 +1,54 @@
+/* Shell: areas, footpath, expedition rail, Lumikit guide. Ported from the approved mockup; scoped to Pixel. */
+html[data-design="pixel"] {
+  section { position: relative; z-index: 2; }
+  /* The footpath Lumikit leads you along, continuous from camp to summit */
+  .area::before { content: ''; position: absolute; top: 0; bottom: 0; left: max(8px, calc((100% - 72rem) / 2 - 2.2rem)); width: 4px; z-index: 1; pointer-events: none; background: repeating-linear-gradient(180deg, rgba(255, 226, 168, .3) 0 10px, transparent 10px 24px); }
+  .area { padding: clamp(5rem, 10vw, 8rem) 0 calc(clamp(5rem, 10vw, 8rem) + 90px); overflow: hidden; isolation: isolate; }
+
+  /* ===== Expedition progress ===== */
+  .expedition { position: fixed; right: 1.25rem; top: 50%; transform: translateY(-50%); z-index: 40; display: grid; justify-items: end; }
+  .expedition .track { position: relative; }
+  .expedition ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.15rem; }
+  .expedition .track::before, .expedition .fill { content: ''; position: absolute; right: 7px; top: 8px; bottom: 8px; width: 2px; background: repeating-linear-gradient(to bottom, var(--line) 0 4px, transparent 4px 8px); }
+  .expedition .fill { background: var(--cyan); transform-origin: top; transform: scaleY(var(--progress, 0)); }
+  .expedition a { display: flex; align-items: center; gap: .6rem; text-decoration: none; justify-content: flex-end; }
+  .expedition .label { font: 400 .8rem/1 var(--font-pixel); color: var(--mist); opacity: 0; transform: translateX(6px); transition: opacity var(--mid), transform var(--mid); background: rgba(7, 17, 31, .85); padding: .3rem .45rem; }
+  .expedition .dot { width: 16px; height: 16px; background: var(--abyss); border: 2px solid var(--line); position: relative; z-index: 1; transition: background var(--mid), border-color var(--mid), transform var(--mid); }
+  .expedition a.visited .dot { border-color: var(--cyan); }
+  .expedition a[aria-current='true'] .dot { background: var(--green); border-color: var(--green); transform: rotate(45deg); }
+  .expedition a:hover .label, .expedition a:focus-visible .label, .expedition a[aria-current='true'] .label { opacity: 1; transform: none; }
+  .expedition a[aria-current='true'] .label { color: var(--green); }
+  .expedition .meter { font: 400 .75rem var(--font-pixel); color: var(--mist); margin: 0 0 .8rem; }
+  .expedition .meter b { color: var(--green); font-weight: 400; }
+  @media (max-width: 52rem) {
+    .expedition { top: 0; right: 0; left: 0; transform: none; background: rgba(7, 17, 31, .92); border-bottom: 2px solid var(--line); padding: .5rem 1rem; display: flex; justify-content: space-between; align-items: center; backdrop-filter: blur(6px); }
+    .expedition ol { display: flex; gap: .4rem; }
+    .expedition .track { position: static; }
+    .expedition .track::before, .expedition .fill { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 2px; }
+    .expedition .fill { transform: scaleX(var(--progress, 0)); transform-origin: left; }
+    .expedition .label { display: none; }
+    .expedition .dot { width: 12px; height: 12px; }
+    .expedition .meter { margin: 0; }
+  }
+
+  /* ===== Lumikit guide ===== */
+  .guide { position: fixed; right: 4.5rem; bottom: 1.25rem; z-index: 60; display: flex; align-items: flex-end; gap: .6rem; transition: opacity 400ms, transform 500ms var(--ease); }
+  .guide.away { opacity: 0; transform: translateY(40px); pointer-events: none; }
+  .guide .pal { width: 96px; background: none; border: 0; padding: 0; cursor: pointer; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
+  .guide .pal.hop { animation: hop 520ms var(--ease); }
+  .bubble { position: relative; max-width: 15rem; background: var(--cloud); color: var(--abyss); padding: .7rem 1.6rem .7rem .9rem; font-size: .92rem; line-height: 1.45; box-shadow: 0 0 0 3px var(--abyss), 6px 6px 0 3px rgba(0, 0, 0, .35); margin-bottom: 3.2rem; transition: opacity var(--mid), transform var(--mid) var(--ease); }
+  .bubble::after { content: ''; position: absolute; right: -12px; bottom: 14px; width: 12px; height: 12px; background: var(--cloud); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .bubble .who { display: block; font: 400 .75rem var(--font-pixel); color: #2c5d80; }
+  .bubble.hidden { opacity: 0; transform: translateY(8px); pointer-events: none; }
+  .bubble .close { position: absolute; top: .2rem; right: .3rem; border: 0; background: none; cursor: pointer; font-size: 1rem; color: #4a6178; padding: .1rem .3rem; }
+  @media (max-width: 52rem) { .guide { right: .75rem; bottom: .75rem; } .guide .pal { width: 64px; } .bubble { max-width: 60vw; margin-bottom: 2.4rem; font-size: .85rem; } }
+}
+
+@keyframes hop { 30% { transform: translateY(-16px) scaleY(1.05); } 55% { transform: translateY(0) scaleY(.92); } 75% { transform: translateY(-4px); } }
+
+/* Sound and the design switch, where the mockup kept its review dock. */
+html[data-design="pixel"] {
+  .fg-controls { position: fixed; left: 1rem; bottom: 1rem; z-index: 55; }
+  .skip { position: fixed; }
+  @media (max-width: 52rem) { .fg-controls { left: .75rem; bottom: .75rem; } }
+}
