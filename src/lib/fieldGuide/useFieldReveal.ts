@@ -1,0 +1,18 @@
+import { useEffect } from 'react'
+
+/** Marks `.reveal`, `.note` and `.page` elements as seen the first time a fifth of them is on screen. */
+export function useFieldReveal() {
+  useEffect(() => {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return
+      e.target.classList.add('in', 'reached', 'stamped')
+      io.unobserve(e.target)
+    }), { threshold: 0.2 })
+    const watch = () => document.querySelectorAll('.reveal:not(.in), .note:not(.in), .page:not(.in)').forEach((el) => io.observe(el))
+    watch()
+    // Sections render their content after mount (e.g. a quest view swap), so look again when the DOM changes.
+    const mo = new MutationObserver(watch)
+    mo.observe(document.getElementById('main') ?? document.body, { childList: true, subtree: true })
+    return () => { io.disconnect(); mo.disconnect() }
+  }, [])
+}

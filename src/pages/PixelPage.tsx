@@ -1,7 +1,7 @@
-import type { CSSProperties } from 'react'
-import { AdventurerSheet } from '../components/AdventurerSheet/AdventurerSheet'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { CertificationList } from '../components/CertificationList/CertificationList'
+import { TrainerProfile } from '../components/FieldGuide/TrainerProfile'
+import { useFieldReveal } from '../lib/fieldGuide/useFieldReveal'
 import { OpeningRoute } from '../components/FieldGuide/OpeningRoute'
 import { PixelSky } from '../components/PixelSky/PixelSky'
 import { ProjectCard } from '../components/ProjectCard/ProjectCard'
@@ -19,7 +19,6 @@ import { useReveal } from '../lib/useReveal'
 import { useSpotlight } from '../lib/useSpotlight'
 import styles from '../App.module.css'
 import { contactAnchor, neighbour } from './shared'
-import { ResumeDownload } from './SharedParts'
 import { WipeProvider } from '../components/FieldGuide/Wipe'
 import '../styles/field-guide/base.css'
 import '../styles/field-guide/shell.css'
@@ -53,6 +52,7 @@ export function PixelPage() {
   useReveal()
   useSpotlight()
   useInterfaceSounds()
+  useFieldReveal()
   const { current, percent } = useAreas(AREA_IDS)
 
   // Links shared before the Field Guide used other section names.
@@ -75,9 +75,7 @@ export function PixelPage() {
       <main id="main" tabIndex={-1} className={styles.main}>
         <OpeningRoute />
 
-        <Section id="about" index="01" title="About">
-          <AdventurerSheet profile={profile} />
-        </Section>
+        <TrainerProfile />
 
         <Section
           id="projects"
@@ -107,24 +105,6 @@ export function PixelPage() {
           intro="Pick a category to see each skill and the projects that show it."
         >
           <SkillsMatrix groups={skillGroups} />
-        </Section>
-
-        <Section id="resume" index="04" title="Résumé">
-          <div className={styles.resume}>
-            <div className={styles.resumeBlock} data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '0ms' } as CSSProperties}>
-              <h3 className={styles.resumeLabel}>Education</h3>
-              <p className={styles.resumeStrong}>{profile.education.school}</p>
-              <p>{profile.education.program}</p>
-              <p className={styles.muted}>{profile.education.years}</p>
-            </div>
-            <div className={styles.resumeBlock} data-companion-anchor="resume" data-companion-place="top below" data-companion-act data-reveal data-spotlight style={{ '--reveal-delay': '100ms' } as CSSProperties}>
-              <h3 className={styles.resumeLabel}>Organization</h3>
-              {profile.affiliations.map((item) => (
-                <p key={item}>{item}</p>
-              ))}
-            </div>
-          </div>
-          <ResumeDownload />
         </Section>
 
         <Section
