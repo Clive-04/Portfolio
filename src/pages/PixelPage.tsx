@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
 import { DisplayControls } from '../components/DisplayControls/DisplayControls'
+import { EvolutionRoute } from '../components/FieldGuide/EvolutionRoute'
 import { Expedition } from '../components/FieldGuide/Expedition'
+import { FieldNotes } from '../components/FieldGuide/FieldNotes'
 import { Guide } from '../components/FieldGuide/Guide'
 import { OpeningRoute } from '../components/FieldGuide/OpeningRoute'
 import { Passport } from '../components/FieldGuide/Passport'
@@ -122,6 +124,8 @@ function FieldGuide() {
         <SkillsSatchel />
         <Passport />
         <QuestBoard onInsert={(slug) => openQuest(slug, 'tiles')} focusSlug={returnTo} />
+        <FieldNotes />
+        <EvolutionRoute />
 
         <Section
           id="contact"
