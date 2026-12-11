@@ -1003,3 +1003,35 @@ Scope: Phase 2 of the Pixel 16-bit JRPG plan (`docs/superpowers/plans/2026-12-10
 - `qa:csp` (still the stale Gate check from Run 31).
 - A real phone. In-app Chromium showed the phone greeting about 4.8 s after load, while the headless QA browser showed about 1.7 s; this gap was not explained.
 - Portrait mask in Safari; reduced motion and `hover: none` in a real browser; Firefox; a screen reader.
+
+## Run 33 — 2026-12-11 (Pixel Field Guide: whole redesign, cleanup, review fixes; automated and manual)
+
+Scope: the Pixel design rebuilt as the "Monster Field Guide" from the approved mockups (`docs/mockups/`), on `feature/field-guide` cut from `feature/pixel-jrpg` `4b71044`. Plan: `docs/superpowers/plans/2026-12-11-pixel-field-guide.md`. Commits `b6b2862`..`6aeb8bf` (14). Cyberpunk must not change.
+
+### What changed (Pixel only)
+
+- **Sections:** opening route hero, trainer profile with the night fair, skills satchel, credentials passport, quest board console, quest view at `?quest=slug` (lantern trail, replaces the case study dialog), field notes, evolution route, end credits (replaces the contact section and footer).
+- **Shell:** expedition rail with an "Explored" meter, Lumikit guide (replaces the sprite companion), three screen wipes (blinds, sweep, tiles), DotGothic16 self-hosted.
+- **Removed:** Day/Night theme (preference, `theme-init.js`, tokens, switch transition), Pixelify, the Companion engine with its QA script and exporter, and every old Pixel component this branch orphaned (52 files deleted).
+- **Copy:** facts from `src/content` only; Clive confirmed the field notes and journey text, including the quest month ranges and "Scored 100".
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `npx tsc -b`, `npm run build` | **Passed** |
+| `npm test` | **Passed**: 295 of 295 (fewer than Run 32 because the companion, sky and onScreen tests were deleted with their code; new tests for scenery, transitions, field guide content, quest routing and the route) |
+| `npm run test:dist` | **Passed** |
+| `npm run build && npm run qa:csp` | **34 of 35**. The failing "Cyberpunk dive" check is the pre-existing stale Gate check (Run 31). The first run caught Pixel body text asking for an unregistered "Plus Jakarta Sans"; fixed in `b4ba222` |
+| `npm run qa:cyberpunk` | **171 of 223**. The base commit `4b71044` fails 51 of 235 (stale checks). Every failure new on this branch checks the old Pixel page (pixel-guards, "5 project cards", Pixel `#contact`, "Pixel has no scan"); every Cyberpunk group result matches the base |
+| Review Focus 2 (reduced motion) | **Passed**: the snapshot capture (reduced motion) has 0 animated elements of 3,359; wipes, passport, insert and credits use their static paths |
+| Review Focus 4 (design switch) | **Passed**: after Cyberpunk and back, no `.wipe.k-*` node and idle `requestAnimationFrame` calls steady (36 then 35 per 2 s) |
+| Pixel snapshot | **Re-baselined** at `qa-baselines/2026-12-11-field-guide` (pixel-night desktop and mobile); every Pixel element changed, so no compare |
+| Final review (Opus) | 3 Important, 13 Minor. Clive approved fixing all but the `package.json` items; fixed in `6aeb8bf` and checked in the browser: insert then design switch leaves no `?quest`, double "Next" adds one history entry, Lumikit's live region holds the whole line, the tab title is restored |
+| Browser (in-app) | 1280 and 375: no horizontal overflow; passport turns and focus; quest board, quest view, Prev/Next, Back to the board with focus on the cartridge; notes trail and evolution stops by scroll; credits |
+
+### Not checked
+
+- A real phone, Firefox, Safari, a screen reader (the live-region fixes are checked in the DOM only).
+- Reduced motion by the operating-system setting (covered by the snapshot's emulation only).
+- `package.json` still lists `qa:companion` (its script is deleted) and `@fontsource-variable/pixelify-sans` (unused): waiting for Clive's OK, as that file also holds his `cybercore-css` change.
