@@ -974,3 +974,32 @@ Scope: Phase 1 of the Pixel 16-bit JRPG plan (`docs/superpowers/plans/2026-12-10
 - Reduced motion and `hover: none` in a real browser (the in-app browser cannot emulate them; the companion suite covers reduced motion for the companion only).
 - A real touch tablet or phone, Firefox, Safari, a screen reader; 600–900 px layouts by eye.
 - Visual calls left for Clive: the Night moon reads as a ring; the expanded HUD wraps to two rows below ~1400 px and covers the brand plate while open; the first window sits close under the HUD; shooting star and sparkle are smaller than the designer's values.
+
+## Run 32 — 2026-12-11 (Pixel JRPG Phase 2: RPG hero, Adventurer sheet; automated and manual)
+
+Scope: Phase 2 of the Pixel 16-bit JRPG plan (`docs/superpowers/plans/2026-12-10-pixel-jrpg-phase2.md`) on `feature/pixel-jrpg`, commits `52f4977`..`d9e21a1` (8) after Phase 1 and the moon fix `653f8d0`. Cyberpunk must not change.
+
+### What changed (Pixel only)
+
+- **Hero:** `src/components/PixelHero/` replaces the inline hero. Quest badge ("Quest" visually hidden on phones), name with a gradient bar, the title as a notched ribbon, the hologram cut-out in a stepped portrait frame (grayscale and halftone tint, full color on hover and always on touch), and an RPG stat bar. The old hero CSS left `App.module.css`.
+- **TechMarquee removed** (component, `marqueeItems` and its test). Its companion "start" ledge moved to the hero stats (`data-companion-place="below"`).
+- **About:** `src/components/AdventurerSheet/` replaces `AboutBento` (deleted). It has Class, Base and Status badges, the bio as a dialogue box with a "Clive" nameplate, a Current quest card, a Manila card with a sun or moon from the real Manila hour (`manilaHour`, `isManilaDaytime` in `useManilaTime.ts`, tested), and Equipped skills slots.
+- **QA harness:** `scripts/qa/companion-browser.mjs` now records a companion line already showing when its watcher attaches. On phones the greeting appeared before the watcher (headless: line at 1702 ms, watcher at 1889 ms), so it was reported "start silent".
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `npx tsc -b`, `npm run build` | **Passed** |
+| `npm test` | **Passed**: 397 of 397 (new Manila helper tests; `noHardcodedFacts` strip widened to `(?:use|is)Manila\w*`) |
+| `npm run test:dist` | **Passed** |
+| `npm run qa:companion` | **Passed**: 81 of 81 after `7f1cc55` (before it: 77/81, four phone "start silent"). Known `EPERM` crash in temp-profile cleanup after the checks |
+| Final review (Opus) | Ready with fixes: two narrow-screen label overflows plus invisible Night portrait bands, fixed in `d9e21a1` and re-reviewed (3/3 addressed) |
+| Label fit (headless, fix wave) | No skill slot or stat label overflows its cell at 320, 360, 414, 660, 800, 1024, 1440, Day and Night; no page overflow |
+| Browser (in-app) | Day 1440: hero and sheet correct, Manila card sun and "Daytime". Night 1440: portrait bands visible. 800 and 375: no horizontal page overflow |
+
+### Not checked
+
+- `qa:csp` (still the stale Gate check from Run 31).
+- A real phone. In-app Chromium showed the phone greeting about 4.8 s after load, while the headless QA browser showed about 1.7 s; this gap was not explained.
+- Portrait mask in Safari; reduced motion and `hover: none` in a real browser; Firefox; a screen reader.
