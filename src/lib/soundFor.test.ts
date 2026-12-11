@@ -35,6 +35,12 @@ describe('soundFor', () => {
     assert.equal(soundFor({ tag: 'a', href: '#top', dataSound: 'none' }), null)
   })
 
+  it('accepts every Field Guide cue through data-sound', () => {
+    for (const name of ['select', 'peek', 'insert', 'boot', 'stamp', 'flip', 'chirp', 'lantern', 'travel']) {
+      assert.equal(soundFor({ tag: 'button', dataSound: name }), name)
+    }
+  })
+
   it('stays silent for buttons that handle their own sound', () => {
     assert.equal(soundFor({ tag: 'button' }), null)
   })

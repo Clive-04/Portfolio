@@ -1,4 +1,4 @@
-import type { SoundName } from './sound.ts'
+import { cues, type SoundName } from './sound.ts'
 
 /** What the sound rules need to know about a clicked link or button. */
 export interface ClickTarget {
@@ -13,7 +13,7 @@ export interface ClickTarget {
   expanded?: string | null
 }
 
-const names: readonly SoundName[] = ['navigate', 'confirm', 'back', 'open', 'download', 'external', 'tab', 'page']
+const names = Object.keys(cues) as SoundName[]
 
 /**
  * The cue for a click, or null for none. Controls that play their own sound

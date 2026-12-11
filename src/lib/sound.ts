@@ -11,7 +11,9 @@
  * always follows a click or key press.
  */
 
-export type SoundName = 'navigate' | 'confirm' | 'back' | 'open' | 'download' | 'external' | 'tab' | 'page'
+export type SoundName =
+  | 'navigate' | 'confirm' | 'back' | 'open' | 'download' | 'external' | 'tab' | 'page'
+  | 'select' | 'peek' | 'insert' | 'boot' | 'stamp' | 'flip' | 'chirp' | 'lantern' | 'travel'
 
 export interface Note {
   /** Frequency in hertz. */
@@ -63,6 +65,49 @@ export const cues: Record<SoundName, readonly Note[]> = {
   page: [
     { freq: 440, at: 0, dur: 0.025, wave: 'square' },
     { freq: 440, at: 0.045, dur: 0.025, wave: 'square' },
+  ],
+  // Two quick high blips: picking a cartridge.
+  select: [
+    { freq: 987.77, at: 0, dur: 0.03, wave: 'square' },
+    { freq: 1318.51, at: 0.035, dur: 0.03, wave: 'square' },
+  ],
+  // One tiny high tick: looking at a skill in the satchel.
+  peek: [{ freq: 1174.66, at: 0, dur: 0.025, wave: 'square' }],
+  // A low clunk and a latch click: the cartridge seats in the console.
+  insert: [
+    { freq: 220, to: 110, at: 0, dur: 0.07, wave: 'square' },
+    { freq: 1760, at: 0.08, dur: 0.02, wave: 'square' },
+  ],
+  // Power-on: a rising sweep, then a two-note shimmer as the console boots.
+  boot: [
+    { freq: 261.63, to: 523.25, at: 0, dur: 0.12, wave: 'square' },
+    { freq: 1046.5, at: 0.14, dur: 0.1, wave: 'triangle' },
+    { freq: 1318.51, at: 0.22, dur: 0.15, wave: 'triangle' },
+  ],
+  // A soft thud with a snap on top: a passport stamp opens.
+  stamp: [
+    { freq: 180, to: 70, at: 0, dur: 0.09, wave: 'triangle' },
+    { freq: 2093, at: 0, dur: 0.015, wave: 'square' },
+  ],
+  // Up and back down: the trainer card flips over.
+  flip: [
+    { freq: 330, to: 990, at: 0, dur: 0.08, wave: 'triangle' },
+    { freq: 990, to: 660, at: 0.085, dur: 0.06, wave: 'triangle' },
+  ],
+  // Two bright upward chirps: Lumikit has another tip.
+  chirp: [
+    { freq: 1567.98, to: 2093, at: 0, dur: 0.05, wave: 'triangle' },
+    { freq: 1760, to: 2349.32, at: 0.07, dur: 0.05, wave: 'triangle' },
+  ],
+  // A warm two-note glow: walking to a camp on the lantern trail.
+  lantern: [
+    { freq: 783.99, at: 0, dur: 0.05, wave: 'triangle' },
+    { freq: 1174.66, at: 0.06, dur: 0.12, wave: 'triangle' },
+  ],
+  // A whoosh that lands on a note: travelling to another quest.
+  travel: [
+    { freq: 196, to: 587.33, at: 0, dur: 0.12, wave: 'square' },
+    { freq: 783.99, at: 0.13, dur: 0.05, wave: 'triangle' },
   ],
 }
 

@@ -58,7 +58,7 @@ export function Passport() {
   const stamp = (i: number, n: number) => {
     const c = certs[i]
     return (
-      <button key={i} className="stamp-btn" type="button" data-cred={i} onClick={() => open(i, 1)} style={css({ '--r': `${((i * 37) % 11) - 5}deg`, '--sc': COLORS[i % 5], '--i': n })}>
+      <button key={i} className="stamp-btn" type="button" data-sound="stamp" data-cred={i} onClick={() => open(i, 1)} style={css({ '--r': `${((i * 37) % 11) - 5}deg`, '--sc': COLORS[i % 5], '--i': n })}>
         {c.image && <img src={c.image} alt="" width="58" height="58" />}
         <b>{short(c)}</b><small>{issued(c)}</small>
         <span className="sr-only">: open details for {c.name}</span>
@@ -100,9 +100,9 @@ export function Passport() {
           </a>
         )}
         <div className="pnav">
-          <button type="button" onClick={nav(-1)}>◂ Previous</button>
-          <button type="button" onClick={back}>Back to stamps</button>
-          <button type="button" onClick={nav(1)}>Next ▸</button>
+          <button type="button" data-sound="page" onClick={nav(-1)}>◂ Previous</button>
+          <button type="button" data-sound="back" onClick={back}>Back to stamps</button>
+          <button type="button" data-sound="page" onClick={nav(1)}>Next ▸</button>
         </div>
       </div>
     )

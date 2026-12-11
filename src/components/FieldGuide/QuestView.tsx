@@ -173,7 +173,7 @@ function LanternTrail({ list }: { list: Camp[] }) {
               <button
                 key={s.id} ref={(el) => { tabs.current[k] = el }}
                 className={`camp${k <= at ? ' lit' : ''}${k === at + 1 ? ' next-up' : ''}`}
-                role="tab" id={`t${k}`} aria-controls={`p${k}`} aria-selected={k === at} tabIndex={k === at ? 0 : -1}
+                role="tab" data-sound="lantern" id={`t${k}`} aria-controls={`p${k}`} aria-selected={k === at} tabIndex={k === at ? 0 : -1}
                 onClick={() => select(k, true)}
               >
                 <span className="fire" aria-hidden="true"><span className="flame" /></span>
@@ -185,7 +185,7 @@ function LanternTrail({ list }: { list: Camp[] }) {
         </div>
         <div className="journal-bar">
           <p>{journal}</p>
-          {at < last && <button className="btn btn--small" type="button" onClick={() => select(at + 1, false)}>Next camp ▸</button>}
+          {at < last && <button className="btn btn--small" type="button" data-sound="lantern" onClick={() => select(at + 1, false)}>Next camp ▸</button>}
         </div>
         <div className="log" ref={log}>
           {list.map((s, k) => (
@@ -255,11 +255,11 @@ export function QuestView({ slug, onBoard, onQuest }: { slug: string; onBoard: (
         <div className="shade" />
       </div>
       <nav className="bar" aria-label="Quest navigation">
-        <a href={`${location.pathname}#quests`} onClick={(e) => { if (!plainClick(e)) return; e.preventDefault(); onBoard() }}>← Quest board</a>
+        <a href={`${location.pathname}#quests`} data-sound="back" onClick={(e) => { if (!plainClick(e)) return; e.preventDefault(); onBoard() }}>← Quest board</a>
         <span className="count">Quest {i + 1} of {projects.length}</span>
         <span className="pn">
-          <a href={`?quest=${prev.slug}`} aria-label={`Previous quest: ${prev.title}`} onClick={travel(prev.slug)}>◂ Prev</a>
-          <a href={`?quest=${next.slug}`} aria-label={`Next quest: ${next.title}`} onClick={travel(next.slug)}>Next ▸</a>
+          <a href={`?quest=${prev.slug}`} aria-label={`Previous quest: ${prev.title}`} data-sound="travel" onClick={travel(prev.slug)}>◂ Prev</a>
+          <a href={`?quest=${next.slug}`} aria-label={`Next quest: ${next.title}`} data-sound="travel" onClick={travel(next.slug)}>Next ▸</a>
         </span>
       </nav>
       <div className="wrap">
@@ -297,7 +297,7 @@ export function QuestView({ slug, onBoard, onQuest }: { slug: string; onBoard: (
             {links.map((l, k) => <a key={l.href} className={`btn ${k === 0 ? 'btn--primary' : 'btn--ghost'}`} href={l.href} target="_blank" rel="noreferrer">{l.label}</a>)}
           </div>
         </section>
-        <a className="next window" href={`?quest=${next.slug}`} onClick={travel(next.slug)} style={css({ '--nc': questLabels[next.slug]?.color ?? 'var(--cyan)' })}>
+        <a className="next window" href={`?quest=${next.slug}`} data-sound="travel" onClick={travel(next.slug)} style={css({ '--nc': questLabels[next.slug]?.color ?? 'var(--cyan)' })}>
           <div><p className="tag">Next quest</p><h2>{next.title}</h2><p>{next.summary}</p><span className="press" aria-hidden="true">Press to insert</span></div>
           <span className="cart" aria-hidden="true" style={css({ '--c': questLabels[next.slug]?.color ?? 'var(--cyan)' })}><CartFace project={next} /></span>
         </a>

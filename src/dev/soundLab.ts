@@ -17,7 +17,16 @@ const descriptions: Record<SoundName, string> = {
   download: 'Starting the résumé download',
   external: 'Links that open another browser tab: LinkedIn, GitHub, Verify, Credly, project Live and Code',
   tab: 'Switching a skill category (Inventory pocket)',
-  page: 'Previous / Next between case studies',
+  page: 'Previous / Next between case studies, passport Previous / Next',
+  select: 'Picking a quest cartridge',
+  peek: 'Looking at a skill in the satchel',
+  insert: 'The cartridge seats in the console',
+  boot: 'The console boots a quest',
+  stamp: 'Opening a passport stamp',
+  flip: 'Flipping the trainer card',
+  chirp: 'Asking Lumikit for another tip',
+  lantern: 'Walking to a camp on the lantern trail',
+  travel: 'Previous / Next quest and the next-quest card',
 }
 
 interface Tuning {

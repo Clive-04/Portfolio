@@ -71,7 +71,7 @@ export function TrainerProfile() {
                   <div className="stat-row">
                     {stats.map((s) => <div key={s.label}><b>{s.value}</b><span>{s.label}</span></div>)}
                   </div>
-                  <button ref={frontFlip} className="btn btn--ghost more" type="button" aria-expanded={flipped} onClick={flip}>View full details</button>
+                  <button ref={frontFlip} className="btn btn--ghost more" type="button" data-sound="flip" aria-expanded={flipped} onClick={flip}>View full details</button>
                 </div>
                 <div className="license-face back" {...face(false)}>
                   <div className="license-head"><p>Full details</p><p className="no">Back of license</p></div>
@@ -87,7 +87,7 @@ export function TrainerProfile() {
                     {links.linkedin.href && <a href={links.linkedin.href} target="_blank" rel="noreferrer">{links.linkedin.label}</a>}
                     {links.resume.href && <a href={links.resume.href} download>Résumé (PDF)</a>}
                   </div>
-                  <button ref={backFlip} className="btn btn--ghost more" type="button" onClick={flip}>Back to front</button>
+                  <button ref={backFlip} className="btn btn--ghost more" type="button" data-sound="flip" onClick={flip}>Back to front</button>
                 </div>
               </div>
             </div>

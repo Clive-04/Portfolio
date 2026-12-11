@@ -74,7 +74,7 @@ export function SkillsSatchel() {
               <button
                 key={g.title}
                 ref={(el) => { tabs.current[i] = el }}
-                role="tab" type="button" id={`pk${i}`} aria-controls="items"
+                role="tab" type="button" data-sound="tab" id={`pk${i}`} aria-controls="items"
                 aria-selected={i === gi} tabIndex={i === gi ? 0 : -1}
                 style={cssVars({ '--c': POCKET_COLORS[i % POCKET_COLORS.length] })}
                 onClick={() => open(i)}
@@ -87,7 +87,7 @@ export function SkillsSatchel() {
             {group.skills.map((s, k) => (
               <button
                 key={`${gi}-${s.name}`}
-                className={`item${s.assisted?.length ? ' assisted' : ''}`} type="button" aria-pressed={k === ki}
+                className={`item${s.assisted?.length ? ' assisted' : ''}`} type="button" data-sound="peek" aria-pressed={k === ki}
                 style={cssVars({ '--c': color, '--k': k })}
                 onClick={() => setKi(k)}
               >

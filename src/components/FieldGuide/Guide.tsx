@@ -56,12 +56,13 @@ export function Guide({ area, tips }: { area?: AreaId; tips?: string[] }) {
       <div className={`bubble${shown ? '' : ' hidden'}`} inert={!shown}>
         <span className="who" aria-hidden="true">Lumikit</span>
         <span className="say" aria-hidden="true">{text}</span>
-        <button className="close" type="button" aria-label="Hide Lumikit’s message" onClick={() => { muted.current = true; setShown(false) }}>×</button>
+        <button className="close" type="button" data-sound="back" aria-label="Hide Lumikit’s message" onClick={() => { muted.current = true; setShown(false) }}>×</button>
       </div>
       <button
         ref={pal}
         className="pal"
         type="button"
+        data-sound="chirp"
         aria-label="Ask Lumikit for another tip"
         onClick={() => {
           muted.current = false

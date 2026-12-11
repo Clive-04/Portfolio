@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { questLabels, routeCaption } from '../../content/fieldGuide'
 import { projects } from '../../content/projects'
 import { statusLabel } from '../../lib/fieldGuide/quest'
+import { playSound } from '../../lib/sound'
 import { CartFace } from './Cart'
 import { Lumikit } from './Lumikit'
 import { Scenery } from './Scenery'
@@ -9,6 +10,8 @@ import { Scenery } from './Scenery'
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
 const n = WORDS[projects.length] ?? String(projects.length)
+/** The boot screen's load bar runs 450 ms + 900 ms (quests.css); the quest opens once it fills. */
+const BOOT_MS = 1400
 
 /**
  * The quest board: pick a cartridge, insert it, the console boots, then the
@@ -16,7 +19,9 @@ const n = WORDS[projects.length] ?? String(projects.length)
  */
 export function QuestBoard({ onInsert, focusSlug }: { onInsert: (slug: string) => void; focusSlug: string | null }) {
   const [cur, setCur] = useState(() => Math.max(0, projects.findIndex((p) => p.slug === focusSlug)))
-  const [booting, setBooting] = useState(false)
+  // flying: the cartridge is on its way to the slot. seated: it is in, the console boots.
+  const [phase, setPhase] = useState<'idle' | 'flying' | 'seated'>('idle')
+  const booting = phase !== 'idle', seated = phase === 'seated'
   const [status, setStatus] = useState('')
   const wrap = useRef<HTMLDivElement>(null)
   const slot = useRef<HTMLSpanElement>(null)
@@ -42,8 +47,8 @@ export function QuestBoard({ onInsert, focusSlug }: { onInsert: (slug: string) =
     if (booting) return
     setStatus(`Loading ${q.title}`)
     const cart = carts.current[cur], w = wrap.current, s = slot.current
-    if (reducedMotion() || !cart || !w || !s) { onInsert(q.slug); return }
-    setBooting(true)
+    if (reducedMotion() || !cart || !w || !s) { playSound('insert'); onInsert(q.slug); return }
+    setPhase('flying')
     // Fly a copy of the cartridge into the slot, then push it down.
     const wr = w.getBoundingClientRect(), c = cart.getBoundingClientRect(), sr = s.getBoundingClientRect()
     const fly = cart.cloneNode(true) as HTMLElement
@@ -69,13 +74,24 @@ export function QuestBoard({ onInsert, focusSlug }: { onInsert: (slug: string) =
       return // Cancelled on unmount.
     }
     if (!alive.current) return
+    setPhase('seated')
+    playSound('insert')
     timer.current = window.setTimeout(() => {
       if (!alive.current) return
-      fly.remove()
-      cart.classList.remove('gone')
-      setBooting(false)
-      onInsert(q.slug)
-    }, 1500)
+      playSound('boot')
+      timer.current = window.setTimeout(() => {
+        if (!alive.current) return
+        // The wipe covers the board with the cartridge still in the slot; the board
+        // unmounts behind it. Reset only if it is still here (the wipe was refused).
+        onInsert(q.slug)
+        timer.current = window.setTimeout(() => {
+          if (!alive.current) return
+          fly.remove()
+          cart.classList.remove('gone')
+          setPhase('idle')
+        }, 1500)
+      }, BOOT_MS - 250)
+    }, 250)
   }
 
   return (
@@ -90,14 +106,14 @@ export function QuestBoard({ onInsert, focusSlug }: { onInsert: (slug: string) =
         </header>
         <div className="arcade reveal">
           <div className="console-wrap" ref={wrap}>
-            <div className={`console${booting ? ' shake' : ''}`}>
+            <div className={`console${seated ? ' shake' : ''}`}>
               <span className="c-slot" ref={slot} aria-hidden="true" />
               <div className="c-body">
                 <div className="dpad" aria-hidden="true" />
                 <div className="bezel">
-                  <span className={`c-led${booting ? ' on' : ''}`} aria-hidden="true" />
-                  <div className={`screen${booting ? ' boot' : ''}`}>
-                    {booting ? (
+                  <span className={`c-led${seated ? ' on' : ''}`} aria-hidden="true" />
+                  <div className={`screen${seated ? ' boot' : ''}`}>
+                    {seated ? (
                       <div className="boot-logo">
                         <span className="mini"><Lumikit /></span>
                         <b>{q.title}</b><small>Quest {cur + 1} loading</small>
@@ -119,7 +135,7 @@ export function QuestBoard({ onInsert, focusSlug }: { onInsert: (slug: string) =
               {projects.map((p, i) => (
                 <button
                   key={p.slug} ref={(el) => { carts.current[i] = el }}
-                  className="cart" type="button" aria-pressed={i === cur} aria-label={`${p.title} cartridge`}
+                  className="cart" type="button" data-sound="select" aria-pressed={i === cur} aria-label={`${p.title} cartridge`}
                   style={{ '--c': questLabels[p.slug]?.color } as CSSProperties}
                   onClick={() => !booting && setCur(i)} onDoubleClick={insert}
                 >
@@ -132,7 +148,7 @@ export function QuestBoard({ onInsert, focusSlug }: { onInsert: (slug: string) =
               <h3>{q.title}</h3>
               <p className="meta-role">{q.teamLabel}</p>
               <p>{q.summary}</p>
-              <button className="btn btn--primary" type="button" onClick={insert}>Insert cartridge</button>
+              <button className="btn btn--primary" type="button" data-sound="none" onClick={insert}>Insert cartridge</button>
               <p className="sr-only" aria-live="polite">{status}</p>
             </div>
           </div>
