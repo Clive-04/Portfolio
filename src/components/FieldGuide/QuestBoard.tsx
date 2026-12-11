@@ -1,0 +1,129 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { questLabels, routeCaption } from '../../content/fieldGuide'
+import { projects } from '../../content/projects'
+import { statusLabel } from '../../lib/fieldGuide/quest'
+import { CartFace } from './Cart'
+import { Lumikit } from './Lumikit'
+import { Scenery } from './Scenery'
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+const n = WORDS[projects.length] ?? String(projects.length)
+
+/**
+ * The quest board: pick a cartridge, insert it, the console boots, then the
+ * quest opens (`onInsert`). `focusSlug` returns focus to a cartridge after a quest closes.
+ */
+export function QuestBoard({ onInsert, focusSlug }: { onInsert: (slug: string) => void; focusSlug: string | null }) {
+  const [cur, setCur] = useState(() => Math.max(0, projects.findIndex((p) => p.slug === focusSlug)))
+  const [booting, setBooting] = useState(false)
+  const [status, setStatus] = useState('')
+  const wrap = useRef<HTMLDivElement>(null)
+  const slot = useRef<HTMLSpanElement>(null)
+  const carts = useRef<(HTMLButtonElement | null)[]>([])
+  const timer = useRef(0)
+  const q = projects[cur]
+  const label = questLabels[q.slug]
+
+  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => {
+    if (!focusSlug) return
+    document.getElementById('quests')?.scrollIntoView({ behavior: 'instant', block: 'start' })
+    carts.current[projects.findIndex((p) => p.slug === focusSlug)]?.focus({ preventScroll: true })
+  }, [focusSlug])
+
+  const insert = async () => {
+    if (booting) return
+    setStatus(`Loading ${q.title}`)
+    const cart = carts.current[cur], w = wrap.current, s = slot.current
+    if (reducedMotion() || !cart || !w || !s) { onInsert(q.slug); return }
+    setBooting(true)
+    // Fly a copy of the cartridge into the slot, then push it down.
+    const wr = w.getBoundingClientRect(), c = cart.getBoundingClientRect(), sr = s.getBoundingClientRect()
+    const fly = cart.cloneNode(true) as HTMLElement
+    fly.classList.add('fly'); fly.removeAttribute('aria-pressed'); fly.setAttribute('aria-hidden', 'true'); fly.tabIndex = -1
+    Object.assign(fly.style, { left: `${c.left - wr.left}px`, top: `${c.top - wr.top}px`, width: `${c.width}px`, transformOrigin: '0 0', transform: 'none', filter: 'none' })
+    w.appendChild(fly)
+    cart.classList.add('gone')
+    const k = (sr.width * 0.9) / c.width, th = c.height * k
+    const dx = sr.left + (sr.width - c.width * k) / 2 - c.left, dy = sr.top - th + 4 - c.top
+    await fly.animate([
+      { transform: 'translate(0,0) rotate(0) scale(1)' },
+      { transform: `translate(${dx * 0.55}px, ${Math.min(dy, 0) - 90}px) rotate(-10deg) scale(${(1 + k) / 2})`, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy}px) rotate(0) scale(${k})` },
+    ], { duration: 700, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }).finished
+    await fly.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${k})` },
+      { transform: `translate(${dx}px, ${dy + th * 0.6}px) scale(${k})` },
+    ], { duration: 360, easing: 'cubic-bezier(.7,0,.9,.5)', fill: 'forwards' }).finished
+    timer.current = window.setTimeout(() => {
+      fly.remove()
+      cart.classList.remove('gone')
+      setBooting(false)
+      onInsert(q.slug)
+    }, 1500)
+  }
+
+  return (
+    <section className="area quests" id="quests" aria-labelledby="quests-title">
+      <div className="moonbeam" aria-hidden="true" />
+      <Scenery band="skyline" seed={17} />
+      <div className="wrap">
+        <header className="area-head reveal">
+          <p className="route-no">{routeCaption('quests')}</p>
+          <h2 id="quests-title">Featured quests</h2>
+          <p>{n} projects, {n.toLowerCase()} cartridges. Pick one, then insert it to play its full story.</p>
+        </header>
+        <div className="arcade reveal">
+          <div className="console-wrap" ref={wrap}>
+            <div className={`console${booting ? ' shake' : ''}`}>
+              <span className="c-slot" ref={slot} aria-hidden="true" />
+              <div className="c-body">
+                <div className="dpad" aria-hidden="true" />
+                <div className="bezel">
+                  <span className={`c-led${booting ? ' on' : ''}`} aria-hidden="true" />
+                  <div className={`screen${booting ? ' boot' : ''}`}>
+                    {booting ? (
+                      <div className="boot-logo">
+                        <span className="mini"><Lumikit /></span>
+                        <b>{q.title}</b><small>Quest {cur + 1} loading</small>
+                        <span className="loadbar"><i /></span>
+                      </div>
+                    ) : (
+                      <p className="idle"><span>Insert a cartridge</span><small>Selected: {q.title}</small></p>
+                    )}
+                  </div>
+                  <p className="brand" aria-hidden="true">Field Guide</p>
+                </div>
+                <div className="ab" aria-hidden="true"><span>B</span><span>A</span></div>
+              </div>
+              <div className="c-chin" aria-hidden="true"><span /><span /></div>
+            </div>
+          </div>
+          <div>
+            <div className="carts" role="group" aria-label="Quest cartridges">
+              {projects.map((p, i) => (
+                <button
+                  key={p.slug} ref={(el) => { carts.current[i] = el }}
+                  className="cart" type="button" aria-pressed={i === cur} aria-label={`${p.title} cartridge`}
+                  style={{ '--c': questLabels[p.slug]?.color } as CSSProperties}
+                  onClick={() => !booting && setCur(i)} onDoubleClick={insert}
+                >
+                  <CartFace project={p} />
+                </button>
+              ))}
+            </div>
+            <div key={cur} className="cart-info window swap">
+              <p className="kind-tag" style={{ color: label?.color }}>Quest {cur + 1} of {projects.length}, {statusLabel(q.status)}</p>
+              <h3>{q.title}</h3>
+              <p className="meta-role">{q.teamLabel}</p>
+              <p>{q.summary}</p>
+              <button className="btn btn--primary" type="button" onClick={insert}>Insert cartridge</button>
+              <p className="sr-only" aria-live="polite">{status}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
