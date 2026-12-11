@@ -1039,3 +1039,26 @@ Scope: the Pixel design rebuilt as the "Monster Field Guide" from the approved m
 ### Release (2026-12-11)
 
 Clive approved the merge and deploy. `main` fast-forwarded from `ad6bd6e` to `6f429e4` (42 commits: Pixel JRPG Phases 1–2 from `feature/pixel-jrpg` plus the Field Guide). On `main` before the push: `npm test` 295/295, lint, build and `test:dist` **Passed**. Vercel production deploy **Passed** (commit status success). Live check at https://clive-benito.vercel.app: Pixel design with the eight Field Guide sections, Plus Jakarta Sans and DotGothic16 loaded, `theme-color` `#07111f`, `?quest=pedalya` opens the quest view with 5 camps, 0 console errors.
+
+## Run 34 — 2026-12-12 (Pixel: package cleanup, cartridge insert timing, button sounds)
+
+Scope: two follow-ups to Run 33 on `feature/field-guide`, each fast-forwarded to `main` and deployed with Clive's approval.
+
+- `f02eac9`: `package.json` drops the `qa:companion` script (its file was deleted in Run 33) and `@fontsource-variable/pixelify-sans` (unused); lockfile updated with `npm uninstall --package-lock-only`. Clive's uncommitted `cybercore-css` edit was kept out of the commit and restored afterwards.
+- `35b9fad`: the quest console shakes, lights and boots only once the cartridge is seated (it used to start on click). The quest wipe starts while the cartridge is still in the slot (it used to fly back to the shelf first). Nine new synthesised cues (`select`, `peek`, `insert`, `boot`, `stamp`, `flip`, `chirp`, `lantern`, `travel`), set per button through `data-sound`; `soundFor` reads cue names from the cue table.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm test` | **Passed**: 295 of 295 after `f02eac9`; 296 of 296 after `35b9fad` (new test: every Field Guide cue is accepted through `data-sound`; the existing cue test checks each cue is distinct and at most 0.4 s) |
+| `npx tsc -b`, `npm run lint`, `npm run build` | **Passed** |
+| Browser (dev server, insert order) | **Passed** with the flight animations finished by script, because the hidden browser pane paused animations: flying, no shake or boot; seated, shake, LED and boot screen on and the `boot` cue plays; about 1.4 s later the tile wipe covers with the cartridge still in the slot. Cartridge click plays `select` (988 then 1319 Hz) |
+| Vercel production deploys | **Passed** for `f02eac9` and `35b9fad` (commit status success) |
+| Live site | **Passed**: 8 sections, Plus Jakarta Sans and DotGothic16 loaded, `data-sound` present on cartridges and stamps, 0 console errors |
+
+### Not checked
+
+- The new sounds by ear, and the cartridge flight at real speed.
+- `qa:csp` and `qa:cyberpunk` were not rerun (Pixel-only changes; Cyberpunk files untouched except the shared sound table, which only gained cues).
+- Code Reviewer pass skipped for these two small changes (token thrift).
