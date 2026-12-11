@@ -76,7 +76,10 @@ export function ProjectCard({ project, index = 0, total = 1, previous, next }: P
     >
       {/* The cover is an extra mouse target; keyboard users use the button below. */}
       <div ref={cardCoverRef} className={styles.cover} onClick={() => caseStudyRef.current?.open()}>
-        <span className={styles.coverBadge}>
+        <span className={styles.questNo} aria-hidden="true">
+          Quest {String(index + 1).padStart(2, '0')}
+        </span>
+        <span className={styles.coverBadge} data-status={project.status}>
           <Badge tone={status.tone}>{status.label}</Badge>
         </span>
         {screenshot ? (
@@ -105,7 +108,7 @@ export function ProjectCard({ project, index = 0, total = 1, previous, next }: P
             </li>
           ))}
           {hiddenCount > 0 && (
-            <li>
+            <li className={styles.moreTag}>
               <Badge>+{hiddenCount} more</Badge>
             </li>
           )}
