@@ -59,3 +59,17 @@ export function abbr(name: string): string {
   const two = words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)
   return two.replace(/^./, (c) => c.toUpperCase())
 }
+
+/** Short stamp labels for the credentials passport, keyed by credential name (display only). */
+export const credShort: Record<string, string> = {
+  'Cisco Certified Support Technician (CCST) Networking': 'CCST Networking',
+  'IT Specialist – Python': 'ITS Python',
+  'IT Specialist – Databases': 'ITS Databases',
+  'PMI Project Management Ready': 'PM Ready',
+  'Microsoft Certified: Azure Data Fundamentals': 'Azure Data',
+  'CyberOps Associate': 'CyberOps',
+  'DevNet Associate': 'DevNet',
+  'CCNA: Enterprise Networking, Security, and Automation': 'CCNA ENSA',
+  'CCNA: Switching, Routing, and Wireless Essentials': 'CCNA SRWE',
+  'CCNA: Introduction to Networks': 'CCNA ITN',
+}

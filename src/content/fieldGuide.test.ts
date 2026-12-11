@@ -32,3 +32,11 @@ describe('skill emblems', () => {
     assert.equal(abbr('git'), 'Gi')
   })
 })
+
+describe('passport stamps', () => {
+  it('has a short label for every published credential', async () => {
+    const { credShort } = await import('./fieldGuide.ts')
+    const { published } = await import('./derived.ts')
+    for (const c of published) assert.ok(credShort[c.name], c.name)
+  })
+})

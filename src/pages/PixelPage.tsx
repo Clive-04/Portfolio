@@ -1,5 +1,5 @@
 import { ButtonLink } from '../components/ButtonLink/ButtonLink'
-import { CertificationList } from '../components/CertificationList/CertificationList'
+import { Passport } from '../components/FieldGuide/Passport'
 import { SkillsSatchel } from '../components/FieldGuide/SkillsSatchel'
 import { TrainerProfile } from '../components/FieldGuide/TrainerProfile'
 import { useFieldReveal } from '../lib/fieldGuide/useFieldReveal'
@@ -9,8 +9,7 @@ import { ProjectCard } from '../components/ProjectCard/ProjectCard'
 import { Section } from '../components/Section/Section'
 import { SiteFooter } from '../components/SiteFooter/SiteFooter'
 import { SoundPrompt } from '../components/SoundPrompt/SoundPrompt'
-import { credlyProfile } from '../content/certifications'
-import { courseBadges, email, examCertifications } from '../content/derived'
+import { email } from '../content/derived'
 import { profile } from '../content/profile'
 import { projects } from '../content/projects'
 import { useInterfaceSounds } from '../lib/useInterfaceSounds'
@@ -76,6 +75,7 @@ export function PixelPage() {
 
         <TrainerProfile />
         <SkillsSatchel />
+        <Passport />
 
         <Section
           id="projects"
@@ -99,41 +99,6 @@ export function PixelPage() {
         </Section>
 
 
-        <Section
-          id="certifications"
-          index="05"
-          tone="band"
-          title="Certifications"
-          intro="Every entry links to a public page where anyone can verify it."
-        >
-          {/* Summary strip: the counts at a glance, plus the full Credly profile. */}
-          <div className={styles.certSummary} data-reveal>
-            <dl className={styles.certStats}>
-              <div>
-                <dt>Certifications</dt>
-                <dd>{examCertifications.length}</dd>
-              </div>
-              <div>
-                <dt>Course badges</dt>
-                <dd>{courseBadges.length}</dd>
-              </div>
-            </dl>
-            <ButtonLink href={credlyProfile} variant="secondary" size="sm" external>
-              View all on Credly
-            </ButtonLink>
-          </div>
-
-          <h3 className={`${styles.subheading} ${styles.spaced}`}>Exam-based certifications</h3>
-          <CertificationList items={examCertifications} />
-
-          <div className={`${styles.certGroupHead} ${styles.spaced}`}>
-            <h3 className={styles.subheading}>Cisco Networking Academy course badges</h3>
-            <p className={styles.note}>
-              Verified badges for completing each course. These are course completions, not Cisco exam certifications.
-            </p>
-          </div>
-          <CertificationList items={courseBadges} variant="compact" />
-        </Section>
 
         <Section
           id="contact"
