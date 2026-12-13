@@ -3,6 +3,7 @@ import { CYBER_PROFILE_TAG } from '../../content/cyberpunk'
 import { cpHooks } from '../../lib/cpHooks'
 import { decodeFrame } from '../../lib/decode'
 import { jumpTo, markJumping, stackTop } from '../../lib/sectionStack'
+import { playSound } from '../../lib/sound'
 import { GLITCH_CUT_EVENT } from '../../lib/useGlitchDeck'
 import { usePreferences } from '../../lib/usePreferences'
 import { cameraFor, portInsertPath } from '../Gate/choreography'
@@ -584,6 +585,7 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
     if (document.documentElement.dataset.glitchCut) return
     clearRun()
     activeRunRef.current = true
+    playSound('dive')
     const reduced = window.matchMedia(STILL).matches
     const plan = heroDivePlan(reduced)
     setReducedDive(reduced)

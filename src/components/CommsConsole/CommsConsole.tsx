@@ -205,6 +205,7 @@ export function CommsConsole() {
               style={{ '--i': idx } as CSSProperties}
               aria-current={isCurrent ? 'true' : undefined}
               data-term-cmd={id}
+              data-sound="select"
               onClick={() => execute(id)}
               {...cpHooks(design, 'control')}
             >
@@ -333,6 +334,7 @@ export function CommsConsole() {
                           type="button"
                           className={styles.btn}
                           data-term-copy
+                          data-sound="confirm"
                           onClick={() => copy(ch)}
                           {...cpHooks(design, 'control')}
                         >
@@ -372,7 +374,7 @@ export function CommsConsole() {
             aria-hidden="true"
             data-caret
           />
-          <button type="submit" className={phone ? styles.btn : `${styles.btn} ${styles.primary}`} {...cpHooks(design, 'control')}>
+          <button type="submit" data-sound="select" className={phone ? styles.btn : `${styles.btn} ${styles.primary}`} {...cpHooks(design, 'control')}>
             Run <span aria-hidden="true">↵</span>
           </button>
         </form>

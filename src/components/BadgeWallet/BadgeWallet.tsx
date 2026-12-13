@@ -5,6 +5,7 @@ import { useEntrance } from '../../lib/useEntrance'
 import { dampen, pointerTilt } from '../../lib/tilt'
 import { usePreferences } from '../../lib/usePreferences'
 import { dealOrder, shouldFlash } from '../../lib/wallet'
+import { playSound } from '../../lib/sound'
 import { CYBER_PHONE, useMedia } from '../../lib/useMedia'
 import styles from './BadgeWallet.module.css'
 
@@ -103,7 +104,10 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
   const go = (i: number) => {
     const to = (i + list.length) % list.length
     const now = clock()
-    if (to !== at) setLead({ to, dir: Math.sign(i - at), flash: shouldFlash(lastSwitch.current, now) })
+    if (to !== at) {
+      playSound('page')
+      setLead({ to, dir: Math.sign(i - at), flash: shouldFlash(lastSwitch.current, now) })
+    }
     lastSwitch.current = now
     resetTilt()
     setCur(to)
@@ -112,6 +116,7 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
   }
   const flip = () => {
     const on = !flipped
+    playSound('flip')
     setTurn(on ? 'on' : 'off')
     // A chip without a Verify link has nothing to land on, so focus goes to its back face.
     focusNext.current = !on ? '[data-wallet-front]' : list[at].verificationUrl ? '[data-wallet-verify]' : '[data-wallet-back]'
@@ -239,7 +244,7 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
         {kinds.length > 1 && (
           <div className={styles.filters} role="group" aria-label="Filter by kind">
             {(['all', ...kinds] as const).map((k) => (
-              <button key={k} type="button" className={styles.filter} aria-pressed={kind === k} data-wallet-filter onClick={() => pick(k)} {...cpHooks(design, 'control')}>
+              <button key={k} type="button" className={styles.filter} aria-pressed={kind === k} data-wallet-filter data-sound="tab" onClick={() => pick(k)} {...cpHooks(design, 'control')}>
                 {phone ? `${k === 'all' ? 'All' : KIND_SHORT[k]} ${count(k)}` : <>{k === 'all' ? 'All' : KIND_LABEL[k]} · {count(k)}</>}
               </button>
             ))}

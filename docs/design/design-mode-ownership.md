@@ -86,7 +86,7 @@ Other shared pieces to watch:
 
 - **`global.css`** owns shared behavior: the spotlight background, link underline motion, scroll reveal, View Transition timing, and the reduced-motion kill switch. These mechanics stay shared. Cyberpunk-specific variants (for example a scan pass instead of a fade-up) need `html[data-design="classic"]` selectors.
 - **`DisplayControls`, `SiteHeader` markup, and `Companion`** are one component tree for both designs. Cyberpunk-only elements (sync rail, node labels) should render conditionally on `design === 'classic'` or be hidden by scoped CSS. Do not fork the tree.
-- **Sound** plays only in Pixel today (`setSoundEnabled(prefs.sound && prefs.design === 'pixel')`). A Cyberpunk sound family (Phase 7) needs that condition revisited, and must stay off by default.
+- **Sound** is one choice for both designs, off by default. Cue names are shared; `cyberCues` in `src/lib/sound.ts` gives Cyberpunk its own version of each, picked from `html[data-design]` when a cue plays.
 
 ## Entry gate and identity card (Phase 3, 2026-11-28)
 

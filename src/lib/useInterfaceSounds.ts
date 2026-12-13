@@ -9,7 +9,7 @@ import { soundFor } from './soundFor'
  * any element with `data-sound`. Dialogs play open / back when they open
  * and close. Skill tabs play their own cue (they also change on arrow keys).
  *
- * `playSound` is silent unless the visitor turned sound on in the pixel design.
+ * `playSound` is silent unless the visitor turned sound on.
  */
 let skippedToggles = 0
 let skipUntil = 0

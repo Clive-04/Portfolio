@@ -51,6 +51,7 @@ export function ImplantChip({ sectors, selectedIndex, onSelect }: ImplantChipPro
               style={{ '--i': index } as CSSProperties}
               aria-pressed={pressed}
               data-sector={item.code}
+              data-sound="tab"
               data-cp-chamfer="frame"
               onClick={(event) => onSelect(index, event.detail === 0)}
               onKeyDown={(event) => onKeyDown(index, event)}

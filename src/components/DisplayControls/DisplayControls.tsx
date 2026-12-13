@@ -10,7 +10,7 @@ import styles from './DisplayControls.module.css'
 /**
  * Display controls in the header/sidebar.
  *
- * - Sound: off by default; always visible in the pixel design.
+ * - Sound: off by default, one choice for both designs.
  * - "Switch to Cyberpunk" / "Switch to Pixel": Pixel is the main design;
  *   Cyberpunk (stored as `classic`) stays available as an alternative look.
  *
@@ -52,25 +52,22 @@ export function DisplayControls() {
 
   return (
     <div className={styles.controls}>
-      {isPixel && (
-        <>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={sound}
-            className={`${styles.button} ${styles.switch}`}
-            onClick={toggleSound}
-          >
-            <span className={styles.switchLabel}>
-              <PixelIcon name={sound ? 'speaker' : 'speakerOff'} className={styles.icon} />
-              Sound
-            </span>
-            <span className={styles.state} aria-hidden="true">
-              {sound ? 'On' : 'Off'}
-            </span>
-          </button>
-        </>
-      )}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={sound}
+        className={`${styles.button} ${styles.switch}`}
+        onClick={toggleSound}
+        {...cpHooks(design, 'control')}
+      >
+        <span className={styles.switchLabel}>
+          {isPixel && <PixelIcon name={sound ? 'speaker' : 'speakerOff'} className={styles.icon} />}
+          Sound
+        </span>
+        <span className={styles.state} aria-hidden="true">
+          {sound ? 'On' : 'Off'}
+        </span>
+      </button>
 
       {/* An action button that names where it goes, so its label changing is expected. */}
       <button ref={designRef} type="button" className={`${styles.button} ${styles.designButton}`} onClick={toggleDesign} {...cpHooks(design, 'control')}>

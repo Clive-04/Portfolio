@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { VOLUME, cues, isSoundEnabled, playSound, setSoundEnabled } from './sound.ts'
+import { VOLUME, cues, cyberCues, isSoundEnabled, playSound, setSoundEnabled } from './sound.ts'
 
 describe('sound level', () => {
   it('is loud enough to hear at moderate system volume but well below full scale', () => {
@@ -33,6 +33,15 @@ describe('sound', () => {
       signatures.add(JSON.stringify(notes))
     }
     assert.equal(signatures.size, Object.keys(cues).length)
+  })
+
+  it('gives every Cyberpunk action a short cue unlike any other heard there', () => {
+    const heard = { ...cues, ...cyberCues }
+    for (const [name, notes] of Object.entries(cyberCues)) {
+      assert.ok(Math.max(...notes.map((note) => note.at + note.dur)) <= 0.4, name)
+      assert.notDeepEqual(notes, cues[name as keyof typeof cues], name)
+    }
+    assert.equal(new Set(Object.values(heard).map((notes) => JSON.stringify(notes))).size, Object.keys(cues).length)
   })
 
   it('keeps the new-tab, skill-tab, and paging cues apart from the others', () => {

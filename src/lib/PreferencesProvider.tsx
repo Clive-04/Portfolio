@@ -21,10 +21,10 @@ const themeColors = { classic: '#050608', pixel: '#07111f' } as const
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<Preferences>(() => loadPreferences(getStorage()))
 
-  // Sound only plays in the pixel design, and only after the visitor turned it on.
+  // One choice for both designs; sound only plays after the visitor turned it on.
   useEffect(() => {
-    setSoundEnabled(prefs.sound && prefs.design === 'pixel')
-  }, [prefs.sound, prefs.design])
+    setSoundEnabled(prefs.sound)
+  }, [prefs.sound])
 
   useEffect(() => {
     applyToDocument(document.documentElement, prefs)

@@ -1126,3 +1126,27 @@ Review fixes, with Clive's approval: the viewer's light stays at its own emitter
 - The updated `archive` and `wallet` phone checks have not run in the suite: both groups stop earlier on stale checks. The same facts were measured directly.
 - Sideways, above 760px wide, small text and buttons are not raised, and the project viewer's first panel needs scrolling to reach its links.
 - `qa:csp` was not rerun.
+
+## Run 37 — 2026-12-13 (Cyberpunk: How it works on phones, interface sounds)
+
+Scope: two changes Clive asked for before shipping, on `feature/field-guide`. Not pushed or deployed.
+
+- "How it works" runs down the panel on phones: full-width stages joined by short upright cables with their labels. Before, half-width stages sat beside cables pointing at nothing, because a later rule undid the one that hid them.
+- Cyberpunk has its own synthesized sounds for buttons, links, menus, the dive, section cuts, the viewer, the process signal, skills, badges and contact. The Sound switch now shows in Cyberpunk. Off by default, one choice for both designs.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm test` | **Passed**: 300 of 300 (1 new: Cyberpunk cues are short and distinct) |
+| `npx tsc -b`, `npm run lint`, `npm run build`, `npm run test:dist` | **Passed**; the build now warns that the main script is just over 500 kB |
+| Snapshot against `be0168d` | **Passed** for Pixel, desktop and mobile: 0 differences. Desktop Cyberpunk: 11 differences, all the new switch |
+| Notes recorded in headless Chromium, 1280 and 375 | **Passed**: silent by default, after switching off, and with sound saved on before the first tap; every action tried plays its cue. The viewer's close sound comes late, see below |
+| Process panel at 320, 375, 740, 768, 1280 | **Passed**: no cut-off text; 768 and 1280 keep the row layout |
+| Sound switch at 896, 1024, 1280 | **Passed**: covers no section text after a jump |
+| `qa:cyberpunk`, full | 150 passed, 60 failed, the same totals as the old build. One press check failed here that passed then; it also fails on the old build in repeat runs |
+| Code Reviewer | No must-fix; findings left for Clive. Confirmed: the viewer's close sound plays 1.4 to 1.5 s after the tap, when the closing animation ends |
+
+### Not checked
+
+- How the sounds actually sound: no one has listened to them yet. A real phone, Safari, Firefox, a screen reader.

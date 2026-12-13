@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { sections } from '../content/sections'
+import { playSound } from './sound'
 import { fits, markJumping, stackTop } from './sectionStack'
 
 const IDS: readonly string[] = ['top', ...sections.map((s) => s.id)]
@@ -121,6 +122,7 @@ export function useGlitchDeck() {
       root.dataset.glitchCut = dir
       if (fromScene) fromScene.dataset.glitchPhase = 'out'
       markJumping(true)
+      playSound('glitch')
 
       cutTimer = window.setTimeout(() => {
         const top = topFor(targetId)

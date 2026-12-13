@@ -7,6 +7,7 @@ import { panelPose, poseTransform } from '../../lib/panelLayout'
 import { particleBudget } from '../../lib/particles'
 import { fits } from '../../lib/sectionStack'
 import { HoloPanel } from './HoloPanel'
+import { playSound } from '../../lib/sound'
 import styles from './HoloViewer.module.css'
 
 /** Below this the panels become a shallow card stack. */
@@ -606,6 +607,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     const next = (k + pages.length) % pages.length
     if (next === front || runRef.current?.kind === 'close') return
     snap()
+    playSound('page')
     motionRef.current = 'move'
     // Focus inside the old front panel would be left in an inert one: hand it to the title. A tab keeps it, on the new tab.
     if (sceneRef.current?.contains(document.activeElement)) titleRef.current?.focus()
@@ -621,6 +623,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     titleRef.current?.focus()
     if (target.slug === slug) return
     snap()
+    playSound('travel')
     if (!still()) setLeaving({ slug, front })
     setLink(false)
     motionRef.current = 'switch'

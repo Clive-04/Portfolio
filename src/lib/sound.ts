@@ -1,12 +1,12 @@
 /**
- * Interface sound effects for the pixel design.
+ * Interface sound effects for both designs: Pixel's chiptune cues, and a synth set for Cyberpunk (`cyberCues`).
  *
- * Every cue is synthesised here with the Web Audio API: short square- and
- * triangle-wave notes written for this site. Nothing is sampled from a game
+ * Every cue is synthesised here with the Web Audio API: short square-, triangle-
+ * and sawtooth-wave notes written for this site. Nothing is sampled from a game
  * or a sound library, and there are no audio files to download.
  *
  * Sound is off by default and never autoplays. `playSound` does nothing until
- * `setSoundEnabled(true)` (the visitor turned sound on in the pixel design),
+ * `setSoundEnabled(true)` (the visitor turned sound on),
  * and the AudioContext is only created by the first sound after that, which
  * always follows a click or key press.
  */
@@ -14,6 +14,7 @@
 export type SoundName =
   | 'navigate' | 'confirm' | 'back' | 'open' | 'download' | 'external' | 'tab' | 'page'
   | 'select' | 'peek' | 'insert' | 'boot' | 'stamp' | 'flip' | 'chirp' | 'lantern' | 'travel'
+  | 'dive' | 'glitch' | 'relay' | 'ignite'
 
 export interface Note {
   /** Frequency in hertz. */
@@ -24,7 +25,7 @@ export interface Note {
   at: number
   /** Length in seconds. */
   dur: number
-  wave: 'square' | 'triangle'
+  wave: 'square' | 'triangle' | 'sawtooth'
 }
 
 /** Each action gets its own short, distinct cue. */
@@ -109,6 +110,68 @@ export const cues: Record<SoundName, readonly Note[]> = {
     { freq: 196, to: 587.33, at: 0, dur: 0.12, wave: 'square' },
     { freq: 783.99, at: 0.13, dur: 0.05, wave: 'triangle' },
   ],
+  // Cyberpunk only, from here on. A long climb out of the bass: diving into the net.
+  dive: [
+    { freq: 55, to: 440, at: 0, dur: 0.38, wave: 'sawtooth' },
+    { freq: 110, to: 1760, at: 0.06, dur: 0.32, wave: 'triangle' },
+  ],
+  // Three torn slices: the screen cuts to another section.
+  glitch: [
+    { freq: 1480, to: 185, at: 0, dur: 0.05, wave: 'sawtooth' },
+    { freq: 932.33, to: 1864.66, at: 0.06, dur: 0.03, wave: 'square' },
+    { freq: 220, to: 73.42, at: 0.1, dur: 0.12, wave: 'sawtooth' },
+  ],
+  // A spark down a cable: the signal passes a stage on its way.
+  relay: [{ freq: 659.25, to: 1318.51, at: 0, dur: 0.06, wave: 'triangle' }],
+  // The stage it was sent to lights up.
+  ignite: [
+    { freq: 146.83, to: 293.66, at: 0, dur: 0.08, wave: 'sawtooth' },
+    { freq: 1174.66, at: 0.06, dur: 0.12, wave: 'triangle' },
+  ],
+}
+
+/** Cyberpunk's own version of the shared cues: lower and sliding, like a synth. Any cue not listed here plays as above. */
+export const cyberCues: Partial<Record<SoundName, readonly Note[]>> = {
+  navigate: [{ freq: 1318.51, to: 659.25, at: 0, dur: 0.045, wave: 'triangle' }],
+  confirm: [
+    { freq: 220, to: 440, at: 0, dur: 0.06, wave: 'sawtooth' },
+    { freq: 880, at: 0.06, dur: 0.09, wave: 'triangle' },
+  ],
+  back: [
+    { freq: 880, to: 440, at: 0, dur: 0.06, wave: 'triangle' },
+    { freq: 220, to: 110, at: 0.05, dur: 0.1, wave: 'sawtooth' },
+  ],
+  open: [
+    { freq: 110, to: 440, at: 0, dur: 0.14, wave: 'sawtooth' },
+    { freq: 880, to: 1320, at: 0.1, dur: 0.14, wave: 'triangle' },
+  ],
+  download: [
+    { freq: 1760, to: 880, at: 0, dur: 0.07, wave: 'triangle' },
+    { freq: 1174.66, to: 587.33, at: 0.08, dur: 0.07, wave: 'triangle' },
+    { freq: 110, at: 0.16, dur: 0.16, wave: 'sawtooth' },
+  ],
+  external: [
+    { freq: 440, to: 1760, at: 0, dur: 0.09, wave: 'sawtooth' },
+    { freq: 2093, at: 0.1, dur: 0.06, wave: 'triangle' },
+  ],
+  tab: [
+    { freq: 1760, at: 0, dur: 0.015, wave: 'square' },
+    { freq: 440, to: 587.33, at: 0.02, dur: 0.06, wave: 'triangle' },
+  ],
+  page: [{ freq: 293.66, to: 880, at: 0, dur: 0.09, wave: 'triangle' }],
+  select: [
+    { freq: 1567.98, at: 0, dur: 0.02, wave: 'square' },
+    { freq: 783.99, at: 0.025, dur: 0.04, wave: 'triangle' },
+  ],
+  peek: [{ freq: 1567.98, to: 1760, at: 0, dur: 0.025, wave: 'triangle' }],
+  flip: [
+    { freq: 220, to: 1174.66, at: 0, dur: 0.1, wave: 'triangle' },
+    { freq: 1760, at: 0.1, dur: 0.04, wave: 'triangle' },
+  ],
+  travel: [
+    { freq: 880, to: 110, at: 0, dur: 0.12, wave: 'sawtooth' },
+    { freq: 220, to: 880, at: 0.13, dur: 0.12, wave: 'triangle' },
+  ],
 }
 
 /**
@@ -118,11 +181,12 @@ export const cues: Record<SoundName, readonly Note[]> = {
  */
 export const VOLUME = 0.15
 
-/** Triangle waves sound much softer than square waves at the same level, so they get a lift. */
-const WAVE_GAIN = { square: 1, triangle: 1.6 } as const
+/** Triangle waves sound much softer than square waves at the same level, so they get a lift; sawtooths are harsher, so they sit lower. */
+const WAVE_GAIN = { square: 1, triangle: 1.6, sawtooth: 0.55 } as const
 
 let enabled = false
 let context: AudioContext | null = null
+let last: { name: SoundName; at: number } | null = null
 
 export function setSoundEnabled(on: boolean) {
   enabled = on
@@ -134,8 +198,14 @@ export function isSoundEnabled() {
 
 /** Plays a named cue, but only after the visitor turned sound on. */
 export function playSound(name: SoundName) {
-  if (!enabled) return
-  playNotes(cues[name])
+  if (!enabled || typeof document === 'undefined') return
+  // Until the first click or key press a browser keeps audio paused, and queued cues would all play at once on it.
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return
+  // A button that opens a dialog reports twice (its click, then the dialog): play one.
+  const now = performance.now()
+  if (last?.name === name && now - last.at < 100) return
+  last = { name, at: now }
+  playNotes((document.documentElement.dataset.design === 'classic' && cyberCues[name]) || cues[name])
 }
 
 /**

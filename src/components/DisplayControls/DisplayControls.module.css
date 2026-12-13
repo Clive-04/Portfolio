@@ -98,7 +98,7 @@
  * so the button's own border stays transparent and its box never moves.
  */
 
-:global(html[data-design="classic"]) .designButton {
+:global(html[data-design="classic"]) :is(.designButton, .switch) {
   border: 1px solid transparent;
   border-radius: 0;
   background: transparent;
@@ -110,8 +110,21 @@
   white-space: nowrap;
 }
 
-:global(html[data-design="classic"]) .designButton:hover {
+:global(html[data-design="classic"]) :is(.designButton, .switch):hover {
   background: transparent;
+}
+
+:global(html[data-design="classic"]) .state {
+  min-width: 2.5em;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .switch[aria-checked="true"] .state {
+  background: none;
+  color: var(--cp-action);
 }
 
 /* Cancel the shared press scale: the confirm is the frame's inset. */

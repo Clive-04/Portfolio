@@ -27,6 +27,10 @@ const descriptions: Record<SoundName, string> = {
   chirp: 'Asking Lumikit for another tip',
   lantern: 'Walking to a camp on the lantern trail',
   travel: 'Previous / Next quest and the next-quest card',
+  dive: 'Cyberpunk: Dive into the net',
+  glitch: 'Cyberpunk: the cut to another section',
+  relay: 'Cyberpunk: the signal passes a process stage',
+  ignite: 'Cyberpunk: the chosen process stage lights up',
 }
 
 interface Tuning {

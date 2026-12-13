@@ -4,6 +4,8 @@ import { cyberStatus } from '../../content/cyberpunk'
 import type { FlowStep, Project } from '../../content/types'
 import { pipelineTransition } from '../../lib/pipeline'
 import { ButtonLink } from '../ButtonLink/ButtonLink'
+import { playSound } from '../../lib/sound'
+import { CYBER_PHONE, useMedia } from '../../lib/useMedia'
 import styles from './HoloViewer.module.css'
 
 const plainStatus = { completed: 'Completed', 'in-progress': 'In progress', planned: 'Planned' } as const
@@ -90,6 +92,7 @@ function makeCables(count: number, activeIdx: number): CableSlot[] {
  * text transitions. Respects reduced-motion and forced-colors by snapping cleanly.
  */
 function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; front: boolean }) {
+  const phone = useMedia(CYBER_PHONE)
   const [targetIdx, setTargetIdx] = useState(0)
   const [litIdx, setLitIdx] = useState(0)
   const [displayedIdx, setDisplayedIdx] = useState(0)
@@ -146,6 +149,7 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
     clearTimers()
     const runId = ++runIdRef.current
     const reduced = window.matchMedia(STILL_MEDIA).matches
+    playSound('select')
 
     if (reduced) {
       setTargetIdx(clamped)
@@ -191,6 +195,7 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
         schedule(hop.arriveAt, () => {
           setCables((prev) => prev.map((c, i) => (i === hop.cable ? { ...c, state: 'lit' } : c)))
           setLitIdx(hop.stage)
+          playSound(isLast ? 'ignite' : 'relay')
           setPulses({ [hop.stage]: { kind: isLast ? 'ignite' : 'relay', key: runId * 10 + hop.stage } })
           if (isLast) {
             setDisplayedIdx(clamped)
@@ -224,6 +229,7 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
         setCables((prev) => prev.map((c, i) => (i === hop.cable ? { ...c, state: 'idle' } : c)))
         setLitIdx(hop.stage)
         if (isLast) {
+          playSound('ignite')
           setPulses({ [clamped]: { kind: 'ignite', key: runId } })
           setDisplayedIdx(clamped)
           setCopyKey(runId)
@@ -237,7 +243,7 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
   return (
     <div className={styles.flowPipeline} data-pipeline>
       <div className={styles.flowHeader}>
-        <span>LIVE SYSTEM PROCESS PIPELINE // CLICK ANY STAGE</span>
+        <span>{phone ? 'TAP A STAGE' : 'LIVE SYSTEM PROCESS PIPELINE // CLICK ANY STAGE'}</span>
         <span aria-hidden="true">STAGE {String(safeLit + 1).padStart(2, '0')}/{String(steps.length).padStart(2, '0')} ●</span>
       </div>
       <div className={styles.flowTrack}>
