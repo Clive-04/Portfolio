@@ -7,8 +7,7 @@
  *
  * Sound is off by default and never autoplays. `playSound` does nothing until
  * `setSoundEnabled(true)` (the visitor turned sound on),
- * and the AudioContext is only created by the first sound after that, which
- * always follows a click or key press.
+ * and the AudioContext is only created by a click or key press after that.
  */
 
 import { cyberCues, type CyberSoundName } from './cyberCues.ts'

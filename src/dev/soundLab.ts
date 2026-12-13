@@ -7,7 +7,7 @@
  */
 import '@fontsource-variable/plus-jakarta-sans'
 import '../styles/global.css'
-import { cyberPicker } from './cyberPicker'
+import { cyberCues } from '../lib/cyberCues'
 import { VOLUME, cues, playNotes, type Note, type SoundName } from '../lib/sound'
 
 const descriptions: Record<SoundName, string> = {
@@ -140,14 +140,18 @@ if (root) {
     window.setTimeout(() => (copy.textContent = 'Copy settings'), 1500)
   })
 
+  const cyberButtons = Object.entries(cyberCues).map(([name, notes]) => {
+    const play = element('button', { type: 'button', textContent: name })
+    play.addEventListener('click', () => playNotes(notes, volume, true))
+    return play
+  })
+
   renderSettings()
   root.append(
     element(
       'main',
       { className: 'lab' },
       element('h1', {}, 'Sound lab'),
-      cyberPicker(),
-      element('h2', {}, 'Pixel cues'),
       element(
         'p',
         { className: 'lab-note' },
@@ -161,6 +165,8 @@ if (root) {
         playAll,
       ),
       ...cueBlocks,
+      element('h2', {}, 'Cyberpunk cues (listen only)'),
+      element('div', { className: 'lab-row' }, ...cyberButtons),
       element('h2', {}, 'Settings to paste back'),
       settings,
       element('div', { className: 'lab-row' }, copy),

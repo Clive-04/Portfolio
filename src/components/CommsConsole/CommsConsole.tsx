@@ -335,7 +335,7 @@ export function CommsConsole() {
                           type="button"
                           className={styles.btn}
                           data-term-copy
-                          data-sound="confirm"
+                          data-sound="copy"
                           onClick={() => copy(ch)}
                           {...cpHooks(design, 'control')}
                         >

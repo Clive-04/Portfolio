@@ -157,7 +157,7 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
     const reduced = window.matchMedia(STILL_MEDIA).matches
 
     // Moving, the cue is the current running along the cables.
-    playSound(reduced || clamped === safeLit ? 'select' : 'signal')
+    playSound(reduced || clamped === safeLit ? 'ignite' : 'signal')
 
     if (reduced) {
       setTargetIdx(clamped)

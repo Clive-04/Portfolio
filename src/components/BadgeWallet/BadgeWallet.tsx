@@ -244,7 +244,7 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
         {kinds.length > 1 && (
           <div className={styles.filters} role="group" aria-label="Filter by kind">
             {(['all', ...kinds] as const).map((k) => (
-              <button key={k} type="button" className={styles.filter} aria-pressed={kind === k} data-wallet-filter data-sound="tab" onClick={() => pick(k)} {...cpHooks(design, 'control')}>
+              <button key={k} type="button" className={styles.filter} aria-pressed={kind === k} data-wallet-filter data-sound="filter" onClick={() => pick(k)} {...cpHooks(design, 'control')}>
                 {phone ? `${k === 'all' ? 'All' : KIND_SHORT[k]} ${count(k)}` : <>{k === 'all' ? 'All' : KIND_LABEL[k]} · {count(k)}</>}
               </button>
             ))}

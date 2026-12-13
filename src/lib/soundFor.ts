@@ -1,3 +1,4 @@
+import { cyberCues, type CyberSoundName } from './cyberCues.ts'
 import { cues, type SoundName } from './sound.ts'
 
 /** What the sound rules need to know about a clicked link or button. */
@@ -13,7 +14,7 @@ export interface ClickTarget {
   expanded?: string | null
 }
 
-const names = Object.keys(cues) as SoundName[]
+const names = Object.keys({ ...cues, ...cyberCues }) as (SoundName | CyberSoundName)[]
 
 /**
  * The cue for a click, or null for none. Controls that play their own sound
@@ -25,9 +26,9 @@ const names = Object.keys(cues) as SoundName[]
  *   tab (Verify, Credly, LinkedIn, GitHub, Live, Code) → external; email → confirm.
  * - Buttons with `aria-expanded` (the phone menu): open when expanding, back when collapsing.
  */
-export function soundFor(target: ClickTarget): SoundName | null {
+export function soundFor(target: ClickTarget): SoundName | CyberSoundName | null {
   if (target.dataSound) {
-    return names.includes(target.dataSound as SoundName) ? (target.dataSound as SoundName) : null
+    return names.find((name) => name === target.dataSound) ?? null
   }
   if (target.tag === 'a') {
     const href = target.href ?? ''

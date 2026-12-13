@@ -1231,3 +1231,21 @@ Scope: Clive rejected Run 40's dark set and settled a new character with me: a s
 | Pixel: 17 cues compared note by note | **Passed**: 0 differ |
 
 Not checked: how they sound (Clive picks by ear). No Code Reviewer pass: a local tool; the winners get one once wired in.
+
+## Run 42 — 2026-12-13 (Cyberpunk: Clive's 19 picked sounds)
+
+Scope: the versions Clive picked by ear in the sound lab now play on the site, and the picker is gone. On `feature/field-guide`, not pushed or deployed.
+
+- Filters, skill categories and Copy have their own sounds. The dive and the project viewer share nothing.
+- Run 41's loudness matching was wrong: the limiter holds back the first moments of a fresh audio context, so sounds starting at 0 measured up to about 10 dB too quiet. Remeasured with the limiter settled and corrected, so a few play quieter than they did in the lab: section links, skills, closing a menu and closing a project by about 7 to 8 dB.
+
+| Check | Result |
+|---|---|
+| `npm test`, `npx tsc -b`, `npm run lint`, `npm run build`, `npm run test:dist` | **Passed**: 301 of 301 tests |
+| Each wired sound compared with the picked version, before the level correction | **Passed**: the same, within 0.7 dB |
+| Loudness after correction | **Passed**: buttons about -27 dB, frequent ones -29, dive and project opening -24. Pixel's range is -24.5 to -31.5 |
+| Cues recorded at 1280, 375, and 1280 with reduced motion | **Passed**: each action its own cue, on time; silent when off and before the first click. Copy at 1280 only, Previous / Next at 375 only |
+| Pixel: 17 cues compared note by note | **Passed**: 0 differ |
+| Code Reviewer | No must-fix or should-fix. One outdated comment corrected; two notes left as they are |
+
+Not checked: real Safari, Firefox, a phone, a screen reader. The Sound control by the Dive button is only mocked up.
