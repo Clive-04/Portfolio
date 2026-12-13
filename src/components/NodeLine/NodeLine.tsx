@@ -108,7 +108,7 @@ export function NodeLine() {
       {/* The top bar (under 56rem or 30rem tall): the name and the Nodes button. */}
       <div ref={barRef} className={styles.bar}>
         {phone ? (
-          <button type="button" className={styles.where} aria-expanded={menuOpen} data-where onClick={toggle}>
+          <button type="button" className={styles.where} aria-expanded={menuOpen} aria-controls={menuId} data-where onClick={toggle}>
             <span className={styles.whereName}>{sections[at]?.label ?? profile.name}</span>
             <span className="visually-hidden">, sections menu</span>
             <span className={styles.whereSync} aria-hidden="true">

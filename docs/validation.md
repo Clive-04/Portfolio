@@ -1115,7 +1115,10 @@ Scope: the approved phone layout (`docs/mockups/cyberpunk-phone/`, untracked) bu
 | 320x200 (1280x800 at 400% zoom) | **Passed**: the bar still scrolls away and nothing overflows |
 | `qa:cyberpunk`, full run on the old build and on this one before the last spacing fix | Old build: 150 passed, 60 failed (stale checks). This build: 141 passed, 61 failed; the new failures were the `topbar` group and one press check |
 | `qa:cyberpunk --only topbar,controls` after updating its phone checks | **24 of 26**. Both failures also happen on the old build |
-| Code Reviewer | No must-fix; 4 should-fix and 6 minor, left for Clive except the stale QA check |
+| Code Reviewer | No must-fix; 4 should-fix, all fixed (see below); 6 minor, left as they are |
+| After the review fixes | **Passed**: tests 299 of 299, tsc, lint, build, `test:dist`; the same three snapshots at 0 differences; `qa:cyberpunk --only topbar` 20 of 20 |
+
+Review fixes, with Clive's approval: the viewer's light stays at its own emitter when the open project's card is off screen (checked at 375x667 after a switch); the section button names the menu it controls; a project without a screenshot uses the full card width (checked by removing one picture).
 
 ### Not checked
 

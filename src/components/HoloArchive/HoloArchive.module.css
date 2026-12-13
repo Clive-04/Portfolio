@@ -575,6 +575,13 @@
     padding: 10px 14px 10px 10px;
   }
 
+  /* A project without a screenshot: the text takes the full width. */
+  :global(html[data-design="classic"]) .shard:not(:has(.thumb)) {
+    grid-template-columns: 0 minmax(0, 1fr);
+    column-gap: 0;
+    padding-left: 14px;
+  }
+
   :global(html[data-design="classic"]) .thumb {
     grid-area: 1 / 1 / span 3;
     width: 104px;

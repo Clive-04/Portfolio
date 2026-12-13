@@ -18,7 +18,7 @@ Edit `src/content/projects.ts`: add one object to the `projects` array. Its type
 | `stack` | `{ name, evidence }`. `evidence` is `confirmed` or `qualified` (present but not a core part of your work). |
 | `features`, `validation`, `limitations` | String lists. |
 | `links` | Optional `repository`, `history`, `live`. Leave out what is not ready. |
-| `screenshots` | `{ src, alt, width, height }`. The first one is the cover. May be empty: the card then draws a placeholder from the title. |
+| `screenshots` | `{ src, alt, width, height }`. The first one is the cover. May be empty: the card then draws a placeholder from the title (a Cyberpunk phone card shows only its text). |
 
 Screenshot: WebP, 1600 x 768 (the existing four), saved in `public/projects/<slug>.webp`, referenced as `/projects/<slug>.webp`. Set `width` and `height` to the file's real size. Write a real `alt`.
 

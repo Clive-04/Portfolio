@@ -105,7 +105,7 @@ const rail = `document.querySelector('header nav[aria-label="Sections"]')`
 const state = `(() => { const r = ${rail}; return r ? { current: r.querySelector('[aria-current]')?.dataset.node ?? null, states: [...r.querySelectorAll('a')].map((a) => a.dataset.state).join(',') } : null })()`
 const exposedNavs = `[...document.querySelectorAll('nav')].filter((n) => !n.closest('dialog') && getComputedStyle(n).display !== 'none').map((n) => n.getAttribute('aria-label'))`
 const scrollToId = (id) => b.evaluate(`document.getElementById('${id}').scrollIntoView({ behavior: 'instant' }); ${SETTLE}`)
-const toggle = `document.querySelector('header button[aria-controls]')`
+const toggle = `document.querySelector('header button[aria-controls]:not([data-where])')`
 // The dive's landing spot: Identity's portrait and name lines (v2 spec V18), docked onto at the top of the page from 64rem only.
 const DOCK = '[data-dock-target]'
 

@@ -198,6 +198,8 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     const from = document.querySelector('#projects [data-emitter-core]') ?? document.querySelector('#projects [data-shard][data-lit]')
     const page = from?.getBoundingClientRect()
     if (!stage || !page?.width) return rest()
+    // After a project switch that shard can be off screen; the light then stays at the viewer's own emitter.
+    if (phone && (page.bottom <= 0 || page.top >= window.innerHeight)) return rest()
     const dx = page.left + page.width / 2 - (stage.left + stage.width / 2)
     const dy = page.top + page.height / 2 - (stage.top + stage.height / 2)
     return `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px)`
