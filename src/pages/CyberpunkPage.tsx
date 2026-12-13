@@ -40,11 +40,12 @@ export function CyberpunkPage() {
   // Per page, so a page mounted by a design switch observes its own reveal targets.
   useReveal()
   useSpotlight()
-  useInterfaceSounds()
   // One section per window: each scene sticks while the next rises over it (spec V13, V14).
   useSectionStack()
   // Desktop wheel/trackpad glitch-cuts directly between sections instead of visual scrolling.
   useGlitchDeck()
+  // After the deck, so a section link the deck turned into a cut is already marked as handled.
+  useInterfaceSounds()
   // The open hologram viewer, and the shard that opened it (focus returns there on close).
   const [viewer, setViewer] = useState<{ slug: string; from: HTMLElement } | null>(null)
 

@@ -103,6 +103,12 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
   const runIdRef = useRef(0)
   const wasFrontRef = useRef(false)
 
+  const rootRef = useRef<HTMLDivElement>(null)
+  /** A cue from a timer: not once the viewer has started to close. */
+  const cue = (name: 'relay' | 'ignite') => {
+    if (!rootRef.current?.closest('[data-closing]')) playSound(name)
+  }
+
   const clearTimers = () => {
     timersRef.current.forEach((id) => window.clearTimeout(id))
     timersRef.current = []
@@ -165,6 +171,7 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
     const plan = pipelineTransition(from, clamped)
 
     if (plan.direction === 'same') {
+      cue('ignite')
       setCables(makeCables(steps.length, clamped))
       setDisplayedIdx(clamped)
       setPulses({ [clamped]: { kind: 'ignite', key: runId } })
@@ -186,6 +193,7 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
       plan.hops.forEach((hop, idx) => {
         const isLast = idx === plan.hops.length - 1
         schedule(hop.startAt, () => {
+          cue('relay')
           setCables((prev) =>
             prev.map((c, i) =>
               i === hop.cable ? { state: 'charging', durationMs: hop.durationMs, runKey: runId * 10 + i } : c,
@@ -195,7 +203,7 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
         schedule(hop.arriveAt, () => {
           setCables((prev) => prev.map((c, i) => (i === hop.cable ? { ...c, state: 'lit' } : c)))
           setLitIdx(hop.stage)
-          playSound(isLast ? 'ignite' : 'relay')
+          if (isLast) cue('ignite')
           setPulses({ [hop.stage]: { kind: isLast ? 'ignite' : 'relay', key: runId * 10 + hop.stage } })
           if (isLast) {
             setDisplayedIdx(clamped)
@@ -219,6 +227,7 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
     plan.hops.forEach((hop, idx) => {
       const isLast = idx === plan.hops.length - 1
       schedule(hop.startAt, () => {
+        cue('relay')
         setCables((prev) =>
           prev.map((c, i) =>
             i === hop.cable ? { state: 'retracting', durationMs: hop.durationMs, runKey: runId * 10 + i } : c,
@@ -229,7 +238,7 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
         setCables((prev) => prev.map((c, i) => (i === hop.cable ? { ...c, state: 'idle' } : c)))
         setLitIdx(hop.stage)
         if (isLast) {
-          playSound('ignite')
+          cue('ignite')
           setPulses({ [clamped]: { kind: 'ignite', key: runId } })
           setDisplayedIdx(clamped)
           setCopyKey(runId)
@@ -241,7 +250,7 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
   }
 
   return (
-    <div className={styles.flowPipeline} data-pipeline>
+    <div ref={rootRef} className={styles.flowPipeline} data-pipeline>
       <div className={styles.flowHeader}>
         <span>{phone ? 'TAP A STAGE' : 'LIVE SYSTEM PROCESS PIPELINE // CLICK ANY STAGE'}</span>
         <span aria-hidden="true">STAGE {String(safeLit + 1).padStart(2, '0')}/{String(steps.length).padStart(2, '0')} ●</span>

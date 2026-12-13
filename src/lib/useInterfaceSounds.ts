@@ -42,12 +42,15 @@ export function useInterfaceSounds() {
         dataSound: control.getAttribute('data-sound'),
         expanded: control.getAttribute('aria-expanded'),
       })
+      // The glitch deck took this link over and is already playing its cut.
+      if (sound === 'navigate' && event.defaultPrevented) return
       if (sound) playSound(sound)
     }
 
     // `toggle` does not bubble, so listen in the capture phase.
     function onToggle(event: Event) {
-      if (!(event.target instanceof HTMLDialogElement)) return
+      // The project viewer times its own cues to its animation.
+      if (!(event.target instanceof HTMLDialogElement) || event.target.matches('[data-holo-viewer]')) return
       if (skippedToggles > 0 && performance.now() < skipUntil) {
         skippedToggles -= 1
         return

@@ -1769,6 +1769,7 @@
     padding: 6px 12px;
     text-align: left;
   }
+  :global(html[data-design="classic"]) .flowNode[data-active] { transform: none; }
   :global(html[data-design="classic"]) .flowStep { margin: 0; letter-spacing: 0.06em; }
   :global(html[data-design="classic"]) .flowTech { margin: 0; text-align: right; }
   :global(html[data-design="classic"]) .flowLabel { grid-area: 2 / 1 / auto / span 2; font-size: 0.9rem; }

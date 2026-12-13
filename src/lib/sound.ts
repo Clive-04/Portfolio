@@ -1,8 +1,8 @@
 /**
- * Interface sound effects for both designs: Pixel's chiptune cues, and a synth set for Cyberpunk (`cyberCues`).
+ * Interface sound effects for both designs: Pixel's chiptune cues, and Cyberpunk's synth set in `cyberCues.ts`.
  *
- * Every cue is synthesised here with the Web Audio API: short square-, triangle-
- * and sawtooth-wave notes written for this site. Nothing is sampled from a game
+ * Every cue is synthesised here with the Web Audio API: short notes
+ * written for this site. Nothing is sampled from a game
  * or a sound library, and there are no audio files to download.
  *
  * Sound is off by default and never autoplays. `playSound` does nothing until
@@ -11,10 +11,11 @@
  * always follows a click or key press.
  */
 
+import { cyberCues, type CyberSoundName } from './cyberCues.ts'
+
 export type SoundName =
   | 'navigate' | 'confirm' | 'back' | 'open' | 'download' | 'external' | 'tab' | 'page'
   | 'select' | 'peek' | 'insert' | 'boot' | 'stamp' | 'flip' | 'chirp' | 'lantern' | 'travel'
-  | 'dive' | 'glitch' | 'relay' | 'ignite'
 
 export interface Note {
   /** Frequency in hertz. */
@@ -25,7 +26,17 @@ export interface Note {
   at: number
   /** Length in seconds. */
   dur: number
-  wave: 'square' | 'triangle' | 'sawtooth'
+  wave: 'square' | 'triangle' | 'sawtooth' | 'sine' | 'noise'
+  /** Loudness against the other notes; 1 when left out. */
+  level?: number
+  /** Seconds to reach full level; near zero when left out. A long one swells. */
+  attack?: number
+  /** Plays a second voice this many cents away, and both drift apart: the wide synth sound. */
+  spread?: number
+  /** Frequency modulation, for glass and metal: `ratio` sets the color, `depth` how bright it starts. */
+  fm?: { ratio: number; depth: number }
+  /** A filter that can sweep from one frequency to another over the note. */
+  filter?: { type: BiquadFilterType; from: number; to?: number; q?: number }
 }
 
 /** Each action gets its own short, distinct cue. */
@@ -110,68 +121,6 @@ export const cues: Record<SoundName, readonly Note[]> = {
     { freq: 196, to: 587.33, at: 0, dur: 0.12, wave: 'square' },
     { freq: 783.99, at: 0.13, dur: 0.05, wave: 'triangle' },
   ],
-  // Cyberpunk only, from here on. A long climb out of the bass: diving into the net.
-  dive: [
-    { freq: 55, to: 440, at: 0, dur: 0.38, wave: 'sawtooth' },
-    { freq: 110, to: 1760, at: 0.06, dur: 0.32, wave: 'triangle' },
-  ],
-  // Three torn slices: the screen cuts to another section.
-  glitch: [
-    { freq: 1480, to: 185, at: 0, dur: 0.05, wave: 'sawtooth' },
-    { freq: 932.33, to: 1864.66, at: 0.06, dur: 0.03, wave: 'square' },
-    { freq: 220, to: 73.42, at: 0.1, dur: 0.12, wave: 'sawtooth' },
-  ],
-  // A spark down a cable: the signal passes a stage on its way.
-  relay: [{ freq: 659.25, to: 1318.51, at: 0, dur: 0.06, wave: 'triangle' }],
-  // The stage it was sent to lights up.
-  ignite: [
-    { freq: 146.83, to: 293.66, at: 0, dur: 0.08, wave: 'sawtooth' },
-    { freq: 1174.66, at: 0.06, dur: 0.12, wave: 'triangle' },
-  ],
-}
-
-/** Cyberpunk's own version of the shared cues: lower and sliding, like a synth. Any cue not listed here plays as above. */
-export const cyberCues: Partial<Record<SoundName, readonly Note[]>> = {
-  navigate: [{ freq: 1318.51, to: 659.25, at: 0, dur: 0.045, wave: 'triangle' }],
-  confirm: [
-    { freq: 220, to: 440, at: 0, dur: 0.06, wave: 'sawtooth' },
-    { freq: 880, at: 0.06, dur: 0.09, wave: 'triangle' },
-  ],
-  back: [
-    { freq: 880, to: 440, at: 0, dur: 0.06, wave: 'triangle' },
-    { freq: 220, to: 110, at: 0.05, dur: 0.1, wave: 'sawtooth' },
-  ],
-  open: [
-    { freq: 110, to: 440, at: 0, dur: 0.14, wave: 'sawtooth' },
-    { freq: 880, to: 1320, at: 0.1, dur: 0.14, wave: 'triangle' },
-  ],
-  download: [
-    { freq: 1760, to: 880, at: 0, dur: 0.07, wave: 'triangle' },
-    { freq: 1174.66, to: 587.33, at: 0.08, dur: 0.07, wave: 'triangle' },
-    { freq: 110, at: 0.16, dur: 0.16, wave: 'sawtooth' },
-  ],
-  external: [
-    { freq: 440, to: 1760, at: 0, dur: 0.09, wave: 'sawtooth' },
-    { freq: 2093, at: 0.1, dur: 0.06, wave: 'triangle' },
-  ],
-  tab: [
-    { freq: 1760, at: 0, dur: 0.015, wave: 'square' },
-    { freq: 440, to: 587.33, at: 0.02, dur: 0.06, wave: 'triangle' },
-  ],
-  page: [{ freq: 293.66, to: 880, at: 0, dur: 0.09, wave: 'triangle' }],
-  select: [
-    { freq: 1567.98, at: 0, dur: 0.02, wave: 'square' },
-    { freq: 783.99, at: 0.025, dur: 0.04, wave: 'triangle' },
-  ],
-  peek: [{ freq: 1567.98, to: 1760, at: 0, dur: 0.025, wave: 'triangle' }],
-  flip: [
-    { freq: 220, to: 1174.66, at: 0, dur: 0.1, wave: 'triangle' },
-    { freq: 1760, at: 0.1, dur: 0.04, wave: 'triangle' },
-  ],
-  travel: [
-    { freq: 880, to: 110, at: 0, dur: 0.12, wave: 'sawtooth' },
-    { freq: 220, to: 880, at: 0.13, dur: 0.12, wave: 'triangle' },
-  ],
 }
 
 /**
@@ -182,11 +131,11 @@ export const cyberCues: Partial<Record<SoundName, readonly Note[]>> = {
 export const VOLUME = 0.15
 
 /** Triangle waves sound much softer than square waves at the same level, so they get a lift; sawtooths are harsher, so they sit lower. */
-const WAVE_GAIN = { square: 1, triangle: 1.6, sawtooth: 0.55 } as const
+const WAVE_GAIN = { square: 1, triangle: 1.6, sawtooth: 0.55, sine: 1.2, noise: 0.9 } as const
 
 let enabled = false
 let context: AudioContext | null = null
-let last: { name: SoundName; at: number } | null = null
+let last: { name: SoundName | CyberSoundName; at: number } | null = null
 
 export function setSoundEnabled(on: boolean) {
   enabled = on
@@ -196,8 +145,8 @@ export function isSoundEnabled() {
   return enabled
 }
 
-/** Plays a named cue, but only after the visitor turned sound on. */
-export function playSound(name: SoundName) {
+/** Plays a named cue, but only after the visitor turned sound on. Cyberpunk's animation cues are silent in Pixel. */
+export function playSound(name: SoundName | CyberSoundName) {
   if (!enabled || typeof document === 'undefined') return
   // Until the first click or key press a browser keeps audio paused, and queued cues would all play at once on it.
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return
@@ -205,7 +154,34 @@ export function playSound(name: SoundName) {
   const now = performance.now()
   if (last?.name === name && now - last.at < 100) return
   last = { name, at: now }
-  playNotes((document.documentElement.dataset.design === 'classic' && cyberCues[name]) || cues[name])
+  const cyber = document.documentElement.dataset.design === 'classic' ? cyberCues[name] : undefined
+  if (cyber) playNotes(cyber, VOLUME, true)
+  else if (name in cues) playNotes(cues[name as SoundName])
+}
+
+/** Cyberpunk's output: a short echo for space, and a limiter because its cues overlap. Built once. */
+let synthOut: GainNode | null = null
+function synthBus(ctx: AudioContext): GainNode {
+  if (synthOut) return synthOut
+  const input = ctx.createGain()
+  const limiter = new DynamicsCompressorNode(ctx, { threshold: -12, ratio: 12, attack: 0.003, release: 0.15 })
+  const echo = new DelayNode(ctx, { delayTime: 0.13 })
+  const damp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 2600 })
+  const repeat = new GainNode(ctx, { gain: 0.34 })
+  const wet = new GainNode(ctx, { gain: 0.3 })
+  input.connect(limiter).connect(ctx.destination)
+  input.connect(echo).connect(damp).connect(repeat).connect(echo)
+  damp.connect(wet).connect(limiter)
+  return (synthOut = input)
+}
+
+let noise: AudioBuffer | null = null
+function noiseBuffer(ctx: AudioContext): AudioBuffer {
+  if (noise) return noise
+  noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
+  const data = noise.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  return noise
 }
 
 /**
@@ -213,30 +189,68 @@ export function playSound(name: SoundName) {
  * local sound lab (sound-lab.html), which is never part of the built site;
  * the site itself always goes through `playSound`.
  */
-export function playNotes(notes: readonly Note[], volume = VOLUME) {
+export function playNotes(notes: readonly Note[], volume = VOLUME, synth = false) {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return
   try {
     context ??= new AudioContext()
-    if (context.state === 'suspended') void context.resume()
-    const start = context.currentTime + 0.005
-    const master = context.createGain()
+    const ctx = context
+    if (ctx.state === 'suspended') void ctx.resume()
+    const start = ctx.currentTime + 0.005
+    const master = ctx.createGain()
     master.gain.value = volume
-    master.connect(context.destination)
+    master.connect(synth ? synthBus(ctx) : ctx.destination)
 
     for (const note of notes) {
-      const osc = context.createOscillator()
-      const env = context.createGain()
+      const env = ctx.createGain()
       const t = start + note.at
-      osc.type = note.wave
-      osc.frequency.setValueAtTime(note.freq, t)
-      if (note.to) osc.frequency.exponentialRampToValueAtTime(note.to, t + note.dur)
+      const end = t + note.dur
       // A tiny attack and a fast decay avoid clicks at the start and end of each note.
       env.gain.setValueAtTime(0, t)
-      env.gain.linearRampToValueAtTime(WAVE_GAIN[note.wave], t + 0.005)
-      env.gain.exponentialRampToValueAtTime(0.001, t + note.dur)
-      osc.connect(env).connect(master)
-      osc.start(t)
-      osc.stop(t + note.dur + 0.02)
+      env.gain.linearRampToValueAtTime(WAVE_GAIN[note.wave] * (note.level ?? 1), t + (note.attack ?? 0.005))
+      env.gain.exponentialRampToValueAtTime(0.001, end)
+      env.connect(master)
+
+      let into: AudioNode = env
+      if (note.filter) {
+        const filter = ctx.createBiquadFilter()
+        filter.type = note.filter.type
+        filter.Q.value = note.filter.q ?? 1
+        filter.frequency.setValueAtTime(note.filter.from, t)
+        if (note.filter.to) filter.frequency.exponentialRampToValueAtTime(note.filter.to, end)
+        filter.connect(env)
+        into = filter
+      }
+      const run = (source: AudioScheduledSourceNode) => {
+        source.start(t)
+        source.stop(end + 0.02)
+      }
+
+      if (note.wave === 'noise') {
+        const hiss = ctx.createBufferSource()
+        hiss.buffer = noiseBuffer(ctx)
+        hiss.loop = true
+        hiss.connect(into)
+        run(hiss)
+        continue
+      }
+      for (const cents of note.spread ? [-note.spread / 2, note.spread / 2] : [0]) {
+        const osc = ctx.createOscillator()
+        osc.type = note.wave
+        osc.detune.value = cents
+        osc.frequency.setValueAtTime(note.freq, t)
+        if (note.to) osc.frequency.exponentialRampToValueAtTime(note.to, end)
+        if (note.fm) {
+          const mod = ctx.createOscillator()
+          const depth = ctx.createGain()
+          mod.frequency.value = note.freq * note.fm.ratio
+          depth.gain.setValueAtTime(note.freq * note.fm.depth, t)
+          depth.gain.exponentialRampToValueAtTime(1, end)
+          mod.connect(depth).connect(osc.frequency)
+          run(mod)
+        }
+        osc.connect(into)
+        run(osc)
+      }
     }
   } catch {
     // Audio is a nice-to-have; never let it break an interaction.

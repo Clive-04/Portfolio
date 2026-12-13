@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react'
+import { playSound } from './sound.ts'
 
 export type EntrancePhase = 'pre' | 'go' | 'done'
 
@@ -39,6 +40,7 @@ export function useEntrance(ref: RefObject<HTMLElement | null>, threshold = 0.3)
 
   useEffect(() => {
     if (phase !== 'go') return
+    playSound('arrive')
     const id = window.setTimeout(() => setPhase('done'), DONE_MS)
     return () => window.clearTimeout(id)
   }, [phase])

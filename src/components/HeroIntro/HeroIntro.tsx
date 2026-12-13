@@ -585,7 +585,6 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
     if (document.documentElement.dataset.glitchCut) return
     clearRun()
     activeRunRef.current = true
-    playSound('dive')
     const reduced = window.matchMedia(STILL).matches
     const plan = heroDivePlan(reduced)
     setReducedDive(reduced)
@@ -604,6 +603,7 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
     )
 
     if (reduced) {
+      playSound('locked')
       for (const beat of plan) {
         schedule(beat.at, () => {
           setStage(beat.stage)
@@ -617,13 +617,16 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
     const startId = requestAnimationFrame(() => {
       if (!activeRunRef.current) return
       if (!run3DForgeAndInsert()) {
+        playSound('locked')
         runWarpHandoff(true)
         return
       }
+      playSound('forge')
       // Schedule every subsequent beat relative to the WAAPI start frame so CSS & WAAPI stay locked in sync.
       for (const beat of plan.slice(1)) {
         schedule(beat.at, () => {
           setStage(beat.stage)
+          playSound(beat.stage)
           if (beat.stage === 'unfold') {
             decodeReadout(SOCKET_OPEN_TEXT, 280)
           } else if (beat.stage === 'locked') {

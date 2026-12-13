@@ -7,6 +7,7 @@
  */
 import '@fontsource-variable/plus-jakarta-sans'
 import '../styles/global.css'
+import { cyberCues } from '../lib/cyberCues'
 import { VOLUME, cues, playNotes, type Note, type SoundName } from '../lib/sound'
 
 const descriptions: Record<SoundName, string> = {
@@ -27,10 +28,6 @@ const descriptions: Record<SoundName, string> = {
   chirp: 'Asking Lumikit for another tip',
   lantern: 'Walking to a camp on the lantern trail',
   travel: 'Previous / Next quest and the next-quest card',
-  dive: 'Cyberpunk: Dive into the net',
-  glitch: 'Cyberpunk: the cut to another section',
-  relay: 'Cyberpunk: the signal passes a process stage',
-  ignite: 'Cyberpunk: the chosen process stage lights up',
 }
 
 interface Tuning {
@@ -143,6 +140,12 @@ if (root) {
     window.setTimeout(() => (copy.textContent = 'Copy settings'), 1500)
   })
 
+  const cyberButtons = Object.entries(cyberCues).map(([name, notes]) => {
+    const play = element('button', { type: 'button', textContent: name })
+    play.addEventListener('click', () => playNotes(notes, volume, true))
+    return play
+  })
+
   renderSettings()
   root.append(
     element(
@@ -162,6 +165,8 @@ if (root) {
         playAll,
       ),
       ...cueBlocks,
+      element('h2', {}, 'Cyberpunk cues (listen only)'),
+      element('div', { className: 'lab-row' }, ...cyberButtons),
       element('h2', {}, 'Settings to paste back'),
       settings,
       element('div', { className: 'lab-row' }, copy),

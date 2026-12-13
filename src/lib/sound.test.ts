@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { VOLUME, cues, cyberCues, isSoundEnabled, playSound, setSoundEnabled } from './sound.ts'
+import { cyberCues } from './cyberCues.ts'
+import { VOLUME, cues, isSoundEnabled, playSound, setSoundEnabled } from './sound.ts'
 
 describe('sound level', () => {
   it('is loud enough to hear at moderate system volume but well below full scale', () => {
@@ -35,13 +36,14 @@ describe('sound', () => {
     assert.equal(signatures.size, Object.keys(cues).length)
   })
 
-  it('gives every Cyberpunk action a short cue unlike any other heard there', () => {
-    const heard = { ...cues, ...cyberCues }
+  it('keeps Cyberpunk buttons short, and its animation cues no longer than the longest animation', () => {
+    const timed = new Set(['travel', 'forge', 'unfold', 'align', 'seat', 'locked', 'warp', 'arrive', 'project', 'collapse', 'transmit'])
     for (const [name, notes] of Object.entries(cyberCues)) {
-      assert.ok(Math.max(...notes.map((note) => note.at + note.dur)) <= 0.4, name)
-      assert.notDeepEqual(notes, cues[name as keyof typeof cues], name)
+      const end = Math.max(...notes.map((note) => note.at + note.dur))
+      assert.ok(end <= (timed.has(name) ? 1.7 : 0.4) + 1e-9, `${name} lasts ${end}s`)
+      for (const note of notes) assert.ok((note.attack ?? 0) < note.dur, `${name}: a note ends after it has risen`)
     }
-    assert.equal(new Set(Object.values(heard).map((notes) => JSON.stringify(notes))).size, Object.keys(cues).length)
+    assert.equal(new Set(Object.values(cyberCues).map((notes) => JSON.stringify(notes))).size, Object.keys(cyberCues).length)
   })
 
   it('keeps the new-tab, skill-tab, and paging cues apart from the others', () => {

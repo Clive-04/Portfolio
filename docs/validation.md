@@ -1150,3 +1150,26 @@ Scope: two changes Clive asked for before shipping, on `feature/field-guide`. No
 ### Not checked
 
 - How the sounds actually sound: no one has listened to them yet. A real phone, Safari, Firefox, a screen reader.
+
+## Run 38 — 2026-12-13 (Cyberpunk: richer sounds, cues for the animations, Run 37 findings)
+
+Scope: Clive asked for more futuristic sounds, sounds for the animations, and fixes for Run 37's four findings. On `feature/field-guide`, not pushed or deployed.
+
+- The sound engine can now use noise, sweeping filters, detuned voices, frequency modulation, and a short echo behind a limiter. Cyberpunk's cues moved to `src/lib/cyberCues.ts`. All still synthesized; no audio files.
+- New cues follow the hero dive beat by beat, each section's first entrance, the project viewer opening, closing, switching and changing panels, the process signal, and the contact console's answer.
+- Fixed: the close sound starts with the close; a section link on desktop plays only the cut; the process is silent once the viewer starts closing; the active stage sits level on phones.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm test`, `npx tsc -b`, `npm run lint`, `npm run build`, `npm run test:dist` | **Passed**: 300 of 300 tests |
+| All 25 Cyberpunk cues rendered offline and measured | **Passed**: highest peak 0.31 of full scale; loudness balanced after a first uneven pass |
+| Cues recorded with their times in headless Chromium: 1280, 375, and 1280 with reduced motion | **Passed**: silent when off and before the first click; dive beats on time; close sound within 2 ms of the click (was 1.4 to 1.5 s). Reduced motion gets short cues only |
+| Pixel: 17 cues compared with the previous commit, note by note | **Passed**: 0 differ |
+| Snapshots against Run 37's build, all four views | **Passed**: 0 differences |
+| Code Reviewer | No must-fix; two should-fix and three minor findings left for Clive |
+
+### Not checked
+
+- How the sounds actually sound. A real phone, Safari, Firefox, a screen reader. `qa:cyberpunk` was not rerun after Run 37.

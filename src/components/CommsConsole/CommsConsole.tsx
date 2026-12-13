@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
 import { email } from '../../content/derived'
 import { profile } from '../../content/profile'
+import { playSound } from '../../lib/sound'
 import { runCommand, typeDelays, type CliResult } from '../../lib/cli'
 import { cpHooks } from '../../lib/cpHooks'
 import { useEntrance } from '../../lib/useEntrance'
@@ -88,6 +89,7 @@ export function CommsConsole() {
     const res = runCommand(raw, ids)
     setEntry((prev) => ({ cmd: trimmed || 'help', result: res, run: (prev?.run ?? 0) + 1 }))
     setSettled(res.kind === 'clear')
+    playSound(res.kind === 'clear' ? 'back' : 'transmit')
     if (trimmed) {
       setHistory((h) => (h[h.length - 1] === trimmed ? h : [...h, trimmed]))
     }
@@ -205,7 +207,6 @@ export function CommsConsole() {
               style={{ '--i': idx } as CSSProperties}
               aria-current={isCurrent ? 'true' : undefined}
               data-term-cmd={id}
-              data-sound="select"
               onClick={() => execute(id)}
               {...cpHooks(design, 'control')}
             >
@@ -374,7 +375,7 @@ export function CommsConsole() {
             aria-hidden="true"
             data-caret
           />
-          <button type="submit" data-sound="select" className={phone ? styles.btn : `${styles.btn} ${styles.primary}`} {...cpHooks(design, 'control')}>
+          <button type="submit" className={phone ? styles.btn : `${styles.btn} ${styles.primary}`} {...cpHooks(design, 'control')}>
             Run <span aria-hidden="true">↵</span>
           </button>
         </form>

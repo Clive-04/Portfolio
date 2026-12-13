@@ -497,7 +497,9 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   useLayoutEffect(() => {
     const kind = motionRef.current
     motionRef.current = null
-    if (!kind || !open || still()) return
+    if (!kind || !open) return
+    if (kind === 'open') playSound(still() ? 'open' : 'project')
+    if (still()) return
     if (kind === 'open') playOpen()
     else if (kind === 'switch') playSwitch()
     else playMove()
@@ -549,11 +551,15 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
     const dialog = dialogRef.current
     if (!dialog?.open) return
     if (runRef.current?.kind === 'close' || still()) {
+      if (runRef.current?.kind !== 'close') playSound('back')
       snap()
       dialog.close()
       finishClose()
       return
     }
+    playSound('collapse')
+    // Silences the process pipeline's timers while the viewer folds up.
+    dialog.dataset.closing = ''
     const timeline = closeTimeline(false)
     const [bars, panels, cone, veil, flareSpan, glide] = (['bars', 'panels', 'cone', 'veil', 'flare', 'glide'] as const).map((step) => spanOf(timeline, step))
     const run = begin('close', () => {
@@ -587,6 +593,7 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   function finishClose() {
     if (!shownRef.current) return
     shownRef.current = false
+    delete dialogRef.current?.dataset.closing
     snap()
     setAnnounce('')
     setLeaving(null)
