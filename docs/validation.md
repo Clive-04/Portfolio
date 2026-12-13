@@ -1266,3 +1266,18 @@ Scope: Clive reported that the hero's sound does not match its animation. On `fe
 | Pixel: 17 cues compared note by note | **Passed**: 0 differ |
 
 Not checked: how the new dive sounds to a person; a real phone, Safari, Firefox. No Code Reviewer pass (note data and one added beat).
+
+## Run 44 — 2026-12-13 (Cyberpunk: Sound switch under the Dive button)
+
+Scope: the placement Clive chose (A). The same Sound setting as the header's switch, through a shared `useSoundToggle`. On `feature/field-guide`, not pushed or deployed. Clive also approved the dive sound from Run 43.
+
+| Check | Result |
+|---|---|
+| `npm test`, `npx tsc -b`, `npm run lint`, `npm run build`, `npm run test:dist` | **Passed**: 301 of 301 tests |
+| Click and Space turn it on and off, and both switches agree: 1280x800, 1280x600, 768x1024, 375x812, 375x667, 320x568 | **Passed**: confirmation sound on, "back" off, choice saved, no horizontal overflow, 44 px tall, clear of the scroll hint |
+| Phone held sideways, 812x375 and 667x375 | **Passed, with a limit**: the switch starts just below the screen edge; a short scroll or Tab brings it into view. The hero was already taller than the screen there (408 px, now 462) |
+| Dive timing with the switch in place, 1280 and 375 | **Passed**: the beats have not moved |
+| Pixel snapshot, old build against new, desktop and mobile | **Passed**: identical |
+| Code Reviewer | One minor finding, open: during about 1.8 s of the dive the actions area fades to 16%, so the keyboard focus ring on the switch fades too. The Dive button already had this |
+
+Not checked: real phone, Safari, Firefox, screen reader.

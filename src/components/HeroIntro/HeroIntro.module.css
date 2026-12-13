@@ -1200,6 +1200,36 @@
   transition: color 160ms, opacity 160ms;
 }
 
+:global(html[data-design="classic"]) .soundBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--cp-text-primary);
+  font-family: var(--cp-font-data);
+  font-size: 0.8125rem;
+  font-weight: var(--weight-extrabold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+:global(html[data-design="classic"]) .soundState {
+  color: var(--cp-text-muted);
+}
+
+:global(html[data-design="classic"]) .soundBtn[aria-checked="true"] .soundState {
+  color: var(--cp-data);
+}
+
+:global(html[data-design="classic"]) .soundBtn:focus-visible {
+  outline: var(--cp-focus-width) solid var(--cp-focus-color);
+  outline-offset: 0;
+}
+
 /* ---------- Persistent Bottom Scroll-Down Skip Hint Note ---------- */
 
 /* Host link has NO clip-path so outer cyan :focus-visible ring renders unclipped (WCAG 2.4.7). */
@@ -1326,6 +1356,10 @@
       -2.2px 0 0 rgb(0 240 255 / 0.72),
       2.2px 0 0 rgb(255 48 79 / 0.62),
       0 0 32px rgb(0 240 255 / 0.34);
+  }
+
+  :global(html[data-design="classic"]) .soundBtn:hover {
+    color: var(--cp-data);
   }
 
   :global(html[data-design="classic"]) .scrollCue:hover {

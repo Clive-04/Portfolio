@@ -6,6 +6,7 @@ import { jumpTo, markJumping, stackTop } from '../../lib/sectionStack'
 import { playSound } from '../../lib/sound'
 import { GLITCH_CUT_EVENT } from '../../lib/useGlitchDeck'
 import { usePreferences } from '../../lib/usePreferences'
+import { useSoundToggle } from '../../lib/useSoundToggle'
 import { cameraFor, portInsertPath } from '../Gate/choreography'
 import { IDENTITY_REPLAY_EVENT } from '../IdentitySection/IdentitySection'
 import { CyberShard } from './CyberShard'
@@ -53,6 +54,7 @@ function detectReturningVisit(): boolean {
  */
 export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
   const { design } = usePreferences()
+  const { sound, toggleSound } = useSoundToggle()
   const [stage, setStage] = useState<HeroDiveStage>('idle')
   const [readout, setReadout] = useState('')
   const [statusNote, setStatusNote] = useState('')
@@ -856,6 +858,18 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
             <p className={styles.whisper} aria-hidden="true">
               {buttonForged ? 'SHARD DEPLOYED // LINKING' : diving ? 'FORGING SHARD // STANDBY' : 'PORT_00 // READY'}
             </p>
+
+            {/* The same Sound switch as in the header, offered where the sounds begin. */}
+            <button type="button" role="switch" aria-checked={sound} className={styles.soundBtn} onClick={toggleSound}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" aria-hidden="true">
+                <path d="M2 6h2.5L8 3v10L4.5 10H2z" />
+                <path d={sound ? 'M10.5 6v4M13 4v8' : 'M11 6.2l3.2 3.6M14.2 6.2L11 9.8'} />
+              </svg>
+              Sound
+              <span className={styles.soundState} aria-hidden="true">
+                {sound ? 'On' : 'Off'}
+              </span>
+            </button>
           </div>
         </div>
 

@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, type MouseEvent } from 'react'
 import { cpHooks } from '../../lib/cpHooks'
 import { DESIGN_LABELS } from '../../lib/preferences'
-import { playSound, setSoundEnabled } from '../../lib/sound'
+import { playSound } from '../../lib/sound'
 import { holdPlace, restorePlace } from '../../lib/switchPlace'
 import { usePreferences } from '../../lib/usePreferences'
+import { useSoundToggle } from '../../lib/useSoundToggle'
 import { PixelIcon } from '../PixelIcon/PixelIcon'
 import styles from './DisplayControls.module.css'
 
@@ -18,7 +19,8 @@ import styles from './DisplayControls.module.css'
  * announce "Sound, switch, off" and the name never changes with the state.
  */
 export function DisplayControls() {
-  const { design, sound, setDesign, setSound } = usePreferences()
+  const { design, setDesign } = usePreferences()
+  const { sound, toggleSound } = useSoundToggle()
   const isPixel = design === 'pixel'
   const otherDesign = isPixel ? 'classic' : 'pixel'
   const designRef = useRef<HTMLButtonElement>(null)
@@ -30,19 +32,6 @@ export function DisplayControls() {
     document.documentElement.dataset.design = design
     restorePlace(designRef.current)
   }, [design])
-
-  function toggleSound() {
-    if (sound) {
-      // Play the "back" cue while sound is still on, then turn it off.
-      playSound('back')
-      setSound(false)
-    } else {
-      // Enable synchronously so the confirmation plays inside this click.
-      setSoundEnabled(true)
-      setSound(true)
-      playSound('confirm')
-    }
-  }
 
   function toggleDesign(event: MouseEvent<HTMLButtonElement>) {
     holdPlace(event.currentTarget)
