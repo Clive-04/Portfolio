@@ -626,7 +626,7 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
       for (const beat of plan.slice(1)) {
         schedule(beat.at, () => {
           setStage(beat.stage)
-          if (beat.stage === 'seat' || beat.stage === 'warp') playSound(beat.stage)
+          if (beat.stage === 'unfold' || beat.stage === 'seat' || beat.stage === 'warp') playSound(beat.stage)
           if (beat.stage === 'unfold') {
             decodeReadout(SOCKET_OPEN_TEXT, 280)
           } else if (beat.stage === 'locked') {

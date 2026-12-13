@@ -1249,3 +1249,20 @@ Scope: the versions Clive picked by ear in the sound lab now play on the site, a
 | Code Reviewer | No must-fix or should-fix. One outdated comment corrected; two notes left as they are |
 
 Not checked: real Safari, Firefox, a phone, a screen reader. The Sound control by the Dive button is only mocked up.
+
+## Run 43 — 2026-12-13 (Cyberpunk: the dive sound matches the dive)
+
+Scope: Clive reported that the hero's sound does not match its animation. On `feature/field-guide`, not pushed or deployed.
+
+- Cause 1: the opening was one 1.9 s swell that peaked near the end, while the shard appears at about 0.4 s, flies fastest at about 1.25 s and slows to line up. The touch and the push into the socket had no sound.
+- Cause 2: when Dive is the page's first click, the browser's audio starts late (about 80 to 110 ms in headless Chromium), so the whole opening trailed the shard.
+- Fix: the notes are rewritten around the measured motion, keeping the same soft tones and noise as the version Clive picked, and the opening is split in two (`charge`, `unfold`) so the flight starts on its own beat.
+
+| Check | Result |
+|---|---|
+| `npm test`, `npx tsc -b`, `npm run lint`, `npm run build`, `npm run test:dist` | **Passed**: 301 of 301 tests |
+| Note times against the shard's measured motion, 1280 and 375 | **Passed**: shard appears, lift, flight peak, touch, lock and screen swap each have their note. The first 0.4 s can still start about 0.1 s late if Dive is the first click |
+| Loudness of the dive | **Passed**: -23.9 dB, target -24 (measured before the split, same notes) |
+| Pixel: 17 cues compared note by note | **Passed**: 0 differ |
+
+Not checked: how the new dive sounds to a person; a real phone, Safari, Firefox. No Code Reviewer pass (note data and one added beat).

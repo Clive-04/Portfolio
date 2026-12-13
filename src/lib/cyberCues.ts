@@ -2,12 +2,12 @@ import type { Note, SoundName } from './sound.ts'
 
 /** Cues only Cyberpunk has. */
 export type CyberSoundName =
-  | 'charge' | 'seat' | 'warp' | 'glitch' | 'project' | 'collapse' | 'signal' | 'ignite'
+  | 'charge' | 'unfold' | 'seat' | 'warp' | 'glitch' | 'project' | 'collapse' | 'signal' | 'ignite'
   | 'category' | 'filter' | 'transmit' | 'copy'
 
 /**
  * Cyberpunk's sound set: a sleek hacker interface, clean and precise with little bass.
- * Clive picked every one of these by ear from three versions (2026-12-13): change them only with him.
+ * Clive picked these by ear from three versions (2026-12-13), then had the dive re-timed to its motion: change them only with him.
  * One cue per action. The same job sounds the same everywhere; what exists in one section only has its own
  * sound, and the big moments never share one. Levels are set so all play about as loud as Pixel's.
  * All of it is synthesised in the browser. A shared cue not listed here plays as in Pixel.
@@ -48,22 +48,36 @@ export const cyberCues: Record<CyberSoundName, readonly Note[]> & Partial<Record
     { freq: 880, at: 0.09, dur: 0.24, wave: 'sine', level: 0.58 },
   ],
 
-  // --- The dive (beats: heroDive.ts) ---
-  // The shard forms and flies, until it reaches the socket.
+  // --- The dive (beats: heroDive.ts; moments measured from the shard's real motion) ---
+  // Pressed: the button shrinks, and at 0.38 the shard pops out of it.
   charge: [
-    { freq: 1, at: 0, dur: 1.9, wave: 'noise', level: 0.35, attack: 1.6, filter: { type: 'bandpass', from: 500, to: 2600, q: 1.2 } },
-    { freq: 293.66, to: 440, at: 0.1, dur: 1.8, wave: 'sine', level: 0.4, attack: 1.5 },
+    { freq: 1, at: 0, dur: 0.018, wave: 'noise', level: 0.6, filter: { type: 'bandpass', from: 2400, q: 3 } },
+    { freq: 1, at: 0, dur: 0.44, wave: 'noise', level: 0.37, attack: 0.34, filter: { type: 'bandpass', from: 600, to: 3200, q: 1.2 } },
+    { freq: 293.66, to: 587.33, at: 0.04, dur: 0.38, wave: 'sine', level: 0.3, attack: 0.3 },
+    { freq: 880, at: 0.38, dur: 0.22, wave: 'sine', level: 0.37 },
   ],
-  // It clicks home half a second after this beat starts.
+  // The socket opens and the shard lifts, then flies: fastest at 0.67, slowing as it lines up.
+  // Its own cue because audio can start about 0.1 s late on a page's first click.
+  unfold: [
+    { freq: 1, at: 0, dur: 0.018, wave: 'noise', level: 0.52, filter: { type: 'bandpass', from: 1600, q: 3 } },
+    { freq: 392, to: 523.25, at: 0.01, dur: 0.36, wave: 'sine', level: 0.3, attack: 0.08 },
+    { freq: 1, at: 0.44, dur: 0.78, wave: 'noise', level: 0.63, attack: 0.24, filter: { type: 'bandpass', from: 1900, to: 600, q: 1.2 } },
+    { freq: 587.33, to: 392, at: 0.44, dur: 0.75, wave: 'sine', level: 0.3, attack: 0.23 },
+  ],
+  // The tip touches, it is pushed in, and at 0.54 it locks.
   seat: [
-    { freq: 1, at: 0.5, dur: 0.018, wave: 'noise', level: 1.21, filter: { type: 'bandpass', from: 2400, q: 3 } },
-    { freq: 587.33, at: 0.5, dur: 0.3, wave: 'sine', level: 0.91 },
-    { freq: 880, at: 0.54, dur: 0.4, wave: 'sine', level: 0.5 },
+    { freq: 1, at: 0.01, dur: 0.018, wave: 'noise', level: 0.6, filter: { type: 'bandpass', from: 1800, q: 3 } },
+    { freq: 392, at: 0.01, dur: 0.1, wave: 'sine', level: 0.34 },
+    { freq: 1, at: 0.33, dur: 0.17, wave: 'noise', level: 0.45, attack: 0.06, filter: { type: 'bandpass', from: 900, to: 2000, q: 1.5 } },
+    { freq: 1, at: 0.52, dur: 0.018, wave: 'noise', level: 0.9, filter: { type: 'bandpass', from: 2400, q: 3 } },
+    { freq: 587.33, at: 0.53, dur: 0.35, wave: 'sine', level: 0.67 },
+    { freq: 880, at: 0.54, dur: 0.46, wave: 'sine', level: 0.45 },
   ],
-  // The rush into the first section.
+  // The rush in, loudest as the screens swap at 0.2, then the first section settles.
   warp: [
-    { freq: 1, at: 0, dur: 0.65, wave: 'noise', level: 0.81, attack: 0.3, filter: { type: 'bandpass', from: 900, to: 4200, q: 1.2 } },
-    { freq: 440, to: 880, at: 0.04, dur: 0.5, wave: 'sine', level: 0.4, attack: 0.2 },
+    { freq: 1, at: 0, dur: 0.55, wave: 'noise', level: 0.75, attack: 0.2, filter: { type: 'bandpass', from: 900, to: 3600, q: 1.2 } },
+    { freq: 440, to: 880, at: 0, dur: 0.4, wave: 'sine', level: 0.3, attack: 0.2 },
+    { freq: 880, at: 0.24, dur: 0.5, wave: 'sine', level: 0.26, attack: 0.05 },
   ],
 
   // --- Sections ---

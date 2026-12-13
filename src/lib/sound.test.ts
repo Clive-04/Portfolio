@@ -66,7 +66,7 @@ describe('sound', () => {
   })
 
   it('keeps Cyberpunk buttons short, and its animation cues no longer than the longest animation', () => {
-    const timed = new Set(['travel', 'charge', 'seat', 'warp', 'glitch', 'project', 'collapse', 'transmit', 'signal'])
+    const timed = new Set(['travel', 'charge', 'unfold', 'seat', 'warp', 'glitch', 'project', 'collapse', 'transmit', 'signal'])
     for (const [name, notes] of Object.entries(cyberCues)) {
       const end = Math.max(...notes.map((note) => note.at + note.dur))
       assert.ok(end <= (timed.has(name) ? 1.9 : 0.4) + 1e-9, `${name} lasts ${end}s`)
