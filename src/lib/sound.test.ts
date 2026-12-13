@@ -25,7 +25,7 @@ describe('sound', () => {
     setSoundEnabled(false)
   })
 
-  it('still plays Cyberpunk cues where the echo and limiter are missing', () => {
+  it('still plays Cyberpunk cues where the distortion and reverb are missing', () => {
     const played: string[] = []
     const param = { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }
     const node = (name: string) => ({
@@ -43,7 +43,7 @@ describe('sound', () => {
       createOscillator = () => node('osc')
       createBiquadFilter = () => node('filter')
     }
-    // Node has no DelayNode or DynamicsCompressorNode, just like the browsers this is for.
+    // Node has no WaveShaperNode or ConvolverNode, just like the browsers this is for.
     Object.assign(globalThis, { window: { AudioContext: OldContext }, AudioContext: OldContext })
     try {
       playNotes(cyberCues.ignite, VOLUME, true)
@@ -66,10 +66,10 @@ describe('sound', () => {
   })
 
   it('keeps Cyberpunk buttons short, and its animation cues no longer than the longest animation', () => {
-    const timed = new Set(['travel', 'forge', 'seat', 'warp', 'project', 'collapse', 'transmit'])
+    const timed = new Set(['travel', 'charge', 'seat', 'warp', 'glitch', 'project', 'collapse', 'transmit'])
     for (const [name, notes] of Object.entries(cyberCues)) {
       const end = Math.max(...notes.map((note) => note.at + note.dur))
-      assert.ok(end <= (timed.has(name) ? 1.7 : 0.4) + 1e-9, `${name} lasts ${end}s`)
+      assert.ok(end <= (timed.has(name) ? 1.9 : 0.4) + 1e-9, `${name} lasts ${end}s`)
       for (const note of notes) assert.ok((note.attack ?? 0) < note.dur, `${name}: a note ends after it has risen`)
     }
     assert.equal(new Set(Object.values(cyberCues).map((notes) => JSON.stringify(notes))).size, Object.keys(cyberCues).length)

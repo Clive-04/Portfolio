@@ -2,134 +2,137 @@ import type { Note, SoundName } from './sound.ts'
 
 /** Cues that belong to a Cyberpunk animation. Each is as long as the motion it plays with. */
 export type CyberSoundName =
-  | 'forge' | 'seat' | 'warp' | 'glitch' | 'project' | 'collapse' | 'ignite' | 'transmit'
+  | 'charge' | 'seat' | 'warp' | 'glitch' | 'project' | 'collapse' | 'signal' | 'ignite' | 'transmit'
 
 /**
- * One cue per action, and none for things that happen on their own (Clive, 2026-12-13: do not overuse them).
- * Cyberpunk's sound set: filtered noise, detuned saws, and frequency-modulated
- * "glass", tuned around D and A so overlapping cues agree. Like the Pixel cues, all of it is
- * synthesised in the browser. A shared cue not listed here plays as in Pixel.
+ * Cyberpunk's sound set, kept dark: growling detuned saws, heavy metal, muffled static, and D against
+ * E flat or A flat for unease. Nothing bright or bell-like. One cue per action (Clive, 2026-12-13: do not
+ * overuse them), so a long motion gets one long cue, not a string of small ones. `sound.ts` adds the
+ * distortion and the reverb; the distortion is also what keeps the bass audible on phone speakers.
+ * All of it is synthesised in the browser. A shared cue not listed here plays as in Pixel.
  */
 export const cyberCues: Record<CyberSoundName, readonly Note[]> & Partial<Record<SoundName, readonly Note[]>> = {
-  // --- Buttons and links: short, glassy, with a little air ---
+  // --- Buttons and links: heavy switches ---
   navigate: [
-    { freq: 1760, at: 0, dur: 0.09, wave: 'sine', level: 2.08, fm: { ratio: 2.76, depth: 1.6 } },
-    { freq: 1, at: 0, dur: 0.03, wave: 'noise', level: 1.3, filter: { type: 'highpass', from: 5000 } },
+    { freq: 1, at: 0, dur: 0.03, wave: 'noise', level: 3.96, filter: { type: 'lowpass', from: 1400 } },
+    { freq: 146.83, to: 98, at: 0, dur: 0.12, wave: 'sine', level: 3.96, fm: { ratio: 1.41, depth: 1.5 } },
   ],
   confirm: [
-    { freq: 587.33, at: 0, dur: 0.1, wave: 'sine', fm: { ratio: 2, depth: 2.2 } },
-    { freq: 880, at: 0.07, dur: 0.2, wave: 'sine', fm: { ratio: 3.5, depth: 1.8 } },
-    { freq: 146.83, at: 0, dur: 0.16, wave: 'sawtooth', level: 0.8, spread: 12, filter: { type: 'lowpass', from: 300, to: 1800, q: 6 } },
+    { freq: 73.42, at: 0, dur: 0.12, wave: 'sawtooth', spread: 20, filter: { type: 'lowpass', from: 1400, to: 250, q: 8 } },
+    { freq: 110, at: 0.1, dur: 0.28, wave: 'sawtooth', spread: 20, filter: { type: 'lowpass', from: 1800, to: 220, q: 8 } },
   ],
   back: [
-    { freq: 880, to: 293.66, at: 0, dur: 0.16, wave: 'sine', level: 1.8, fm: { ratio: 1.5, depth: 2 } },
-    { freq: 1, at: 0, dur: 0.16, wave: 'noise', level: 1.08, filter: { type: 'bandpass', from: 3200, to: 400, q: 3 } },
+    { freq: 110, to: 51.91, at: 0, dur: 0.22, wave: 'sawtooth', level: 3, spread: 20, filter: { type: 'lowpass', from: 1300, to: 160, q: 7 } },
+    { freq: 1, at: 0, dur: 0.12, wave: 'noise', level: 1.5, filter: { type: 'bandpass', from: 900, to: 250, q: 2 } },
   ],
   open: [
-    { freq: 1, at: 0, dur: 0.24, wave: 'noise', level: 0.7, attack: 0.12, filter: { type: 'bandpass', from: 500, to: 5200, q: 3 } },
-    { freq: 293.66, to: 587.33, at: 0, dur: 0.2, wave: 'sawtooth', level: 0.8, spread: 14, filter: { type: 'lowpass', from: 400, to: 3600, q: 7 } },
-    { freq: 1760, at: 0.15, dur: 0.18, wave: 'sine', level: 0.6, fm: { ratio: 2.76, depth: 1.2 } },
+    { freq: 55, to: 73.42, at: 0, dur: 0.3, wave: 'sawtooth', level: 0.7, attack: 0.2, spread: 24, filter: { type: 'lowpass', from: 140, to: 1300, q: 8 } },
+    { freq: 98, to: 55, at: 0.24, dur: 0.14, wave: 'sine', level: 0.7, fm: { ratio: 1.41, depth: 2 } },
   ],
   download: [
-    { freq: 1760, at: 0, dur: 0.06, wave: 'sine', level: 0.65, fm: { ratio: 2, depth: 2 } },
-    { freq: 1174.66, at: 0.06, dur: 0.06, wave: 'sine', level: 0.65, fm: { ratio: 2, depth: 2 } },
-    { freq: 880, at: 0.12, dur: 0.06, wave: 'sine', level: 0.65, fm: { ratio: 2, depth: 2 } },
-    { freq: 110, to: 73.42, at: 0.18, dur: 0.22, wave: 'sine', level: 0.91, fm: { ratio: 1, depth: 1.5 } },
+    { freq: 146.83, at: 0, dur: 0.07, wave: 'sawtooth', level: 0.8, filter: { type: 'lowpass', from: 1200, to: 300, q: 6 } },
+    { freq: 103.83, at: 0.08, dur: 0.07, wave: 'sawtooth', level: 0.8, filter: { type: 'lowpass', from: 1000, to: 260, q: 6 } },
+    { freq: 73.42, to: 36.71, at: 0.16, dur: 0.24, wave: 'sine', level: 1.12, fm: { ratio: 1.41, depth: 2.5 } },
   ],
   external: [
-    { freq: 440, to: 1760, at: 0, dur: 0.22, wave: 'sawtooth', level: 0.84, attack: 0.08, spread: 16, filter: { type: 'bandpass', from: 700, to: 4200, q: 4 } },
-    { freq: 2349.32, at: 0.17, dur: 0.16, wave: 'sine', level: 0.72, fm: { ratio: 1.41, depth: 1 } },
+    { freq: 73.42, to: 155.56, at: 0, dur: 0.3, wave: 'sawtooth', attack: 0.16, spread: 30, filter: { type: 'lowpass', from: 200, to: 1600, q: 7 } },
+    { freq: 1, at: 0, dur: 0.3, wave: 'noise', level: 0.5, attack: 0.18, filter: { type: 'bandpass', from: 250, to: 1500, q: 2 } },
   ],
-  // The category's wires light up across the board.
+  // The category's wires take the current.
   tab: [
-    { freq: 1, at: 0, dur: 0.025, wave: 'noise', level: 1.04, filter: { type: 'highpass', from: 3500 } },
-    { freq: 293.66, to: 880, at: 0.02, dur: 0.26, wave: 'sawtooth', level: 0.78, spread: 10, filter: { type: 'bandpass', from: 600, to: 3600, q: 8 } },
-    { freq: 1174.66, at: 0.2, dur: 0.16, wave: 'sine', level: 0.78, fm: { ratio: 2, depth: 1.5 } },
+    { freq: 1, at: 0, dur: 0.03, wave: 'noise', level: 1.4, filter: { type: 'bandpass', from: 1100, q: 1.5 } },
+    { freq: 73.42, to: 110, at: 0.02, dur: 0.3, wave: 'square', level: 0.63, spread: 30, filter: { type: 'lowpass', from: 1500, to: 200, q: 9 } },
   ],
   select: [
-    { freq: 1, at: 0, dur: 0.02, wave: 'noise', level: 1.92, filter: { type: 'bandpass', from: 4200, q: 2 } },
-    { freq: 1174.66, at: 0, dur: 0.11, wave: 'sine', level: 1.92, fm: { ratio: 1.41, depth: 2.4 } },
+    { freq: 1, at: 0, dur: 0.025, wave: 'noise', level: 4.94, filter: { type: 'bandpass', from: 1000, q: 1.5 } },
+    { freq: 98, to: 73.42, at: 0, dur: 0.12, wave: 'sine', level: 5.43, fm: { ratio: 1.41, depth: 2 } },
+  ],
+  // The quietest one: it is pressed the most.
+  peek: [
+    { freq: 1, at: 0, dur: 0.02, wave: 'noise', level: 1.98, filter: { type: 'bandpass', from: 800, q: 1.5 } },
+    { freq: 130.81, to: 98, at: 0, dur: 0.07, wave: 'sine', level: 2.38, fm: { ratio: 1.41, depth: 1 } },
   ],
   flip: [
-    { freq: 1, at: 0, dur: 0.3, wave: 'noise', level: 0.96, attack: 0.14, filter: { type: 'bandpass', from: 700, to: 3800, q: 2.5 } },
-    { freq: 220, to: 440, at: 0, dur: 0.22, wave: 'sine', level: 1.2, fm: { ratio: 0.5, depth: 2 } },
-    { freq: 1760, at: 0.24, dur: 0.14, wave: 'sine', level: 0.6, fm: { ratio: 2.76, depth: 1.4 } },
+    { freq: 1, at: 0, dur: 0.28, wave: 'noise', level: 0.82, attack: 0.16, filter: { type: 'bandpass', from: 220, to: 1200, q: 2 } },
+    { freq: 87.31, to: 51.91, at: 0.22, dur: 0.16, wave: 'sine', level: 1.4, fm: { ratio: 1.41, depth: 2 } },
   ],
-  // The beam prints the next panel while it glides forward.
+  // A heavy panel slides into place.
   page: [
-    { freq: 1, at: 0, dur: 0.4, wave: 'noise', level: 0.6, attack: 0.16, filter: { type: 'bandpass', from: 900, to: 5200, q: 5 } },
-    { freq: 440, to: 880, at: 0, dur: 0.34, wave: 'sine', level: 0.6, attack: 0.05, fm: { ratio: 7, depth: 0.8 } },
+    { freq: 1, at: 0, dur: 0.34, wave: 'noise', level: 0.6, attack: 0.2, filter: { type: 'bandpass', from: 240, to: 1100, q: 2.5 } },
+    { freq: 73.42, to: 55, at: 0.02, dur: 0.36, wave: 'sawtooth', level: 0.7, attack: 0.16, spread: 24, filter: { type: 'lowpass', from: 200, to: 800, q: 6 } },
   ],
   // One project sinks into the emitter, the next rises out of it.
   travel: [
-    { freq: 587.33, to: 73.42, at: 0, dur: 0.42, wave: 'sawtooth', level: 0.8, spread: 18, filter: { type: 'lowpass', from: 3600, to: 240, q: 6 } },
-    { freq: 1, at: 0.3, dur: 0.6, wave: 'noise', level: 0.7, attack: 0.36, filter: { type: 'bandpass', from: 300, to: 4800, q: 3 } },
-    { freq: 146.83, to: 293.66, at: 0.36, dur: 0.6, wave: 'sawtooth', level: 0.8, attack: 0.3, spread: 16, filter: { type: 'lowpass', from: 300, to: 3000, q: 5 } },
-    { freq: 880, at: 0.82, dur: 0.35, wave: 'sine', level: 0.5, fm: { ratio: 3.5, depth: 1.4 } },
+    { freq: 110, to: 36.71, at: 0, dur: 0.5, wave: 'sawtooth', level: 0.8, spread: 26, filter: { type: 'lowpass', from: 1600, to: 140, q: 7 } },
+    { freq: 51.91, to: 73.42, at: 0.4, dur: 0.6, wave: 'sawtooth', level: 0.8, attack: 0.44, spread: 26, filter: { type: 'lowpass', from: 140, to: 1300, q: 7 } },
+    { freq: 73.42, to: 36.71, at: 0.9, dur: 0.3, wave: 'sine', level: 0.96, fm: { ratio: 1.41, depth: 1.5 } },
   ],
 
-  // --- The dive: three of its beats, with silence between them (lengths: heroDive.ts) ---
-  // The button condenses into the shard: energy gathers.
-  forge: [
-    { freq: 55, to: 220, at: 0, dur: 0.56, wave: 'sawtooth', attack: 0.42, spread: 20, filter: { type: 'lowpass', from: 160, to: 2600, q: 8 } },
-    { freq: 1, at: 0, dur: 0.56, wave: 'noise', level: 0.6, attack: 0.46, filter: { type: 'bandpass', from: 400, to: 6000, q: 3 } },
-    { freq: 1174.66, at: 0.46, dur: 0.3, wave: 'sine', level: 0.6, fm: { ratio: 2.76, depth: 2 } },
+  // --- The dive (lengths: heroDive.ts) ---
+  // One build from the press until the shard reaches the socket: forge, unfold and align in a single breath.
+  charge: [
+    { freq: 36.71, to: 73.42, at: 0, dur: 1.84, wave: 'sawtooth', level: 0.9, attack: 1.7, spread: 22, filter: { type: 'lowpass', from: 110, to: 1300, q: 8 } },
+    { freq: 38.89, to: 77.78, at: 0.4, dur: 1.44, wave: 'sawtooth', level: 0.6, attack: 1.3, filter: { type: 'lowpass', from: 110, to: 900, q: 6 } },
+    { freq: 1, at: 0.5, dur: 1.34, wave: 'noise', level: 0.5, attack: 1.2, filter: { type: 'bandpass', from: 160, to: 1500, q: 2.5 } },
+    { freq: 98, to: 55, at: 0, dur: 0.16, wave: 'sine', level: 1.2, fm: { ratio: 1.41, depth: 2.5 } },
   ],
-  // Detent, hold, push, snap home.
+  // Metal on metal, a held breath, then it slams home.
   seat: [
-    { freq: 1, at: 0.02, dur: 0.2, wave: 'noise', level: 0.38, attack: 0.1, filter: { type: 'bandpass', from: 1400, to: 2600, q: 4 } },
-    { freq: 330, to: 165, at: 0.22, dur: 0.07, wave: 'sine', level: 0.75, fm: { ratio: 3.5, depth: 3 } },
-    { freq: 1, at: 0.35, dur: 0.16, wave: 'noise', level: 0.45, attack: 0.12, filter: { type: 'bandpass', from: 900, to: 3400, q: 4 } },
-    { freq: 1, at: 0.5, dur: 0.05, wave: 'noise', level: 0.9, filter: { type: 'lowpass', from: 3000 } },
-    { freq: 110, to: 46, at: 0.5, dur: 0.2, wave: 'sine', level: 1.13, fm: { ratio: 1.41, depth: 2 } },
+    { freq: 116.54, to: 82.41, at: 0.2, dur: 0.12, wave: 'sine', level: 0.9, fm: { ratio: 2.76, depth: 3 } },
+    { freq: 1, at: 0.34, dur: 0.17, wave: 'noise', level: 0.5, attack: 0.13, filter: { type: 'bandpass', from: 400, to: 1300, q: 3 } },
+    { freq: 1, at: 0.5, dur: 0.07, wave: 'noise', level: 1.2, filter: { type: 'lowpass', from: 1500 } },
+    { freq: 73.42, to: 32.7, at: 0.5, dur: 0.5, wave: 'sine', level: 1.7, fm: { ratio: 1.41, depth: 3 } },
+    { freq: 73.42, at: 0.5, dur: 0.5, wave: 'sawtooth', level: 0.6, spread: 30, filter: { type: 'lowpass', from: 1500, to: 120, q: 6 } },
   ],
-  // Through the aperture.
+  // Pulled under.
   warp: [
-    { freq: 1, at: 0, dur: 0.5, wave: 'noise', level: 0.65, attack: 0.2, filter: { type: 'bandpass', from: 7000, to: 260, q: 2 } },
-    { freq: 880, to: 55, at: 0, dur: 0.5, wave: 'sawtooth', level: 0.52, attack: 0.14, spread: 30, filter: { type: 'lowpass', from: 5000, to: 300, q: 6 } },
-    { freq: 55, at: 0.2, dur: 0.4, wave: 'sine', level: 0.91 },
+    { freq: 1, at: 0, dur: 0.55, wave: 'noise', level: 0.8, attack: 0.18, filter: { type: 'bandpass', from: 1800, to: 130, q: 1.8 } },
+    { freq: 146.83, to: 32.7, at: 0, dur: 0.6, wave: 'sawtooth', attack: 0.16, spread: 34, filter: { type: 'lowpass', from: 1800, to: 130, q: 7 } },
+    { freq: 55, to: 32.7, at: 0.2, dur: 0.6, wave: 'sine', level: 1.4 },
   ],
 
   // --- Sections ---
-  // Out, three torn bands, in (the cut takes 420 ms and swaps at 110).
+  // The picture tears: one growl chopped into three by the cut, then the power drops and the new section settles on it.
   glitch: [
-    { freq: 1, at: 0, dur: 0.07, wave: 'noise', level: 0.8, filter: { type: 'highpass', from: 1800, to: 6000 } },
-    { freq: 1480, to: 185, at: 0.02, dur: 0.08, wave: 'square', level: 0.4, filter: { type: 'bandpass', from: 2600, q: 4 } },
-    { freq: 932.33, to: 1864.66, at: 0.11, dur: 0.035, wave: 'square', level: 0.45, filter: { type: 'bandpass', from: 3400, q: 4 } },
-    { freq: 1, at: 0.15, dur: 0.04, wave: 'noise', level: 0.8, filter: { type: 'bandpass', from: 1200, q: 3 } },
-    { freq: 220, to: 73.42, at: 0.11, dur: 0.28, wave: 'sawtooth', level: 0.9, spread: 24, filter: { type: 'lowpass', from: 2600, to: 200, q: 7 } },
+    { freq: 77.78, at: 0, dur: 0.045, wave: 'sawtooth', level: 1.2, spread: 60, filter: { type: 'lowpass', from: 1700, q: 5 } },
+    { freq: 73.42, at: 0.065, dur: 0.03, wave: 'sawtooth', level: 1.2, spread: 60, filter: { type: 'lowpass', from: 1100, q: 5 } },
+    { freq: 1, at: 0.065, dur: 0.03, wave: 'noise', level: 0.5, filter: { type: 'lowpass', from: 1300 } },
+    { freq: 51.91, at: 0.11, dur: 0.05, wave: 'sawtooth', level: 1.3, spread: 60, filter: { type: 'lowpass', from: 1500, q: 5 } },
+    { freq: 73.42, to: 36.71, at: 0.17, dur: 0.5, wave: 'sine', level: 1.5, fm: { ratio: 0.5, depth: 1.5 } },
+    { freq: 73.42, at: 0.17, dur: 0.5, wave: 'sawtooth', level: 0.5, spread: 26, filter: { type: 'lowpass', from: 900, to: 120, q: 4 } },
   ],
 
   // --- The project viewer (times: holoTimeline.ts) ---
-  // Packet down the trace, emitter flare, cone rising, panels lifting out, link stable.
+  // A switch is thrown, the machine spins up with the cone, and it locks on a low D, A flat.
   project: [
-    { freq: 2349.32, to: 587.33, at: 0, dur: 0.24, wave: 'sine', level: 0.33, fm: { ratio: 1.41, depth: 2 } },
-    { freq: 73.42, to: 55, at: 0.24, dur: 0.4, wave: 'sine', level: 0.77, fm: { ratio: 1, depth: 1.5 } },
-    { freq: 146.83, to: 293.66, at: 0.3, dur: 0.9, wave: 'sawtooth', level: 0.39, attack: 0.5, spread: 18, filter: { type: 'lowpass', from: 260, to: 3400, q: 6 } },
-    { freq: 1, at: 0.48, dur: 0.8, wave: 'noise', level: 0.33, attack: 0.4, filter: { type: 'bandpass', from: 500, to: 5600, q: 4 } },
-    { freq: 587.33, at: 1.2, dur: 0.3, wave: 'sine', level: 0.28, fm: { ratio: 2, depth: 1.8 } },
-    { freq: 880, at: 1.28, dur: 0.4, wave: 'sine', level: 0.28, fm: { ratio: 3.5, depth: 1.4 } },
+    { freq: 98, to: 55, at: 0, dur: 0.14, wave: 'sine', level: 1.1, fm: { ratio: 1.41, depth: 2.5 } },
+    { freq: 36.71, to: 73.42, at: 0.22, dur: 1.06, wave: 'sawtooth', level: 0.9, attack: 0.95, spread: 26, filter: { type: 'lowpass', from: 120, to: 1300, q: 8 } },
+    { freq: 1, at: 0.48, dur: 0.82, wave: 'noise', level: 0.4, attack: 0.74, filter: { type: 'bandpass', from: 200, to: 1200, q: 2.5 } },
+    { freq: 73.42, to: 36.71, at: 1.28, dur: 0.42, wave: 'sine', level: 1.4, fm: { ratio: 1.41, depth: 2 } },
+    { freq: 103.83, at: 1.28, dur: 0.42, wave: 'sawtooth', level: 0.45, spread: 20, filter: { type: 'lowpass', from: 1100, to: 160, q: 5 } },
   ],
-  // The open played backwards: panels squeeze down, the cone drops, the emitter goes dark.
+  // The machine loses power.
   collapse: [
-    { freq: 880, to: 440, at: 0, dur: 0.12, wave: 'sine', level: 0.42, fm: { ratio: 1.5, depth: 2 } },
-    { freq: 1, at: 0, dur: 0.8, wave: 'noise', level: 0.36, attack: 0.1, filter: { type: 'bandpass', from: 5200, to: 300, q: 4 } },
-    { freq: 293.66, to: 73.42, at: 0.04, dur: 0.85, wave: 'sawtooth', level: 0.42, attack: 0.08, spread: 18, filter: { type: 'lowpass', from: 3000, to: 160, q: 6 } },
-    { freq: 73.42, to: 36.71, at: 0.8, dur: 0.35, wave: 'sine', level: 0.78 },
+    { freq: 110, to: 32.7, at: 0, dur: 0.95, wave: 'sawtooth', attack: 0.03, spread: 28, filter: { type: 'lowpass', from: 1600, to: 110, q: 7 } },
+    { freq: 1, at: 0, dur: 0.6, wave: 'noise', level: 0.45, attack: 0.06, filter: { type: 'bandpass', from: 1300, to: 180, q: 2 } },
+    { freq: 55, to: 32.7, at: 0.85, dur: 0.35, wave: 'sine', level: 1.3, fm: { ratio: 1.41, depth: 1.5 } },
   ],
-  // The stage it was sent to lights up.
+  // Tapping a process stage: current hums down the cables until the stage lights.
+  signal: [
+    { freq: 1, at: 0, dur: 0.025, wave: 'noise', level: 0.5, filter: { type: 'bandpass', from: 1000, q: 1.5 } },
+    { freq: 55, to: 82.41, at: 0.01, dur: 0.32, wave: 'square', level: 0.25, attack: 0.18, spread: 34, filter: { type: 'lowpass', from: 350, to: 1300, q: 8 } },
+  ],
   ignite: [
-    { freq: 146.83, at: 0, dur: 0.22, wave: 'sawtooth', level: 1.28, spread: 14, filter: { type: 'lowpass', from: 2800, to: 300, q: 8 } },
-    { freq: 1174.66, at: 0.02, dur: 0.3, wave: 'sine', level: 0.96, fm: { ratio: 2.76, depth: 1.8 } },
+    { freq: 73.42, at: 0, dur: 0.36, wave: 'sawtooth', level: 2.2, spread: 28, filter: { type: 'lowpass', from: 1700, to: 150, q: 9 } },
+    { freq: 110, to: 73.42, at: 0, dur: 0.2, wave: 'sine', level: 2.2, fm: { ratio: 1.41, depth: 2.5 } },
   ],
-  // Contact: the command types itself out, then the channel answers.
+  // Contact: keys of an old terminal, then the line opens.
   transmit: [
-    { freq: 1568, at: 0, dur: 0.025, wave: 'square', level: 0.3 },
-    { freq: 1760, at: 0.06, dur: 0.025, wave: 'square', level: 0.3 },
-    { freq: 1396.91, at: 0.11, dur: 0.025, wave: 'square', level: 0.3 },
-    { freq: 1975.53, at: 0.17, dur: 0.025, wave: 'square', level: 0.3 },
-    { freq: 1568, at: 0.22, dur: 0.025, wave: 'square', level: 0.3 },
-    { freq: 587.33, at: 0.32, dur: 0.12, wave: 'sine', level: 0.68, fm: { ratio: 2, depth: 2 } },
-    { freq: 880, at: 0.4, dur: 0.28, wave: 'sine', level: 0.68, fm: { ratio: 2.76, depth: 1.6 } },
+    { freq: 1, at: 0, dur: 0.025, wave: 'noise', level: 0.8, filter: { type: 'bandpass', from: 900, q: 2 } },
+    { freq: 1, at: 0.07, dur: 0.025, wave: 'noise', level: 0.6, filter: { type: 'bandpass', from: 700, q: 2 } },
+    { freq: 1, at: 0.12, dur: 0.025, wave: 'noise', level: 0.8, filter: { type: 'bandpass', from: 1100, q: 2 } },
+    { freq: 1, at: 0.2, dur: 0.025, wave: 'noise', level: 0.6, filter: { type: 'bandpass', from: 800, q: 2 } },
+    { freq: 73.42, at: 0.3, dur: 0.42, wave: 'sawtooth', level: 0.8, spread: 24, filter: { type: 'lowpass', from: 1300, to: 180, q: 7 } },
+    { freq: 110, at: 0.36, dur: 0.36, wave: 'sawtooth', level: 0.6, spread: 24, filter: { type: 'lowpass', from: 1300, to: 180, q: 7 } },
   ],
 }

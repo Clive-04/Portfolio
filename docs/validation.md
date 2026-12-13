@@ -1194,3 +1194,25 @@ Scope: Clive approved Run 38's two should-fix findings, and asked not to overuse
 ### Not checked
 
 - Real Safari and Firefox, a real phone, a screen reader, and how the sounds sound. No separate Code Reviewer pass: small fixes plus removals.
+
+## Run 40 — 2026-12-13 (Cyberpunk: dark sound set)
+
+Scope: Clive found the sounds not dark enough and the glitch a poor fit, and wanted the sounds removed in Run 39 replaced, not just gone. On `feature/field-guide`, not pushed or deployed.
+
+- Every Cyberpunk cue rewritten: low growling saws, heavy metal, muffled static, uneasy low intervals. The engine adds distortion and a dark reverb (replacing the echo).
+- The glitch is now one growl chopped in three by the cut, then a power drop.
+- Gaps filled without more cues per action: one long build covers the dive until the shard seats, one hum runs along the process cables, skill buttons get the quietest click, and the glitch's tail covers a section settling in (desktop).
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm test`, `npx tsc -b`, `npm run lint`, `npm run build`, `npm run test:dist` | **Passed**: 301 of 301 tests |
+| All 21 cues rendered offline and measured | **Passed**: average pitch about 160 to 590 Hz (the first set: about 440 to 2000 Hz); highest peak about 0.33 of full scale; balanced for full range and above 300 Hz, roughly what a phone speaker plays |
+| Cues recorded at 1280, 375, and 1280 with reduced motion | **Passed**: one per action; dive three, process two |
+| Audio start, and a browser without the new engine parts | **Passed** |
+| Pixel: 17 cues compared note by note | **Passed**: 0 differ |
+
+### Not checked
+
+- How the sounds sound to a person. Real Safari and Firefox, a real phone, a screen reader. No separate Code Reviewer pass.

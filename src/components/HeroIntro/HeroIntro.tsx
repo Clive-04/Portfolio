@@ -621,7 +621,7 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
         runWarpHandoff(true)
         return
       }
-      playSound('forge')
+      playSound('charge')
       // Schedule every subsequent beat relative to the WAAPI start frame so CSS & WAAPI stay locked in sync.
       for (const beat of plan.slice(1)) {
         schedule(beat.at, () => {

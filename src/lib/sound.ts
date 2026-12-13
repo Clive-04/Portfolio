@@ -182,24 +182,42 @@ export function playSound(name: SoundName | CyberSoundName) {
   else if (name in cues) playNotes(cues[name as SoundName])
 }
 
-/** Cyberpunk's output: a short echo for space, and a limiter because its cues overlap. Built once; an old browser without these parts plays the cues plain. */
+/**
+ * Cyberpunk's output: distortion for grit, a dark reverb for space, and a limiter because its cues overlap.
+ * Built once; an old browser without these parts plays the cues plain.
+ */
 let synthOut: GainNode | null = null
 function synthBus(ctx: AudioContext): GainNode {
   if (synthOut) return synthOut
   const input = ctx.createGain()
   try {
+    const drive = new WaveShaperNode(ctx, { curve: Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 9) / 4.5), oversample: '2x' })
+    const tone = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 2400, Q: 0.5 })
+    // Trims the bass headphones would overdo; phone speakers barely play it anyway.
+    const trim = new BiquadFilterNode(ctx, { type: 'lowshelf', frequency: 130, gain: -7 })
+    const room = new ConvolverNode(ctx, { buffer: darkRoom(ctx) })
+    const wet = new GainNode(ctx, { gain: 0.35 })
     const limiter = new DynamicsCompressorNode(ctx, { threshold: -12, ratio: 12, attack: 0.003, release: 0.15 })
-    const echo = new DelayNode(ctx, { delayTime: 0.13 })
-    const damp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 2600 })
-    const repeat = new GainNode(ctx, { gain: 0.34 })
-    const wet = new GainNode(ctx, { gain: 0.3 })
-    input.connect(limiter).connect(ctx.destination)
-    input.connect(echo).connect(damp).connect(repeat).connect(echo)
-    damp.connect(wet).connect(limiter)
+    input.connect(drive).connect(tone).connect(trim).connect(limiter).connect(ctx.destination)
+    trim.connect(room).connect(wet).connect(limiter)
   } catch {
     input.connect(ctx.destination)
   }
   return (synthOut = input)
+}
+
+/** A large concrete room: fading noise that also loses its highs. */
+function darkRoom(ctx: AudioContext): AudioBuffer {
+  const room = ctx.createBuffer(2, ctx.sampleRate * 1.2, ctx.sampleRate)
+  for (const channel of [0, 1]) {
+    const data = room.getChannelData(channel)
+    let low = 0
+    for (let i = 0; i < data.length; i++) {
+      low += (Math.random() * 2 - 1 - low) * 0.12
+      data[i] = low * (1 - i / data.length) ** 3
+    }
+  }
+  return room
 }
 
 let noise: AudioBuffer | null = null

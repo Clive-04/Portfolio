@@ -155,7 +155,9 @@ function Pipeline({ slug, steps, front }: { slug: string; steps: FlowStep[]; fro
     clearTimers()
     const runId = ++runIdRef.current
     const reduced = window.matchMedia(STILL_MEDIA).matches
-    playSound('select')
+
+    // Moving, the cue is the current running along the cables.
+    playSound(reduced || clamped === safeLit ? 'select' : 'signal')
 
     if (reduced) {
       setTargetIdx(clamped)
