@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { cyberCues } from './cyberCues.ts'
-import { VOLUME, cues, isSoundEnabled, playSound, setSoundEnabled } from './sound.ts'
+import { VOLUME, cues, isSoundEnabled, playNotes, playSound, setSoundEnabled } from './sound.ts'
 
 describe('sound level', () => {
   it('is loud enough to hear at moderate system volume but well below full scale', () => {
@@ -25,6 +25,35 @@ describe('sound', () => {
     setSoundEnabled(false)
   })
 
+  it('still plays Cyberpunk cues where the echo and limiter are missing', () => {
+    const played: string[] = []
+    const param = { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }
+    const node = (name: string) => ({
+      gain: param, frequency: param, detune: param, Q: param,
+      connect: (to: unknown) => (played.push(`${name}>${to === 'speakers' ? to : 'node'}`), to),
+      start: () => played.push('start'),
+      stop() {},
+    })
+    class OldContext {
+      state = 'suspended'
+      currentTime = 0
+      destination = 'speakers'
+      resume = () => Promise.reject(new Error('not allowed'))
+      createGain = () => node('gain')
+      createOscillator = () => node('osc')
+      createBiquadFilter = () => node('filter')
+    }
+    // Node has no DelayNode or DynamicsCompressorNode, just like the browsers this is for.
+    Object.assign(globalThis, { window: { AudioContext: OldContext }, AudioContext: OldContext })
+    try {
+      playNotes(cyberCues.ignite, VOLUME, true)
+    } finally {
+      Reflect.deleteProperty(globalThis, 'window')
+      Reflect.deleteProperty(globalThis, 'AudioContext')
+    }
+    assert.ok(played.includes('gain>speakers') && played.includes('start'), played.join())
+  })
+
   it('gives every action a short cue of its own', () => {
     const signatures = new Set<string>()
     for (const [name, notes] of Object.entries(cues)) {
@@ -37,7 +66,7 @@ describe('sound', () => {
   })
 
   it('keeps Cyberpunk buttons short, and its animation cues no longer than the longest animation', () => {
-    const timed = new Set(['travel', 'forge', 'unfold', 'align', 'seat', 'locked', 'warp', 'arrive', 'project', 'collapse', 'transmit'])
+    const timed = new Set(['travel', 'forge', 'seat', 'warp', 'project', 'collapse', 'transmit'])
     for (const [name, notes] of Object.entries(cyberCues)) {
       const end = Math.max(...notes.map((note) => note.at + note.dur))
       assert.ok(end <= (timed.has(name) ? 1.7 : 0.4) + 1e-9, `${name} lasts ${end}s`)

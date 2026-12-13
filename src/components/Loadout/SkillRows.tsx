@@ -26,7 +26,6 @@ export function SkillRows({ label, skills, skillSlugs, projectBySlug, selSkill, 
               type="button"
               className={styles.row}
               data-skill={skill.name}
-              data-sound="peek"
               aria-pressed={picked}
               aria-label={`${skill.name}, ${slugs.length} ${slugs.length === 1 ? 'project' : 'projects'}`}
               onClick={() => onSkill(i)}

@@ -111,7 +111,6 @@ export function WiringBoard({ label, skills, projects, skillSlugs, selSkill, sel
                 type="button"
                 className={`${styles.node} ${styles.nodeSkill}`}
                 data-skill={skill.name}
-                data-sound="peek"
                 data-state={state}
                 aria-pressed={i === selSkill}
                 aria-label={`${skill.name}, ${count} ${count === 1 ? 'project' : 'projects'}`}
@@ -135,7 +134,6 @@ export function WiringBoard({ label, skills, projects, skillSlugs, selSkill, sel
                 type="button"
                 className={`${styles.node} ${styles.nodeProject}`}
                 data-project={project.slug}
-                data-sound="peek"
                 data-state={state}
                 aria-pressed={project.slug === selProject}
                 aria-label={`${project.title}, ${count} ${count === 1 ? 'skill' : 'skills'}`}

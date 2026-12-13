@@ -2,7 +2,6 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { CYBER_PROFILE_TAG, IDENTITY_DIRECTIVES } from '../../content/cyberpunk'
 import { stats } from '../../content/derived'
 import type { Profile } from '../../content/types'
-import { playSound } from '../../lib/sound'
 import { countUp } from '../../lib/countUp'
 import { cpHooks } from '../../lib/cpHooks'
 import { decodeFrame } from '../../lib/decode'
@@ -103,7 +102,6 @@ export function IdentitySection({ profile }: IdentitySectionProps) {
         return
       }
       stopRunning()
-      playSound('arrive')
       // Reset to pre-state and force a style flush so CSS arrival keyframes restart from frame 0.
       el.dataset.phase = 'pre'
       counts.forEach((span) => (span.textContent = '0'))

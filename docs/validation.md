@@ -1173,3 +1173,24 @@ Scope: Clive asked for more futuristic sounds, sounds for the animations, and fi
 ### Not checked
 
 - How the sounds actually sound. A real phone, Safari, Firefox, a screen reader. `qa:cyberpunk` was not rerun after Run 37.
+
+## Run 39 — 2026-12-13 (Cyberpunk: audio start fixes, fewer sounds)
+
+Scope: Clive approved Run 38's two should-fix findings, and asked not to overuse sounds. On `feature/field-guide`, not pushed or deployed.
+
+- Audio now starts inside the visitor's click or key press, and starts again after the phone pauses it. The reviewer's version (start it when sound is enabled) would also have run at page load, outside a click.
+- A browser without the echo and limiter parts plays the cues plain instead of staying silent.
+- Removed: the section entrance scan, the cable ticks, the skill and project buttons on the skills board, and three of the dive's six sounds. One sound per action is left; the process has two (tap, arrival) and the dive three.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm test`, `npx tsc -b`, `npm run lint`, `npm run build`, `npm run test:dist` | **Passed**: 301 of 301 tests (1 new: cues still play without the echo parts) |
+| Audio start in headless Chromium, with sound saved on | **Passed**: nothing at load; created inside the first click; restarts on a click after being paused. Same with the echo parts removed |
+| Cues recorded at 1280, 375, and 1280 with reduced motion | **Passed**: as listed above, silent when off and before the first click |
+| Pixel: 17 cues compared note by note | **Passed**: 0 differ |
+
+### Not checked
+
+- Real Safari and Firefox, a real phone, a screen reader, and how the sounds sound. No separate Code Reviewer pass: small fixes plus removals.

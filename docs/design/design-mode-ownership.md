@@ -86,7 +86,7 @@ Other shared pieces to watch:
 
 - **`global.css`** owns shared behavior: the spotlight background, link underline motion, scroll reveal, View Transition timing, and the reduced-motion kill switch. These mechanics stay shared. Cyberpunk-specific variants (for example a scan pass instead of a fade-up) need `html[data-design="classic"]` selectors.
 - **`DisplayControls`, `SiteHeader` markup, and `Companion`** are one component tree for both designs. Cyberpunk-only elements (sync rail, node labels) should render conditionally on `design === 'classic'` or be hidden by scoped CSS. Do not fork the tree.
-- **Sound** is one choice for both designs, off by default. Cue names are shared; `src/lib/cyberCues.ts` gives Cyberpunk its own version of them plus cues timed to its animations, picked from `html[data-design]` when a cue plays.
+- **Sound** is one choice for both designs, off by default. Cue names are shared; `src/lib/cyberCues.ts` gives Cyberpunk its own version of them plus a few cues timed to animations the visitor starts (one per action; nothing plays for motion that happens on its own), picked from `html[data-design]` when a cue plays.
 
 ## Entry gate and identity card (Phase 3, 2026-11-28)
 

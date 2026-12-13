@@ -603,7 +603,7 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
     )
 
     if (reduced) {
-      playSound('locked')
+      playSound('confirm')
       for (const beat of plan) {
         schedule(beat.at, () => {
           setStage(beat.stage)
@@ -617,7 +617,7 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
     const startId = requestAnimationFrame(() => {
       if (!activeRunRef.current) return
       if (!run3DForgeAndInsert()) {
-        playSound('locked')
+        playSound('confirm')
         runWarpHandoff(true)
         return
       }
@@ -626,7 +626,7 @@ export function HeroIntro({ name, order = 1 }: HeroIntroProps) {
       for (const beat of plan.slice(1)) {
         schedule(beat.at, () => {
           setStage(beat.stage)
-          playSound(beat.stage)
+          if (beat.stage === 'seat' || beat.stage === 'warp') playSound(beat.stage)
           if (beat.stage === 'unfold') {
             decodeReadout(SOCKET_OPEN_TEXT, 280)
           } else if (beat.stage === 'locked') {

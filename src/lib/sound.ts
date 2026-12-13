@@ -139,6 +139,29 @@ let last: { name: SoundName | CyberSoundName; at: number } | null = null
 
 export function setSoundEnabled(on: boolean) {
   enabled = on
+  if (!on || typeof document === 'undefined') return
+  // Adding the same listener again does nothing, so this is safe to call on every change.
+  document.addEventListener('click', wakeOnAction, true)
+  document.addEventListener('keydown', wakeOnAction, true)
+}
+
+/**
+ * Safari only starts audio from inside a click or key press, but an animation's cue plays from a timer or a scroll.
+ * So the visitor's actions start it, and start it again if the phone paused it (a call, the lock screen).
+ */
+function wakeOnAction() {
+  if (!enabled) return
+  try {
+    wake()
+  } catch {
+    // Audio is a nice-to-have; never let it break an interaction.
+  }
+}
+
+function wake(): AudioContext {
+  context ??= new AudioContext()
+  if (context.state !== 'running') context.resume().catch(() => {})
+  return context
 }
 
 export function isSoundEnabled() {
@@ -159,19 +182,23 @@ export function playSound(name: SoundName | CyberSoundName) {
   else if (name in cues) playNotes(cues[name as SoundName])
 }
 
-/** Cyberpunk's output: a short echo for space, and a limiter because its cues overlap. Built once. */
+/** Cyberpunk's output: a short echo for space, and a limiter because its cues overlap. Built once; an old browser without these parts plays the cues plain. */
 let synthOut: GainNode | null = null
 function synthBus(ctx: AudioContext): GainNode {
   if (synthOut) return synthOut
   const input = ctx.createGain()
-  const limiter = new DynamicsCompressorNode(ctx, { threshold: -12, ratio: 12, attack: 0.003, release: 0.15 })
-  const echo = new DelayNode(ctx, { delayTime: 0.13 })
-  const damp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 2600 })
-  const repeat = new GainNode(ctx, { gain: 0.34 })
-  const wet = new GainNode(ctx, { gain: 0.3 })
-  input.connect(limiter).connect(ctx.destination)
-  input.connect(echo).connect(damp).connect(repeat).connect(echo)
-  damp.connect(wet).connect(limiter)
+  try {
+    const limiter = new DynamicsCompressorNode(ctx, { threshold: -12, ratio: 12, attack: 0.003, release: 0.15 })
+    const echo = new DelayNode(ctx, { delayTime: 0.13 })
+    const damp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 2600 })
+    const repeat = new GainNode(ctx, { gain: 0.34 })
+    const wet = new GainNode(ctx, { gain: 0.3 })
+    input.connect(limiter).connect(ctx.destination)
+    input.connect(echo).connect(damp).connect(repeat).connect(echo)
+    damp.connect(wet).connect(limiter)
+  } catch {
+    input.connect(ctx.destination)
+  }
   return (synthOut = input)
 }
 
@@ -192,9 +219,7 @@ function noiseBuffer(ctx: AudioContext): AudioBuffer {
 export function playNotes(notes: readonly Note[], volume = VOLUME, synth = false) {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return
   try {
-    context ??= new AudioContext()
-    const ctx = context
-    if (ctx.state === 'suspended') void ctx.resume()
+    const ctx = wake()
     const start = ctx.currentTime + 0.005
     const master = ctx.createGain()
     master.gain.value = volume
