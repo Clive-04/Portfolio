@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { guideLines, type AreaId } from '../../content/fieldGuide'
 import { SAY } from '../../lib/fieldGuide/lumikitSay'
+import { PHONE } from '../../lib/fieldGuide/usePhone'
 import { Lumikit } from './Lumikit'
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * Lumikit in the corner: types one line on reaching an area, hides the bubble
- * after 5s, and cycles tips when tapped. Closing the bubble mutes new areas
+ * after 5s (3s on phones, where it covers more), and cycles tips when tapped. Closing the bubble mutes new areas
  * until Lumikit is tapped again. Away in areas with no lines, unless a page
  * gives it `tips`; any page can also make it speak with `lumikitSay(text)` (lib/fieldGuide/lumikitSay).
  */
@@ -29,7 +30,7 @@ export function Guide({ area, tips }: { area?: AreaId; tips?: string[] }) {
     setSaid(line)
     const el = pal.current
     if (el) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop') }
-    const done = () => timers.current.push(window.setTimeout(() => setShown(false), 5000))
+    const done = () => timers.current.push(window.setTimeout(() => setShown(false), matchMedia(PHONE).matches ? 3000 : 5000))
     if (reducedMotion()) { setText(line); done(); return }
     for (let i = 1; i <= line.length; i++) timers.current.push(window.setTimeout(() => { setText(line.slice(0, i)); if (i === line.length) done() }, i * 22))
   }

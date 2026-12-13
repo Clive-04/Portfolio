@@ -20,6 +20,7 @@ import { questFromSearch, questHref } from '../lib/fieldGuide/quest'
 import type { WipeKind } from '../lib/fieldGuide/transitions'
 import { useAreas } from '../lib/fieldGuide/useAreas'
 import { useFieldReveal } from '../lib/fieldGuide/useFieldReveal'
+import { usePhone } from '../lib/fieldGuide/usePhone'
 import { useWipe } from '../lib/fieldGuide/useWipe'
 import { useInterfaceSounds } from '../lib/useInterfaceSounds'
 import { useReveal } from '../lib/useReveal'
@@ -36,6 +37,7 @@ import '../styles/field-guide/notes.css'
 import '../styles/field-guide/evolution.css'
 import '../styles/field-guide/encounter.css'
 import '../styles/field-guide/quest-page.css'
+import '../styles/field-guide/phone.css'
 
 const AREA_IDS = FIELD_SECTIONS.map((s) => s.id)
 const SLUGS = projects.map((p) => p.slug)
@@ -57,6 +59,7 @@ function FieldGuide() {
   useInterfaceSounds()
   const { cover } = useWipe()
   const { current, percent } = useAreas(AREA_IDS)
+  const phone = usePhone()
   // A project opens as its own quest page at ?quest=<slug>; Back and Forward move between them.
   const [quest, setQuest] = useState(() => questFromSearch(location.search, SLUGS))
   useFieldReveal(quest)
@@ -96,15 +99,19 @@ function FieldGuide() {
     setQuest(null)
   }), [cover, quest])
 
+  const controls = <div className="fg-controls"><DisplayControls /></div>
+
   if (quest) {
     return (
       <>
         <a className="skip" href="#battle">Skip to case study</a>
         <Guide tips={['Follow the trail to read the whole story!']} />
-        <div className="fg-controls"><DisplayControls /></div>
+        {!phone && controls}
         <main id="main" tabIndex={-1}>
           <QuestView key={quest} slug={quest} onBoard={toBoard} onQuest={openQuest} />
         </main>
+        {/* On phones nothing but Lumikit floats: the controls end the page. */}
+        {phone && controls}
       </>
     )
   }
@@ -114,7 +121,8 @@ function FieldGuide() {
       <a className="skip" href="#main">Skip to content</a>
       <Expedition current={current} percent={percent} />
       <Guide area={FIELD_SECTIONS[current].id} />
-      <div className="fg-controls"><DisplayControls /></div>
+      {/* On phones they live in the expedition menu. */}
+      {!phone && controls}
       <div className="fg-sound"><SoundPrompt /></div>
 
       <main id="main" tabIndex={-1} className={styles.main}>

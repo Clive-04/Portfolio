@@ -1062,3 +1062,32 @@ Scope: two follow-ups to Run 33 on `feature/field-guide`, each fast-forwarded to
 - The new sounds by ear, and the cartridge flight at real speed.
 - `qa:csp` and `qa:cyberpunk` were not rerun (Pixel-only changes; Cyberpunk files untouched except the shared sound table, which only gained cues).
 - Code Reviewer pass skipped for these two small changes (token thrift).
+
+## Run 35 — 2026-12-13 (Pixel: phone layout)
+
+Scope: the approved phone layout (`docs/mockups/pixel-phone/`, untracked) built into the Pixel page at 52rem and below, on `feature/field-guide`. Not pushed or deployed.
+
+- The expedition rail becomes a strip that names the current section and opens a menu: eight sections, Sound and Switch to Cyberpunk. New areas are announced in the strip.
+- Only Lumikit floats at the bottom; his bubble hides after 3 seconds and all of it closes it. On the quest page the controls end the page.
+- Skill details open under the tapped row with a quest list; six pockets in two columns.
+- Cartridges are a swipe row; the console slot and Insert share one screen.
+- Larger tap targets and text, one-row sound offer, "Tap" wording.
+- Also fixed, at every width: the "New area" notice could stay on screen after scrolling quickly back to a visited area.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm test` | **Passed**: 299 of 299 (3 new: row end for skill details, and the breakpoint matching `phone.css`) |
+| `npx tsc -b`, `npm run lint`, `npm run build`, `npm run test:dist` | **Passed** |
+| `npm run build && npm run qa:csp` | **34 of 35**. The failing "Cyberpunk dive" check is the stale Gate check recorded in Runs 31 and 33 |
+| Snapshot, desktop Pixel (1280) and Cyberpunk (desktop and mobile) | **Passed**: 0 differences. The first Pixel desktop baseline had one odd margin; a recapture of the original code matched the new build exactly |
+| Headless Chromium at 320, 360, 375, 390, 414, 640, 768, 812x375 and 832 | **Passed**: no sideways overflow on the home page; console slot to Insert spans 461 to 548 px, which fits every portrait size but not 812x375; tap targets at least 44x43 px except "Scroll to explore" (34 px tall); the rail returns at 833 |
+| Behavior at 375 | **Passed**: menu opens, closes on Escape (focus returns), outside tap and link tap; a tapped skill does not move (0 px); the picked cartridge centers; insert opens the quest; Back restores focus to the cartridge; design switch from the menu; resize across the breakpoint keeps one set of controls; 0 console errors |
+| Code Reviewer | 1 Important, rejected after checking (`SoundPrompt` renders only in Pixel); 4 minor and 1 nit, left for Clive |
+
+### Not checked
+
+- A real phone, Safari, Firefox, a screen reader.
+- The quest page was measured at 375 only.
+- `qa:cyberpunk` was not rerun (no Cyberpunk file changed; its snapshot is identical).

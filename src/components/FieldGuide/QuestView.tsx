@@ -5,6 +5,7 @@ import type { Project } from '../../content/types'
 import { lumikitSay } from '../../lib/fieldGuide/lumikitSay'
 import { cleared, statusLabel, trailSections, type CampId } from '../../lib/fieldGuide/quest'
 import type { BandName } from '../../lib/fieldGuide/scenery'
+import { usePhone } from '../../lib/fieldGuide/usePhone'
 import type { WipeKind } from '../../lib/fieldGuide/transitions'
 import { CartFace } from './Cart'
 import { Lumikit } from './Lumikit'
@@ -163,7 +164,7 @@ function LanternTrail({ list }: { list: Camp[] }) {
 
   return (
     <>
-      <p className="hint"><i aria-hidden="true" />Click a camp to walk Lumikit there.</p>
+      <p className="hint"><i aria-hidden="true" />{usePhone() ? 'Tap' : 'Click'} a camp to walk Lumikit there.</p>
       <div className="frame">
         <div className="trail-map" ref={map}>
           <svg className="path" aria-hidden="true" viewBox={`0 0 ${path.w} ${path.h}`}><path d={path.d} /></svg>

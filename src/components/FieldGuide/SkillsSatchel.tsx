@@ -1,13 +1,16 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { abbr, POCKET_COLORS, routeCaption } from '../../content/fieldGuide'
 import { projects } from '../../content/projects'
 import { skillGroups } from '../../content/skills'
 import type { Skill } from '../../content/types'
+import { rowEnd, usePhone } from '../../lib/fieldGuide/usePhone'
 import { Particles } from './Particles'
 import { Scenery } from './Scenery'
 
 const titleOf = (slug: string) => projects.find((p) => p.slug === slug)?.title ?? slug
 const cssVars = (v: Record<string, string | number>) => v as CSSProperties
+
+const madeWith = (assisted: string[]) => assisted.length ? `AI-assisted in ${assisted.map(titleOf).join(', ')}: built with AI coding agents under my direction and review.` : 'Built by hand in every quest shown.'
 
 /** The inspector: which quests used the picked skill, drawn as a link map. */
 function Inspect({ skill, group }: { skill: Skill; group: string }) {
@@ -32,17 +35,42 @@ function Inspect({ skill, group }: { skill: Skill; group: string }) {
           )
         })}
       </svg>
-      <p className="note-ai">
-        {assisted.length ? `AI-assisted in ${assisted.map(titleOf).join(', ')}: built with AI coding agents under my direction and review.` : 'Built by hand in every quest shown.'}
-      </p>
+      <p className="note-ai">{madeWith(assisted)}</p>
     </>
+  )
+}
+
+/** The phone inspector: opens under the picked skill's row, with the quests as a list. */
+function Detail({ skill, right }: { skill: Skill; right: boolean }) {
+  const assisted = skill.assisted ?? []
+  return (
+    <div className={`detail${right ? ' right' : ''}`} role="region" aria-label={`${skill.name} details`}>
+      <h3>{skill.name}</h3>
+      <p className="uses">Used in {skill.projects.length} of {projects.length} quests</p>
+      <ul>
+        {skill.projects.map((slug) => {
+          const ai = assisted.includes(slug)
+          return <li key={slug} className={ai ? 'ai' : undefined}><i aria-hidden="true" />{titleOf(slug)}<span>{ai ? 'AI-assisted' : 'Built'}</span></li>
+        })}
+      </ul>
+      <p className="note-ai">{madeWith(assisted)}</p>
+    </div>
   )
 }
 
 export function SkillsSatchel() {
   const [gi, setGi] = useState(0)
   const [ki, setKi] = useState(0)
+  const phone = usePhone()
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
+  // The tapped skill and where it sat, so closing the details above it never moves it.
+  const tapped = useRef<{ el: HTMLElement; top: number } | null>(null)
+  useLayoutEffect(() => {
+    const t = tapped.current
+    tapped.current = null
+    const shift = t ? t.el.getBoundingClientRect().top - t.top : 0
+    if (shift) scrollBy({ top: shift, behavior: 'instant' })
+  }, [ki])
   const group = skillGroups[gi]
   const color = POCKET_COLORS[gi % POCKET_COLORS.length]
   const open = (i: number, focus = false) => {
@@ -83,24 +111,28 @@ export function SkillsSatchel() {
               </button>
             ))}
           </div>
-          <div className="items" id="items" role="tabpanel" aria-labelledby={`pk${gi}`}>
+          <div className="items" id="items" role="tabpanel" aria-labelledby={`pk${gi}`} style={cssVars({ '--c': color })}>
             {group.skills.map((s, k) => (
-              <button
-                key={`${gi}-${s.name}`}
-                className={`item${s.assisted?.length ? ' assisted' : ''}`} type="button" data-sound="peek" aria-pressed={k === ki}
-                style={cssVars({ '--c': color, '--k': k })}
-                onClick={() => setKi(k)}
-              >
-                <span className="emblem" aria-hidden="true">{abbr(s.name)}</span>
-                <b>{s.name}</b>
-                <span className="uses-pips" aria-hidden="true">{projects.map((_, n) => <i key={n} className={n < s.projects.length ? 'on' : ''} />)}</span>
-              </button>
+              <Fragment key={`${gi}-${s.name}`}>
+                <button
+                  className={`item${s.assisted?.length ? ' assisted' : ''}`} type="button" data-sound="peek" aria-pressed={k === ki}
+                  style={cssVars({ '--c': color, '--k': k })}
+                  onClick={(e) => { if (phone && k !== ki) tapped.current = { el: e.currentTarget, top: e.currentTarget.getBoundingClientRect().top }; setKi(k) }}
+                >
+                  <span className="emblem" aria-hidden="true">{abbr(s.name)}</span>
+                  <b>{s.name}</b>
+                  <span className="uses-pips" aria-hidden="true">{projects.map((_, n) => <i key={n} className={n < s.projects.length ? 'on' : ''} />)}</span>
+                </button>
+                {phone && k === rowEnd(ki, group.skills.length) && <Detail key={ki} skill={group.skills[ki]} right={ki % 2 === 1} />}
+              </Fragment>
             ))}
           </div>
           <p className="sr-only" aria-live="polite">{group.skills[ki].name}</p>
-          <div key={`${gi}-${ki}`} className="inspect swap" style={cssVars({ '--c': color })}>
-            <Inspect skill={group.skills[ki]} group={group.title} />
-          </div>
+          {!phone && (
+            <div key={`${gi}-${ki}`} className="inspect swap" style={cssVars({ '--c': color })}>
+              <Inspect skill={group.skills[ki]} group={group.title} />
+            </div>
+          )}
         </div>
         <p className="key"><span><i />Built</span><span><i className="hollow" />AI-assisted skill</span><span><i className="ai" />AI-assisted in that quest</span></p>
       </div>

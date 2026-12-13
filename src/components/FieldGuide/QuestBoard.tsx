@@ -43,6 +43,14 @@ export function QuestBoard({ onInsert, focusSlug }: { onInsert: (slug: string) =
     carts.current[projects.findIndex((p) => p.slug === focusSlug)]?.focus({ preventScroll: true })
   }, [focusSlug])
 
+  // On phones the cartridges are a swipe row: bring the picked one to the middle.
+  useEffect(() => {
+    const cart = carts.current[cur], row = cart?.parentElement
+    if (!cart || !row || row.scrollWidth <= row.clientWidth) return
+    const c = cart.getBoundingClientRect(), r = row.getBoundingClientRect()
+    row.scrollBy({ left: c.left + c.width / 2 - r.left - r.width / 2, behavior: reducedMotion() ? 'instant' : 'smooth' })
+  }, [cur])
+
   const insert = async () => {
     if (booting) return
     setStatus(`Loading ${q.title}`)

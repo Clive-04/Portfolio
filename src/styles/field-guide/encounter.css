@@ -32,7 +32,6 @@ html[data-design="pixel"] {
     .pockets { grid-auto-flow: column; overflow-x: auto; }
     .shelf { grid-template-columns: repeat(2, 1fr); row-gap: 3rem; }
   }
-  @media (max-width: 52rem) { .area { padding-top: 6rem; } .hero-inner { padding-top: 5.5rem; } }
   @media (max-width: 40rem) {
     .map { grid-template-columns: 1fr; gap: 2rem; }
     .note:nth-of-type(n) { margin-top: 0; }
@@ -44,7 +43,6 @@ html[data-design="pixel"] {
     .fields { max-width: none; }
     .pedestals { grid-template-columns: repeat(3, 1fr); }
     .stat-row { grid-template-columns: repeat(2, 1fr); }
-    .stamp { position: static; display: inline-block; margin-bottom: 1rem; }
     .encounter-tag { display: none; }
     .worldmap { aspect-ratio: 3 / 4; }
   }

@@ -82,3 +82,54 @@
     box-shadow: var(--shadow-hover-sm);
   }
 }
+
+/* ---------- Phones: one row under the strip (same breakpoint as field-guide/phone.css) ----------
+   .prompt .actions outranks base.css’s `button { font: inherit }`. */
+@media (max-width: 52rem) {
+  .prompt {
+    flex-wrap: nowrap;
+    gap: .5rem;
+    padding: .35rem .35rem .35rem .7rem;
+  }
+
+  .icon,
+  .body {
+    display: none;
+  }
+
+  .text {
+    flex: 1;
+  }
+
+  .title {
+    font-size: .9rem;
+    white-space: nowrap;
+  }
+
+  .actions {
+    flex-wrap: nowrap;
+    gap: .4rem;
+  }
+
+  .prompt .actions .button {
+    padding: 0 .7rem;
+    font-size: .85rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 22rem) {
+  .prompt {
+    gap: .35rem;
+    padding-left: .5rem;
+  }
+
+  .title {
+    font-size: .8rem;
+  }
+
+  .prompt .actions .button {
+    padding: 0 .35rem;
+    font-size: .75rem;
+  }
+}
