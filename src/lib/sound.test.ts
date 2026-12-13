@@ -25,7 +25,7 @@ describe('sound', () => {
     setSoundEnabled(false)
   })
 
-  it('still plays Cyberpunk cues where the distortion and reverb are missing', () => {
+  it('still plays Cyberpunk cues where the reverb and limiter are missing', () => {
     const played: string[] = []
     const param = { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }
     const node = (name: string) => ({
@@ -43,7 +43,7 @@ describe('sound', () => {
       createOscillator = () => node('osc')
       createBiquadFilter = () => node('filter')
     }
-    // Node has no WaveShaperNode or ConvolverNode, just like the browsers this is for.
+    // Node has no ConvolverNode or DynamicsCompressorNode, just like the browsers this is for.
     Object.assign(globalThis, { window: { AudioContext: OldContext }, AudioContext: OldContext })
     try {
       playNotes(cyberCues.ignite, VOLUME, true)

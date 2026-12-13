@@ -1216,3 +1216,18 @@ Scope: Clive found the sounds not dark enough and the glitch a poor fit, and wan
 ### Not checked
 
 - How the sounds sound to a person. Real Safari and Firefox, a real phone, a screen reader. No separate Code Reviewer pass.
+
+## Run 41 — 2026-12-13 (Cyberpunk: sound candidates in the lab)
+
+Scope: Clive rejected Run 40's dark set and settled a new character with me: a sleek hacker interface. The sound lab (`sound-lab.html`, dev server only) now has 3 versions of 19 sounds to pick from. **The site still plays the rejected cues**, through a cleaner output, until he has picked. Not pushed or deployed.
+
+- The engine's distortion and dark reverb are gone; a small soft room and the limiter stay.
+
+| Check | Result |
+|---|---|
+| `npm test`, `npx tsc -b`, `npm run lint`, `npm run build`, `npm run test:dist` | **Passed**: 301 of 301 tests; the picker is not in the built site |
+| Lab in headless Chromium, 1280 and 375 | **Passed**: all 57 play buttons start audio, no errors; picks and notes survive a reload; no sideways overflow |
+| Loudness of the 57 versions, measured offline | **Passed**: matched within a group to about 1 dB, one version about 2 dB lower |
+| Pixel: 17 cues compared note by note | **Passed**: 0 differ |
+
+Not checked: how they sound (Clive picks by ear). No Code Reviewer pass: a local tool; the winners get one once wired in.
