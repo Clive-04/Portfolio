@@ -20,6 +20,13 @@ html[data-design="pixel"] {
   .expedition a[aria-current='true'] .label { color: var(--green); }
   .expedition .meter { font: 400 .75rem var(--font-pixel); color: var(--mist); margin: 0 0 .8rem; }
   .expedition .meter b { color: var(--green); font-weight: 400; }
+  /* Below 91rem the rail's labels reach over the page: show them on hover or focus only, and take clicks on the dots alone. (The phone strip shares this class.) */
+  @media (min-width: 52.01rem) and (max-width: 91rem) {
+    .expedition { pointer-events: none; }
+    .expedition .dot { pointer-events: auto; }
+    .expedition .dot::after { content: ''; position: absolute; inset: -9px; }
+    .expedition a[aria-current='true']:not(:hover, :focus-visible) .label { opacity: 0; }
+  }
 
   /* ===== Lumikit guide ===== */
   .guide { position: fixed; right: 4.5rem; bottom: 1.25rem; z-index: 60; display: flex; align-items: flex-end; gap: .6rem; transition: opacity 400ms, transform 500ms var(--ease); }

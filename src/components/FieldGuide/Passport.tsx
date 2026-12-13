@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type AnimationEvent, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { credShort, routeCaption } from '../../content/fieldGuide'
 import { courseBadges, examCertifications } from '../../content/derived'
 import type { Certification } from '../../content/types'
@@ -25,15 +25,26 @@ export function Passport() {
   const leaf = useRef<HTMLDivElement>(null)
   const focusAfter = useRef<(() => void) | null>(null)
   const turns = useRef(0)
+  /** The Previous or Next button last pressed, and where it was on screen. */
+  const pressed = useRef<{ button: HTMLElement; top: number } | null>(null)
+  // Where the passport is, or is turning to: a press mid-turn continues from there.
+  const at = turn ? turn.to : view
 
   const go = (to: View, dir: 1 | -1, focus: () => void) => {
-    if (turn) return
     focusAfter.current = focus
-    if (flat()) { setView(to); return }
-    setTurn({ dir, from: view, to, id: ++turns.current })
+    if (flat()) { setView(to); setTurn(null); return }
+    setView(at)
+    setTurn({ dir, from: at, to, id: ++turns.current })
   }
   const open = (i: number, dir: 1 | -1) => go(i, dir, () => pass.current?.querySelector<HTMLElement>('#cred-h')?.focus({ preventScroll: true }))
-  const back = () => { const was = view; go(-1, -1, () => pass.current?.querySelector<HTMLElement>(`[data-cred="${was}"]`)?.focus({ preventScroll: true })) }
+  const back = () => { if (at < 0) return; pressed.current = null; const was = at; go(-1, -1, () => pass.current?.querySelector<HTMLElement>(`[data-cred="${was}"]`)?.focus({ preventScroll: true })) }
+
+  // Entries differ in height: keep the pressed button under the pointer, so it can be pressed again.
+  useLayoutEffect(() => {
+    const p = pressed.current
+    if (p?.button.isConnected) window.scrollBy({ top: p.button.getBoundingClientRect().top - p.top, behavior: 'instant' })
+    if (!turn) pressed.current = null
+  }, [view, turn])
 
   // After every settled view (flat swap or finished turn), move focus where the visitor expects it.
   useEffect(() => {
@@ -82,7 +93,11 @@ export function Passport() {
   const right = (v: View, live: boolean): ReactNode => {
     if (v < 0) return <><h3><span>Course badges</span><span>p. 2</span></h3><div className="stamps">{ids('course-badge').map(stamp)}</div></>
     const c = certs[v]
-    const nav = (d: 1 | -1) => () => open((v + d + certs.length) % certs.length, d)
+    const nav = (d: 1 | -1) => (e: MouseEvent<HTMLButtonElement>) => {
+      if (at < 0) return // already turning back to the stamps
+      pressed.current = { button: e.currentTarget, top: e.currentTarget.getBoundingClientRect().top }
+      open((at + d + certs.length) % certs.length, d)
+    }
     return (
       <div className="info-page ink">
         <h4 tabIndex={-1} id={live ? 'cred-h' : undefined}>Details: {short(c)}</h4>

@@ -1281,3 +1281,23 @@ Scope: the placement Clive chose (A). The same Sound setting as the header's swi
 | Code Reviewer | One minor finding, open: during about 1.8 s of the dive the actions area fades to 16%, so the keyboard focus ring on the switch fades too. The Dive button already had this |
 
 Not checked: real phone, Safari, Firefox, screen reader.
+
+## Run 45 — 2026-12-13 (Pixel: Next in the Credentials passport)
+
+Scope: Clive reported that Next does not work properly in Pixel's Credentials section. On `feature/field-guide`, not pushed or deployed.
+
+| Cause | Fix |
+|---|---|
+| Below about 1456 px wide, the side menu's "Credentials" label covered Next and took its clicks. At 1280 px, Next could not be clicked | Between the phone layout and 91rem, the menu's labels show on hover or focus only, and only its dots take clicks |
+| Entries differ in height, so Next moved away from the pointer | The page scrolls by the difference, so the pressed button stays in place |
+| Clicks during the 0.9 s page turn were ignored | A press during a turn continues from the entry it is turning to |
+
+| Check | Result |
+|---|---|
+| `npm test`, `npx tsc -b`, `npm run lint`, `npm run build`, `npm run test:dist` | **Passed**: 301 of 301 tests |
+| Next: 7 slow clicks in one spot, then 5 clicks 350 ms apart, at 1280, 900 and 375 | **Passed**: every click counted, in order. Before the fix, 0 of 7 at 1280 and 3 of 7 at 375 |
+| Previous, quick direction changes, Back during a turn, keyboard; 1280, 1536, 375, and 1280 with reduced motion | **Passed**; focus lands on the new entry or the stamp. Run before the menu rule was limited to the side menu; the passport code has not changed since |
+| Side menu at 833 and 1024, phone menu at 375, 768 and 832 | **Passed**: both open and go to Credentials |
+| Code Reviewer | Found that the first version of the menu rule would also have blocked the phone menu; fixed. Left as they are: on tablets with the side menu, the current section's name no longer shows; the current dot's click area slightly overlaps the one above |
+
+Not checked: real phone, Safari, Firefox, screen reader.
