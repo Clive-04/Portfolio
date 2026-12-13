@@ -103,3 +103,7 @@
   color: var(--cp-text-primary);
   text-decoration-color: var(--cp-action);
 }
+
+@media (max-width: 760px) {
+  :global(html[data-design="classic"]) .top { display: inline-flex; align-items: center; min-height: 44px; }
+}

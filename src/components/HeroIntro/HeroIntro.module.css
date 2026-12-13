@@ -24,7 +24,8 @@
 }
 
 /* Clear sticky top bar when SectionStack is off (reduced motion / forced colors / compact height). */
-@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem) {
+@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem),
+  (orientation: landscape) and (min-height: 15.01rem) and (max-height: 30rem) and (max-width: 60rem) {
   :global(html[data-design="classic"]) .hero {
     min-height: calc(100dvh - var(--cp-strip-height, 3.5rem));
   }
@@ -1353,6 +1354,27 @@
     font-size: 0.64rem;
     letter-spacing: 0.11em;
     padding: 0.45rem 0.85rem;
+  }
+}
+
+/* Phone: 12 px text; the profile line centers when it wraps, and the scroll hint fits from 320 px. */
+@media (max-width: 760px) {
+  :global(html[data-design="classic"]) .tag { text-align: center; }
+  :global(html[data-design="classic"]) .whisper { font-size: 0.75rem; }
+  :global(html[data-design="classic"]) .scrollCue {
+    width: max-content;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (max-width: 22.5rem) {
+  :global(html[data-design="classic"]) .tag { letter-spacing: 0.1em; }
+  :global(html[data-design="classic"]) .scrollCue {
+    gap: 0.4rem;
+    max-width: calc(100% - 1rem);
+    padding-inline: 0.6rem;
+    letter-spacing: 0;
   }
 }
 

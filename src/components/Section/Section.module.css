@@ -340,3 +340,14 @@
 :global(html[data-design="classic"]) .section[data-tone="ink"] a:not([class]) {
   color: var(--cp-text-primary);
 }
+
+/* Cyberpunk on a phone, upright then sideways: less empty space above and below each heading. */
+@media (max-width: 760px), (orientation: landscape) and (min-height: 15.01rem) and (max-height: 30rem) and (max-width: 60rem) {
+  :global(html[data-design="classic"]) .section { --section-space: 3.5rem; }
+  :global(html[data-design="classic"]) .header { margin-bottom: var(--space-6); }
+}
+
+@media (orientation: landscape) and (min-height: 15.01rem) and (max-height: 30rem) and (max-width: 60rem) {
+  :global(html[data-design="classic"]) .section { --section-space: var(--space-8); }
+  :global(html[data-design="classic"]) .header { margin-bottom: var(--space-4); }
+}

@@ -104,6 +104,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Phone: the end years stay inside the strip. */
+@media (max-width: 760px) {
+  :global(html[data-design="classic"]) .year { letter-spacing: 0.04em; }
+  :global(html[data-design="classic"]) .mark + .year { left: 10px; transform: none; }
+  :global(html[data-design="classic"]) .year:last-child { left: auto; right: 10px; transform: none; }
+}
+
 :global(html[data-design="classic"]) .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
@@ -305,4 +312,11 @@
     background: Canvas;
     color: CanvasText;
   }
+}
+
+/* Phone: 12 px text, 44 px targets. */
+@media (max-width: 760px) {
+  :global(html[data-design="classic"]) .recIdx,
+  :global(html[data-design="classic"]) .activeTag { font-size: 0.75rem; }
+  :global(html[data-design="classic"]) .note a { display: inline-flex; align-items: center; min-height: 44px; }
 }

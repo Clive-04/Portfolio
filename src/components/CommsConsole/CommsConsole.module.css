@@ -404,3 +404,15 @@
     flex-wrap: wrap;
   }
 }
+
+/* Phone: tap first, typing second. Commands two across; a channel's address gets the full width. */
+@media (max-width: 760px) {
+  :global(html[data-design="classic"]) .cmds { display: grid; grid-template-columns: 1fr 1fr; padding: var(--space-3); }
+  :global(html[data-design="classic"]) .cmd { padding: 0 var(--space-3); }
+  :global(html[data-design="classic"]) .channelRow { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; padding: var(--space-3); }
+  :global(html[data-design="classic"]) .addr { flex-basis: 100%; font-size: clamp(0.8rem, 4.1vw, 1rem); }
+  :global(html[data-design="classic"]) .acts { flex: 1; }
+  :global(html[data-design="classic"]) .acts > * { flex: 1 1 auto; justify-content: center; }
+  :global(html[data-design="classic"]) .promptBar { flex-wrap: nowrap; padding: var(--space-2) var(--space-3); background: none; }
+  :global(html[data-design="classic"]) .promptBar :is(.user, .path, .caret) { display: none; }
+}

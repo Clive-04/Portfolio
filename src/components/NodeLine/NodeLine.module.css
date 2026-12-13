@@ -109,7 +109,8 @@
   display: flex;
 }
 
-@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem) {
+@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem),
+  (orientation: landscape) and (min-height: 15.01rem) and (max-height: 30rem) and (max-width: 60rem) {
   :global(html[data-design="classic"]) .root {
     position: sticky;
     top: 0;
@@ -557,6 +558,94 @@
 
   :global(html[data-design="classic"]) .action:hover .tip {
     opacity: 1;
+  }
+}
+
+/* ---------- Phone: the bar says where you are; your name is in the menu ---------- */
+
+@media (max-width: 760px), (orientation: landscape) and (min-height: 15.01rem) and (max-height: 30rem) and (max-width: 60rem) {
+  :global(html[data-design="classic"]) .bar {
+    padding-inline-end: var(--space-2);
+  }
+
+  /* How far down the page: the yellow part of the bar's lower edge. */
+  :global(html[data-design="classic"]) .bar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 3px;
+    background: var(--cp-action);
+    transform: scaleX(var(--cp-progress, 0));
+    transform-origin: left;
+    pointer-events: none;
+  }
+
+  :global(html[data-design="classic"]) .where {
+    all: unset;
+    box-sizing: border-box;
+    display: grid;
+    align-content: center;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  :global(html[data-design="classic"]) .where:focus-visible {
+    outline: var(--cp-focus-width) solid var(--cp-focus-color);
+    outline-offset: -2px;
+  }
+
+  :global(html[data-design="classic"]) .whereName {
+    overflow: hidden;
+    color: var(--cp-text-primary);
+    font: 700 1rem/1.15 var(--cp-font-display);
+    letter-spacing: 0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(html[data-design="classic"]) .whereSync {
+    color: var(--cp-data);
+    font: 600 0.75rem/1.2 var(--cp-font-data);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  :global(html[data-design="classic"]) .whereSync [data-sync] {
+    color: var(--cp-action);
+  }
+
+  :global(html[data-design="classic"]) .panel .name {
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  :global(html[data-design="classic"]) .code {
+    font-size: 0.75rem;
+  }
+}
+
+@media (orientation: landscape) and (min-height: 15.01rem) and (max-height: 30rem) and (max-width: 60rem) {
+  :global(html[data-design="classic"]) .where {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  :global(html[data-design="classic"]) .panel {
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+  }
+
+  :global(html[data-design="classic"]) .nodes {
+    grid-template-columns: 1fr 1fr;
   }
 }
 

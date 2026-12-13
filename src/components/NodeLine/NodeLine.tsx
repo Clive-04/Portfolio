@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type FocusEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FocusEvent, type MouseEvent } from 'react'
 import { nodeCode } from '../../content/cyberpunk'
 import { email } from '../../content/derived'
 import { profile } from '../../content/profile'
 import { sections } from '../../content/sections'
 import { currentNode, nodeStates, syncLabel } from '../../lib/syncNodes'
+import { CYBER_LANDSCAPE, CYBER_PHONE, useMedia } from '../../lib/useMedia'
 import { useSectionGlitch } from '../../lib/useSectionGlitch'
 import { useSectionSync } from '../../lib/useSectionSync'
 import { DisplayControls } from '../DisplayControls/DisplayControls'
@@ -20,17 +21,19 @@ const LOCK_MS = 440
  * actions docked under it, the sync readout, and the display controls.
  * Under 56rem, or when the screen is under 30rem tall (also what 400% zoom
  * becomes), it is a top bar whose "Nodes" button drops the same panel down.
+ * On a phone the bar names the current section and the sync instead of Clive, whose name moves into the menu.
  * Cyberpunk only; Pixel keeps SiteHeader.
  */
 export function NodeLine() {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuId = useId()
-  const toggleRef = useRef<HTMLButtonElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLElement>(null)
+  const openerRef = useRef<HTMLButtonElement>(null)
   const readoutRef = useRef<HTMLParagraphElement>(null)
   const progressRef = useRef(0)
+  const phone = useMedia(`${CYBER_PHONE}, ${CYBER_LANDSCAPE}`)
 
   // Progress goes straight to the DOM (a CSS variable and the readout text), so scrolling never re-renders.
   const { activeId, atTop } = useSectionSync(sectionIds, (progress) => {
@@ -61,6 +64,7 @@ export function NodeLine() {
   })
   const current = currentNode(activeId, atTop)
   const states = nodeStates(sectionIds, current)
+  const at = sections.findIndex((section) => section.id === current)
 
   // Escape closes the Nodes menu and returns focus to its button; a press outside the bar and panel
   // (the scrim included) closes it too.
@@ -69,7 +73,7 @@ export function NodeLine() {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setMenuOpen(false)
-        toggleRef.current?.focus()
+        openerRef.current?.focus()
       }
     }
     function onPointerDown(event: PointerEvent) {
@@ -83,6 +87,11 @@ export function NodeLine() {
       document.removeEventListener('pointerdown', onPointerDown)
     }
   }, [menuOpen])
+
+  function toggle(event: MouseEvent<HTMLButtonElement>) {
+    openerRef.current = event.currentTarget
+    setMenuOpen((open) => !open)
+  }
 
   // Focus moving out of the banner (Tab past the last control) closes the menu, so it never hides the focused element.
   function onBlur(event: FocusEvent<HTMLElement>) {
@@ -98,16 +107,28 @@ export function NodeLine() {
 
       {/* The top bar (under 56rem or 30rem tall): the name and the Nodes button. */}
       <div ref={barRef} className={styles.bar}>
-        <a className={styles.name} href="#top">
-          {profile.name}
-        </a>
+        {phone ? (
+          <button type="button" className={styles.where} aria-expanded={menuOpen} data-where onClick={toggle}>
+            <span className={styles.whereName}>{sections[at]?.label ?? profile.name}</span>
+            <span className="visually-hidden">, sections menu</span>
+            <span className={styles.whereSync} aria-hidden="true">
+              {at >= 0 && `${nodeCode(at)} `}
+              <span ref={readoutRef} data-sync>
+                {syncLabel(0)}
+              </span>
+            </span>
+          </button>
+        ) : (
+          <a className={styles.name} href="#top">
+            {profile.name}
+          </a>
+        )}
         <button
-          ref={toggleRef}
           type="button"
           className={styles.toggle}
           aria-expanded={menuOpen}
           aria-controls={menuId}
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={toggle}
         >
           {menuOpen ? 'Close' : 'Nodes'}
         </button>
@@ -117,6 +138,11 @@ export function NodeLine() {
       {menuOpen && <div className={styles.scrim} data-scrim aria-hidden="true" />}
 
       <div ref={panelRef} id={menuId} className={styles.panel} data-open={menuOpen}>
+        {phone && (
+          <a className={styles.name} href="#top" onClick={() => setMenuOpen(false)}>
+            {profile.name}
+          </a>
+        )}
         <div className={styles.line} data-node-line>
           <nav aria-label="Sections" className={styles.nav}>
             <span className={styles.track} aria-hidden="true" />
@@ -174,17 +200,20 @@ export function NodeLine() {
             )}
           </div>
 
-          <div className={styles.sync} aria-hidden="true">
-            <p ref={readoutRef} className={styles.readout} data-sync>
-              {syncLabel(0)}
-            </p>
-            <span className={styles.meter} />
-            <span className={styles.pips}>
-              {states.map((state, index) => (
-                <i key={sectionIds[index]} data-state={state} />
-              ))}
-            </span>
-          </div>
+          {/* On a phone the bar carries the sync. */}
+          {!phone && (
+            <div className={styles.sync} aria-hidden="true">
+              <p ref={readoutRef} className={styles.readout} data-sync>
+                {syncLabel(0)}
+              </p>
+              <span className={styles.meter} />
+              <span className={styles.pips}>
+                {states.map((state, index) => (
+                  <i key={sectionIds[index]} data-state={state} />
+                ))}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className={styles.controls}>

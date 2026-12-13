@@ -4,11 +4,10 @@ import { projects } from '../../content/projects'
 import { routeConduits } from '../../lib/conduits'
 import { closeTimeline, EASE, openTimeline, spanOf } from '../../lib/holoTimeline'
 import { useEntrance } from '../../lib/useEntrance'
+import { CYBER_PHONE, useMedia } from '../../lib/useMedia'
 import { PageEmitter, type PageEmitterHandle } from './PageEmitter'
 import styles from './HoloArchive.module.css'
 
-/** Below this the emitter sits above the rack and the traces give way to one short line. */
-const PHONE = '(max-width: 760px)'
 const STILL = '(prefers-reduced-motion: reduce), (forced-colors: active)'
 
 const plainStatus = { completed: 'Completed', 'in-progress': 'In progress', planned: 'Planned' } as const
@@ -28,6 +27,8 @@ interface ShardRackProps {
  * project list, so nothing is sized for a particular count.
  */
 export function ShardRack({ onOpen, openSlug }: ShardRackProps) {
+  // A phone has no hover to drive the preview: each shard carries its own picture instead, and there is no emitter or trace.
+  const phone = useMedia(CYBER_PHONE)
   const bayRef = useRef<HTMLDivElement>(null)
   const phase = useEntrance(bayRef)
   const emitterRef = useRef<PageEmitterHandle>(null)
@@ -47,10 +48,6 @@ export function ShardRack({ onOpen, openSlug }: ShardRackProps) {
     const bay = bayRef.current
     const emitter = emitterRef.current
     if (!bay || !emitter) return
-    if (window.matchMedia(PHONE).matches) {
-      setPaths((old) => (old.length ? [] : old))
-      return
-    }
     const bounds = bay.getBoundingClientRect()
     const core = emitter.getRect()
     const dockEl = bay.querySelector<HTMLElement>('[data-emitter]')
@@ -195,17 +192,30 @@ export function ShardRack({ onOpen, openSlug }: ShardRackProps) {
                   className={styles.port}
                   aria-hidden="true"
                 />
+                {phone && project.screenshots[0] && (
+                  <img
+                    className={styles.thumb}
+                    src={project.screenshots[0].src}
+                    alt=""
+                    width={project.screenshots[0].width}
+                    height={project.screenshots[0].height}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
               </button>
             </li>
           )
         })}
       </ol>
-      <PageEmitter
-        ref={emitterRef}
-        primed={{ project: projects[lit >= 0 ? lit : 0], index: lit >= 0 ? lit : 0 }}
-        active={lit >= 0}
-        onInspect={() => pick(lit >= 0 ? lit : 0)}
-      />
+      {!phone && (
+        <PageEmitter
+          ref={emitterRef}
+          primed={{ project: projects[lit >= 0 ? lit : 0], index: lit >= 0 ? lit : 0 }}
+          active={lit >= 0}
+          onInspect={() => pick(lit >= 0 ? lit : 0)}
+        />
+      )}
       <svg
         ref={tracesRef}
         className={styles.traces}

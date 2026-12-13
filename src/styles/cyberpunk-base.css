@@ -80,8 +80,15 @@ html[data-design="classic"] [id] {
   scroll-margin-top: var(--space-4);
 }
 
-/* In the top bar (below 56rem, or under 38rem tall) it is pinned (NodeLine.module.css), so jumps clear its height; on short screens it scrolls away. */
-@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem) {
+/* In the top bar (below 56rem, or under 38rem tall) it is pinned (NodeLine.module.css), so jumps clear its height; on short screens it scrolls away, except a phone held sideways, where it is slimmer. */
+@media (orientation: landscape) and (min-height: 15.01rem) and (max-height: 30rem) and (max-width: 60rem) {
+  html[data-design="classic"] {
+    --cp-strip-height: 2.875rem;
+  }
+}
+
+@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem),
+  (orientation: landscape) and (min-height: 15.01rem) and (max-height: 30rem) and (max-width: 60rem) {
   html[data-design="classic"] [id] {
     scroll-margin-top: calc(var(--cp-strip-height) + var(--space-4));
   }

@@ -5,9 +5,12 @@ import { useEntrance } from '../../lib/useEntrance'
 import { dampen, pointerTilt } from '../../lib/tilt'
 import { usePreferences } from '../../lib/usePreferences'
 import { dealOrder, shouldFlash } from '../../lib/wallet'
+import { CYBER_PHONE, useMedia } from '../../lib/useMedia'
 import styles from './BadgeWallet.module.css'
 
 const KIND_LABEL: Record<CredentialKind, string> = { certification: 'Certifications', 'course-badge': 'Course badges' }
+/** Short enough for one row of filters on a phone. */
+const KIND_SHORT: Record<CredentialKind, string> = { certification: 'Certs', 'course-badge': 'Badges' }
 const KIND_ONE: Record<CredentialKind, string> = { certification: 'Certification', 'course-badge': 'Course badge' }
 
 /** The middle chip, so the fan spreads to both sides. */
@@ -48,6 +51,7 @@ const byNewest = (a: Certification, b: Certification) => (b.issued ?? '').locale
 export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits beside the kind filter, on the same row (the "View all on Credly" link). */ extra?: ReactNode }) {
   const [kind, setKind] = useState<CredentialKind | 'all'>('all')
   const { design } = usePreferences()
+  const phone = useMedia(CYBER_PHONE)
   const [cur, setCur] = useState(() => middle(items.length))
   const [flipped, setFlipped] = useState(false)
   const fanRef = useRef<HTMLDivElement>(null)
@@ -236,15 +240,17 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
           <div className={styles.filters} role="group" aria-label="Filter by kind">
             {(['all', ...kinds] as const).map((k) => (
               <button key={k} type="button" className={styles.filter} aria-pressed={kind === k} data-wallet-filter onClick={() => pick(k)} {...cpHooks(design, 'control')}>
-                {k === 'all' ? 'All' : KIND_LABEL[k]} · {count(k)}
+                {phone ? `${k === 'all' ? 'All' : KIND_SHORT[k]} ${count(k)}` : <>{k === 'all' ? 'All' : KIND_LABEL[k]} · {count(k)}</>}
               </button>
             ))}
           </div>
         )}
-        <p className={styles.count} aria-live="polite" data-wallet-count>
-          {pad(at + 1)} <small>/ {pad(list.length)} · {current.name}</small>
-        </p>
-        {extra}
+        {!phone && (
+          <p className={styles.count} aria-live="polite" data-wallet-count>
+            {pad(at + 1)} <small>/ {pad(list.length)} · {current.name}</small>
+          </p>
+        )}
+        {!phone && extra}
       </div>
 
       <div
@@ -371,22 +377,35 @@ export function BadgeWallet({ items, extra }: { items: Certification[]; /** Sits
         })}
       </div>
 
-      <div className={styles.strip} role="group" aria-label="Jump to credential">
-        {list.map((c, i) => (
-          <button
-            key={c.name}
-            type="button"
-            className={`${styles.tick} ${c.kind === 'course-badge' ? styles.tickBadge : ''}`}
-            aria-label={c.name}
-            aria-current={i === at ? 'true' : undefined}
-            data-wallet-tick
-            onClick={() => go(i)}
-          >
-            <i />
-          </button>
-        ))}
-      </div>
-      <p className={styles.help} data-wallet-help>Swipe or click the side chips · ← → move · Enter flips · Esc back</p>
+      {phone ? (
+        <div className={styles.stepper} role="group" aria-label="Browse credentials">
+          <button type="button" className={styles.stepBtn} onClick={() => go(at - 1)}>Previous</button>
+          <p className={styles.count} aria-live="polite" data-wallet-count>
+            {pad(at + 1)} / {pad(list.length)}<span className="visually-hidden"> · {current.name}</span>
+          </p>
+          <button type="button" className={styles.stepBtn} onClick={() => go(at + 1)}>Next</button>
+        </div>
+      ) : (
+        <div className={styles.strip} role="group" aria-label="Jump to credential">
+          {list.map((c, i) => (
+            <button
+              key={c.name}
+              type="button"
+              className={`${styles.tick} ${c.kind === 'course-badge' ? styles.tickBadge : ''}`}
+              aria-label={c.name}
+              aria-current={i === at ? 'true' : undefined}
+              data-wallet-tick
+              onClick={() => go(i)}
+            >
+              <i />
+            </button>
+          ))}
+        </div>
+      )}
+      <p className={styles.help} data-wallet-help>
+        {phone ? 'Swipe to browse. Tap the card for details.' : 'Swipe or click the side chips · ← → move · Enter flips · Esc back'}
+      </p>
+      {phone && extra}
     </div>
   )
 }

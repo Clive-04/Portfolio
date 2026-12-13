@@ -1750,6 +1750,29 @@
   }
 }
 
+/* Phone: the project number sits over its name, so the name is never cut; the close button is just the cross. */
+@media (max-width: 760px) {
+  :global(html[data-design="classic"]) .switcherBtn {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 0.65rem;
+    min-height: 48px;
+    padding: 4px 12px;
+    text-align: left;
+  }
+  :global(html[data-design="classic"]) .switcherGig,
+  :global(html[data-design="classic"]) .switcherName { grid-column: 1; line-height: 1.2; }
+  :global(html[data-design="classic"]) .switcherStep { grid-area: 1 / 2 / span 2; align-self: center; }
+  :global(html[data-design="classic"]) .closeBtn { min-width: 48px; min-height: 48px; }
+  :global(html[data-design="classic"]) .closeBtn span:first-child { display: none; }
+  :global(html[data-design="classic"]) .previewStatus { letter-spacing: 0.04em; }
+  :global(html[data-design="classic"]) :is(.previewStatus, .scopePill, .holoPlate h4, .flowHeader, .flowStep, .flowTech, .flowArrowGlyph, .flowDetailStep, .flowNextBtn, .chips li) { font-size: 0.75rem; }
+  :global(html[data-design="classic"]) .flowNextBtn { min-height: 44px; }
+  :global(html[data-design="classic"]) .previewBar .links { display: flex; flex-wrap: nowrap; gap: 0.5rem; width: 100%; }
+  :global(html[data-design="classic"]) .links a { min-height: 48px; }
+  :global(html[data-design="classic"]) .previewBar .links a { flex: 1 1 0; min-width: 0; padding-inline: 4px; letter-spacing: 0; }
+}
+
 /* ---------- Reduced motion or forced colors: one flat, readable panel ---------- */
 
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {

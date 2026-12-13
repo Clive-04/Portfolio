@@ -661,7 +661,7 @@ groups.set('topbar', async () => {
   )
 
   // The open menu: a scrim behind it, a clear open state, and it closes when focus or a pointer leaves it.
-  // The sync readout stays readable in the rail and in the menu (at least 11 px text, a 3 px bar).
+  // The sync readout stays readable in the rail and, on a phone, in the top bar (at least 11 px text, a 3 px bar).
   const syncSize = `(() => { const r = document.querySelector('header [data-sync]'); return { font: parseFloat(getComputedStyle(r).fontSize), bar: Math.round(r.nextElementSibling.getBoundingClientRect().height * 10) / 10 } })()`
   await open()
   const railSync = await b.evaluate(syncSize)
@@ -669,7 +669,7 @@ groups.set('topbar', async () => {
   await open({ width: 390, height: 844, mobile: true })
   const scrimState = `(() => { const s = document.querySelector('header [data-scrim]'); return { scrim: !!s && s.checkVisibility(), expanded: ${toggle}.getAttribute('aria-expanded') } })()`
   await b.evaluate(`${toggle}.click(); ${until(toggle + ".getAttribute('aria-expanded') === 'true'")}.then(() => ${SETTLE})`)
-  const openMenu = { ...(await b.evaluate(scrimState)), name: await b.evaluate(`${toggle}.textContent.trim()`), sync: await b.evaluate(syncSize) }
+  const openMenu = { ...(await b.evaluate(scrimState)), name: await b.evaluate(`${toggle}.textContent.trim()`), sync: await b.evaluate(`(() => { const r = document.querySelector('header [data-where] [data-sync]'); return { font: parseFloat(getComputedStyle(r).fontSize), bar: parseFloat(getComputedStyle(r.closest('[data-where]').parentElement, '::after').height) } })()`) }
   check(
     'topbar: the open menu has a scrim, an open-state label, and a readable sync readout',
     openMenu.scrim && openMenu.expanded === 'true' && openMenu.name === 'Close' && openMenu.sync.font >= 11 && openMenu.sync.bar >= 3,
@@ -1746,16 +1746,16 @@ groups.set('archive', async () => {
   const after = await b.evaluate(traceGeometry)
   check('archive: after a resize the traces redraw to the new port and emitter positions', before.paths !== after.paths && after.count === projects.length && after.startOff < 1.5 && after.endOff < 1.5, JSON.stringify({ before: before.paths, after }))
 
-  // Fits at both widths, and the emitter sits above the rack on a phone.
+  // Fits at both widths; a phone has no emitter, and every shard with a screenshot shows it.
   await open({ width: 1280, height: 800 })
   const fit1280 = await b.evaluate(FIT)
   await open({ width: 375, height: 800, mobile: true })
   const phone = await b.evaluate(`(() => {
-    const dock = document.querySelector('#projects [data-emitter]').getBoundingClientRect(), first = ${RACK}[0].getBoundingClientRect()
-    return { ...${FIT}, dockBottom: Math.round(dock.bottom), firstTop: Math.round(first.top), traces: ${TRACE_PATHS}.length }
+    const shots = ${RACK}.map((s) => s.querySelector('img')?.getBoundingClientRect().width ?? 0)
+    return { ...${FIT}, emitter: !!document.querySelector('#projects [data-emitter]'), shots, traces: ${TRACE_PATHS}.filter((t) => t.checkVisibility()).length }
   })()`)
   check('archive: fits at 1280 and 375 with no overflow', fit1280.page <= 0 && fit1280.bay <= 0 && fit1280.overflowing === 0 && phone.page <= 0 && phone.bay <= 0 && phone.overflowing === 0, JSON.stringify({ fit1280, phone }))
-  check('archive: at 375 the emitter sits above the rack and the side traces are dropped', phone.dockBottom <= phone.firstTop + 1 && phone.traces === 0, JSON.stringify(phone))
+  check('archive: at 375 the shards carry their own pictures, with no emitter or side traces', !phone.emitter && phone.shots.every((w) => w > 0) && phone.traces === 0, JSON.stringify(phone))
 
   // A font swap or padding change moves the ports without resizing the bay: the traces follow.
   await open()
@@ -3176,8 +3176,8 @@ groups.set('wallet', async () => {
   await open({ width: 375, height: 800, mobile: true, hash: '#certifications' })
   await b.evaluate(`${WALLET}.querySelector('[data-wallet-card][aria-hidden="false"] [data-wallet-front]').click()`)
   await sleep(450)
-  const phone = await b.evaluate(`(() => { const w = ${WALLET}; const t = [...w.querySelectorAll('[data-wallet-filter], [data-wallet-side], [data-wallet-tick], [data-wallet-card]:not([aria-hidden="true"]) [data-wallet-front], [data-wallet-card]:not([aria-hidden="true"]) [data-wallet-verify]')].map((e) => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('aria-label') ?? e.textContent.trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height) } }); const c = w.querySelector('[data-wallet-card]:not([aria-hidden="true"])').getBoundingClientRect(); return { small: t.filter((x) => x.w < 43.5 || x.h < 43.5), n: t.length, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, cardLeft: c.left, cardRight: c.right, vw: innerWidth } })()`)
-  check('wallet (375): filters, side chips, flip, Verify and index ticks are 44 px or more; no overflow; the chip fits the screen', phone.small.length === 0 && phone.n > 10 && phone.over <= 0 && phone.cardLeft >= 0 && phone.cardRight <= phone.vw, JSON.stringify(phone))
+  const phone = await b.evaluate(`(() => { const w = ${WALLET}; const t = [...w.querySelectorAll('[data-wallet-filter], [data-wallet-side], [role="group"] > button, [data-wallet-card]:not([aria-hidden="true"]) [data-wallet-front], [data-wallet-card]:not([aria-hidden="true"]) [data-wallet-verify]')].map((e) => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('aria-label') ?? e.textContent.trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height) } }); const c = w.querySelector('[data-wallet-card]:not([aria-hidden="true"])').getBoundingClientRect(); return { small: t.filter((x) => x.w < 43.5 || x.h < 43.5), n: t.length, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, cardLeft: c.left, cardRight: c.right, vw: innerWidth } })()`)
+  check('wallet (375): filters, side chips, flip, Verify, Previous and Next are 44 px or more; no overflow; the chip fits the screen', phone.small.length === 0 && phone.n >= 7 && phone.over <= 0 && phone.cardLeft >= 0 && phone.cardRight <= phone.vw, JSON.stringify(phone))
 
   // 20 credentials (Review Focus 4): the real ones plus copies, served from the dev server.
   const source = await (await fetch(`${ORIGIN}/src/content/certifications.ts`)).text()

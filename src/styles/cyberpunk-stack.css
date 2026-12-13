@@ -30,7 +30,8 @@ html[data-design="classic"][data-stack] {
  * Where the node line is a pinned top bar, windows stick below it (--stack-inset, the bar's height), so a
  * section is never under the bar.
  */
-@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem) {
+@media (max-width: 55.99rem) and (min-height: 30.01rem), (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 38rem),
+  (orientation: landscape) and (min-height: 15.01rem) and (max-height: 30rem) and (max-width: 60rem) {
   html[data-design="classic"][data-stack] {
     --stack-inset: var(--cp-strip-height);
   }

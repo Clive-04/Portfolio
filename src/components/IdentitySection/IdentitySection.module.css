@@ -681,3 +681,12 @@
   :global(html[data-design="classic"]) .bracket { border-color: CanvasText; }
   :global(html[data-design="classic"]) .ro::after { background: Highlight; }
 }
+
+/* Phone: 12 px text at least. */
+@media (max-width: 760px) {
+  :global(html[data-design="classic"]) :is(.idline, .avail, .label, .btnCode) { font-size: 0.75rem; }
+}
+
+@media (max-width: 22.5rem) {
+  :global(html[data-design="classic"]) .ro .label { letter-spacing: 0; }
+}

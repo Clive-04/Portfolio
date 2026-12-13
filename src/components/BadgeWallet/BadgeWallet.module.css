@@ -445,13 +445,43 @@
 }
 
 @media (max-width: 40rem) {
-  :global(html[data-design="classic"]) .fan { height: 470px; --cw: min(262px, calc(100% - 92px)); }
-  :global(html[data-design="classic"]) .card { height: 440px; }
+  :global(html[data-design="classic"]) .fan { height: 404px; --cw: min(300px, calc(100% - 48px)); }
+  :global(html[data-design="classic"]) .card { height: 380px; }
   :global(html[data-design="classic"]) .card {
     transform: translateX(calc(var(--d) * 78%)) translateZ(calc(var(--a) * -160px)) rotateY(calc(var(--d) * -20deg));
   }
   :global(html[data-design="classic"]) .card[data-a="2"] { opacity: 0; pointer-events: none; }
   :global(html[data-design="classic"]) .tick { width: 44px; height: 44px; }
+}
+
+/* Phone: one row of filters, Previous and Next under the fan (ten 44 px ticks do not fit one row), Credly last. */
+@media (max-width: 760px) {
+  :global(html[data-design="classic"]) .filters { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; width: 100%; }
+  :global(html[data-design="classic"]) .filter { justify-content: center; padding: 0 4px; font-size: 0.75rem; letter-spacing: 0.04em; white-space: nowrap; }
+  :global(html[data-design="classic"]) .filter[aria-pressed="true"] { padding-left: 10px; }
+  :global(html[data-design="classic"]) .stepper { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.75rem; }
+  :global(html[data-design="classic"]) .stepBtn {
+    all: unset;
+    box-sizing: border-box;
+    min-height: 44px;
+    border: 1px solid rgb(0 240 255 / 0.35);
+    background: rgb(0 240 255 / 0.08);
+    color: var(--cp-data);
+    font: 700 0.875rem var(--cp-font-display);
+    letter-spacing: 0.04em;
+    text-align: center;
+    cursor: pointer;
+  }
+  :global(html[data-design="classic"]) .stepBtn:focus-visible { outline: 3px solid var(--cp-data); outline-offset: 2px; }
+  :global(html[data-design="classic"]) .wallet > a { justify-self: center; min-height: 44px; }
+  :global(html[data-design="classic"]) :is(.kind, .chiptop, .skill, .dl dt, .nolink) { font-size: 0.75rem; }
+  :global(html[data-design="classic"]) .back { gap: 6px; padding: 12px 14px; }
+  :global(html[data-design="classic"]) .dl { gap: 2px 10px; line-height: 1.3; }
+  :global(html[data-design="classic"]) .verify { font-size: 0.8rem; letter-spacing: 0.02em; white-space: nowrap; }
+}
+
+@media (max-width: 22.5rem) {
+  :global(html[data-design="classic"]) .verify { padding-inline: 0.75rem; }
 }
 
 /* Reduced motion: no 3D, and the faces and chips swap instantly. */

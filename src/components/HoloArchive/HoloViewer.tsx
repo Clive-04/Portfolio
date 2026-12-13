@@ -194,7 +194,9 @@ export function HoloViewer({ open, slug, onClose, onSwitch }: HoloViewerProps) {
   /** FLIP "first": the page emitter, in the viewer emitter's coordinates. Measured each time, so a resize is followed. */
   function fromPage() {
     const stage = stageRef.current?.getBoundingClientRect()
-    const page = document.querySelector('#projects [data-emitter-core]')?.getBoundingClientRect()
+    // A phone has no page emitter, so the light leaves from the open project's shard.
+    const from = document.querySelector('#projects [data-emitter-core]') ?? document.querySelector('#projects [data-shard][data-lit]')
+    const page = from?.getBoundingClientRect()
     if (!stage || !page?.width) return rest()
     const dx = page.left + page.width / 2 - (stage.left + stage.width / 2)
     const dy = page.top + page.height / 2 - (stage.top + stage.height / 2)

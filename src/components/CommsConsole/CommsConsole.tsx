@@ -5,6 +5,7 @@ import { runCommand, typeDelays, type CliResult } from '../../lib/cli'
 import { cpHooks } from '../../lib/cpHooks'
 import { useEntrance } from '../../lib/useEntrance'
 import { usePreferences } from '../../lib/usePreferences'
+import { CYBER_PHONE, useMedia } from '../../lib/useMedia'
 import styles from './CommsConsole.module.css'
 
 const { github, linkedin, resume } = profile.links
@@ -57,6 +58,7 @@ export function CommsConsole() {
   const { design } = usePreferences()
   const termRef = useRef<HTMLDivElement>(null)
   const phase = useEntrance(termRef)
+  const phone = useMedia(CYBER_PHONE)
   const list = channels()
   const ids = list.map((c) => c.id)
 
@@ -223,26 +225,32 @@ export function CommsConsole() {
                 <span className={styles.msg}>
                   {entry?.result.kind === 'clear'
                     ? 'Console cleared — ready for your next command.'
-                    : 'No channel selected yet. Pick a command to open a link.'}
+                    : `No channel selected yet. ${phone ? 'Tap' : 'Pick'} a command to open a link.`}
                 </span>
               </div>
-              <div className={styles.row}>
-                <span className={styles.tok}>[GUIDE]</span>
-                <span className={styles.msg}>
-                  Click any quick command button above (
-                  {quickExamples.map((name, i) => (
-                    <span key={name}>
-                      {i > 0 ? ', ' : ''}
-                      <code>{name}</code>
-                    </span>
-                  ))}
-                  ) or type it below and press <code>Enter</code>.
-                </span>
-              </div>
+              {!phone && (
+                <div className={styles.row}>
+                  <span className={styles.tok}>[GUIDE]</span>
+                  <span className={styles.msg}>
+                    Click any quick command button above (
+                    {quickExamples.map((name, i) => (
+                      <span key={name}>
+                        {i > 0 ? ', ' : ''}
+                        <code>{name}</code>
+                      </span>
+                    ))}
+                    ) or type it below and press <code>Enter</code>.
+                  </span>
+                </div>
+              )}
               <div className={styles.row}>
                 <span className={styles.tok}>[TIP]</span>
                 <span className={styles.msg}>
-                  Run <code>all</code> to show every contact channel at once, or <code>help</code> to list all commands.
+                  {phone ? (
+                    <>Tap <code>all</code> to show every contact channel at once.</>
+                  ) : (
+                    <>Run <code>all</code> to show every contact channel at once, or <code>help</code> to list all commands.</>
+                  )}
                 </span>
               </div>
             </div>
@@ -352,7 +360,7 @@ export function CommsConsole() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             aria-label="Command"
-            placeholder={`type ${quickExamples.join(', ')}, or help...`}
+            placeholder={phone ? 'or type a command' : `type ${quickExamples.join(', ')}, or help...`}
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -364,7 +372,7 @@ export function CommsConsole() {
             aria-hidden="true"
             data-caret
           />
-          <button type="submit" className={`${styles.btn} ${styles.primary}`} {...cpHooks(design, 'control')}>
+          <button type="submit" className={phone ? styles.btn : `${styles.btn} ${styles.primary}`} {...cpHooks(design, 'control')}>
             Run <span aria-hidden="true">↵</span>
           </button>
         </form>

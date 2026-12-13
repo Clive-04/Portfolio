@@ -554,7 +554,7 @@
   }
 }
 
-/* ---------- Phone: the emitter above the rack, one short vertical conduit ---------- */
+/* ---------- Phone: no emitter; every shard carries its own picture ---------- */
 
 @media (max-width: 760px) {
   :global(html[data-design="classic"]) .bay {
@@ -562,37 +562,34 @@
     min-height: 0;
   }
 
-  :global(html[data-design="classic"]) .traces { display: none; }
-  :global(html[data-design="classic"]) .ringFar { display: none; }
+  :global(html[data-design="classic"]) .traces,
+  :global(html[data-design="classic"]) .pins,
+  :global(html[data-design="classic"]) .port { display: none; }
+  :global(html[data-design="classic"]) .rack { gap: 0.625rem; padding: 0; }
 
-  :global(html[data-design="classic"]) .dock {
-    order: -1;
-    min-height: 18rem;
-    --ex: 50%;
-    --ey: 15rem;
+  :global(html[data-design="classic"]) .shard {
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-content: center;
+    gap: 4px 12px;
+    min-height: 112px;
+    padding: 10px 14px 10px 10px;
   }
 
-  :global(html[data-design="classic"]) .dock::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: calc(15rem + 24px);
-    bottom: 0;
-    width: 2px;
-    margin-left: -1px;
-    background: linear-gradient(rgb(0 240 255 / 0.6), rgb(0 240 255 / 0.2));
-  }
-  :global(html[data-design="classic"]) .dock[data-primed]::after {
-    background: var(--cp-data);
-    box-shadow: 0 0 8px var(--cp-data);
+  :global(html[data-design="classic"]) .thumb {
+    grid-area: 1 / 1 / span 3;
+    width: 104px;
+    height: 88px;
+    object-fit: cover;
+    object-position: 0 0;
+    border: 1px solid rgb(0 240 255 / 0.36);
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
   }
 
-  :global(html[data-design="classic"]) .readoutTl { left: 0; }
-  :global(html[data-design="classic"]) .readoutTr { left: 0; right: auto; top: 2rem; }
-  :global(html[data-design="classic"]) .readoutBr,
-  :global(html[data-design="classic"]) .readoutHint { display: none; }
-  :global(html[data-design="classic"]) .rack { padding: 0 0.5rem; }
-  :global(html[data-design="classic"]) .port { top: -6px; right: auto; left: 50%; margin: 0 0 0 -5px; }
+  :global(html[data-design="classic"]) :is(.shardTop, .title, .sub) { grid-column: 2; }
+  :global(html[data-design="classic"]) .shardTop { flex-wrap: wrap; gap: 0 0.5rem; }
+  :global(html[data-design="classic"]) .id,
+  :global(html[data-design="classic"]) .tag { font-size: 0.75rem; letter-spacing: 0.06em; }
+  :global(html[data-design="classic"]) .sub { font-size: 0.75rem; line-height: 1.35; white-space: normal; }
 }
 
 /* ---------- Motion and forced colors ---------- */

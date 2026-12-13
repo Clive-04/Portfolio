@@ -1091,3 +1091,35 @@ Scope: the approved phone layout (`docs/mockups/pixel-phone/`, untracked) built 
 - A real phone, Safari, Firefox, a screen reader.
 - The quest page was measured at 375 only.
 - `qa:cyberpunk` was not rerun (no Cyberpunk file changed; its snapshot is identical).
+
+## Run 36 — 2026-12-13 (Cyberpunk: phone layout)
+
+Scope: the approved phone layout (`docs/mockups/cyberpunk-phone/`, untracked) built into the Cyberpunk page at 760px and below, on `feature/field-guide`. Not pushed or deployed. On a phone held sideways, the header, section spacing and skill categories change too.
+
+- The bar names the current section, its node and the sync, and opens the menu; the name moved into the menu. Sideways, the bar stays on screen.
+- Each project card carries its own picture; the preview emitter is gone on phones.
+- Skill categories sit two across (three sideways). The résumé years stay inside the strip.
+- One row of credential filters, a shorter badge card, Previous and Next instead of ten ticks, the Credly link last.
+- Contact commands sit two across, with touch wording and the email address on one line.
+- Text of 12 px and targets of 44 px at least, in the page and the project viewer, upright.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm test` | **Passed**: 299 of 299 (no new tests) |
+| `npx tsc -b`, `npm run lint`, `npm run build`, `npm run test:dist` | **Passed** |
+| Snapshot, Pixel (desktop and mobile) and desktop Cyberpunk (1280) | **Passed**: 0 differences against a build of `be0168d`. The first baseline had one odd margin that a recapture of the old build did not |
+| Headless Chromium at 320, 360, 375, 390, 414, 600, 760, 761, 768, 667x375, 812x375 and 932x430 | **Passed**: no sideways overflow, no clipped badge backs. Up to 600 wide and at 667x375, no page text under 12 px and nothing under 44 px except the hidden skip link. The viewer's five panels were measured at 375 only |
+| Behavior at 375 | **Passed**: the section button opens the menu, Escape closes it and returns focus, a link jumps, the viewer opens and closes with focus back on the card, Previous and Next work, rotating and resizing to 1280 and back keeps one header |
+| 320x200 (1280x800 at 400% zoom) | **Passed**: the bar still scrolls away and nothing overflows |
+| `qa:cyberpunk`, full run on the old build and on this one before the last spacing fix | Old build: 150 passed, 60 failed (stale checks). This build: 141 passed, 61 failed; the new failures were the `topbar` group and one press check |
+| `qa:cyberpunk --only topbar,controls` after updating its phone checks | **24 of 26**. Both failures also happen on the old build |
+| Code Reviewer | No must-fix; 4 should-fix and 6 minor, left for Clive except the stale QA check |
+
+### Not checked
+
+- A real phone, Safari, Firefox, a screen reader.
+- The updated `archive` and `wallet` phone checks have not run in the suite: both groups stop earlier on stale checks. The same facts were measured directly.
+- Sideways, above 760px wide, small text and buttons are not raised, and the project viewer's first panel needs scrolling to reach its links.
+- `qa:csp` was not rerun.

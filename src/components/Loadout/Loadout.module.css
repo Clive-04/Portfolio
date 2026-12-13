@@ -591,6 +591,26 @@
   }
 }
 
+/* Phone: categories sit two across, so the picked one's skills start on the same screen. */
+@media (max-width: 760px) {
+  :global(html[data-design="classic"]) .layout { gap: 0.75rem; }
+  :global(html[data-design="classic"]) .coreWrap { padding: 0.5rem; }
+  :global(html[data-design="classic"]) .sectorList { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  :global(html[data-design="classic"]) .orb {
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 48px;
+    padding: 6px 10px;
+    font-size: 0.875rem;
+  }
+  :global(html[data-design="classic"]) .counts { font-size: 0.75rem; }
+}
+
+/* A phone held sideways: three across. */
+@media (orientation: landscape) and (min-height: 15.01rem) and (max-height: 30rem) and (max-width: 60rem) {
+  :global(html[data-design="classic"]) .sectorList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 /* ---------- Reduced motion and forced colors ---------- */
 
 @media (prefers-reduced-motion: reduce) {
