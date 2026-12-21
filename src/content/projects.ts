@@ -38,9 +38,10 @@ export const projects: Project[] = [
       'In-browser demo with sample data: try every page without an account',
     ],
     // CareerTrack rechecked 2026-12-21 against PR #6 (editorial redesign, demo) and a local test run.
+    // Backend 76 from chore/cleanup-and-security (339d03e), local only when set; master had 66.
     validation: [
       '68 Vitest unit/component tests and 31 Playwright E2E tests, each run on desktop and mobile (mocked API)',
-      '66 backend unittest checks covering auth, resource ownership, S3 uploads, and Supabase Data API lockdown',
+      '76 backend unittest checks covering auth, login limits, resource ownership, S3 uploads, and Supabase Data API lockdown',
       'Security-hardening pass: HttpOnly JWT cookies + CSRF, HSTS/anti-framing headers, and migration d8a0b2c4e6f7 revoking public PostgREST access',
     ],
     links: {
