@@ -24,7 +24,7 @@ html[data-design="pixel"] .quest-page {
   .head { padding: clamp(3rem, 7vw, 5rem) 0 2.5rem; }
   .head .tag { font: 400 .9rem var(--font-pixel); color: var(--qc); margin-bottom: .8rem; }
   .hero-card { background: var(--midnight); padding: 12px; box-shadow: 0 0 0 2px var(--qc), 0 0 0 6px var(--abyss), 0 0 0 8px var(--line), 0 30px 60px -20px rgba(0, 0, 0, .8); }
-  .hero-card img { aspect-ratio: 25 / 9; object-fit: cover; object-position: top; width: 100%; }
+  .hero-card img { display: block; width: 100%; height: auto; }
   .title-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: end; margin-top: 1.8rem; }
   .title-row h1 { font-size: clamp(2.6rem, 6.5vw, 4.8rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1; text-shadow: 0 4px 0 rgba(0, 0, 0, .35); }
   .brief { display: grid; gap: .5rem; padding-left: 1.4rem; border-left: 2px dashed rgba(255, 226, 168, .35); }
@@ -166,7 +166,6 @@ html[data-design="pixel"] .quest-page {
 
   @media (max-width: 60rem) {
     .title-row { grid-template-columns: 1fr; }
-    .hero-card img { aspect-ratio: 25 / 12; }
     .stats { grid-template-columns: 1fr 1fr; }
     .turns { grid-template-columns: 1fr 1fr; }
     .cine .rail, .cine .runner { display: none; }

@@ -407,8 +407,6 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 25 / 11;
-  object-fit: cover;
   border-bottom: 1px solid rgb(0 240 255 / 0.42);
 }
 
