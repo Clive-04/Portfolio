@@ -111,7 +111,7 @@ html[data-design="pixel"] {
   .cart .grip { position: absolute; left: 5%; right: 18%; top: 5%; height: 14%; background: repeating-linear-gradient(180deg, rgba(0, 0, 0, .3) 0 2px, rgba(255, 255, 255, .08) 2px 3px, transparent 3px 5px); }
   .cart .arrow { position: absolute; right: 6%; top: 21%; border: 5px solid transparent; border-top-color: rgba(0, 0, 0, .35); }
   .cart .label { position: absolute; left: 7%; right: 7%; top: 25%; bottom: 8%; background: var(--cloud); padding: 4px; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 3px; }
-  .cart .label img { width: 100%; height: 100%; object-fit: cover; }
+  .cart .label img { width: 100%; height: 100%; object-fit: contain; }
   .cart .label b { display: flex; justify-content: space-between; align-items: center; gap: .3rem; font: 400 .7rem/1 var(--font-pixel); color: var(--abyss); padding: 1px 2px; }
   .cart .label b i { width: 8px; height: 8px; background: var(--c); flex: none; }
   .cart:hover { transform: translateY(-6px) rotate(-1.5deg); }
