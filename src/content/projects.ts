@@ -35,9 +35,11 @@ export const projects: Project[] = [
       'AI résumé analysis against job requirements, with missing skills and improvement suggestions',
       'Cookie-based JWT authentication with CSRF protection and protected routes',
       'Responsive workspace with a public landing page',
+      'In-browser demo with sample data: try every page without an account',
     ],
+    // CareerTrack rechecked 2026-12-21 against PR #6 (editorial redesign, demo) and a local test run.
     validation: [
-      '35 Vitest unit/component tests and 14 Playwright desktop + mobile E2E tests (mocked API)',
+      '68 Vitest unit/component tests and 31 Playwright E2E tests, each run on desktop and mobile (mocked API)',
       '66 backend unittest checks covering auth, resource ownership, S3 uploads, and Supabase Data API lockdown',
       'Security-hardening pass: HttpOnly JWT cookies + CSRF, HSTS/anti-framing headers, and migration d8a0b2c4e6f7 revoking public PostgREST access',
     ],
@@ -48,7 +50,7 @@ export const projects: Project[] = [
     screenshots: [
       {
         src: '/projects/careertrack.webp',
-        alt: 'CareerTrack landing page: the headline “Organize your job search” beside a dashboard preview with application counts and an AI résumé match score.',
+        alt: 'CareerTrack landing page: the headline “Organize your job search, in focus.” with Try the demo and Create account buttons, beside an example application moving from Saved to Offer.',
         width: 1600,
         height: 768,
       },
@@ -66,7 +68,7 @@ export const projects: Project[] = [
     ],
     ownership: {
       owned: [
-        'The whole Next.js workspace, including the Career Dossier UI redesign',
+        'The whole Next.js workspace, including the editorial redesign, landing page, and in-browser demo',
         'The FastAPI API, the SQLAlchemy and Alembic schema, and the Gemini integration',
         'Vitest and Playwright end-to-end tests',
         'The security audit (CSP, HSTS, RLS) and free-tier deployment',

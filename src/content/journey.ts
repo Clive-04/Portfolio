@@ -9,7 +9,7 @@ export const journey: JourneyStop[] = [
   { kind: 'quest', when: 'Mar – Apr 2026', title: 'Pasa-Buy for a client', detail: 'Frontend and most backend features, with one collaborator.' },
   { kind: 'cert', when: 'Mar 2026', title: 'PMI Project Management Ready', detail: 'Planning and delivery basics.' },
   { kind: 'quest', when: '2026', title: 'SmartFeather capstone', detail: 'Manager and admin frontend for MJBJ Corporation, team of four.' },
-  { kind: 'quest', when: 'Oct – Nov 2026', title: 'CareerTrack, solo', detail: 'Interface, API, AI features, tests, and deployment.' },
+  { kind: 'quest', when: 'Oct – Dec 2026', title: 'CareerTrack, solo', detail: 'Interface, API, AI features, tests, and deployment.' },
   { kind: 'cert', when: 'Nov 2026', title: 'Portfolio launched, Azure Data Fundamentals', detail: 'Scored 100 on all four PageSpeed categories at launch.' },
   { kind: 'next', when: 'Next', title: 'My first internship', detail: 'Full-stack or front-end. This checkpoint is still open.' },
 ]
